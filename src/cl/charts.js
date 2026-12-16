@@ -340,13 +340,22 @@ export function divBars(host, W, bars, { stack = null, nowMonth = "", taxLabel =
 }
 
 /**
- * 시간축 선 차트. series = [{v:[..], cls, fill?(0선까지 엷어지는 면의 색 토큰), invert?, color?, dy?}]
+ * 시간축 선 차트. series = [{v:[..], cls, fill?(0선까지 엷어지는 면의 색 토큰), invert?, color?, dy?,
+ *   name?(계열 이름 — 리드아웃 · live), end?(false 면 끝 라벨 없음), dash?(stroke-dasharray), kind?('index' = 쉼/강조 지수 선)}]
  * opts: zero(기준선 값) · endFmt(선 끝 값 라벨) · band([a, b] 두 계열 사이 면) · hover(i → 툴팁 HTML) · label(낭독 요약)
+ *   mr(오른쪽 여백 — 끝 라벨 칸, H-07 비교선 112) · readout(i | null → 카드 안 리드아웃, 03 §4-4. 떠 있는 상자 대신 부르는 쪽이 그린다)
+ *   say(i → live 문장) · onHighlight(k | null → 강조된 지수 선, 타일 연동용)
+ * hover 나 readout 을 주면 호스트가 키보드로 움직인다(tabindex 0, ←/→ · Home/End · Esc, aria-live).
+ * 다 그린 뒤 host.lc = { highlight(k | null) } — 바깥(타일 hover · 포커스)에서 지수 선 k 를 강조한다(--line-index-hover, 끝 라벨 표시).
  */
-export function lineChart(host, W, { dates, series, H, yFmt, zero, evIndex = [], hover, endFmt, band, label }) {
+export function lineChart(host, W, { dates, series, H, yFmt, zero, evIndex = [], hover, endFmt, band, label, mr, readout, say, onHighlight }) {
   const N = dates.length;
-  if (N < 2) { host.innerHTML = `<p class="cl-goal-note">데이터 없음</p>`; return; }
-  const m = { l: W < 520 ? 48 : 60, r: endFmt ? 64 : 12, t: 12, b: 28 }, pb = H - m.b;
+  host.onkeydown = null;
+  host.onblur = null;
+  host.lc = null;
+  if (N < 2) { host.removeAttribute("tabindex"); host.removeAttribute("role"); host.innerHTML = `<p class="cl-goal-note">데이터 없음</p>`; return; }
+  const live = !!(hover || readout);
+  const m = { l: W < 520 ? 48 : 60, r: mr ?? (endFmt ? 64 : 12), t: 12, b: 28 }, pb = H - m.b;
   let lo = Infinity, hi = -Infinity;
   series.forEach((s) => s.v.forEach((v) => { if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
   if (zero != null) { lo = Math.min(lo, zero); hi = Math.max(hi, zero); }
@@ -366,7 +375,10 @@ export function lineChart(host, W, { dates, series, H, yFmt, zero, evIndex = [],
     const bot = b.map((v, i) => "L" + x(i).toFixed(1) + "," + y(v ?? 0).toFixed(1)).reverse().join("");
     paths += `<path class="cl-area-div" d="${top}${bot}Z"/>`;
   }
-  series.forEach((s, k) => {
+  // 지수 선(kind 'index')은 쉼 상태로 먼저, 나머지(내 투자 등)는 위에 그린다
+  const order = series.map((s, k) => k).sort((a, b) => (series[a].kind === "index" ? 0 : 1) - (series[b].kind === "index" ? 0 : 1));
+  order.forEach((k) => {
+    const s = series[k];
     let d = "";
     s.v.forEach((v, i) => { d += (i ? "L" : "M") + x(i).toFixed(1) + "," + y(v ?? 0).toFixed(1); });
     if (s.fill) {
@@ -374,29 +386,76 @@ export function lineChart(host, W, { dates, series, H, yFmt, zero, evIndex = [],
       defs += `<linearGradient id="${gid}${k}" gradientUnits="userSpaceOnUse" x1="0" y1="${yfar}" x2="0" y2="${yz}"><stop offset="0" style="stop-color:var(--${s.fill});stop-opacity:.30"/><stop offset="1" style="stop-color:var(--${s.fill});stop-opacity:.02"/></linearGradient>`;
       paths += `<path d="${d}L${x(N - 1)},${yz}L${x(0)},${yz}Z" fill="url(#${gid}${k})"/>`;
     }
-    paths += `<path class="${s.cls}" d="${d}"/>`;
+    paths += `<path class="${s.cls || ""}${s.kind === "index" ? " cl-l-idx" : ""}" data-s="${k}" d="${d}"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""}/>`;
     if (endFmt) {
       const v = s.v[N - 1], ex = x(N - 1), ey = y(v);
       const c = s.color || "accent";
-      ends += `<circle class="cl-end-ring" cx="${ex}" cy="${ey}" r="4.5" style="stroke:var(--${c})"/><text class="cl-end-label" x="${ex + 9}" y="${ey + 4 + (s.dy || 0)}" style="fill:var(--${c})">${endFmt(v)}</text>`;
+      // 끝 라벨 끈 계열(end:false)도 지수 선이면 숨긴 라벨을 둔다 — 강조할 때만 보인다
+      const opt = s.end === false ? (s.kind === "index" ? ` cl-end-opt" data-e="${k}` : null) : "";
+      if (opt != null) ends += `<g class="cl-end${opt}"><circle class="cl-end-ring" cx="${ex}" cy="${ey}" r="4.5" style="stroke:var(--${c})"/><text class="cl-end-label" x="${ex + 9}" y="${ey + 4 + (s.dy || 0)}" style="fill:var(--${c})">${endFmt(v)}</text></g>`;
     }
   });
   const evm = evIndex.map((i) => `<circle class="cl-ev-ring" cx="${x(i)}" cy="${y(series[0].v[i])}" r="5"/>`).join("");
-  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img"${label ? ` aria-label="${esc(label)}"` : ""}><defs>${defs}</defs>${g}${paths}${evm}${ends}${monthTicks(dates, x, pb + 20)}
-    ${hover ? `<g class="xh" style="display:none"><line class="cl-cross" y1="${m.t}" y2="${pb}"/><circle class="cl-dot-a" r="4.5"/></g><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${pb - m.t}" fill="transparent" class="hit"/>` : ""}</svg>${hover ? '<div class="cl-tip" hidden></div>' : ""}`;
-  if (hover) {
-    const hit = host.querySelector(".hit"), xh = host.querySelector(".xh"), tip = host.querySelector(".cl-tip");
-    hit.addEventListener("pointermove", (e) => {
-      const r = host.getBoundingClientRect();
-      const i = Math.min(N - 1, Math.max(0, Math.round(((e.clientX - r.left - m.l) / (W - m.l - m.r)) * (N - 1))));
-      xh.style.display = "";
-      xh.children[0].setAttribute("x1", x(i)); xh.children[0].setAttribute("x2", x(i));
-      xh.children[1].setAttribute("cx", x(i)); xh.children[1].setAttribute("cy", y(series[0].v[i] ?? 0));
+  // 크로스헤어 점: readout 이면 계열마다, 아니면 첫 계열 하나
+  const dots = readout ? series.map((s, k) => `<circle class="cl-dot-s" data-d="${k}" r="3.5" style="fill:var(--${s.color || (s.kind === "index" ? "muted" : "accent")})"/>`).join("") : `<circle class="cl-dot-a" r="4.5"/>`;
+  if (live) {
+    host.setAttribute("role", "group");
+    if (label) host.setAttribute("aria-label", `${label} 좌우 화살표로 날짜를 옮깁니다.`);
+    host.tabIndex = 0;
+  }
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" ${live ? 'aria-hidden="true"' : `role="img"${label ? ` aria-label="${esc(label)}"` : ""}`}><defs>${defs}</defs>${g}${paths}${evm}${ends}${monthTicks(dates, x, pb + 20)}
+    ${live ? `<g class="xh" style="display:none"><line class="cl-cross" y1="${m.t}" y2="${pb}"/>${dots}</g><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${pb - m.t}" fill="transparent" class="hit"/>` : ""}</svg>${hover ? '<div class="cl-tip" hidden></div>' : ""}${live ? '<div class="sr-only" aria-live="polite"></div>' : ""}`;
+  // 지수 선 강조 — ext = 바깥에서 건 강조(타일), hov = 선 위 hover. hov 가 우선
+  let ext = null, hov = null;
+  const paint = () => {
+    const k = hov ?? ext;
+    host.querySelectorAll(".cl-l-idx").forEach((p) => p.classList.toggle("on", +p.dataset.s === k));
+    host.querySelectorAll(".cl-end-opt").forEach((e) => e.classList.toggle("on", +e.dataset.e === k));
+  };
+  const setHov = (k) => { if (k === hov) return; hov = k; paint(); onHighlight?.(k); };
+  host.lc = { highlight: (k) => { ext = k ?? null; paint(); } };
+  if (!live) return;
+  const xh = host.querySelector(".xh"), tip = host.querySelector(".cl-tip"), sr = host.querySelector(".sr-only");
+  const [ln] = xh.children;
+  const show = (i, speak) => {
+    xh.style.display = "";
+    ln.setAttribute("x1", x(i)); ln.setAttribute("x2", x(i));
+    if (readout) xh.querySelectorAll(".cl-dot-s").forEach((c) => { const v = series[+c.dataset.d].v[i]; c.setAttribute("cx", x(i)); c.setAttribute("cy", y(v ?? 0)); c.style.display = v == null ? "none" : ""; });
+    else { const d0 = xh.children[1]; d0.setAttribute("cx", x(i)); d0.setAttribute("cy", y(series[0].v[i] ?? 0)); }
+    if (hover) {
       tip.hidden = false;
       tip.innerHTML = hover(i);
       const tx = x(i) + 14;
       tip.style.left = (tx + 200 > W ? x(i) - 214 : tx) + "px";
-    });
-    hit.addEventListener("pointerleave", () => { xh.style.display = "none"; tip.hidden = true; });
-  }
+    }
+    readout?.(i);
+    if (speak && say) sr.textContent = say(i);
+  };
+  const hide = () => { xh.style.display = "none"; if (tip) tip.hidden = true; readout?.(null); setHov(null); };
+  const hit = host.querySelector(".hit");
+  const idxAt = (e) => {
+    const r = host.getBoundingClientRect(), sx = W / (r.width || W);
+    return { i: Math.min(N - 1, Math.max(0, Math.round((((e.clientX - r.left) * sx - m.l) / (W - m.l - m.r)) * (N - 1)))), py: (e.clientY - r.top) * sx };
+  };
+  hit.addEventListener("pointermove", (e) => {
+    const { i, py } = idxAt(e);
+    show(i, false);
+    // 선 hover: 그 날짜에서 8px 안에 있는 가장 가까운 지수 선
+    let best = null, bd = 8;
+    series.forEach((s, k) => { if (s.kind === "index" && s.v[i] != null) { const d = Math.abs(y(s.v[i]) - py); if (d < bd) { bd = d; best = k; } } });
+    setHov(best);
+  });
+  hit.addEventListener("pointerleave", hide);
+  let ki = N;
+  host.onkeydown = (e) => {
+    if (e.key === "ArrowLeft") ki = Math.max(0, Math.min(N, ki) - 1);
+    else if (e.key === "ArrowRight") ki = Math.min(N - 1, ki + 1);
+    else if (e.key === "Home") ki = 0;
+    else if (e.key === "End") ki = N - 1;
+    else if (e.key === "Escape") { hide(); return; }
+    else return;
+    e.preventDefault();
+    show(ki, true);
+  };
+  host.onblur = () => { ki = N; hide(); };
 }

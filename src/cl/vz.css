@@ -1,0 +1,137 @@
+/* ④ 공통 부품 — 상태 블록 · 막대(bars.jsx) · 분리 트리맵(Treemap.jsx). 색은 토큰만(03 §1-6). 면은 정본 값(단색) */
+
+/* ── 상태 블록(02 §2.8) ── */
+.vz-skel{display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.vz-skel i{display:block;flex:none;height:12px;border-radius:4px;background:var(--skeleton)}
+.vz-err{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;box-sizing:border-box;min-height:96px;padding:16px 20px;border:1px dashed var(--hair-strong);border-radius:10px;color:var(--body);font-size:13px}
+.vz-err b{font-size:14px;font-weight:600;color:var(--ink)}
+.vz-err .vz-err-id{font-size:11px;color:var(--muted)}
+.vz-err button{margin-top:4px}
+.vz-pending{font-size:12px;color:var(--muted);white-space:nowrap}
+.vz-pending-fig{display:inline-flex;flex-direction:column;gap:2px}
+.vz-pending-fig > b{color:var(--muted)}
+.cl-empty.vz-empty{box-sizing:border-box;justify-content:flex-start;padding:24px 0 0;gap:6px}
+.cl-empty.vz-empty b{font-size:14px}
+.cl-empty.vz-empty span{font-size:13px}
+
+/* ── 공통 ── */
+.vz-g{font-family:var(--f-ui)}
+.vz-ok{color:var(--q-ok)}.vz-part{color:var(--q-part)}.vz-warn{color:var(--st-warn)}
+.vz-zr-host:focus-visible,.vz-lb-host:focus-visible,.vz-dv-host:focus-visible,.vz-tm-host:focus-visible{outline:2px solid var(--focus-ring);outline-offset:4px;border-radius:4px}
+
+/* ── 식 줄 ── */
+.vz-eq{display:flex;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden;color:var(--muted)}
+.vz-eq-md{height:26px;font-size:13px}
+.vz-eq-md b{font-size:15px}
+.vz-eq-sm{height:24px;font-size:13px}
+.vz-eq-sm b{font-size:14px}
+.vz-eq-t{display:inline-flex;align-items:baseline;gap:4px}
+.vz-eq-t b{font-weight:600;color:var(--ink)}
+.vz-eq-t b.cl-up{color:var(--rise)}.vz-eq-t b.cl-down{color:var(--fall)}
+.vz-eq-op{color:var(--muted);font-weight:500;margin-right:4px}
+
+/* ── 공통 0축 n행 발산(ZeroRows) ── */
+.vz-zr-host{position:relative;display:flex;flex-direction:column;gap:var(--vz-gap)}
+.vz-zr-row{display:grid;grid-template-columns:var(--vz-cols);column-gap:var(--vz-cg);align-items:center;height:var(--vz-row);border-radius:4px}
+.vz-zr-row.vz-click{cursor:pointer}
+.vz-zr-row.vz-on{background:var(--ink-wash)}
+.vz-zr-lab{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.vz-zr-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vz-z-lab-12 .vz-zr-nm{font-size:12px;color:var(--body)}
+.vz-z-lab-13 .vz-zr-nm{font-size:13px;color:var(--body)}
+.vz-z-lab-2 .vz-zr-nm{font-size:12px;font-weight:500;line-height:16px;color:var(--ink)}
+.vz-z-lab-2 .vz-zr-sub{font-size:11px;line-height:14px;color:var(--muted);white-space:nowrap}
+.vz-zr-row.vz-cur .vz-zr-nm{font-weight:700}
+.vz-k-other .vz-zr-nm{color:var(--muted)}
+.vz-zr-trk{position:relative;height:var(--vz-track)}
+.vz-zr-bar{position:absolute;top:calc((var(--vz-track) - var(--vz-bar)) / 2);height:var(--vz-bar);border-radius:2px}
+.vz-zr-bar.vz-up{background:var(--bar-rise)}
+.vz-zr-bar.vz-down{background:var(--bar-fall)}
+.vz-zr-bar.vz-other{box-sizing:border-box;border:1px dashed var(--div-other-line);background:none}
+.vz-zr-zero{position:absolute;top:calc((var(--vz-track) - var(--vz-bar)) / 2);height:var(--vz-bar);width:2px;margin-left:-1px;background:var(--hair-strong)}
+.vz-zr-ax{position:absolute;top:calc(0px - var(--vz-axis));bottom:calc(0px - var(--vz-axis));width:1px;background:var(--hair-strong)}
+.vz-zr-val{text-align:right;font-weight:600;white-space:nowrap;color:var(--ink)}
+.vz-z-val-12{font-size:12px}.vz-z-val-13{font-size:13px}
+.vz-zr-val.cl-up{color:var(--rise)}.vz-zr-val.cl-down{color:var(--fall)}
+.vz-k-other .vz-zr-val{font-weight:500;color:var(--body)}
+.vz-zr-pend{grid-column:2 / 4;font-size:12px;color:var(--muted)}
+.vz-zr-ref{position:absolute;top:0;bottom:0;width:0;border-left:1px dotted var(--ref-line);pointer-events:none}
+
+/* ── 경고 기준 대비 % 막대(LimitBars) ── */
+.vz-lb-host{display:flex;flex-direction:column}
+.vz-lb-head,.vz-lb-line{display:grid;grid-template-columns:18px minmax(0,1.1fr) minmax(0,2fr) 124px;column-gap:12px;align-items:center}
+.vz-lb-head{height:24px;font-size:11px;color:var(--muted)}
+.vz-lb-scale{position:relative;height:14px}
+.vz-lb-scale span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.vz-lb-scale span:first-child{transform:none}
+.vz-lb-row{border-top:1px solid var(--hair)}
+.vz-lb-row.vz-on{background:var(--ink-wash)}
+.vz-lb-line{width:100%;min-height:36px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.vz-lb-g{font-size:12px;text-align:center}
+.vz-lb-nm{font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vz-lb-trk{position:relative;height:14px}
+.vz-band{position:absolute;top:0;bottom:0}
+.vz-band-ok{background:var(--band-ok);border-radius:2px 0 0 2px}
+.vz-band-part{background:var(--band-part)}
+.vz-band-warn{background:var(--band-warn);border-radius:0 2px 2px 0}
+.vz-lb-val{position:absolute;left:0;top:4px;height:6px;background:var(--bullet-value);border-radius:1px}
+.vz-lb-limit{position:absolute;top:-3px;bottom:-3px;width:0;border-left:1px dashed var(--bullet-limit)}
+.vz-lb-pct{position:absolute;top:50%;transform:translateY(-50%);font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap;pointer-events:none}
+.vz-lb-num{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+.vz-lb-num b{font-weight:600;color:var(--ink)}
+.vz-lb-why{padding:0 0 10px 30px;font-size:12px;color:var(--body)}
+
+/* ── 금액 발산 + 편차 덤벨(DevRows) ── */
+.vz-dv-host{display:flex;flex-direction:column}
+.vz-dv-row{display:grid;grid-template-columns:minmax(72px,0.9fr) minmax(120px,1.4fr) minmax(140px,1.6fr);column-gap:12px;align-items:center;height:26px}
+.vz-dv-row.vz-on{background:var(--ink-wash);border-radius:4px}
+.vz-dv-head{font-size:11px;color:var(--muted)}
+.vz-dv-head .vz-dv-amt{display:flex;justify-content:space-between}
+.vz-dv-head .vz-dv-db span{position:absolute;top:50%;transform:translate(-50%,-50%);white-space:nowrap}
+.vz-dv-head .vz-dv-db span:first-child{transform:translateY(-50%)}
+.vz-dv-head .vz-dv-db span:last-child{transform:translateY(-50%)}
+.vz-dv-nm{font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vz-dv-amt,.vz-dv-db{position:relative;height:14px}
+.vz-dv-ax{position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--hair-strong)}
+.vz-dv-bar{position:absolute;top:2px;height:10px;border-radius:2px}
+.vz-dv-bar.vz-buy{background:var(--trade-buy)}
+.vz-dv-bar.vz-sell{background:var(--trade-sell)}
+.vz-dv-lbl{position:absolute;top:50%;transform:translateY(-50%);font-size:11px;color:var(--body);white-space:nowrap}
+.vz-dv-trk{position:absolute;left:0;right:0;top:5px;height:4px;border-radius:2px;background:var(--db-track)}
+.vz-dv-band{position:absolute;top:1px;height:12px;border-radius:2px;background:var(--db-band)}
+.vz-dv-tgt{position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--db-target)}
+.vz-dv-gap{position:absolute;top:6px;height:0;border-top:1.5px dashed var(--db-out)}
+.vz-dv-link{position:absolute;top:6px;height:2px;background:var(--db-link)}
+.vz-dv-now,.vz-dv-after{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;box-sizing:border-box}
+.vz-dv-now{background:var(--db-now)}
+.vz-dv-after{border:2px solid var(--db-after);background:var(--surface)}
+
+/* ── 분리 트리맵 ── */
+.vz-tm{position:relative;height:260px}
+.vz-tm-host{position:absolute;inset:0}
+.vz-tm-h{position:absolute;top:0;height:16px;line-height:16px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden}
+.vz-tm-tag{font-size:10px;font-weight:500;line-height:14px;padding:0 5px;border-radius:7px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg)}
+.vz-tm-ramp{margin-left:auto;display:inline-flex;align-items:center;gap:2px;font-size:10px;font-weight:500;color:var(--muted)}
+.vz-tm-ramp span{display:inline-flex;align-items:center;gap:2px}
+.vz-tm-ramp i{display:block;width:9px;height:9px;border-radius:1px}
+.vz-tm-ramp b{font-weight:500;padding:0 1px}
+.vz-tm-c{position:absolute;box-sizing:border-box;overflow:hidden;cursor:pointer;font-size:11px;line-height:13px;padding:4px 5px}
+.vz-tm-c.vz-top{box-shadow:inset 0 0 0 2px var(--div-top-ring),inset 0 0 0 3px var(--div-top-ring-inner);padding:6px 7px}
+.vz-tm-c .vz-nm{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vz-tm-c .vz-v{display:block;font-weight:500;white-space:nowrap}
+.vz-tm-c.vz-ctr{display:flex;align-items:center;justify-content:center;padding:0}
+.vz-tm-c:empty{padding:0}
+.vz-tm-c.vz-hl{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.vz-tm-c.vz-new{background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--ink) 16%,transparent) 0 1px,transparent 1px 5px)}
+.vz-tm-other{border:1px dashed var(--div-other-line);background:none;color:var(--muted);cursor:default}
+.vz-r1{background-color:var(--div-rise-1);color:var(--on-div-1)}.vz-r2{background-color:var(--div-rise-2);color:var(--on-div-2)}.vz-r3{background-color:var(--div-rise-3);color:var(--on-div-3)}.vz-r4{background-color:var(--div-rise-4);color:var(--on-div-4)}
+.vz-f1{background-color:var(--div-fall-1);color:var(--on-div-1)}.vz-f2{background-color:var(--div-fall-2);color:var(--on-div-2)}.vz-f3{background-color:var(--div-fall-3);color:var(--on-div-3)}.vz-f4{background-color:var(--div-fall-4);color:var(--on-div-4)}
+.vz-tm-empty{position:absolute;left:0;right:0;height:28px;display:flex;align-items:center;justify-content:center;background:var(--sunk);color:var(--muted);font-size:12px;border-radius:4px}
+.vz-tm-empty.vz-tm-none{top:0;bottom:0;height:auto}
+.vz-tm-foot{position:absolute;left:0;right:0;height:14px;line-height:14px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vz-tm-lg{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);white-space:nowrap}
+.vz-sz{display:inline-flex;align-items:flex-end;gap:2px}
+.vz-sz i{display:block;box-sizing:border-box;border:1.5px solid var(--muted);border-radius:1px}
+.vz-sz i:first-child{width:6px;height:6px}.vz-sz i:last-child{width:11px;height:11px}
+.vz-ring-sw{display:inline-block;width:14px;height:10px;margin-left:6px;border-radius:2px;background:var(--sunk);box-shadow:inset 0 0 0 2px var(--div-top-ring),inset 0 0 0 3px var(--div-top-ring-inner)}
+@media (prefers-reduced-motion:reduce){.vz-zr-row,.vz-tm-c{transition:none}}

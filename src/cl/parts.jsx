@@ -1,4 +1,4 @@
-/* 두 화면 이상이 쓰는 부품 — 납입 목표 막대 · 탭·필터 · 종목 드로어 링크 · URL 쿼리 갱신 · 공통 상수(묶음·계좌 묶음·기간) · 용어 툴팁 · 빈 상태 */
+/* 두 화면 이상이 쓰는 부품 — 납입 목표 막대 · 탭·필터 · 종목 드로어 링크 · URL 쿼리 갱신 · 공통 상수(묶음·계좌 묶음·기간) · 용어 툴팁 · 빈 상태(+ 상태 변형 재수출) */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -6,6 +6,10 @@ import { useGoals } from "../lib/queries.js";
 import { Failed, Loading } from "./Shell.jsx";
 import { krw, manAbs, monthsLeft as leftMonths } from "./format.js";
 import { GLOSSARY } from "./glossary.js";
+import "./vz.css";
+
+/* 카드 상태 변형(로딩 · 오류 · 준비 중) — states.jsx. 빈 상태는 아래 EmptyState */
+export { CardError, Pending, PendingFig, Skeleton, errorCode } from "./states.jsx";
 
 /** 수기 원장 계좌 유형 (= 데이터 › 수기 입력 계좌 id) */
 const MANUAL_TYPES = ["IRP", "DC", "INSTALLMENT_SAVINGS", "HOUSING_SUBSCRIPTION"];
@@ -227,10 +231,11 @@ export function InfoTip({ term }) {
   );
 }
 
-/** 빈 상태 — title · body(왜 비었나·무엇을 하면 되나) · action = { label, onClick } */
-export function EmptyState({ title, body, action }) {
+/** 빈 상태 — title(`대상 + 없음`) · body(왜 비었나·무엇을 하면 되나) · action = { label, onClick }(행위 버튼 1개).
+ *  h = 카드 본문 높이(px)를 주면 그 높이로 고정하고 02 §2.8 '빈 상태' 치수(머리 아래 24 · 제목 14 · 본문 13)를 쓴다 */
+export function EmptyState({ title, body, action, h }) {
   return (
-    <div className="cl-empty" role="status">
+    <div className={`cl-empty${h ? " vz-empty" : ""}`} style={h ? { height: h } : undefined} role="status">
       <b>{title}</b>
       {body && <span>{body}</span>}
       {action && <button type="button" className="cl-btn-ghost" onClick={action.onClick}>{action.label}</button>}

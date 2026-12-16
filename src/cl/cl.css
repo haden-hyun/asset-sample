@@ -649,3 +649,11 @@ button.cl-info::after{content:"";position:absolute;inset:-14px}
 /* 맥락 진입점 — 납입 목표 · 입출금 내역 */
 .cl-app .cl-goal-in{display:inline-block;margin-top:4px;padding:4px 0}
 .cl-app .cl-led-in{padding:0;font-size:12px}
+
+/* lineChart 다중 계열(H-07 비교선, 03 §1-6 스파크·비교선) — 지수 선 쉼 1.25px · 강조 ink 2px, 끝 라벨은 강조 때만 */
+.cl-l-idx{fill:none;stroke:var(--line-index-rest);stroke-width:1.25;stroke-linejoin:round}
+.cl-l-idx.on{stroke:var(--line-index-hover);stroke-width:2}
+.cl-l-mine{fill:none;stroke:var(--line-mine);stroke-width:2.25;stroke-linejoin:round}
+.cl-end-opt{display:none}
+.cl-end-opt.on{display:inline}
+.cl-dot-s{stroke:var(--surface);stroke-width:1.5}
