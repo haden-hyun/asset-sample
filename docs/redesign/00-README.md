@@ -19,6 +19,7 @@
 | 06 | [06-overlays.md](06-overlays.md) | 팝업(오버레이) 분류 D · M · P · T, 층 · URL · 초점 규칙, 기능 정의(X-08 · X-09), 드로어 · 찾기 · 팝오버 · 모달 와이어, 시안 | 드로어 · 모달 · 팝오버를 만들거나 클릭 동작을 정할 때 |
 | 07 | [07-progress.md](07-progress.md) | 진행 상황, 커밋 표, 코드 이관 ①~⑧ 상태와 단계별 남긴 것, 결정 기록 위치, 미결 요약, 다음 세션 시작 절차 | **새 세션을 시작할 때 맨 먼저** |
 | notes | [notes/](notes/) | 작업 기록 요약: [research](notes/research.md)(참고 사이트 · 컬러 벤치마크), [verification](notes/verification.md)(검증 · 콜드 스타트 시험 결과), [viz-decisions](notes/viz-decisions.md)(그래프 · hover 대안 기각 근거) | 결정의 배경이 필요할 때. 정본이 아니다 |
+| proposals | [proposals/](proposals/) | 사용자 결정을 받기 위한 제안(근거 · 비교 시안 · 측정 도구 · 결정 기록): [hover](proposals/hover/README.md)(D안 채택) · [line-fill](proposals/line-fill/README.md)(면 채움) · [depth](proposals/depth/README.md)(입체감 R + DK5). 결정된 규칙은 01~06에 옮겼고 정본이 아니다 | 결정의 근거 · 수치가 필요할 때, 새 제안을 만들 때 |
 
 ## 자산
 

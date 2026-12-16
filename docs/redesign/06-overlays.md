@@ -454,7 +454,7 @@ node docs/redesign/tools/build-overlays.mjs    # → overlays.html ok { items: 2
 | X-09 | 목표 설정 `dirty`(Allocation.jsx:269), 저장 바(:307-311) | 라우터 이탈 차단(`useBlocker`) + 묶음 변경 시 O7 틀로 확인 | ⑥ |
 | 저장 문구 | `저장했습니다`(Allocation.jsx:355), `저장하지 못했습니다: …`(:356) | `저장됨`, `저장 실패 · …`(03 §5-3 상태 문구) | ⑦ |
 | H-01 O8 | 홈 `cl-range-form`(04 §6.1 [추정] 본문 맨 위 폼) | 헤더 `직접` 아래 팝오버 300 | ⑤ |
-| X-03 | `InfoTip`(parts.jsx:177-208), ≤760 시트(cl.css:525) | 규격은 03 §4 UI 툴팁(300ms · 150ms). 시트 규칙은 모바일 설계 때 정리 | ⑦ |
+| X-03 | `InfoTip`(parts.jsx:177-208), ≤760 시트(cl.css:525) | 규격은 03 §4 용어 툴팁(450ms · 200ms 유예, 키보드 0ms). ④ hover D에서 `tip.js` `intent("term")`로 바꿨다. 시트 규칙은 모바일 설계 때 정리 | ⑦ |
 
 ---
 

@@ -36,12 +36,12 @@
 | # | 규칙 | 근거 |
 |---|---|---|
 | 1 | 청록 강조(`--accent`), 청록 틴트 쿨 중립(canvas #F2F6F6), 상승 빨강·하락 파랑(kr 기본), 라이트 기본을 **유지한다** | 현 아이덴티티가 잘 잡혀 있다. 감점은 다섯 곳(faint·a-pension·st-warn·입금 시리즈·다크 sunk)에만 몰려 있었다 |
-| 2 | 순백·순흑 바탕을 쓰지 않는다. 다크 바탕은 #0A1214다 | 장시간 열람 피로를 줄인다 |
+| 2 | 순백·순흑 바탕을 쓰지 않는다. 다크 바탕은 #060B0D다(2026-12-16 입체감 결정 DK5, 옛 #0A1214) | 장시간 열람 피로를 줄인다 |
 | 3 | 토큰은 3층이다. **primitive**(hex 값, 이름만) → **semantic**(`--canvas --ink --accent --rise --q-*` 등 기존 이름) → **component**(셸·카드·차트·오버레이·hover) | 컴포넌트는 component 또는 semantic 토큰만 참조한다. hex를 직접 쓰지 않는다 |
 | 4 | 기존 토큰 이름은 지우지 않는다. 값이 바뀌는 semantic 토큰은 9개뿐이다 | 기존 컴포넌트 참조가 깨지지 않는다 |
 | 5 | 손익색(`--rise`/`--fall`)은 **손익에만** 쓴다. 등락률·수익률·평가손익·시장 몫(가격·환·배당·기타 요인)이 손익이다. 입금·출금·매수·매도·받은 배당·환율·물가는 손익이 아니다 | 같은 색이 다른 뜻을 가지면 오독한다 |
 | 6 | 색만으로 뜻을 전달하지 않는다. 늘 부호·글리프·위치·글자 중 하나를 함께 쓴다(WCAG 1.4.1) | 색각이상·회색조 인쇄 |
-| 7 | 카드에 그림자를 쓰지 않는다. 떠 있는 면(툴팁·팝오버·오버레이)만 `--shadow-pop`을 쓴다 | 면 구분은 hair 선과 표면층이 맡는다 |
+| 7 | 데이터 마크(선 · 막대 · 면 · 트리맵 칸 · 도넛 · 표식)에는 깊이 효과를 쓰지 않는다: 3D · 원근 · 돌출, 광택 그라데이션, 하이라이트, glow, drop-shadow 모두 해당한다. 카드는 `--card-shadow`(= `--elev-ground`)만 쓴다. 라이트는 아주 옅은 접지 그림자, 다크는 그림자 대신 바탕을 한 단계 어둡게 두고(`--canvas` #060B0D) 카드 윗변 1px 안쪽 빛(흰색 .05)으로 층을 표현한다. 카드 면을 밝히지 않는다(카드 위 글자 · 마크 대비가 함께 내려간다). 떠 있는 면(툴팁 · 팝오버 · 오버레이)은 `--shadow-pop`을 쓴다. 값이 없는 바탕 트랙은 `--trough`를 쓸 수 있다. 컨트롤(필 · 버튼)도 광택 없이 평면이다 | 라이트 광택이 출금 · 원금 마크를 3:1 아래로 떨어뜨린다(2.38 / 2.27). 트리맵 광택이 라벨 대비와 단계 구분을 깬다. 3D는 판독을 해친다(Cleveland & McGill 1984, Zacks 외 1998). 다크 그림자는 대 바탕 1.03으로 보이지 않는다. 제안 `proposals/depth` |
 | 8 | 채운 accent 버튼은 페이지당 1개(주 행동)다 | 유채색 3% 원칙(§1-8) |
 
 ### 1-2. 표면층
@@ -49,12 +49,13 @@
 | 레벨 | component 토큰 → semantic | 라이트 | 다크 | 쓰임 |
 |---|---|---|---|---|
 | sunk | `--surface-sunk` → `--sunk` | #E8EFEF | **#081012** | 필 트랙, 입력, 패널 찾기 버튼, 중립 칩, [샘플] 태그, 스켈레톤 |
-| 0 | `--surface-0` → `--canvas` | #F2F6F6 | #0A1214 | 본문 작업 영역 바탕 |
+| 0 | `--surface-0` → `--canvas` | #F2F6F6 | **#060B0D**(카드 대비 1.13 · ΔE 5.3) | 본문 작업 영역 바탕 |
 | 1 | `--surface-1` → `--surface` | #FFFFFF | #111B1E | 카드, 좌측 패널, 헤더, footer |
 | 2 | `--surface-2` | #FFFFFF + `--shadow-pop` | **#18262A** | 오른쪽 오버레이(종목 드로어·노드 상세), 찾기 모달, 표시 설정, 신뢰 상세 팝오버, 툴팁 |
 
 - 크롬(패널·헤더·footer)은 surface-1, 본문은 surface-0, 카드는 surface-1 + hair 테두리다. 본문을 'ㄷ자 크롬'이 감싼다.
 - 다크의 레벨 2는 그림자 대신 밝아지는 면으로 높이를 표현한다(tonal elevation). #18262A는 surface와 ΔE 3.60이다.
+- 다크에서 레벨 0과 1의 차이는 레벨 1을 밝히지 않고 레벨 0을 어둡게 해서 만든다. 레벨 1 위의 `--hair-strong`(3.03) · `--faint`(3.76)가 기준에 가깝기 때문이다. sunk는 바탕보다 밝아지지만(1.03) surface 위에서만 쓴다.
 - footer는 canvas가 아니라 surface-1이다. canvas면 본문과 면이 구분되지 않는다.
 - 다크에서 sunk는 surface와 구분이 약하다. **호버·선택 표시에 sunk 면을 쓰지 않는다.** 호버는 `--ink-wash` 또는 테두리로 한다.
 
@@ -64,7 +65,7 @@
 
 | 토큰 | 라이트 | 다크 | 용도 |
 |---|---|---|---|
-| `--canvas` | #F2F6F6 | #0A1214 | 앱 바탕 |
+| `--canvas` | #F2F6F6 | **#060B0D** | 앱 바탕 |
 | `--surface` | #FFFFFF | #111B1E | 카드·크롬 |
 | `--sunk` | #E8EFEF | **#081012** | 오목 영역 |
 | `--surface-2` | **= surface** | **#18262A** | 떠 있는 면 |
@@ -129,10 +130,12 @@
 | footer | `--foot-bg` / `--foot-line` / `--foot-fg-strong` / `--foot-fg` | surface-1 / hair / ink / muted | |
 | footer 상태 점 | `--foot-dot-ok` / `-part` / `-bad` | q-ok ● / q-part ◐ / q-bad ✖ | |
 | footer 칩 | `--chip-neutral-bg/-fg` · `--chip-part-bg/-fg` · `--chip-bad-bg/-fg/-line` | sunk/body · q-part-wash/q-part · transparent/q-bad/q-bad | 실패 칩은 외곽선형 |
-| 카드 | `--card-bg` / `--card-line` / `--card-shadow` / `--card-row-alt` | surface-1 / hair / **none** / row-alt | `--shadow-card`는 기존 화면 호환용으로만 남긴다 |
+| 카드 | `--card-bg` / `--card-line` / `--card-shadow` / `--card-row-alt` | surface-1 / hair / **`var(--elev-ground)`**(L · D) / row-alt | 옛 `none`. `--shadow-card`는 기존 호환용, 새 카드 금지 |
+| 깊이 primitive (신규) | `--elev-ground` | L `0 1px 0 rgba(15,35,40,.05), 0 1px 3px rgba(15,35,40,.05)` · D `inset 0 1px 0 rgba(255,255,255,.05)` | 실측 L 블러 halo 대 canvas 1.04(테두리 바로 아래 1px 1.18) · D 윗변 대 면 1.14 |
 | 히어로 카드 | `--card-hero-bg` / `--card-hero-line` | hero / hero-line | 값은 surface/hair와 같다 |
 | 오버레이 | `--scrim` | rgba(0,0,0,.36). 다크 .5로 올리는 것은 비주얼 단계에서 정한다 | 찾기 모달 뒤 |
-| 그림자 | `--drop-sm` / `--drop-md` | L `drop-shadow(0 1px 1.5px rgba(15,35,40,.22))` / `drop-shadow(0 2px 4px rgba(15,35,40,.2))` · D 같은 오프셋에 `rgba(0,0,0,.5)` | `filter` 값. 기존 `cl.css`의 막대·표식 drop-shadow 하드코딩을 대체한다. 카드에는 쓰지 않는다 |
+| 그림자 | `--drop-sm` / `--drop-md` | L `drop-shadow(0 1px 1.5px rgba(15,35,40,.22))` / `drop-shadow(0 2px 4px rgba(15,35,40,.2))` · D 같은 오프셋에 `rgba(0,0,0,.5)` | `filter` 값. **데이터 마크에 쓰지 않는다.** 값이 아닌 표식(드래그 손잡이 등)과 아이콘 전용. 카드에는 쓰지 않는다. 현재 `src` 사용처 0 |
+| 트랙 | `--trough` | (값 그대로) | 경고 기준 띠(A-02), 진행 트랙, 필 그룹 바탕. 채움 막대 위에는 쓰지 않는다 |
 | 포커스 | `--focus-ring` / `--focus-halo` | accent / accent-soft | `outline 2px` + offset 2 |
 | 툴팁 한 벌 | `--tooltip-bg` / `-fg` / `-label` / `-note` / `-line` / `-shadow` | surface-2 / ink / muted / body / (L) hair · (D) hair-strong / shadow-pop | 레일 이름 툴팁과 차트 툴팁 `.cl-tip`이 같은 토큰을 쓴다 |
 | 오버레이 면 (신규 별칭, ④ X-08 때 추가) | `--overlay-bg` / `--overlay-line` / `--overlay-shadow` | surface-2 / tooltip-line / shadow-pop | 드로어 · 모달 · 팝오버(06 §3) 공통. 시안(`assets/overlays.html`)은 오른쪽 값을 직접 쓴다. 새 색이 아니라 별칭이다 |
@@ -224,7 +227,7 @@
 | `--trade-buy` / `--trade-sell` | accent / faint | 매수·매도 |
 | `--series-primary` | accent | 배당 받음 |
 | `--series-expected` / `--series-expected-line` | accent 40% 빗금 / accent 1px 외곽선 | 배당 예정 |
-| `--series-area` / `--series-gloss` | `var(--accent-area)` / `var(--gloss)`(기존 광택 토큰) | 면 단색 폴백 / 막대 광택. **꺾은선에는 광택·그림자를 쓰지 않는다**(§3-6) |
+| `--series-area` / `--series-gloss` | `var(--accent-area)` / `var(--gloss)`(기존 광택 토큰) | 면 단색 폴백 / 이름만 남는다. **데이터 마크에 쓰지 않는다**(§1-1 #7). `--gloss` · `--seg-edge`도 같다(현재 `src` 사용처 0). 꺾은선에는 광택·그림자를 쓰지 않는다(§3-6) |
 | `--series-area-op` (신규) | `.18`(L) · `.24`(D), 숫자 | H-06 평가금 면 세로 그라데이션 진한 끝 불투명도. 색 `--accent`, 플롯 바닥 0(§3-6 B) |
 | `--databar` | accent 45% on surface | 표 안 데이터 막대 |
 | `--row-alt` | ink 3.5% on surface(L) · ink 6% on surface(D) | 짝수 행 |
@@ -339,7 +342,7 @@
 1. 운영 파일에서 아래 '변경 토큰' 9개의 **현재 값**이 그대로 있는지 대조한다. 다르면 다른 이유를 먼저 확인한다.
 2. 테마 공통 기본값은 `:root`에 둔다.
 3. 다크 값은 두 다크 블록(OS 다크 `@media (prefers-color-scheme: dark)` 안의 `:root:not([data-theme="light"]):not([data-theme="dark"])`, 그리고 `:root[data-theme="dark"]`)에 **똑같이** 넣는다. 특이도(0,2,0 / 0,3,0 > 0,1,0)로 덮으므로 블록 순서와 무관하다.
-4. `tokens.diff`는 hunk 머리 없는 수동 diff다. 바뀐 줄은 제자리에서 바꾸고, 새 줄은 그 블록 끝에 넣고, 다크 hunk는 두 다크 블록에 똑같이 넣는다. component 별칭 블록 두 개(① 셸·카드·hover, ② 차트)는 파일 끝(손익 색 블록 다음)에 `:root{…}`로 추가한다. 값은 §1-5·§1-6·§1-7 표의 값을 그대로 쓰고, 혼합은 §1-6 '혼합 표기'를 따른다. 다크에서 값이 다른 별칭(`--surface-2`, `--series-deposit`, `--tooltip-line`, `--div-zero`, `--div-*-1…3`, `--on-div-*`, `--drop-*`, `--row-alt`, `--accent-area`, `--accent-fill`, `--*-area-op` 4개)은 다크 블록에 다시 적는다.
+4. `tokens.diff`는 hunk 머리 없는 수동 diff다. 바뀐 줄은 제자리에서 바꾸고, 새 줄은 그 블록 끝에 넣고, 다크 hunk는 두 다크 블록에 똑같이 넣는다. component 별칭 블록 두 개(① 셸·카드·hover, ② 차트)는 파일 끝(손익 색 블록 다음)에 `:root{…}`로 추가한다. 값은 §1-5·§1-6·§1-7 표의 값을 그대로 쓰고, 혼합은 §1-6 '혼합 표기'를 따른다. 다크에서 값이 다른 별칭(`--surface-2`, `--series-deposit`, `--tooltip-line`, `--div-zero`, `--div-*-1…3`, `--on-div-*`, `--drop-*`, `--row-alt`, `--accent-area`, `--accent-fill`, `--*-area-op` 4개, `--elev-ground`. `--canvas`는 이미 다크 값이 있다)은 다크 블록에 다시 적는다.
 5. 기존 토큰 이름은 지우지 않는다. 이 단계에서는 값이 바뀌는 9개 토큰만 화면에 반영된다. 컴포넌트 CSS가 새 토큰을 쓰도록 바꾸는 것은 화면 구현 작업에서 한다.
 6. 시안의 `:root:not([data-theme="dark"])` 기본값 처리는 시안 전용이다. 운영에 옮기지 않는다.
 
@@ -377,7 +380,7 @@
 | semantic | `--on-q-bad`, `--series-deposit`, `--surface-0/-1/-2/-sunk`, `--accent-fill`(다크 값) |
 | 누수 정리 | `--scrim`, `--drop-sm`, `--drop-md`, `--row-alt`, `--accent-area` |
 | 셸 | `--side-*`(21), `--rail-icon`, `--rail-icon-active`, `--head-*`(6), `--skeleton`, `--foot-*`(7), `--chip-neutral-*`, `--chip-part-*`, `--chip-bad-*`, `--tag-sample-*` |
-| 카드·포커스 | `--card-bg/-line/-shadow/-row-alt`, `--card-hero-bg/-line`, `--focus-ring`, `--focus-halo` |
+| 카드·포커스 | `--card-bg/-line/-shadow/-row-alt`, `--card-hero-bg/-line`, `--focus-ring`, `--focus-halo`, `--elev-ground`(입체감 결정 2026-12-16. 다크는 `--canvas` #060B0D도 바뀜, `tokens.diff`) |
 | 툴팁·hover | `--tooltip-bg/-fg/-label/-note/-line/-shadow`, `--tooltip-hero`, `--link-ring`, `--on-link-ring`, `--scrub-pill-bg/-fg` |
 | 차트 | `--series-primary/-area/-gloss/-expected/-expected-line`, `--div-zero`, `--div-rise-1…4`, `--div-fall-1…4`, `--on-div-1…4`, `--div-gap`, `--div-other-line`, `--div-top-ring`, `--div-top-ring-inner`, `--bar-rise/-fall`, `--ref-line`, `--band-ok/-part/-warn`, `--bullet-value/-limit`, `--db-*`(7), `--flow-in/-out/-net/-net-ring`, `--line-mine/-index/-index-rest/-index-hover`, `--spark-grid`, `--spark-grid-label`, `--trade-buy/-sell`, `--databar` |
 | 성과 차트 (화면 구현 때 추가) | `--line-excl`, `--dd-line`, `--dd-area`, `--dd-mark`. 모두 기존 토큰 별칭이라 diff 원문에는 없다. 추가 위치는 `tokens.css` 차트 별칭 블록 끝이다(화면 CSS에 두지 않는다) |
@@ -1061,7 +1064,7 @@
 
 | # | 점검 | 방법 | 통과 기준 |
 |---|---|---|---|
-| V1 | **대비 실측** | 렌더 결과의 computed color를 sRGB로 바꿔 WCAG 대비 공식을 적용한다. 글자 쌍과 비텍스트 쌍을 라이트·다크 각각 잰다. rgba wash는 바로 아래 면에 합성해서 잰다 | 글자 4.5 이상, 비텍스트 3.0 이상. 미달은 §1-11 예외 목록(E1~E5)에 있을 때만 허용 |
+| V1 | **대비 실측** | 렌더 결과의 computed color를 sRGB로 바꿔 WCAG 대비 공식을 적용한다. 글자 쌍과 비텍스트 쌍을 라이트·다크 각각 잰다. rgba wash는 바로 아래 면에 합성해서 잰다 | 글자 4.5 이상, 비텍스트 3.0 이상. 미달은 §1-11 예외 목록(E1~E5)에 있을 때만 허용. 깊이 효과가 있는 마크는 효과를 합성한 가장 옅은 줄을 잰다(광택 윗줄 등) |
 | V2 | **겹침·잘림·넘침 QA** | 각 조건에서 자동 검사: 가로 문서 넘침, 카드 세로 넘침(scrollHeight), 카드 밖 글자, 트리맵 라벨 칸 밖·가로 잘림, 스파크 라벨끼리·라벨 vs 이름/종가/변동·타일 밖, 112 열 넘침, 비교선 라벨 카드 밖 | fail 0. 말줄임은 규칙이 허용한 곳(트리맵 이름 3글자 + '…')만 |
 | V3 | **유채색 측정** | §1-8 측정법. 데이터 인코딩 그래프 카드 사각형은 분모·분자에서 뺀다 | 제외 후 약 3% 이하(라이트·다크·다크 + global, 첫 화면·전체 페이지). 제외 전 수치는 참고로 기록 |
 | V4 | **키보드** | 실제 Tab 순회, 다항목 호스트에서 ←/→·Home/End·Esc, blur | hover 대상 전부 Tab 도달. 모든 정지점에 포커스 링(2px `--focus-ring`, offset 2, `:focus-visible`). 포커스만으로 hover와 같은 내용이 열린다. Home/End 후에도 유지. Esc·blur로 닫힌다. SVG는 `aria-hidden`, 대체 표·aria-label·live가 G1 값 전부를 전달한다 |
@@ -1130,6 +1133,7 @@
 | 성과 카드 세부(P-02f 범례 · 축, P-03f 열, P-04f 표식 · 요약 줄)는 05 실측값을 옮긴다 | 성과 시안 확정(05 §8.1) | '성과 시안에서 확정' 보류 |
 | 꺾은선 면 = 기준 0%에서 시작하는 세로 그라데이션(H-06 B, P-02f · P-04f · O2a D), 스파크 · 비교선 면 없음, 불투명도는 숫자 토큰 `--*-area-op`(§3-6). 사용자 결정 2026-12-16 | 기준 근처 잡음이 줄고 평균 잉크가 단색보다 작다(14 → 9%). 비영점 축 단색 면은 크기를 부풀린다(거짓 지수 ≈ 13, 합성 데이터). O2a는 평단 ~ 종가 면이 주당 평가손익이라 비영점 가격축이어도 뜻이 있다 | 단색 유지, `main` 방식 30% → 2~3% + 선 그림자(다크 global 유채색 판정 · 선 대비 3.39), 전부 면 없음, H-06 D′(원금 기준 손익 띠), `color-mix` 색 토큰 두 개 |
 | 데이터 마크 hover = 머무름 판정(0.2px/ms · 200ms) + 같은 호스트 이웃 즉시, 스크럽 0.5px/ms · 80ms, 용어 450 · 200ms, 연동 250ms 뒤, 키보드 0ms, 터치 탭 고정(첫 탭은 고정만). 사용자 결정 2026-12-16(D안) | 지나가기만 해도 툴팁 · 연동 · 흐림이 연달아 켜진다는 사용자 불만. 홈 시안 6회 통과에 툴팁 37 · 연동 10, D안은 같은 궤적에서 상자 0 · 읽기 4/4(proposals/hover) | 0ms 유지, 시간 지연 300ms만(A), hoverIntent 100ms(B), 클릭 고정(C) |
+| 데이터 마크 · 컨트롤 평면. 카드 = 라이트 접지 그림자 + 다크 바탕 #060B0D · 윗변 빛 .05. 트랙 trough 유지. 다크 테두리 그대로 (2026-12-16, 사용자 결정 R + DK5) | 라이트 광택 · 윗변 하이라이트가 faint · 원금 마크를 2.27~2.52로 떨어뜨린다. 트리맵 광택은 라벨 미달(L 3.41~3.77 · D 3.41~4.44). 다크 카드 면 대 바탕 1.08 → 1.13, 윗변 1.14, 카드 위 대비 · 유채색 변화 0, 바탕 위 글자 대비는 모두 오름(proposals/depth §11) | 3D 막대 · 도넛, 선 glow, 면 광택, 막대 윗변 하이라이트, 트리맵 inset, 카드 `--shadow-card`, 다크 카드 면 밝게(DK1a, hair-strong 2.88 미달), 큰 블러 그림자(DK4), 테두리 상향(DK3) |
 
 ---
 
