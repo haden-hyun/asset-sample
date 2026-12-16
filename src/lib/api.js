@@ -1,5 +1,5 @@
 /* /api 호출 — 실패하면 ApiError(status, message=서버 detail, requestId) 를 던진다.
-   /auth/ 밖 요청의 401 은 세션 만료로 알린다(재로그인 모달 O6, lib/session.js). 다시 보내지는 않는다 */
+   /auth/ 밖 요청의 401 은 세션 만료로 알린다(재로그인 모달 O6, lib/session.js — 메서드로 읽기 · 저장을 가른다). 다시 보내지는 않는다 */
 import { markExpired } from "./session.js";
 
 export class ApiError extends Error {
@@ -14,7 +14,7 @@ async function request(path, options = {}) {
   try {
     return await send(path, options);
   } catch (e) {
-    if (e?.status === 401 && !path.startsWith("/auth/")) markExpired();
+    if (e?.status === 401 && !path.startsWith("/auth/")) markExpired(options.method);
     throw e;
   }
 }

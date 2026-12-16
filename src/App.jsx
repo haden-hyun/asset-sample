@@ -31,7 +31,8 @@ function RequireAuth({ children }) {
   );
 }
 
-/** 로그인 화면 — 로그인되면 재로그인(O6)이 맡긴 주소(쿼리 · 해시 포함), 없으면 홈으로 */
+/** 로그인 화면 — 로그인되면 재로그인(O6) '다른 계정으로 로그인'이 맡긴 주소(쿼리 · 해시 포함), 없으면 홈으로.
+ *  같은 계정 재로그인은 O6 모달 안에서 끝나 이 화면을 거치지 않는다 */
 function LoginRoute() {
   const { status } = useAuth();
   if (status === "in") return <BackTo />;
