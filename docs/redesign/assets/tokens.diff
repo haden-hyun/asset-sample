@@ -2,6 +2,7 @@
 적용 규칙·검증 절차: docs/redesign/03-visual-text.md §1-12. color-mix 표기는 원문 그대로다. 손으로 적용하는 diff(hunk 머리 없음)다.
 2026-12-16 추가(F2): --hair-strong 라이트·다크 상향(대 surface 3:1 이상), 다크 --div-zero 값 고정. 03 §1-12 '후속 변경'.
 2026-12-16 추가(꺾은선 면): --series-area-op · --pl-area-op · --dd-area-op · --price-area-op 숫자 토큰. 라이트는 차트 블록 끝, 다크는 두 다크 블록. 03 §3-6.
+2026-12-16 추가(입체감 R + DK5): --elev-ground 신규(라이트 접지 그림자 · 다크 윗변 빛), 다크 --canvas #0A1214 → #060B0D, --card-shadow none → var(--elev-ground). --shadow-card 는 기존 호환용으로 값 그대로 둔다. 근거 proposals/depth README §7 · §10.
 
 --- a/src/styles/tokens.css
 +++ b/src/styles/tokens.css
@@ -31,10 +32,11 @@
 +  --drop-sm:drop-shadow(0 1px 1.5px rgba(15,35,40,.22)); --drop-md:drop-shadow(0 2px 4px rgba(15,35,40,.2));
 +  --row-alt:color-mix(in srgb,var(--ink) 3.5%,var(--surface));
 +  --accent-area:color-mix(in srgb,var(--accent) 14%,transparent);
++  --elev-ground:0 1px 0 rgba(15,35,40,.05),0 1px 3px rgba(15,35,40,.05);   /* 카드 접지 그림자(depth R). 블러 halo 대 canvas 1.04 */
  }
 @@ :root:not([data-theme="light"]):not([data-theme="dark"]){ … }  와  :root[data-theme="dark"]{ … }  /* 다크 — 두 블록 모두 */
 -    --canvas:#0A1214; --surface:#111B1E; --sunk:#0D1619; --hair:#1F2E31; --hair-strong:#2E4245;
-+    --canvas:#0A1214; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70, hair-strong 1.65 → 3.03 */
++    --canvas:#060B0D; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70, hair-strong 1.65 → 3.03, canvas #0A1214 → #060B0D(depth DK5: 대 surface 1.08 → 1.13) */
 -    --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#56696B;
 +    --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */
 +    --on-q-bad:#0A1214;                                                         /* 7.62 */
@@ -52,6 +54,7 @@
 +    --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
 +    --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
 +    --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
++    --elev-ground:inset 0 1px 0 rgba(255,255,255,.05);                          /* depth DK5: 다크는 그림자 대신 윗변 빛. 윗변 대 면 1.14 */
 @@ 파일 끝(손익 색 블록 다음)에 추가 — component 별칭, 테마 공통
 +/* 셸·카드·차트 component 토큰 — 값은 위 semantic 별칭뿐. 근거 .omc/design/03-color.md §5-3, §6 */
 +:root{
@@ -73,9 +76,9 @@
 +  --chip-part-bg:var(--q-part-wash); --chip-part-fg:var(--q-part);
 +  --chip-bad-bg:transparent; --chip-bad-fg:var(--q-bad); --chip-bad-line:var(--q-bad);   /* §12-7 외곽선형 */
 +  --tag-sample-bg:var(--sunk); --tag-sample-fg:var(--body);   /* [샘플] 조건부 — 운영 빌드는 슬롯 미렌더 */
-+  --card-bg:var(--surface-1); --card-line:var(--hair); --card-shadow:none; --card-row-alt:var(--row-alt);   /* 카드 그림자 금지(§5-6-1). --shadow-card 는 기존 화면 호환용으로만 남김 */
++  --card-bg:var(--surface-1); --card-line:var(--hair); --card-shadow:var(--elev-ground); --card-row-alt:var(--row-alt);   /* depth R + DK5: 라이트 접지 그림자 · 다크 윗변 빛. --shadow-card 는 기존 화면 호환용으로만 남김(새 카드 금지) */
 +  --card-hero-bg:var(--hero); --card-hero-line:var(--hero-line);
-+  --series-primary:var(--accent); --series-area:var(--accent-area); --series-gloss:var(--gloss);
++  --series-primary:var(--accent); --series-area:var(--accent-area); --series-gloss:var(--gloss);   /* 이름만 남는다. 데이터 마크에 쓰지 않는다(depth) */
 +  --focus-ring:var(--accent); --focus-halo:var(--accent-soft);
 +  /* 호버 카드(11-hover.md, §11-8) — 별칭만 */
 +  --tooltip-hero:var(--tooltip-fg); --link-ring:var(--accent); --on-link-ring:var(--on-accent);
