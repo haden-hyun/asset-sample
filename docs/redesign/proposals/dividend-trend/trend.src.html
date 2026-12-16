@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>제안 · 배당 추이 재기획</title>
+<!-- 빌드: node docs/redesign/proposals/dividend-trend/build.mjs → dividend-trend.html (손으로 고치지 않는다)
+     근거 · 측정 · 정본 변경 초안: README.md
+     URL: ?opt=0|a|b|c|d|e(기본 a) · ?all(안 전부 나란히) · ?theme=dark · ?sign=global · ?scope=all|ISA|BROKERAGE|PENSION_SAVINGS · ?tax=post · ?ext(받음 24개월 합성 가정) · ?tip=<달 번호> · ?qa -->
+<style>
+/*@@TOKENS@@*/
+/*@@TIPCSS@@*/
+/* ── 시안 바탕(셸 대신 본문 폭 1136만 재현: 1440 펼침의 c1–8 = 749 · c9–12 = 363) ── */
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--canvas);color:var(--body);font:14px/1.45 var(--f-ui);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 24px;background:var(--surface);border-bottom:1px solid var(--hair);font-size:12px;color:var(--muted)}
+.bar b{color:var(--ink);font-weight:650;font-size:13px;margin-right:6px}
+.grp{display:inline-flex;align-items:center;gap:6px}
+.pills{display:inline-flex;padding:2px;border-radius:999px;background:var(--sunk);border:1px solid var(--hair)}
+.pills button{height:24px;padding:0 9px;border:0;border-radius:999px;background:none;color:var(--muted);font-size:12px;cursor:pointer;white-space:nowrap}
+.pills button:hover{color:var(--ink)}
+.pills button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--hair-strong)}
+.pills button:focus-visible,.plot:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.syn{height:18px;padding:0 6px;border-radius:5px;background:var(--chip-part-bg);color:var(--q-part);font:600 11px/18px var(--f-ui)}
+.stage{width:1136px;margin:24px auto 48px;display:flex;flex-direction:column;gap:28px}
+.row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px}
+.c1-8{grid-column:1/9}.c9-12{grid-column:9/13}
+.opt-h{grid-column:1/13;display:flex;align-items:baseline;gap:10px;margin-bottom:-14px;font-size:13px;color:var(--muted)}
+.opt-h b{color:var(--ink);font-size:14px;font-weight:650}
+/* 카드(03 §1-13): 여백 16 · 20, 1px 선, 반경 14, 입체감 R + DK5 = 카드만 --card-shadow */
+.card{position:relative;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;box-shadow:var(--card-shadow);overflow:hidden}
+.h300{height:300px}
+.ch{height:24px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.ch h2{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
+.ch .sub{font-size:12px;color:var(--muted)}
+/* 머리 오른쪽 범례(견본 + 명사, 03 §3-5) */
+.lgd{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:11.5px;color:var(--muted)}
+.lgd span{display:inline-flex;align-items:center;gap:5px}
+.lgd i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.lgd i.rv{background:var(--accent-fill)}
+.lgd i.pj{background:color-mix(in srgb,var(--accent) 12%,var(--surface));box-shadow:inset 0 0 0 1.25px var(--accent)}
+.lgd i.hx{background:repeating-linear-gradient(135deg,var(--series-expected) 0 3px,var(--surface) 3px 5px);box-shadow:inset 0 0 0 1px var(--series-expected-line)}
+.lgd i.gh{width:12px;height:2px;border-radius:0;background:var(--ink)}
+.lgd i.ln{width:16px;height:2px;border-radius:0;background:var(--accent)}
+.lgd i.ld{width:16px;height:0;border-radius:0;border-top:2px dashed var(--accent)}
+.lgd i.lx{width:16px;height:0;border-radius:0;border-top:1.5px dotted var(--muted)}
+.lgd i.ht{width:20px;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 5%,transparent),color-mix(in srgb,var(--ink) 22%,transparent))}
+.lgd i.hp{width:12px;box-shadow:inset 0 0 0 1px var(--accent);background:none;border-radius:3px}
+/* 요약 줄 40 = 읽기 값 자리(스크럽 중에는 그 달 값으로 바뀐다, 03 §4-4) */
+.sum{height:40px;margin-top:8px;display:flex;align-items:stretch;gap:0;white-space:nowrap}
+.sum .f{display:flex;flex-direction:column;justify-content:space-between;padding:0 20px;border-left:1px solid var(--hair);min-width:0}
+.sum .f:first-child{padding-left:0;border-left:0}
+.sum .k{font-size:12px;line-height:16px;color:var(--muted);display:flex;align-items:center}
+.sum .v{display:flex;align-items:baseline;gap:6px;line-height:22px}
+.sum .v b{font:600 18px/22px var(--f-num);letter-spacing:-.01em;color:var(--ink);font-variant-numeric:tabular-nums}
+.sum .v span{font:500 12px var(--f-num);color:var(--muted);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.sum .v span em{font-style:normal;color:var(--body);font-weight:600}
+.plot{position:relative;margin-top:10px;height:184px;border-radius:4px}
+.plot svg{display:block;overflow:visible}
+.plot.tall{margin-top:8px;height:234px}
+.ax{font:500 11px var(--f-num);fill:var(--muted);font-variant-numeric:tabular-nums}
+.ax-u{font:500 11px var(--f-ui);fill:var(--muted)}
+.vl{font:600 11px var(--f-num);fill:var(--ink);font-variant-numeric:tabular-nums}
+.vl-m{font:600 11px var(--f-num);fill:var(--body);font-variant-numeric:tabular-nums}
+.el-n{font:500 11px var(--f-ui);fill:var(--muted)}
+.el-v{font:600 12px var(--f-num);fill:var(--ink);font-variant-numeric:tabular-nums}
+.gl{stroke:var(--hair);stroke-width:1}
+.g0{stroke:var(--hair-strong);stroke-width:1}
+.sep{stroke:var(--hair-strong);stroke-dasharray:3 3}
+.rv{fill:var(--accent-fill)}
+.pj{fill:color-mix(in srgb,var(--accent) 12%,var(--surface));stroke:var(--accent);stroke-width:1.25}
+.gh{stroke:var(--ink);stroke-width:2}
+.col .hit{fill:transparent}
+.col.hv-me .hit{fill:var(--ink-wash)}
+.l-r{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+.l-p{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:5 4;stroke-linejoin:round}
+.l-x{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:1.5 3;stroke-linecap:round}
+.gap{fill:color-mix(in srgb,var(--accent) 10%,transparent);stroke:none}
+.dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.dot-x{fill:var(--muted);stroke:var(--surface);stroke-width:2}
+.xh{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3}
+.pill rect{fill:var(--scrub-pill-bg)}.pill text{font:600 10.5px var(--f-num);fill:var(--scrub-pill-fg);font-variant-numeric:tabular-nums}
+.hl{fill:none;stroke:var(--ink);stroke-width:1.5}
+/* 연도 × 월 띠(안 D) */
+.cell-t{font:500 11px var(--f-num);fill:var(--ink);font-variant-numeric:tabular-nums}
+.cell-p{font:500 11px var(--f-num);fill:var(--muted);font-variant-numeric:tabular-nums}
+.cell-e{font:500 11px var(--f-ui);fill:var(--faint)}
+.cp{fill:none;stroke:var(--accent);stroke-width:1;stroke-dasharray:3 2}
+.cnow{fill:var(--accent)}
+.yr{font:600 12px var(--f-ui);fill:var(--ink)}
+.tot-v{font:600 12px var(--f-num);fill:var(--ink);font-variant-numeric:tabular-nums}
+.tot-s{font:500 11px var(--f-ui);fill:var(--muted)}
+/* 옆 카드 자리(지급 예정 h300, 이 제안 범위 밖) */
+.ghost-rows{margin-top:12px;display:flex;flex-direction:column;gap:12px}
+.ghost-rows i{display:block;height:16px;border-radius:4px;background:var(--sunk)}
+/* 안 설명 카드(?all) */
+.note{font-size:12.5px;color:var(--body)}
+.note h3{margin:0 0 6px;font-size:13px;color:var(--ink)}
+.note ul{margin:0 0 10px;padding-left:16px}
+.note li{margin:2px 0}
+.qa-out{white-space:pre-wrap;font:12px/1.5 ui-monospace,monospace;background:var(--surface);border:1px solid var(--hair);padding:12px;margin:0 24px 24px}
+@media (forced-colors:active){.gap{display:none}}
+</style>
+</head>
+<body>
+<div class="bar" role="toolbar" aria-label="시안 설정">
+  <b>배당 추이 재기획</b>
+  <span class="grp">안 <span class="pills" id="pOpt"></span></span>
+  <span class="grp">보기 <span class="pills" id="pAll"></span></span>
+  <span class="grp">테마 <span class="pills" id="pTheme"></span></span>
+  <span class="grp">상승색 <span class="pills" id="pSign"></span></span>
+  <span class="grp">묶음 <span class="pills" id="pScope"></span></span>
+  <span class="grp">세금 <span class="pills" id="pTax"></span></span>
+  <span class="grp">데이터 <span class="pills" id="pExt"></span><span class="syn" id="synTag" hidden>합성 12개월</span></span>
+</div>
+<main class="stage" id="stage"></main>
+<script>
+/*@@HV@@*/
+const DATA = /*@@DATA@@*/null;
+/*@@SCRIPT@@*/
+</script>
+</body>
+</html>
