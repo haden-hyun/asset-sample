@@ -6,7 +6,8 @@
  *   r4 H-07 시장(c1–12), h210
  *   r5 H-08 기간 매매 · H-09 이번 달 배당 · H-10 납입 목표(c1–4 · c5–8 · c9–12, h216). 배당 원천 없으면 c1–6 · c7–12
  * 제목 · 기준일은 셸 헤더(02 §2.5), 기간 세그먼트는 헤더 H-R 슬롯(HeadControls). 상태는 카드 단위(04 §4).
- * hover 공통 Tip 은 개선안 결정 대기 — 부품 onActive 로 연동 하이라이트(--link-ring + 이유 칩)만 잇는다.
+ * hover 시간 · 위치는 tip.js(D안). H-02 요약줄 = UI 카드(300ms · 150ms 유예), 셸 배지 · footer 칩 연동은 useHvLink.
+ * 데이터 마크(트리맵 · 4행 · 목표 행)의 상자 툴팁과 연동 250ms 지연은 ④ hover 2단계 — 지금은 부품 onActive 로 연동만 즉시 잇는다.
  */
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -24,6 +25,7 @@ import { HomePeriod, addDays, rangeQuery, resolveRange } from "./HomeRange.jsx";
 import { TrendCard } from "./HomeTrend.jsx";
 import { MarketCard } from "./HomeMarket.jsx";
 import { man1, manU, mmdd, pct, pp, tri, wonS, wonU } from "./homeFmt.js";
+import { Tip, TipBand, TipHead, TipHero, TipNote, TipRow, hvLink, useIntent, useHvLink } from "./tip.jsx";
 import "./home.css";
 
 const PERF_P = new Set(["1m", "3m", "6m", "ytd", "1y", "all"]);
@@ -59,6 +61,7 @@ function useCheckItems(sumAll) {
   details.forEach((d) => (d.data?.categories || []).forEach((c) => {
     if (c.in_band === false) items.push({
       cat: "out", name: `${scopeName(d.data)} ${shortName(c.category_name)}`, dev: Math.abs(c.current_ratio_pct - c.target_ratio_pct),
+      cur: c.current_ratio_pct, tg: c.target_ratio_pct, bd: c.band_pp,
       measure: `${c.current_ratio_pct.toFixed(1)}% / 목표 ${c.target_ratio_pct}±${c.band_pp}`, go: "리밸런싱 계산", to: `/allocation/rebal?scope=${d.data.scope_code}`,
     });
   }));
@@ -79,10 +82,40 @@ function useCheckItems(sumAll) {
   return { items: items.sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat)), loading, failed };
 }
 
+/** 띠 밖으로 벗어난 만큼(%p) */
+const offOf = (x) => (x.cur > x.tg + x.bd ? x.cur - x.tg - x.bd : x.cur - (x.tg - x.bd));
+const pp1 = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}%p`;
+
+/** H-02 요약줄 카드(03 §4-8 틀 C) — 무엇이 몇 개, 제일 급한 것. 접혀 있을 때만 */
+function CheckSummaryTip({ items }) {
+  const worst = items.find((x) => x.cat === "out") || items[0];
+  return (
+    <>
+      <TipHead chip={worst.cat === "out" ? "가장 벗어난 항목" : null}>점검 {items.length}</TipHead>
+      {worst.cat === "out"
+        ? <><TipHero side={pp1(offOf(worst))}>{worst.name} {worst.cur.toFixed(1)}%</TipHero>
+          <TipRow k="허용 범위" viz={<TipBand cur={worst.cur} tg={worst.tg} bd={worst.bd} />}>목표 {worst.tg}±{worst.bd}</TipRow></>
+        : <TipHero>{worst.name}</TipHero>}
+      {CATS.map(([cat, g, lab, cls]) => {
+        const n = items.filter((x) => x.cat === cat).length;
+        return n ? <TipRow key={cat} k={<><span className={`t-g ${cls}`} aria-hidden="true">{g}</span> {lab}</>}>{n}항목</TipRow> : null;
+      })}
+      <TipNote><kbd>Enter</kbd> 펼침</TipNote>
+    </>
+  );
+}
+
 function CheckBand({ sumAll, link }) {
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
   const { items, loading, failed } = useCheckItems(sumAll);
+  const tRef = useRef(null);
+  const [tip, setTip] = useState(false);
+  const hv = useIntent("ui", {
+    open: () => setTip(true), close: () => setTip(false),
+    link: () => hvLink({ to: "badge-warn" }), unlink: () => hvLink(null),
+  });
+  const setT = useCallback((el) => { tRef.current = el; hv(el); }, [hv]);
   if (loading) return <section className="hm-card hm-chk hm-c1-12" aria-label="점검" aria-busy="true"><div className="hm-chk-skel"><Skeleton rows={1} /></div></section>;
   if (failed || !items.length) return null; // 0개 = 띠 없음(자리도 없음). 원천 실패도 그리지 않는다[추정 04 §3.1]
   const sum = CATS.map(([cat, g, lab, cls]) => {
@@ -93,7 +126,7 @@ function CheckBand({ sumAll, link }) {
   return (
     <section className={`hm-card hm-chk hm-c1-12${link ? " hm-link" : ""}`} aria-label="점검">
       <Cue link={link} />
-      <button type="button" className="hm-chk-t" aria-expanded={open} aria-controls="hm-chk-l" onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="hm-chk-t" ref={setT} aria-expanded={open} aria-controls="hm-chk-l" onClick={() => setOpen((o) => !o)}>
         <span className="hm-chk-h">점검<span className="cl-num">{items.length}</span></span>
         <span className="hm-chk-sum">
           {sum.map((s, i) => (
@@ -105,6 +138,7 @@ function CheckBand({ sumAll, link }) {
         </span>
         <svg className="hm-i hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
+      {tip && !open && <Tip anchor={() => tRef.current} place="below" frame="C" hoverable><CheckSummaryTip items={items} /></Tip>}
       {open && (
         <ul className="hm-chk-l" id="hm-chk-l">
           {items.map((it) => {
@@ -446,7 +480,9 @@ export default function Home() {
   const [link, setLink] = useState(null); // { to: 'chk'|'tot'|'tm'|'mkt'|'dv', cue, fx }
   const pick = useCallback((k) => setSp(rangeQuery(k), { replace: true }), [setSp]);
   const custom = useCallback((v) => setSp({ r: "custom", from: v.from, to: v.to }, { replace: true }), [setSp]);
-  const lk = (to) => (link?.to === to ? link : null);
+  const shell = useHvLink("chk", "fx"); // 패널 '목표 대비' 배지 · footer 환율 지연 칩 hover(03 §4-6)
+  const ext = shell?.to === "chk" ? { chk: { to: "chk", cue: shell.cue } } : shell?.to === "fx" ? { tot: { to: "tot", cue: shell.cue }, mkt: { to: "mkt", fx: true } } : {};
+  const lk = (to) => (link?.to === to ? link : ext[to] || null);
   const divOn = src.dividend && !(divQ.data && !divQ.data.available);
   return (
     <section className="hm">

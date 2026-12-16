@@ -68,7 +68,7 @@ function useWidth() {
   return [ref, w];
 }
 
-/** 시장 카드. rg = 화면 기간, asOf = 기준일, link = 연동 표시 { cue, fx }(H-04 '환' hover) */
+/** 시장 카드. rg = 화면 기간, asOf = 기준일, link = 연동 표시 { cue, fx }(H-04 '환' hover · footer 환율 지연 칩 hover). 카드 테두리는 이유 칩이 있을 때만(03 §4-6), fx = 환율 타일 테두리 */
 export function MarketCard({ rg, asOf, link }) {
   const q = useQuery({
     queryKey: ["market", rg.qFrom, rg.to],
@@ -84,7 +84,7 @@ export function MarketCard({ rg, asOf, link }) {
   else if (!d) body = <div className="hm-mkt-full"><Skeleton h={164} /></div>;
   else if (!n && !nf) body = <div className="hm-mkt-full hm-muted">시장 데이터 없음</div>;
   return (
-    <section className={`hm-card hm-mkt hm-c1-12${link ? " hm-link" : ""}`} aria-labelledby="hm-mk-h" aria-busy={q.isFetching}>
+    <section className={`hm-card hm-mkt hm-c1-12${link?.cue ? " hm-link" : ""}`} aria-labelledby="hm-mk-h" aria-busy={q.isFetching}>
       {link?.cue && <span className="hm-cue">{link.cue}</span>}
       <div className="hm-ch">
         <h2 id="hm-mk-h">시장</h2>

@@ -1,11 +1,11 @@
 /* 두 화면 이상이 쓰는 부품 — 납입 목표 막대 · 탭·필터 · 종목 드로어 링크 · URL 쿼리 갱신 · 공통 상수(묶음·계좌 묶음·기간) · 용어 툴팁 · 빈 상태(+ 상태 변형 재수출) */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useGoals } from "../lib/queries.js";
 import { Failed, Loading } from "./Shell.jsx";
 import { krw, manAbs, monthsLeft as leftMonths } from "./format.js";
 import { GLOSSARY } from "./glossary.js";
+import { Tip, useIntent } from "./tip.jsx";
 import "./vz.css";
 
 /* 카드 상태 변형(로딩 · 오류 · 준비 중) — states.jsx. 빈 상태는 아래 EmptyState */
@@ -197,37 +197,28 @@ export const PERIODS_PERF = [["1m", "1개월"], ["3m", "3개월"], ["ytd", "올�
 /** 시세 드로어 기간 — 기본 '보유기간'(이번 보유 시작일부터). 시세가 최대 1년이라 '전체' 없음 */
 export const PERIODS_DRAWER = [["hold", "보유기간", null], ...PERIODS.filter(([k]) => k !== "all")];
 
-/** 용어 툴팁(원형 i 아이콘, 03 · 성과 시안 .it). term = GLOSSARY 키. 호버·키보드 포커스·탭으로 열고 Esc·바깥 누름·스크롤로 닫는다(≤760 은 아래 시트 — cl.css). */
+/** 용어 툴팁(원형 i 아이콘, 03 · 성과 시안 .it). term = GLOSSARY 키. 시간은 tip.js intent("term"): 호버 450ms · 200ms 유예(툴팁 위로 옮길 수 있다),
+ *  키보드 포커스 0ms, 누름 · 탭 = 고정 토글, Esc · 바깥 누름 · 스크롤로 닫는다(≤760 은 아래 시트 — cl.css). */
+/** 용어 툴팁 자리 — 버튼 가운데 아래 8(폭 290 기준, 위 공간이 없으면 위) */
+const itAnchor = (b) => { if (!b) return null; const r = b.getBoundingClientRect(), l = r.left + r.width / 2 - 145; return { left: l, right: l + 290, top: r.top - 2, bottom: r.bottom + 2, width: 290, height: r.height + 4 }; };
 export function InfoTip({ term }) {
   const g = GLOSSARY[term];
   const id = useId();
   const btn = useRef(null);
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState(null);
-  useEffect(() => {
-    if (!open) return undefined;
-    const r = btn.current.getBoundingClientRect();
-    setPos({ left: Math.min(Math.max(12, r.left + r.width / 2 - 145), innerWidth - 302), top: r.bottom + 8, above: r.bottom + 220 > innerHeight ? r.top - 8 : null });
-    const close = (e) => { if (e.type === "keydown" ? e.key === "Escape" : !btn.current?.contains(e.target)) setOpen(false); };
-    const sc = () => setOpen(false);
-    document.addEventListener("keydown", close);
-    document.addEventListener("pointerdown", close);
-    addEventListener("scroll", sc, { passive: true });
-    return () => { document.removeEventListener("keydown", close); document.removeEventListener("pointerdown", close); removeEventListener("scroll", sc); };
-  }, [open]);
+  const hv = useIntent("term", { open: () => setOpen(true), close: () => setOpen(false) });
+  const setBtn = useCallback((el) => { btn.current = el; hv(el); }, [hv]);
   if (!g) return null;
   const [t, d, f, e, n] = g; // 이름 · 정의 · 식 · 예 · 덧붙임(선택)
   return (
     <>
-      <button ref={btn} type="button" className="cl-info" aria-label={`${t} 설명`} aria-expanded={open} aria-describedby={open ? id : undefined}
-        onMouseEnter={(ev) => ev.pointerType !== "touch" && setOpen(true)} onMouseLeave={() => setOpen(false)}
-        onFocus={(ev) => ev.target.matches(":focus-visible") && setOpen(true)} onBlur={() => setOpen(false)}
-        onClick={() => setOpen((o) => !o)}>
+      <button ref={setBtn} type="button" className="cl-info" aria-label={`${t} 설명`} aria-expanded={open} aria-describedby={open ? id : undefined}
+        onClick={() => hv.api.current?.toggle()}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></svg></button>
-      {open && pos && createPortal(
-        <div id={id} role="tooltip" className="cl-infotip" style={pos.above != null ? { left: pos.left, bottom: innerHeight - pos.above } : { left: pos.left, top: pos.top }}>
+      {open && (
+        <Tip id={id} anchor={() => itAnchor(btn.current)} place="below" hoverable className="cl-infotip">
           <div className="cl-it-t">{t}</div><div>{d}</div><div className="cl-it-f">{f}</div><div className="cl-it-e">{e}</div>{n && <div className="cl-it-n">{n}</div>}
-        </div>, document.body)}
+        </Tip>)}
     </>
   );
 }

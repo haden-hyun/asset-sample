@@ -2,7 +2,7 @@
  * 성과 `/performance` — 05-performance.md 규격(시안 docs/redesign/assets/performance.html).
  * 12컬럼 그리드 1개: r1 KPI 3칸 / 재산정 띠 / P-02f 수익률 · P-03f 묶음별 / P-05f 요인 · 종목 기여 / P-04f 하락 폭.
  * 묶음 · 기간은 셸 헤더(H-R1 · H-R3). 상태는 카드 단위(02 §4.3 API 실패 → 카드 매핑).
- * hover 공통 Tip(틀 A~C)과 카드 연동 링은 ④ Tip 결정 뒤 붙인다 — 지금은 부품의 onActive 와 틀 D 읽기 값(범례 · 머리 주석)까지.
+ * hover 시간 · 위치는 tip.js(D안). 지금은 footer 재산정 칩 → P-02f 연동과 용어 툴팁까지. 데이터 마크 상자(틀 A~C) · 스크럽 연결은 ④ hover 2단계.
  */
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -15,6 +15,7 @@ import { EqLine, ZeroRows } from "./bars.jsx";
 import { useChart } from "./charts.js";
 import { ddChart, ddMarks, pc2, retChart } from "./perf-chart.js";
 import { MINUS, dir, isoMs, sWon, won } from "./format.js";
+import { useHvLink } from "./tip.jsx";
 import "./perf.css";
 
 /** 기간 = 공용 PERIODS_PERF(02 §2.5 순서). 기본 전체 */
@@ -124,6 +125,7 @@ const Swatch = ({ k, up }) => (
 
 /** P-02f 수익률(c1–8, h352). 범례 줄 = 틀 D 읽기 값 */
 function ReturnsCard({ rq, s, scope, period, span, fd }) {
+  const evLink = useHvLink("events"); // footer 재산정 칩 hover → 재산정 날 표식(03 §4-6)
   const total = s ? s.return_basis === "total" : true;
   const pts = useMemo(() => rq.data?.points || [], [rq.data]);
   const series = useMemo(() => {
@@ -151,7 +153,8 @@ function ReturnsCard({ rq, s, scope, period, span, fd }) {
   const i = at ?? n - 1;
   const up = (series[0]?.v[n - 1] ?? 0) >= 0;
   return (
-    <section className="pf-card pf-h352 c1-8" aria-labelledby="pf-ret-h">
+    <section className={`pf-card pf-h352 c1-8${evLink ? " cl-link" : ""}`} aria-labelledby="pf-ret-h">
+      {evLink?.cue && <span className="cl-cue">{evLink.cue}</span>}
       <div className="pf-ch"><h2 id="pf-ret-h">수익률</h2><span className="pf-sub cl-num">{span}</span></div>
       {rq.isLoading ? <Skeleton h={288} className="pf-mt8" />
         : rq.isError ? <CardError what="수익률 추이" q={rq} h={288} className="pf-mt8" />

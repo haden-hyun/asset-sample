@@ -12,6 +12,9 @@ import { Find } from "./Search.jsx";
 import { ItemDrawer } from "./PriceDrawer.jsx";
 import { ROUTES, routeOf } from "./routes.js";
 import { useOverlay } from "./overlay.jsx";
+import { intent } from "./tip.js";
+import { Tip, TipAct, TipBand, TipGroup, TipHead, TipNote, TipRow, hvLink, useHvLink, useIntent } from "./tip.jsx";
+import { shortName } from "./format.js";
 
 /** 화면 아이콘 — docs/redesign/assets/icons/*.svg 의 내용 그대로(24 뷰박스 선형) */
 const ICON = {
@@ -293,9 +296,7 @@ function Footer({ s }) {
         onClick={(e) => (open ? close(false) : chip(null)(e))}>{fl}<Ico k="chevU" /></button>
       {ready && (
         <div className="sh-fc">
-          {chipsOf(s).map(([k, c, g, t, row]) => (row
-            ? <button key={k} type="button" className={`sh-chip ${c}`} onClick={chip(row)}>{g && <G g={g} />}{t}</button>
-            : <span key={k} className={`sh-chip ${c}`}>{g && <G g={g} />}{t}</span>))}
+          {chipsOf(s).map(([k, c, g, t, row]) => <FootChip key={k} k={k} c={c} g={g} t={t} s={s} onClick={row ? chip(row) : undefined} />)}
         </div>
       )}
       <div className="sh-fr">
@@ -305,6 +306,55 @@ function Footer({ s }) {
       {open && ready && <StatusPop s={s} anchor={btn} hit={hit} onClose={close} />}
     </div></footer>
   );
+}
+
+/** F-C 칩 + hover 카드(02 §2.6 'hover 300ms → 칩 위 카드', 03 §4-8 틀 C). 연동은 03 §4-6 표 */
+const CHIP_LINK = { events: { to: "events", cue: "재산정 날 표식" }, fx: { to: "fx", cue: "전일 환율 기준 환 요인" }, fails: { to: "badge-bad" } };
+function FootChip({ k, c, g, t, s, onClick }) {
+  const ref = useRef(null);
+  const [open, setOpen] = useState(false);
+  const lk = useHvLink("chip-fails");
+  const hv = useIntent("ui", {
+    open: () => setOpen(true), close: () => setOpen(false),
+    link: () => CHIP_LINK[k] && hvLink(CHIP_LINK[k]), unlink: () => CHIP_LINK[k] && hvLink(null),
+  }, { group: "fc" });
+  const set = useCallback((el) => { ref.current = el; hv(el); }, [hv]);
+  const cls = `sh-chip ${c}${k === "fails" && lk ? " sh-hv-on" : ""}`;
+  const body = <>{g && <G g={g} />}{t}</>;
+  return (
+    <>
+      {onClick ? <button ref={set} type="button" className={cls} onClick={onClick}>{body}</button>
+        : <span ref={set} className={cls}>{body}</span>}
+      {open && <Tip anchor={() => ref.current} place="above" frame="C" hoverable><ChipCard k={k} s={s} /></Tip>}
+    </>
+  );
+}
+/** 칩 카드 내용 — ① 칩 글자 / ③ 마지막 수집 · 영향 / ④ 상세 위치(누르면 데이터 상태의 그 행). 링크 없음(행동은 칩 누름) */
+function ChipCard({ k, s }) {
+  const { h } = s;
+  const where = (row) => <TipNote>누르면 데이터 상태의 {row} 행을 연다.</TipNote>;
+  if (k === "events") {
+    const last = s.events[s.events.length - 1];
+    return (<><TipHead chip="기준가">◐ 재산정 {s.events.length}</TipHead>
+      <TipRow k="최근">{md(last.date)}{last.magnitude_pct != null ? ` · ${last.magnitude_pct > 0 ? "+" : "−"}${Math.abs(last.magnitude_pct).toFixed(1)}%` : ""}</TipRow>
+      <TipNote>재산정 날은 성과 수익률 차트에 ○로 표시하고, 재산정 제외 선이 그날을 뺀다. 누르면 데이터 상태의 재산정 행을 연다.</TipNote></>);
+  }
+  if (k === "gap") return (<><TipHead chip="7일 안">◐ 누락 {md(s.recentGap.date)}</TipHead>
+    <TipRow k="마지막 적재">{h.loaded_at ? `${md(String(h.loaded_at).slice(0, 10))} ${hm(h.loaded_at)}` : "—"}</TipRow>
+    <TipNote>그날 잔고가 적재되지 않아 앞뒤 날 값으로 잇는다. 누르면 데이터 상태의 적재 행을 연다.</TipNote></>);
+  if (k === "fx") return (<><TipHead chip={`${h.fx_worst_days_stale}일`}>◐ 환율 지연</TipHead>
+    <TipRow k="영향">해외 {h.fx_stale_positions}종목 원화 평가</TipRow>
+    <TipNote>환율 타일과 기간 증감의 환 요인은 전일 환율 기준이다. 누르면 데이터 상태의 환율 행을 연다.</TipNote></>);
+  if (k === "div") return (<><TipHead>◐ 배당 지연</TipHead>
+    <TipRow k="마지막 기록">{h.sources?.dividend?.latest ? md(h.sources.dividend.latest) : "—"}</TipRow>
+    <TipNote>그 뒤 지급은 아직 반영되지 않았다. 누르면 데이터 상태의 배당 행을 연다.</TipNote></>);
+  if (k === "fails") return (<><TipHead>{BAD} 실패 {s.fails}</TipHead>
+    {s.dags.dags.filter((n) => n.state === "bad").slice(0, 3).map((n) => <TipRow key={n.id ?? n.name} k="실패 단계">{n.name}</TipRow>)}
+    {where("수집 흐름")}</>);
+  if (k === "closed") return (<><TipHead>휴장</TipHead>
+    {s.closed.map((m) => <TipRow key={m} k={MK[m]}>{h.markets.as_of[m].reason}</TipRow>)}
+    <TipNote>휴장 시장의 종목은 직전 거래일 종가로 평가한다. 누르면 데이터 상태의 휴장 행을 연다.</TipNote></>);
+  return (<><TipHead>갱신 중</TipHead><TipNote>새 적재를 감지해 화면 값을 다시 가져오는 중이다.</TipNote></>);
 }
 
 /** 헤더 세그먼트(알약 그룹) */
@@ -359,12 +409,58 @@ function useBadges() {
   return { warn, bad };
 }
 
+/** 목표 대비 % 차(허용 띠 밖으로 벗어난 만큼) */
+const offOf = (c) => { const hi = c.target_ratio_pct + c.band_pp, lo = c.target_ratio_pct - c.band_pp; return c.current_ratio_pct > hi ? c.current_ratio_pct - hi : c.current_ratio_pct - lo; };
+const pp1 = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}%p`;
+
+/** 패널 배지 상태 카드(02 §2.4 배지 표, 03 §4-8 틀 C hoverable) — warn = 목표 대비 범위 밖, bad = 흐름 수집 실패 */
+function BadgeCard({ kind }) {
+  const { details } = useAllocations();
+  const lin = useLineage().data;
+  if (kind === "warn") {
+    const grp = details.map((d) => d.data).filter(Boolean)
+      .map((d) => ({ d, out: (d.categories || []).filter((c) => c.in_band === false) })).filter((x) => x.out.length);
+    const n = grp.reduce((a, x) => a + x.out.length, 0);
+    return (
+      <>
+        <TipHead chip={`◆ 범위 밖 ${grp.length}묶음 · ${n}항목`}>목표 대비</TipHead>
+        {grp.map(({ d, out }) => (
+          <div key={d.scope_code}>
+            <TipGroup>{SCOPE_LABEL[d.scope_code] || d.scope_name}</TipGroup>
+            {out.slice(0, 6).map((c) => (
+              <TipRow key={c.category_id ?? c.category_name} k={shortName(c.category_name)} viz={<TipBand cur={c.current_ratio_pct} tg={c.target_ratio_pct} bd={c.band_pp} />}>
+                {c.current_ratio_pct.toFixed(1)}% <small>{pp1(offOf(c))}</small>
+              </TipRow>))}
+          </div>
+        ))}
+        <TipAct left={<><i className="t-sw" aria-hidden="true" />허용 범위 · <span className="t-g warn" aria-hidden="true">◆</span> 지금</>}>
+          <Link to={`/allocation/rebal${grp[0] ? `?scope=${grp[0].d.scope_code}` : ""}`}>리밸런싱 계산 ›</Link>
+        </TipAct>
+      </>
+    );
+  }
+  const bad = (lin?.nodes || []).filter((x) => x.kind === "dag" && x.state === "bad");
+  return (
+    <>
+      <TipHead chip={`${BAD} 실패 ${bad.length}`}>흐름</TipHead>
+      {bad.slice(0, 6).map((x) => (
+        <TipRow key={x.id} k={`${x.prefix || ""}${x.name}`}><span className="t-g bad" aria-hidden="true">{BAD}</span> {x.fields?.failed_task || "실패"}</TipRow>))}
+      {bad.length > 6 && <TipRow k={`외 ${bad.length - 6}`} />}
+      <TipNote>{bad.find((x) => x.reason)?.reason}</TipNote>
+      <TipAct><Link to="/data/lineage">흐름 ›</Link></TipAct>
+    </>
+  );
+}
+const SCOPE_LABEL = { ISA: "ISA", BROKERAGE: "위탁", PENSION_SAVINGS: "연금저축", RETIREMENT: "퇴직연금", CRYPTO: "가상자산" };
+
 function Panel({ rail, over, onToggle, toggleRef, path }) {
   const badges = useBadges();
   const [folded, setFolded] = useState(readGroups);
   const [pop, setPop] = useState(null); // "disp" | "acct"
-  const [tip, setTip] = useState(null);
-  const tipT = useRef(0);
+  const [tip, setTip] = useState(null); // { el, badge: "warn"|"bad"|null, text }
+  const sideRef = useRef(null);
+  const tips = useRef(new Map()); // 요소 → intent api
+  const badgeLink = useHvLink("badge-bad", "badge-warn"); // footer 실패 칩 · H-02 요약줄 hover → 배지 항목 테두리
   const setRef = useRef(null);
   const acctRef = useRef(null);
   const cur = routeOf(path)?.g;
@@ -381,20 +477,30 @@ function Panel({ rail, over, onToggle, toggleRef, path }) {
     setPop(null);
     if (refocus) (p === "disp" ? setRef : acctRef).current?.focus();
   }, []);
-  // 레일 이름 툴팁 — UI 아이콘이라 300ms 뒤
-  const tipOn = (e) => {
-    const el = e.target.closest?.("[data-tip]");
-    clearTimeout(tipT.current);
-    if (!el || !icon) { setTip(null); return; }
-    const show = () => { const r = el.getBoundingClientRect(); setTip({ text: el.dataset.tip, x: r.right + 8, y: r.top + r.height / 2 }); };
-    if (e.type === "focus") show(); else tipT.current = setTimeout(show, 300);
-  };
-  const tipOff = () => { clearTimeout(tipT.current); setTip(null); };
-  useEffect(() => () => clearTimeout(tipT.current), []);
-  useEffect(tipOff, [icon, path]);
+  // 레일 이름 툴팁(레일일 때만) · 배지 상태 카드(펼침 · 레일 모두) — UI 종류(tip.js intent "ui": 300ms · 150ms 유예, 같은 무리 즉시)
+  useEffect(() => {
+    const apis = new Map();
+    sideRef.current?.querySelectorAll("[data-tip]").forEach((el) => {
+      const b = el.querySelector(".sh-badge");
+      const badge = b ? (b.classList.contains("warn") ? "warn" : "bad") : null;
+      if (!icon && !badge) return;
+      apis.set(el, intent(el, "ui", {
+        group: "rail",
+        open: () => setTip({ el, badge, text: el.dataset.tip }),
+        close: () => setTip(null),
+        link: () => badge && hvLink(badge === "warn" ? { to: "chk", cue: "점검 띠의 같은 항목" } : { to: "chip-fails" }),
+        unlink: () => badge && hvLink(null),
+      }));
+    });
+    tips.current = apis;
+    return () => { apis.forEach((a) => a.destroy()); setTip(null); };
+  }, [icon, path, folded, badges.warn, badges.bad]);
+  // 키보드 포커스 = 즉시(찾기처럼 data-tip 이 감싼 칸 안의 버튼도 같은 칸으로 본다)
+  const tipFocus = (e) => { const a = tips.current.get(e.target.closest?.("[data-tip]")); if (a && e.target.matches(":focus-visible")) a.show(); };
+  const tipBlur = (e) => tips.current.get(e.target.closest?.("[data-tip]"))?.hide();
 
   return (
-    <aside className="sh-side" aria-label="주 메뉴" onMouseOver={tipOn} onFocus={tipOn} onMouseLeave={tipOff} onBlur={tipOff}>
+    <aside className="sh-side" aria-label="주 메뉴" ref={sideRef} onFocus={tipFocus} onBlur={tipBlur}>
       <div className="sh-p1">
         <Link to="/" className="sh-brand" aria-label="홈" data-tip="홈"><span className="sh-mark" aria-hidden="true" /><span className="sh-lbl">자산 대시보드</span>
           {import.meta.env.VITE_SAMPLE && <span className="sh-tag">샘플</span>}</Link>
@@ -416,7 +522,7 @@ function Panel({ rail, over, onToggle, toggleRef, path }) {
                 const bt = n ? `${b === "warn" ? "범위 밖" : "실패"} ${n}` : "";
                 const glyph = b === "warn" ? "◆" : BAD;
                 return (
-                  <NavLink key={to} to={to} end className="sh-nav" data-tip={`${name}${bt ? ` · ${glyph} ${bt}` : ""}`}>
+                  <NavLink key={to} to={to} end className={`sh-nav${n > 0 && badgeLink?.to === `badge-${b}` ? " sh-hv-on" : ""}`} data-tip={`${name}${bt ? ` · ${glyph} ${bt}` : ""}`}>
                     <Ico k={ic} /><span className="sh-lbl">{name}</span>
                     {n > 0 && <span className={`sh-badge ${b}`}><span aria-hidden="true">{glyph}</span><span aria-hidden="true">{n}</span><span className="sh-sr"> · {bt}</span></span>}
                     {n > 0 && <span className={`sh-dot ${b}`} aria-hidden="true">{glyph}</span>}
@@ -435,7 +541,9 @@ function Panel({ rail, over, onToggle, toggleRef, path }) {
           onClick={() => setPop((p) => (p === "acct" ? null : "acct"))}><Ico k="account" /><span className="sh-lbl">계정</span></button>
         {pop === "acct" && <AccountPop anchor={acctRef} onClose={closePop} />}
       </div>
-      {tip && <div className="sh-tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>}
+      {tip && (tip.badge
+        ? <Tip anchor={tip.el} place="beside" frame="C" hoverable><BadgeCard kind={tip.badge} /></Tip>
+        : <Tip anchor={tip.el} place="rail" className="cl-tip-nm">{tip.text}</Tip>)}
     </aside>
   );
 }
