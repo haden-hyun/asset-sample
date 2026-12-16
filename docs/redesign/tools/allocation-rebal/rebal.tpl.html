@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>리밸런싱 · 자산 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<!-- 빌드: node docs/redesign/tools/build-allocation-rebal.mjs (셸 = home/home.tpl.html 표식 구간, 토큰 = allocation/tokens.css, 공용 = allocation/plan.common.html, 본문 = 이 파일 → docs/redesign/assets/allocation-rebal.html).
+     규격: docs/redesign/16-allocation-rebal.md. URL 옵션: ?theme= · ?sign=global · ?rail · ?scope= · ?sell=0|1 · ?amt=0|1000000 · ?h=a|b · ?fit=a|b · ?focus=rsG&k=n · ?qa
+     ?state= loading · error · precalc · saving · saved · fail · hist -->
+<style>
+/*__CSS_SHELL__*/
+/*__CSS_TIP__*/
+/*__CSS_PLAN__*/
+/* ── 리밸런싱 본문 (16-allocation-rebal.md §2 · §3) ── */
+.inc{display:flex;flex-direction:column}
+.inc.fitb{align-self:start}
+.rad{margin-top:10px;display:flex;flex-direction:column;gap:6px;border:0;padding:0}
+.rad legend{font-size:13px;font-weight:500;color:var(--ink);padding:0;margin-bottom:4px}
+.rad label{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:8px;align-items:start;padding:8px 10px;border-radius:var(--r-control);box-shadow:inset 0 0 0 1px var(--hair);cursor:pointer}
+.rad label:hover{box-shadow:inset 0 0 0 1px var(--hair-strong)}
+.rad label:has(input:checked){box-shadow:inset 0 0 0 2px var(--accent)}
+.rad input{appearance:none;width:16px;height:16px;margin:2px 0 0;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--hair-strong);background:var(--surface);cursor:pointer}
+.rad input:checked{box-shadow:inset 0 0 0 5px var(--accent)}
+.rad input:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.rad b{font-size:13px;font-weight:600;color:var(--ink);line-height:20px}
+.rad small{grid-column:2;font-size:12px;color:var(--muted);line-height:18px}
+.inc .fld{margin-top:12px}
+.inc .kvl{margin-top:8px;padding-top:8px;border-top:1px solid var(--hair)}
+.inc .go{margin-top:16px}
+.inc:not(.fitb) .go{margin-top:auto}
+.inc .go .btn{width:100%;height:36px}
+</style>
+</head>
+<body>
+<!--__BODY_TOP__-->
+    <main class="main"><div class="wrap"><div class="grid" id="grid">
+
+      <!-- 1.1 옵션 · A-06 -->
+      <section class="card inc c1-4" id="opt" aria-labelledby="opH">
+        <div class="ch"><h2 id="opH">옵션</h2><span class="sub">묶음 안에서만 매매</span></div>
+        <form id="opF" novalidate style="display:contents">
+          <fieldset class="rad"><legend>방식</legend>
+            <label><input type="radio" name="sell" value="1"><span><b>매도 포함</b></span><small>목표에 맞춤 · 넘친 카테고리를 판다</small></label>
+            <label><input type="radio" name="sell" value="0"><span><b>매수만</b></span><small>추가 납입으로 맞춤 · 팔지 않는다</small></label>
+          </fieldset>
+          <label class="fld"><span>추가 납입</span><span class="inp" id="amtBox"><input id="amt" type="text" inputmode="numeric" autocomplete="off" aria-describedby="amtHelp"><span class="u">원</span></span></label>
+          <div class="help" id="amtHelp"></div>
+          <dl class="kvl" id="inKv"></dl>
+          <div class="go"><button type="submit" class="btn" id="calc">계산</button></div>
+        </form>
+      </section>
+      <!-- 1.2 리밸런싱 결과 · A-06 (금액 발산 │ 편차 덤벨 · 표 · 세금 안내 · 저장) -->
+      <section class="card c5-12" id="resCard" aria-labelledby="resH">
+        <div class="ch"><h2 id="resH">리밸런싱 결과</h2><span class="sub" id="resSub"></span></div>
+        <div id="rs"></div>
+      </section>
+
+      <!-- 2.1 지난 계획 · A-07 -->
+      <section class="card c1-12" id="history" aria-labelledby="hsH">
+        <div class="ch"><h2 id="hsH">지난 계획</h2><span class="sub" id="hsSub"></span></div>
+        <div id="hs" style="margin-top:8px"></div>
+      </section>
+
+    </div></div></main>
+<!--__BODY_BOT__-->
+<script>
+const DATA = /*__DATA__*/null;
+/*__JS_SHELL__*/
+/*__JS_PLAN__*/
+/* ══ 리밸런싱 본문 ══ */
+/** 결과 아래 묶음별 세금 안내(현행 Allocation.jsx NOTES 를 03 §5 문체로) */
+const TAX = {
+  BROKERAGE: "해외주식 매도 차익은 연 250만원 초과분에 22% 과세된다. 매수만이면 세금이 없다.",
+  ISA: "ISA 안 매매 손익은 합산해 비과세 한도 200만원까지 세금이 없다.",
+  PENSION_SAVINGS: "연금저축 안 매매는 세금이 생기지 않고 인출할 때까지 미뤄진다.",
+  CRYPTO: "가상자산 매매 차익은 지금 비과세다(과세 시행 전).",
+  RETIREMENT: "퇴직연금 안 매매는 과세가 이연된다. 위험자산은 70%까지만 담을 수 있다.",
+};
+let SELL = Q.get("sell") === "0" ? 0 : 1;
+let AMT = [0, 1000000].includes(+Q.get("amt")) ? +Q.get("amt") : 0;
+function drawInput() {
+  const s = S();
+  document.querySelectorAll('#opF input[name="sell"]').forEach((r) => (r.checked = +r.value === SELL));
+  $("#amt").value = nf.format(AMT);
+  helpOk();
+  $("#inKv").innerHTML = `<dt>묶음 평가</dt><dd>${manU(s.total + s.cash)}</dd><dt>대기 현금 ${info("cash")}</dt><dd>${manU(s.cash)}</dd><dt>범위 밖</dt><dd>${outOf(SCOPE) ? `<span class="warn-t"><span class="g" aria-hidden="true">◆</span> ${outOf(SCOPE)}</span>` : "0"}</dd>`;
+  bindInfo($("#opt"));
+  $("#opt").classList.toggle("fitb", !FITA);
+}
+function helpOk() { $("#amtBox").classList.remove("bad"); $("#amt").removeAttribute("aria-invalid"); $("#amtHelp").className = "help"; const v = toKey($("#amt").value); $("#amtHelp").textContent = v ? `${manU(v)}원 · 계좌 밖에서 더 넣을 돈` : "0원 · 묶음 안 금액만으로 맞춤"; }
+function helpBad(t) { $("#amtBox").classList.add("bad"); $("#amt").setAttribute("aria-invalid", "true"); $("#amtHelp").className = "help bad"; $("#amtHelp").textContent = t; }
+$("#amt").addEventListener("input", () => helpOk());
+$("#amt").addEventListener("blur", () => { $("#amt").value = nf.format(toKey($("#amt").value)); });
+// 방식이 바뀌면 바로 다시 계산(현행 Planner 와 같다)
+$("#opF").addEventListener("change", (e) => { if (e.target.name === "sell") { SELL = +e.target.value; PSAVE = "idle"; drawRes(); sync(); } });
+$("#opF").onsubmit = (e) => {
+  e.preventDefault();
+  const v = toKey($("#amt").value);
+  if (!AMTS(`R${SELL}_`).includes(v)) return helpBad(`[시안] 계산 가능 금액 ${AMTS(`R${SELL}_`).map((a) => (a ? manU(a).replace(".0만", "만") : "0")).join(" · ")}`);
+  AMT = v; PSAVE = "idle"; helpOk(); drawRes(); sync();
+};
+function sync() { const u = new URL(location.href); u.searchParams.set("sell", SELL); u.searchParams.set("amt", AMT); history.replaceState(null, "", u); }
+function drawRes() { drawPlan({ mode: "R", key: `R${SELL}_${AMT}`, sub: `${S().n} · ${SELL ? "매도 포함" : "매수만"}${AMT ? ` · 추가 ${manU(AMT).replace(".0만", "만")}` : ""}`, tax: TAX[SCOPE], inp: AMT }); }
+
+/* ── 시작 ── */
+function drawAll() { if (ST === "loading") return; if (ST !== "precalc" && ST !== "error") drawRes(); }
+bootShell();
+scopePills(() => { PSAVE = "idle"; drawInput(); drawRes(); drawHistCard(); });
+if (ST === "hist") HIST[SCOPE] = [{ d: "2026-09-25T08:40:00", mode: "REBALANCE", inp: 0, buy: 2590369, sell: 2590369, breach: 2 }, { d: "2026-07-01T20:03:00", mode: "CONTRIBUTE", inp: 1000000, buy: 1000000, sell: 0, breach: 0 }].concat(HIST[SCOPE]); // [시안] 지난 계획 여러 행
+if (ST === "saving") PSAVE = "saving";
+if (ST === "saved") PSAVE = "saved";
+function applyState() {
+  const n = S().cats.length;
+  if (ST === "loading") { loadingShell(); $("#resCard").style.height = planH(n, "R") + "px"; $("#history").style.height = "160px"; }
+  if (ST === "error") { $("#resCard").style.height = planH(n, "R") + "px"; errBlock($("#resCard"), "리밸런싱 결과", "f0a3d2"); }
+  if (ST === "precalc") { $("#resSub").textContent = S().n; $("#resCard").style.height = planH(n, "R") + "px"; $("#rs").innerHTML = `<div class="rs-empty" style="height:${planH(n, "R") - 64}px"><b>리밸런싱 결과 없음</b><span>방식과 추가 납입을 정하고 계산하면 카테고리별 매매 금액이 나온다.</span><button type="button" class="btn-g" onclick="document.getElementById('calc').click()">계산</button></div>`; }
+}
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  if (ST !== "loading") { drawInput(); drawHistCard(); } else $("#amt").value = "";
+  drawAll(); applyState();
+  abPanel([["h", "결과 높이 식", [["a", "A 종목 접힘"], ["b", "B 종목 펼침"]]], ["fit", "옵션 카드 높이", [["a", "A 결과에 맞춤"], ["b", "B 내용 높이"]]]]);
+  afterBoot();
+});
+</script>
+</body>
+</html>

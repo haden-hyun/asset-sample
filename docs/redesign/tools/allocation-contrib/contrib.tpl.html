@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>납입 · 자산 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<!-- 빌드: node docs/redesign/tools/build-allocation-contrib.mjs (셸 = home/home.tpl.html 표식 구간, 토큰 = allocation/tokens.css, 공용 = allocation/plan.common.html, 본문 = 이 파일 → docs/redesign/assets/allocation-contrib.html).
+     규격: docs/redesign/15-allocation-contrib.md. URL 옵션: ?theme= · ?sign=global · ?rail · ?scope= · ?amt=500000 · ?h=a|b(결과 높이 식) · ?fit=a|b(입력 카드 높이) · ?focus=ctb|gl|rsG&k=n · ?qa
+     ?state= loading · error · precalc · saving · saved · fail · hist -->
+<style>
+/*__CSS_SHELL__*/
+/*__CSS_TIP__*/
+/*__CSS_PLAN__*/
+/* ── 납입 본문 (15-allocation-contrib.md §2 · §3) ── */
+.h280{height:280px}
+.fig{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
+.fig b{font:600 15px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.lgr{height:20px;margin-top:8px;display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.lgr span{display:inline-flex;align-items:center;gap:5px}
+.lgr .ro-d{color:var(--ink);font-weight:600;font-family:var(--f-num);min-width:52px}
+.lgr b{font:600 13px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.lgr svg{flex:none}
+.plot{height:188px;margin-top:8px}
+.ctb-step{fill:none;stroke:var(--a-pension);stroke-width:2.25;stroke-linejoin:round}
+.ctb-pace{stroke:var(--faint);stroke-width:1.5;stroke-dasharray:3 3}
+.ctb-cap{stroke:var(--ink);stroke-width:1;stroke-dasharray:6 3}
+.ctb-capl{font:500 11px var(--f-ui);fill:var(--ink)}
+.ctb-grid{stroke:var(--hair);stroke-width:1}
+.ctb-mg{stroke:var(--hair);stroke-width:1;stroke-dasharray:2 4}
+.ctb-dot{fill:var(--surface);stroke:var(--a-pension);stroke-width:2}
+.ctb-x{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3}
+.pill{fill:var(--scrub-pill-bg)}
+.pill-t{font:600 10.5px var(--f-num);fill:var(--scrub-pill-fg)}
+/* 1.2 납입 목표 */
+.gls{margin-top:10px;display:flex;flex-direction:column;gap:14px}
+.gl{border-radius:4px;position:relative}
+.gl.hl{background:var(--ink-wash)}
+.gls.hv-dim .gl:not(.hv-me){opacity:.45}
+.gl-t{display:flex;justify-content:space-between;gap:8px;font-size:12px;height:18px;align-items:center;white-space:nowrap}
+.gl-t span:first-child{color:var(--ink);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.gl-t .n{color:var(--body);font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.gl-t .n b{color:var(--ink);font-weight:600}
+.gb{position:relative;height:8px;margin-top:4px;border-radius:4px;background:var(--sunk)}
+.gb i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--series-deposit)}
+.gb .pace{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:var(--ink)}
+.gl-tax{position:absolute;left:20px;right:20px;bottom:14px;height:18px;font-size:12px;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.gl-tax b{font:600 12px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.gl-tax .lg{margin-left:auto;display:inline-flex;align-items:center;gap:5px}
+.gl-tax .lg i{display:inline-block;width:2px;height:10px;background:var(--ink);border-radius:1px}
+/* 2.1 금액 입력 */
+.inc{display:flex;flex-direction:column}
+.inc.fitb{align-self:start}
+.inc .fld{margin-top:10px}
+.inc .kvl{margin-top:8px;padding-top:8px;border-top:1px solid var(--hair)}
+.inc .go{margin-top:16px}
+.inc:not(.fitb) .go{margin-top:auto}
+.inc .go .btn{width:100%;height:36px}
+</style>
+</head>
+<body>
+<!--__BODY_TOP__-->
+    <main class="main"><div class="wrap"><div class="grid" id="grid">
+
+      <!-- 1.1 납입 차트 · A-04 (#status) -->
+      <section class="card h280 c1-8" id="status" aria-labelledby="ctH">
+        <div class="ch"><h2 id="ctH">납입</h2><span class="sub" id="ctSub"></span><span class="fig" id="ctFig"></span></div>
+        <div class="lgr" id="ctLg" aria-hidden="true"></div>
+        <div class="plot host" id="ctb" role="img"></div>
+      </section>
+      <!-- 1.2 납입 목표 · A-04 -->
+      <section class="card h280 c9-12" id="glCard" aria-labelledby="glH">
+        <div class="ch"><h2 id="glH">납입 목표</h2><span class="sub" id="glSub"></span></div>
+        <div class="gls host" id="gl" aria-label="납입 목표"></div>
+        <div class="gl-tax" id="glTax"></div>
+      </section>
+
+      <!-- 2.1 금액 입력 · A-05 (#plan) -->
+      <section class="card inc c1-4" id="plan" aria-labelledby="inH">
+        <div class="ch"><h2 id="inH">금액 입력</h2><span class="sub">매수만</span></div>
+        <form id="inF" novalidate style="display:contents">
+          <label class="fld"><span>넣을 금액</span><span class="inp" id="amtBox"><input id="amt" type="text" inputmode="numeric" autocomplete="off" aria-describedby="amtHelp"><span class="u">원</span></span></label>
+          <div class="help" id="amtHelp"></div>
+          <dl class="kvl" id="inKv"></dl>
+          <div class="go"><button type="submit" class="btn" id="calc">계산</button></div>
+        </form>
+      </section>
+      <!-- 2.2 배분 결과 · A-05 (금액 발산 │ 편차 덤벨 · 표 · 저장) -->
+      <section class="card c5-12" id="resCard" aria-labelledby="resH">
+        <div class="ch"><h2 id="resH">배분 결과</h2><span class="sub" id="resSub"></span></div>
+        <div id="rs"></div>
+      </section>
+
+      <!-- 3.1 지난 계획 · A-07 (#history) -->
+      <section class="card c1-12" id="history" aria-labelledby="hsH">
+        <div class="ch"><h2 id="hsH">지난 계획</h2><span class="sub" id="hsSub"></span></div>
+        <div id="hs" style="margin-top:8px"></div>
+      </section>
+
+    </div></div></main>
+<!--__BODY_BOT__-->
+<script>
+const DATA = /*__DATA__*/null;
+/*__JS_SHELL__*/
+/*__JS_PLAN__*/
+/* ══ 납입 본문 ══ */
+const G = DATA.goals, CH = G.chart;
+const AS = DATA.asOf, Y = G.year;
+const monthsLeft = Math.max(1, 12 - +AS.slice(5, 7)); // 현행 format.js monthsLeft
+GLOSS.tax = ["세액공제 예상", "연금저축 · IRP 납입액에 세액공제율을 곱한 값. 총급여 5,500만원 이하 16.5%, 초과 13.2%다(지방소득세 포함)."];
+GLOSS.pace = ["진행 눈금", "기준일까지 지난 날의 비율. 균등하게 나눠 넣었다면 실적이 이 눈금에 있다."];
+
+/* ── 1.1 납입 차트: 누적 계단 · 균등 페이스 · 한도 (면 없음, 03 §3-6 E) ── */
+const dayMs = 864e5, t0 = Date.UTC(Y, 0, 1), t1 = Date.UTC(Y, 11, 31), aMs = Date.UTC(+AS.slice(0, 4), +AS.slice(5, 7) - 1, +AS.slice(8, 10));
+const STEPS = (() => { const pts = [{ t: t0, cum: 0, m: 0 }]; let cum = 0; CH.rows.filter((r) => r[0] <= AS.slice(0, 7)).forEach((r) => { const mo = +r[0].slice(5, 7); cum += r[1]; pts.push({ t: r[0] === AS.slice(0, 7) ? aMs : Date.UTC(Y, mo, 0), cum, m: mo }); }); return pts; })();
+const paceAt = (t) => CH.t * ((t - t0) / (t1 - t0));
+const mdT = (t) => { const d = new Date(t); return `${String(d.getUTCMonth() + 1).padStart(2, "0")}/${String(d.getUTCDate()).padStart(2, "0")}`; };
+const niceStep = (v) => { const e = 10 ** Math.floor(Math.log10(v)), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
+let geo = null;
+function ctLegend(k) { // k = 계단 꼭짓점 번호(1…) 또는 null(최근)
+  const p = k == null ? STEPS.at(-1) : STEPS[k], pc = paceAt(p.t), d = p.cum - pc;
+  const sw = (kind) => kind === "s" ? '<svg width="14" height="8" aria-hidden="true"><path d="M0 6h6V2h8" fill="none" stroke="var(--a-pension)" stroke-width="2"/></svg>' : kind === "p" ? '<svg width="14" height="8" aria-hidden="true"><path d="M0 7L14 1" stroke="var(--faint)" stroke-width="1.5" stroke-dasharray="3 3"/></svg>' : '<svg width="14" height="8" aria-hidden="true"><path d="M0 4h14" stroke="var(--ink)" stroke-width="1" stroke-dasharray="6 3"/></svg>';
+  $("#ctLg").innerHTML = `<span class="ro-d">${k == null ? "최근 " + mdT(p.t) : mdT(p.t)}</span><span>${sw("s")}누적 납입 <b>${manU(p.cum)}</b></span><span>${sw("p")}균등 페이스 <b>${manU(pc)}</b></span><span>차 <b>${manS(d)}</b></span><span>${sw("c")}한도 <b>${manU(CH.t)}</b></span>`;
+}
+function drawChart() {
+  const host = $("#ctb"), W = host.clientWidth, H = 188, m = { l: 48, r: 12, t: 10, b: 22 }, pb = H - m.b;
+  const hiRaw = Math.max(CH.t, STEPS.at(-1).cum) * 1.08, st = niceStep(hiRaw / 3), hi = Math.ceil(hiRaw / st) * st;
+  const x = (t) => m.l + ((t - t0) / (t1 - t0)) * (W - m.l - m.r), y = (v) => m.t + ((hi - v) / hi) * (pb - m.t);
+  let g = "";
+  for (let v = 0; v <= hi + 1; v += st) g += `<line class="ctb-grid" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"${v === 0 ? ' style="stroke:var(--hair-strong)"' : ""}/><text class="ax" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${v ? manU(v).replace(".0만", "만") : "0"}</text>`;
+  for (let k = 0; k < 12; k++) { const a = Date.UTC(Y, k, 1), b = Date.UTC(Y, k + 1, 1); if (k) g += `<line class="ctb-mg" x1="${x(a)}" x2="${x(a)}" y1="${m.t}" y2="${pb}"/>`; g += `<text class="ax" x="${(x(a) + x(b)) / 2}" y="${pb + 16}" text-anchor="middle">${k + 1}월</text>`; }
+  const yt = y(CH.t);
+  g += `<line class="ctb-cap" x1="${m.l}" x2="${W - m.r}" y1="${yt}" y2="${yt}"/><text class="ctb-capl" x="${W - m.r}" y="${yt - 5}" text-anchor="end">한도 ${manU(CH.t)}</text>`;
+  g += `<line class="ctb-pace" x1="${x(t0)}" y1="${y(0)}" x2="${x(t1)}" y2="${yt}"/>`;
+  let d = `M${x(STEPS[0].t)},${y(0)}`; for (let i = 1; i < STEPS.length; i++) d += `H${x(STEPS[i].t)}V${y(STEPS[i].cum)}`;
+  g += `<path class="ctb-step" d="${d}"/><circle class="ctb-dot" cx="${x(STEPS.at(-1).t)}" cy="${y(STEPS.at(-1).cum)}" r="3.5"/><g id="ctX"></g>`;
+  host.innerHTML = `<svg class="ch-svg" width="${W}" height="${H}" aria-hidden="true">${g}</svg>`;
+  geo = { x, y, m, pb, W };
+  $("#ctSub").textContent = `${Y}년 · ${CH.l}`;
+  $("#ctFig").innerHTML = `<b>${manU(CH.a)}</b> / ${manU(CH.t)}${CH.t > CH.a ? ` · 남은 ${manU(CH.t - CH.a)}` : " · 한도 채움"}`;
+  host.setAttribute("aria-label", `${Y}년 ${CH.l} 누적 납입 ${won(CH.a)}원, 한도 ${won(CH.t)}원, 균등 페이스 대비 ${man1(CH.a - paceAt(aMs))}. 화살표로 달마다 읽는다`);
+  ctLegend(null);
+}
+function ctShow(k) {
+  const p = STEPS[k], { x, y, pb, m } = geo, X = x(p.t), lab = mdT(p.t), w = lab.length * 6.2 + 10;
+  $("#ctX").innerHTML = `<line class="ctb-x" x1="${X}" x2="${X}" y1="${m.t}" y2="${pb}"/><circle cx="${X}" cy="${y(p.cum)}" r="4" fill="var(--a-pension)"/><circle cx="${X}" cy="${y(paceAt(p.t))}" r="3" fill="var(--surface)" stroke="var(--faint)" stroke-width="1.5"/><rect class="pill" x="${Math.max(m.l, Math.min(geo.W - m.r - w, X - w / 2))}" y="${pb + 2}" width="${w}" height="18" rx="4"/><text class="pill-t" x="${Math.max(m.l + w / 2, Math.min(geo.W - m.r - w / 2, X))}" y="${pb + 15}" text-anchor="middle">${lab}</text>`;
+  ctLegend(k);
+  live.textContent = `${lab}, 누적 납입 ${won(p.cum)}원, 균등 페이스 ${won(paceAt(p.t))}원`;
+}
+function ctHide() { $("#ctX") && ($("#ctX").innerHTML = ""); ctLegend(null); }
+function bindChart() {
+  const host = $("#ctb"); host.tabIndex = 0; let ki = STEPS.length - 1;
+  const near = (px) => { let b = 1, bd = 1e9; for (let i = 1; i < STEPS.length; i++) { const d = Math.abs(geo.x(STEPS[i].t) - px); if (d < bd) { bd = d; b = i; } } return b; };
+  const api = intent(host, "scrub", { at: (cx, cy) => { const r = host.getBoundingClientRect(); const px = cx - r.left; return px < geo.m.l - 4 || px > geo.W ? null : near(px); }, open: (k) => ctShow(k), close: () => ctHide() });
+  host.onkeydown = (e) => { const n = STEPS.length - 1; if (["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) { e.preventDefault(); ki = e.key === "Home" ? 1 : e.key === "End" ? n : Math.max(1, Math.min(n, ki + (e.key === "ArrowRight" ? 1 : -1))); api.show(ki, "key"); } if (e.key === "Escape") api.hide("esc"); };
+  host.onfocus = () => { if (host.matches(":focus-visible") || Q.get("focus")) api.show(ki, "key"); };
+  host.onblur = () => api.hide("blur");
+}
+
+/* ── 1.2 납입 목표(목표 막대 + 진행 눈금) ── */
+function drawGoals() {
+  $("#glSub").innerHTML = `${Y}년 · 진행 눈금 ${G.pace}% ${info("pace")}`;
+  $("#gl").innerHTML = G.list.map((g, i) => `<div class="gl" data-i="${i}"><div class="gl-t"><span>${esc(g.l)}</span><span class="n"><b>${g.pct.toFixed(1)}%</b> · ${manU(g.a)} / ${manU(g.t)}</span></div><div class="gb" aria-hidden="true"><i style="width:${Math.min(100, g.pct)}%"></i><span class="pace" style="left:calc(${G.pace}% - 1px)"></span></div></div>`).join("");
+  $("#glTax").innerHTML = `세액공제 예상 <b>${manU(G.tax.save)}</b> · ${G.tax.rate}% ${info("tax")}<span class="lg"><i></i>진행 눈금</span>`;
+  bindInfo($("#glCard"));
+}
+function goalTip(i) {
+  const g = G.list[i], gap = g.pct - G.pace, mo = g.rem > 0 ? g.rem / monthsLeft : 0;
+  return tH(esc(g.l), `${Y}년`) + tV(`${g.pct.toFixed(1)}%`, `${manU(g.a)} / ${manU(g.t)}`)
+    + tR("눈금과 차", tM(g.pct / 100, "var(--series-deposit)"), pp1(gap)) + tR("남은 금액", "", g.rem > 0 ? manU(g.rem) : "0")
+    + tR("월 필요액", "", g.rem > 0 ? `${manU(mo)} × ${monthsLeft}` : "—")
+    + tN(gap >= 0 ? "진행 눈금보다 앞선다." : "진행 눈금보다 뒤처진다.");
+}
+const goalSay = (i) => { const g = G.list[i]; return `${g.l}, 실적 ${g.pct.toFixed(1)}%, ${won(g.a)}원, 목표 ${won(g.t)}원, 진행 눈금 ${G.pace}%`; };
+
+/* ── 2.1 금액 입력 → 2.2 배분 결과 ── */
+let AMT = AMTS("C").includes(+Q.get("amt")) ? +Q.get("amt") : 1000000;
+function drawInput() {
+  const s = S();
+  $("#amt").value = nf.format(AMT);
+  helpOk();
+  $("#inKv").innerHTML = `<dt>묶음 평가</dt><dd>${manU(s.total + s.cash)}</dd><dt>대기 현금 ${info("cash")}</dt><dd>${manU(s.cash)}</dd><dt>범위 밖</dt><dd>${outOf(SCOPE) ? `<span class="warn-t"><span class="g" aria-hidden="true">◆</span> ${outOf(SCOPE)}</span>` : "0"}</dd>`;
+  bindInfo($("#plan"));
+  $("#plan").classList.toggle("fitb", !FITA);
+}
+function helpOk() { $("#amtBox").classList.remove("bad"); $("#amt").removeAttribute("aria-invalid"); $("#amtHelp").className = "help"; $("#amtHelp").textContent = `${manU(toKey($("#amt").value))}원 · 저장한 목표 기준으로 모자란 카테고리부터 매수`; }
+function helpBad(t) { $("#amtBox").classList.add("bad"); $("#amt").setAttribute("aria-invalid", "true"); $("#amtHelp").className = "help bad"; $("#amtHelp").textContent = t; }
+$("#amt").addEventListener("input", () => { const v = toKey($("#amt").value); if (v) helpOk(); });
+$("#amt").addEventListener("blur", () => { const v = toKey($("#amt").value); if (v) $("#amt").value = nf.format(v); });
+$("#inF").onsubmit = (e) => {
+  e.preventDefault();
+  const v = toKey($("#amt").value);
+  if (!v) return helpBad("0보다 큰 금액");
+  if (!AMTS("C").includes(v)) return helpBad(`[시안] 계산 가능 금액 ${AMTS("C").map((a) => manU(a).replace(".0만", "만")).join(" · ")}`);
+  AMT = v; PSAVE = "idle"; helpOk(); drawRes();
+  const u = new URL(location.href); u.searchParams.set("amt", AMT); history.replaceState(null, "", u);
+};
+function drawRes() { drawPlan({ mode: "C", key: `C${AMT}`, sub: `${S().n} · ${manU(AMT).replace(".0만", "만")} · 매수만`, inp: AMT }); }
+
+/* ── 시작 ── */
+function drawAll() { if (ST === "loading") return; drawChart(); bindChart(); drawGoals(); markRows($("#gl"), { rows: () => [...$("#gl").children], tip: goalTip, say: goalSay, link: (i) => { $("#gl").classList.add("hv-dim"); $("#gl").children[i].classList.add("hv-me"); }, unlink: () => { $("#gl").classList.remove("hv-dim"); [...$("#gl").children].forEach((e) => e.classList.remove("hv-me")); } }); if (ST !== "precalc" && ST !== "error") drawRes(); }
+bootShell();
+scopePills(() => { PSAVE = "idle"; drawInput(); drawRes(); drawHistCard(); });
+if (ST === "hist") HIST[SCOPE] = [{ d: "2026-09-25T08:40:00", mode: "CONTRIBUTE", inp: 1000000, buy: 1000000, sell: 0, breach: 0 }, { d: "2026-08-26T21:12:00", mode: "CONTRIBUTE", inp: 500000, buy: 500000, sell: 0, breach: 0 }, { d: "2026-06-15T09:12:00", mode: "REBALANCE", inp: 0, buy: 2590369, sell: 2590369, breach: 2 }].concat(HIST[SCOPE]); // [시안] 지난 계획 여러 행
+if (ST === "saving") PSAVE = "saving";
+if (ST === "saved") PSAVE = "saved";
+function applyState() {
+  if (ST === "loading") { loadingShell(); $("#resCard").style.height = planH(S().cats.length, "C") + "px"; $("#history").style.height = "160px"; }
+  if (ST === "error") { $("#resCard").style.height = planH(S().cats.length, "C") + "px"; errBlock($("#resCard"), "배분 결과", "c3e810"); }
+  if (ST === "precalc") { const n = S().cats.length; $("#resSub").textContent = S().n; $("#resCard").style.height = planH(n, "C") + "px"; $("#rs").innerHTML = `<div class="rs-empty" style="height:${planH(n, "C") - 64}px"><b>배분 결과 없음</b><span>금액을 넣고 계산하면 카테고리별 매수 금액이 나온다.</span><button type="button" class="btn-g" onclick="document.getElementById('calc').click()">계산</button></div>`; }
+}
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  if (ST !== "loading") { drawInput(); drawHistCard(); } else $("#amt").value = "";
+  drawAll(); applyState();
+  abPanel([["h", "결과 높이 식", [["a", "A 종목 접힘"], ["b", "B 종목 펼침"]]], ["fit", "입력 카드 높이", [["a", "A 결과에 맞춤"], ["b", "B 내용 높이"]]]]);
+  afterBoot();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>목표 대비 · 자산 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<!-- 빌드: node docs/redesign/tools/build-allocation.mjs (셸 = home/home.tpl.html 표식 구간, 토큰 = allocation/tokens.css, 공용 = allocation/plan.common.html, 본문 = 이 파일 → docs/redesign/assets/allocation.html).
+     규격: docs/redesign/13-allocation.md. URL 옵션: ?theme=system|light|dark · ?sign=global · ?rail · ?scope=ISA|BROKERAGE|PENSION_SAVINGS|RETIREMENT|CRYPTO · ?focus=tkl|ool&k=n · ?qa
+     ?state= loading · error · empty · unmapped -->
+<style>
+/*__CSS_SHELL__*/
+/*__CSS_TIP__*/
+/*__CSS_PLAN__*/
+/* ── 목표 대비 본문 (13-allocation.md §2 · §3) ── */
+/* 1.1 관리 묶음 카드 5장: 외곽 카드 없음, 카드 1장 h88, 가로 간격 16 */
+.scs{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.sc-card{height:88px;padding:11px 16px;border-radius:var(--r-panel);background:var(--card-bg);border:1px solid var(--card-line);box-shadow:var(--card-shadow);text-align:left;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.sc-card:hover{border-color:var(--hair-strong)}
+.sc-card[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent),var(--card-shadow)}
+.sc-top{display:flex;align-items:center;gap:8px;height:20px;min-width:0}
+.sc-top b{font-size:14px;font-weight:650;color:var(--ink);white-space:nowrap}
+.sc-st{margin-left:auto;font-size:12px;white-space:nowrap;color:var(--muted)}
+.sc-st.o{color:var(--st-warn);font-weight:600}
+.sc-v{font:600 20px/26px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc-v .u{font:500 13px var(--f-ui);color:var(--body);margin-left:1px}
+.sc-s{font-size:12px;line-height:18px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 2.1 목표 없음 줄 h24 */
+.free{height:24px;margin:0;line-height:24px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.free b{font:500 13px var(--f-num);color:var(--body);font-variant-numeric:tabular-nums}
+/* 3.1 목표 대비 트랙 h360 */
+.h360{height:360px}
+.tkh,.tkr{display:grid;grid-template-columns:96px minmax(0,1fr) 132px;column-gap:16px;align-items:center}
+.tkh{height:20px;margin-top:8px;font-size:11px;color:var(--muted);border-bottom:1px solid var(--hair)}
+.tkh > span:last-child{text-align:right}
+.tkh .tkax{position:relative;display:block;height:20px}
+.tkh .tkax span{position:absolute;top:0;line-height:20px;transform:translateX(-50%)}
+.tkh .tkax span:first-child{transform:none}.tkh .tkax span:last-child{transform:translateX(-100%)}
+.tkl{max-height:224px;outline-offset:3px}
+.tkr{border-radius:4px;position:relative}
+.tkr.hl{background:var(--ink-wash)}
+.tkl.hv-dim .tkr:not(.hv-me){opacity:.45}
+.tkn{font-size:13px;color:var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkr.o .tkn{color:var(--ink);font-weight:620}
+.tkv{text-align:right;font-size:13px;color:var(--muted);white-space:nowrap;font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.tkv b{color:var(--ink);font-weight:600}
+.tkr.o .tkv b{color:var(--st-warn)}
+.tkv .g{color:var(--st-warn);margin-right:4px;font-size:11px}
+.a11{margin-top:8px;height:36px;font-size:12px;line-height:18px;color:var(--muted)}
+.a11 div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a11 b{font:500 12px var(--f-num);color:var(--body);font-variant-numeric:tabular-nums}
+/* 3.2 범위 밖 요약 · CTA(행 높이에 맞춰 늘어난다) */
+.oo{display:flex;flex-direction:column}
+.oo-big{margin-top:8px;height:36px;display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.oo-big b{font:600 28px/36px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.oo-big .g{font-size:16px}
+.oo-big span:last-child{font-size:13px;color:var(--muted)}
+.oo-dir{margin-top:4px;font-size:12px;line-height:18px;color:var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oo-dir b{font:600 12px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.ool{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--hair)}
+.ool li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:10px;align-items:center;height:32px;border-bottom:1px solid var(--hair);font-size:13px;border-radius:4px}
+.ool li.hl{background:var(--ink-wash)}
+.ool .n1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-weight:600}
+.ool .n1 .g{color:var(--st-warn);margin-right:6px;font-size:11px;font-weight:400}
+.ool .n2{font:500 12px var(--f-num);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ool .n3{font:600 13px var(--f-num);color:var(--st-warn);white-space:nowrap;font-variant-numeric:tabular-nums;min-width:56px;text-align:right}
+.oo-ok{margin-top:12px;font-size:13px;color:var(--body);line-height:1.6}
+.oo-cta{margin-top:auto;padding-top:16px;display:flex;flex-direction:column;gap:8px}
+.oo-cta .btn{width:100%;height:36px}
+</style>
+</head>
+<body>
+<!--__BODY_TOP__-->
+    <main class="main"><div class="wrap"><div class="grid" id="grid">
+
+      <!-- 1.1 관리 묶음 카드 5장 · A-01 · A-08 (선택 = userScope) -->
+      <div class="scs" id="scs" role="group" aria-label="목표 관리 묶음"></div>
+
+      <!-- 2.1 목표 없음 줄 · A-10 (목표 없는 묶음 0이면 그리지 않는다) -->
+      <p class="free" id="free"></p>
+
+      <!-- 3.1 목표 대비 트랙 · A-01 · A-11 -->
+      <section class="card h360 c1-8" id="tkCard" aria-labelledby="tkH">
+        <div class="ch"><h2 id="tkH">목표 대비</h2><span class="sub" id="tkSub"></span></div>
+        <div class="tkh" aria-hidden="true"><span>카테고리</span><span class="tkax" id="tkAx"></span><span>현재 / 목표</span></div>
+        <div class="tkl host" id="tkl" role="img"></div>
+        <div class="a11" id="a11"></div>
+      </section>
+
+      <!-- 3.2 범위 밖 요약 · CTA · A-01 -->
+      <section class="card oo c9-12" id="ooCard" aria-labelledby="ooH">
+        <div class="ch"><h2 id="ooH">범위 밖</h2><span class="sub" id="ooSub"></span></div>
+        <div id="ooBody" style="display:contents"></div>
+        <div class="oo-cta" id="ooCta"></div>
+      </section>
+
+    </div></div></main>
+<!--__BODY_BOT__-->
+<script>
+const DATA = /*__DATA__*/null;
+/*__JS_SHELL__*/
+/*__JS_PLAN__*/
+/* ══ 목표 대비 본문 ══ */
+if (ST === "unmapped") { DATA.sc[SCOPE].unm = 1234567; } // [시안] 미분류 종목 주석(A-11) 확인용
+const ev = (s) => s.total + s.cash; // 묶음 평가 = 비중 분모 + 대기 현금(현행 Status ev 와 같다)
+const outTotal = ORDER.filter((c) => outOf(c)).length;
+const toTgt = (s, c) => (c.tgt / 100) * s.total - c.amt; // 목표까지 되돌릴 금액(+매수 · −매도)
+
+/* ── 헤더 부제 A-12 ── */
+function drawHead() {
+  $("#asof").insertAdjacentHTML("afterend", `<span class="hsub" id="hsub">· 묶음 ${ORDER.length} · 범위 밖 ${outTotal}</span>`);
+}
+
+/* ── 1.1 관리 묶음 카드 5장 ── */
+function drawCards() {
+  $("#scs").innerHTML = ORDER.map((c) => {
+    const s = DATA.sc[c], o = outOf(c);
+    return `<button type="button" class="sc-card" data-k="${c}" aria-pressed="${c === SCOPE}" aria-label="${s.n} ${won(ev(s))}원, ${o ? `범위 밖 ${o}` : "범위 안"}, 카테고리 ${s.cats.length}">
+      <span class="sc-top"><b>${s.n}</b><span class="sc-st${o ? " o" : ""}">${o ? `<span class="g" aria-hidden="true">◆</span> 범위 밖 ${o}` : `<span class="g okg" aria-hidden="true">●</span> 범위 안`}</span></span>
+      <span class="sc-v">${manU(ev(s)).replace("만", "")}<span class="u">만</span></span>
+      <span class="sc-s">카테고리 ${s.cats.length}${s.cash ? ` · 대기 현금 ${manU(s.cash)}` : ""}</span></button>`;
+  }).join("");
+  $("#scs").onclick = (e) => {
+    const b = e.target.closest(".sc-card"); if (!b || b.dataset.k === SCOPE) return;
+    SCOPE = b.dataset.k;
+    $("#scs").querySelectorAll(".sc-card").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    const u = new URL(location.href); u.searchParams.set("scope", SCOPE); history.replaceState(null, "", u);
+    drawTrack(); drawOut();
+  };
+}
+
+/* ── 2.1 목표 없음 줄 ── */
+function drawFree() {
+  const f = DATA.free;
+  if (!f.length) { $("#free").hidden = true; return; }
+  $("#free").innerHTML = `목표 없음 ${f.length} · ${f.map((x) => `${x.n} <b>${manU(x.total)}</b>`).join(" · ")} · 합계 <b>${manU(f.reduce((a, x) => a + x.total, 0))}</b>`;
+}
+
+/* ── 3.1 목표 대비 트랙(허용 띠 + 목표 눈금 + 현재 점) ── */
+let MX = 40;
+function drawTrack() {
+  const s = S();
+  $("#tkSub").innerHTML = `${s.n} ${manU(s.total)} · 허용 ${s.rule} ${info("band")}`;
+  MX = Math.max(40, Math.ceil(Math.max(...s.cats.map((c) => Math.max(c.cur, c.tgt + c.band))) / 10) * 10);
+  const F = (v) => (Math.max(0, Math.min(MX, v)) / MX) * 100;
+  $("#tkAx").innerHTML = [0, MX / 2, MX].map((v) => `<span style="left:${F(v)}%">${v}%</span>`).join("");
+  const rh = Math.max(28, Math.min(44, Math.floor(224 / s.cats.length)));
+  $("#tkl").setAttribute("aria-label", `${s.n} 목표 대비 ${s.cats.length}개 카테고리, 범위 밖 ${outOf(SCOPE)}. 화살표로 카테고리를 읽는다`);
+  $("#tkl").innerHTML = s.cats.map((c, i) => {
+    const o = !c.in, lo = c.tgt - c.band, hi = c.tgt + c.band;
+    const gap = o ? (c.cur > hi ? [hi, c.cur] : [c.cur, lo]) : null;
+    return `<div class="tkr${o ? " o" : ""}" data-i="${i}" style="height:${rh}px"><span class="tkn">${esc(c.n)}</span>
+      <span class="tk" aria-hidden="true"><i class="gr"></i><i class="bd" style="left:${F(lo)}%;width:${F(hi) - F(lo)}%"></i>${gap ? `<i class="gap" style="left:${F(gap[0])}%;width:${F(gap[1]) - F(gap[0])}%"></i>` : ""}<i class="tg" style="left:${F(c.tgt)}%"></i>${o ? `<i class="out g" style="left:${F(c.cur)}%">◆</i>` : `<i class="now" style="left:${F(c.cur)}%"></i>`}</span>
+      <span class="tkv">${o ? '<span class="g" aria-hidden="true">◆</span>' : ""}<b>${p1(c.cur)}</b> / ${fT(c.tgt)}</span></div>`;
+  }).join("");
+  const notes = [];
+  if (s.cash) notes.push(`<div>대기 현금(RP 등) <b>${manU(s.cash)}</b> · 목표 밖, 비중 계산 제외 ${info("cash")}</div>`);
+  if (s.unm > 0.5) notes.push(`<div>미분류 종목 <b>${manU(s.unm)}</b> · 분모에 포함, 비중 합 100% 미만</div>`);
+  $("#a11").innerHTML = notes.join("");
+  bindInfo($("#tkCard"));
+}
+function trackTip(i) {
+  const s = S(), c = s.cats[i], o = !c.in, d = c.cur - c.tgt, t = toTgt(s, c);
+  return tH(esc(c.n), o ? "◆ 범위 밖" : "● 범위 안") + tV(p1(c.cur), `목표 ${fT(c.tgt)} · ${pp1(d)}`)
+    + tR("허용 범위", tBand(c.cur, c.tgt, c.band), `${fT(c.tgt - c.band)}–${fT(c.tgt + c.band)}`)
+    + tR("금액", "", manU(c.amt)) + tR("목표까지", "", Math.round(Math.abs(t) / 1e3) ? `${t > 0 ? "매수" : "매도"} ${manU(t)}` : "0")
+    + tN("허용 범위는 목표 비중의 25%와 5%p 중 작은 값이다.");
+}
+const trackSay = (i) => { const s = S(), c = s.cats[i]; return `${c.n}, 현재 ${p1(c.cur)}, 목표 ${fT(c.tgt)}, 허용 ${fT(c.tgt - c.band)}에서 ${fT(c.tgt + c.band)}, ${c.in ? "범위 안" : `범위 밖 ${pp1(c.cur - c.tgt)}`}`; };
+
+/* ── 3.2 범위 밖 요약 · CTA ── */
+function drawOut() {
+  const s = S(), outs = s.cats.map((c, i) => ({ c, i })).filter((x) => !x.c.in);
+  $("#ooSub").textContent = s.n;
+  if (outs.length) {
+    const dir = outs.map(({ c }) => { const t = toTgt(s, c); return `${esc(c.n)} ${t > 0 ? "매수" : "매도"} <b>${manU(t)}</b>`; }).join(" · ");
+    $("#ooBody").innerHTML = `<div class="oo-big"><span class="g warn" aria-hidden="true">◆</span><b>${outs.length}</b><span>카테고리 · 허용 ${s.rule}</span></div>
+      <div class="oo-dir">목표까지 ${dir}</div>
+      <ul class="ool host" id="ool" aria-label="범위 밖 카테고리">${outs.map(({ c, i }, k) => `<li data-i="${k}" data-c="${i}"><span class="n1"><span class="g" aria-hidden="true">◆</span>${esc(c.n)}</span><span class="n2">${p1(c.cur)} · 목표 ${fT(c.tgt)}</span><span class="n3">${pp1(c.cur - c.tgt)}</span></li>`).join("")}</ul>`;
+    $("#ooCta").innerHTML = `<button type="button" class="btn" id="goRebal">리밸런싱 계산${chevR}</button><button type="button" class="btn gh" id="goSet">목표 설정${chevR}</button>`;
+  } else {
+    $("#ooBody").innerHTML = `<div class="oo-big"><span class="g okg" aria-hidden="true">●</span><b>0</b><span>모두 범위 안</span></div><p class="oo-ok">카테고리 ${s.cats.length}개가 모두 허용 범위 안이다.</p>`;
+    $("#ooCta").innerHTML = `<button type="button" class="btn gh" id="goRebal">리밸런싱 계산${chevR}</button><button type="button" class="btn gh" id="goSet">목표 설정${chevR}</button>`;
+  }
+}
+
+/* ── 시작 ── */
+function drawAll() { if (ST === "empty" || ST === "loading") return; drawTrack(); drawOut(); bindTrackHover(); }
+function bindTrackHover() {
+  markRows($("#tkl"), {
+    rows: () => [...$("#tkl").children], tip: trackTip, wide: true, anchor: (r) => r.querySelector(".tk"), say: trackSay,
+    link: (i) => { const li = $(`#ool li[data-c="${i}"]`); if (li) link(li, "같은 범위 밖 항목"); },
+    unlink: () => {},
+  });
+  const l = $("#ool");
+  if (l) markRows(l, { rows: () => [...l.children], tip: (k) => trackTip(+l.children[k].dataset.c), wide: true, say: (k) => trackSay(+l.children[k].dataset.c),
+    link: (k) => { const r = $(`#tkl .tkr[data-i="${l.children[k].dataset.c}"]`); if (r) link(r, "같은 카테고리"); }, unlink: () => {} });
+}
+bootShell();
+function applyState() {
+  if (ST === "loading") {
+    loadingShell();
+    $("#scs").innerHTML = ORDER.map(() => `<div class="sc-card" aria-hidden="true"><span class="skel" style="width:48px"></span><span class="skel" style="width:96px;height:18px"></span><span class="skel" style="width:120px"></span></div>`).join("");
+    $("#free").innerHTML = '<span class="skel" style="width:360px"></span>';
+  }
+  if (ST === "error") { errBlock($("#tkCard"), "목표 대비", "a41c07"); $("#ooBody").innerHTML = ""; $("#ooCta").innerHTML = ""; $("#ooCard").classList.add("is-err"); }
+  if (ST === "empty") {
+    $("#scs").remove(); $("#free").remove(); $("#ooCard").remove();
+    $("#tkCard").className = "card c1-12"; $("#tkCard").style.height = "auto";
+    $("#tkCard").innerHTML = `<div class="ch"><h2 id="tkH">목표 대비</h2></div><div class="empty"><b>목표 관리 묶음 없음</b><span>카테고리 목표 비중을 정하면 묶음 카드와 트랙이 생긴다.</span><button type="button" class="btn-g">목표 설정</button></div>`;
+    $("#hsub").textContent = "· 묶음 0";
+  }
+}
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  drawHead();
+  if (ST !== "empty" && ST !== "loading") { drawCards(); drawFree(); }
+  else if (ST === "loading") drawFree();
+  drawAll();
+  applyState();
+  afterBoot();
+});
+</script>
+</body>
+</html>
