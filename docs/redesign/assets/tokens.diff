@@ -1,9 +1,12 @@
 운영 적용 diff 원문 (대상: src/styles/tokens.css). 원천: .omc/design/03-color.md §9, 2026-12-16.
 적용 규칙·검증 절차: docs/redesign/03-visual-text.md §1-12. color-mix 표기는 원문 그대로다. 손으로 적용하는 diff(hunk 머리 없음)다.
+2026-12-16 추가(F2): --hair-strong 라이트·다크 상향(대 surface 3:1 이상), 다크 --div-zero 값 고정. 03 §1-12 '후속 변경'.
 
 --- a/src/styles/tokens.css
 +++ b/src/styles/tokens.css
 @@ :root{  /* 라이트 */
+-  --canvas:#F2F6F6; --surface:#FFFFFF; --sunk:#E8EFEF; --hair:#DCE5E4; --hair-strong:#C1CFCD;
++  --canvas:#F2F6F6; --surface:#FFFFFF; --sunk:#E8EFEF; --hair:#DCE5E4; --hair-strong:#7D9A96; /* hair-strong 1.61 → 3.03 */
 -  --ink:#0F2328; --body:#2F4449; --muted:#56696E; --faint:#8FA1A3;
 +  --ink:#0F2328; --body:#2F4449; --muted:#56696E; --faint:#7A8D90;            /* 2.69 → 3.48 */
 -  --st-warn:#B04430; --st-warn-wash:rgba(176,68,48,.07); --on-st-warn:#FFFFFF;
@@ -30,7 +33,7 @@
  }
 @@ :root:not([data-theme="light"]):not([data-theme="dark"]){ … }  와  :root[data-theme="dark"]{ … }  /* 다크 — 두 블록 모두 */
 -    --canvas:#0A1214; --surface:#111B1E; --sunk:#0D1619; --hair:#1F2E31; --hair-strong:#2E4245;
-+    --canvas:#0A1214; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#2E4245; /* sunk ΔE 1.80 → 3.70 */
++    --canvas:#0A1214; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70, hair-strong 1.65 → 3.03 */
 -    --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#56696B;
 +    --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */
 +    --on-q-bad:#0A1214;                                                         /* 7.62 */
@@ -40,7 +43,7 @@
 +    --surface-2:#18262A;
 +    --series-deposit:#2A7A70;
 +    --tooltip-line:var(--hair-strong);
-+    --div-zero:var(--hair-strong);                                             /* 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
++    --div-zero:#2E4245;                                                        /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
 +    --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
 +    --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
 +    --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */
