@@ -1,0 +1,1575 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쏠림 점검 · 자산 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<!-- 빌드: node docs/redesign/tools/build-concentration.mjs (셸 = home/ 원본 표식 구간, 토큰 = src/styles/tokens.css, hover 시간 = src/cl/tip.js, 공용 = kit-s2/ → docs/redesign/assets/concentration.html).
+     규격: docs/redesign/12-concentration.md
+     URL 옵션: ?theme=system|light|dark · ?sign=global · ?rail · ?open=<규칙 id>(행 펼침) · ?focus=rows&k=n(키보드 n번째 행) · ?qa
+     ?state= loading · error · empty · warn(경고 1행 합성) · na(확인 불가 1행 합성) -->
+<style>
+/* ── 1. semantic · component 토큰 — src/styles/tokens.css 를 빌드가 그대로 넣는다(값의 유일한 출처, 사본 없음).
+   다크 canvas #060B0D · 카드 깊이 --card-shadow(= --elev-ground: 라이트 접지 그림자 · 다크 윗변 빛) · 꺾은선 면 --*-area-op 모두 여기서 온다(03 §1-1 #7 · §1-6 · §3-6) ── */
+/* 디자인 토큰 — 값의 유일한 출처. 의미·대비 근거는 docs/redesign/03-visual-text.md §1. 다크는 OS 다크 · [data-theme="dark"] 두 블록에 같은 값. */
+:root{
+  --canvas:#F2F6F6; --surface:#FFFFFF; --sunk:#E8EFEF; --hair:#DCE5E4; --hair-strong:#7D9A96;
+  --ink:#0F2328; --body:#2F4449; --muted:#56696E; --faint:#7A8D90;            /* 2.69 → 3.48 */
+  --accent:#0F766E; --accent-hover:#0B5F58; --accent-wash:#E3F3F0; --accent-soft:#9FD3CB; --on-accent:#FFFFFF;
+  --hero:#FFFFFF; --hero-line:#DCE5E4;
+  --red:#C8213A; --blue:#1F5FCC; --green:#2A7330;
+  --red-wash:rgba(200,33,58,.14); --blue-wash:rgba(31,95,204,.14); --green-wash:rgba(42,115,48,.14);
+  --q-ok:#2A7330; --q-part:#8C5A00; --q-bad:#B8243F;
+  --q-part-wash:rgba(140,90,0,.09); --q-bad-wash:rgba(184,36,63,.09);
+  /* 상태(범위 밖·주의·경고) — 품질·손익과 별개 레이어. 모양·글자와 함께만 쓴다. DESIGN §2-4 */
+  --st-warn:#8A3208; --st-warn-wash:rgba(138,50,8,.08); --on-st-warn:#FFFFFF; /* CVD 최소 ΔE 1.70 → 7.4, sunk 7.10, on 8.27 */
+  --ink-wash:rgba(15,35,40,.06);
+  --c1:#5E4DB2; --c2:#96620F; --c3:#5A6B78; --c4:#94457F; --c5:#5F7020; --c6:#7A6A58; --on-cat:#FFFFFF;
+  /* 계좌 묶음 6색 — 같은 채도, 밝기 두 단을 번갈아(색각 이상에서도 이웃 구분). DESIGN §2-6 */
+  --a-invest:#3A9EC8; --a-crypto:#944E21; --a-cash:#A79139; --a-isa:#0B764D; --a-pension:#7B5FB5; --a-retire:#924666; /* 녹색맹 0.48 → 9.6 */
+  /* 세부 유형 — 같은 계열 밝기 차이 */
+  --a-pension-credit:var(--a-pension); --a-pension-non:#3B4D8F; --a-irp:var(--a-retire); --a-dc:#B879B2;
+  --on-a-invest:#0F2328; --on-a-crypto:#FFFFFF; --on-a-isa:#FFFFFF; --on-a-cash:#0F2328; --on-a-pension:#FFFFFF; --on-a-retire:#FFFFFF;
+  --on-a-pension-credit:var(--on-a-pension); --on-a-pension-non:#FFFFFF; --on-a-irp:var(--on-a-retire); --on-a-dc:#0F2328;
+  /* 유동성 3단계 — 한 색상의 밝기 단계(유동이 가장 진하다) */
+  --l-free:#003540; --l-cond:#376C79; --l-lock:#649AA8; --on-l-free:#FFFFFF; --on-l-cond:#FFFFFF; --on-l-lock:#0F2328; /* 2.63 → 3.12 */
+  /* 흐름 그룹 — 키 색(띠 윗선·그룹 이름) + 회색빛 띠 면, 연결선. DESIGN §2-8 */
+  --g-market:#33607E; --g-account:#503E64; --g-dividend:#71543A;
+  --g-market-bg:#EAF4FB; --g-account-bg:#F4F0FA; --g-dividend-bg:#FAF1E9; --edge:#7F9291;
+  /* 깊이: 광택 · 막대 테두리 · 홈(트로프) 그림자 · 카드 그림자 */
+  --gloss:rgba(255,255,255,.26); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.2);
+  --trough:inset 0 1px 2px rgba(15,35,40,.10); --shadow-card:0 1px 2px rgba(15,35,40,.04),0 8px 18px -10px rgba(15,35,40,.14);
+  --elev-ground:0 1px 0 rgba(15,35,40,.05),0 1px 3px rgba(15,35,40,.05);   /* 카드 접지 그림자(depth R). 대 canvas 1.04. --shadow-card 는 기존 호환용(새 카드 금지) */
+  --shadow-lift:0 2px 4px rgba(15,35,40,.06),0 14px 28px -12px rgba(15,35,40,.22);
+  --shadow-pop:0 10px 28px rgba(15,35,40,.12),0 2px 6px rgba(15,35,40,.06);
+  --f-num:"IBM Plex Sans","Pretendard CL","Pretendard Variable",Pretendard,system-ui,sans-serif;
+  --f-ui:"Pretendard CL","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --r-control:8px; --r-panel:14px;
+  --dur:160ms; --ease:cubic-bezier(.16,1,.3,1);
+  --on-q-bad:#FFFFFF;                                                          /* 6.25 */
+  /* 표면층 · 시리즈 · 오버레이 (신규) */
+  --surface-0:var(--canvas); --surface-1:var(--surface); --surface-2:var(--surface); --surface-sunk:var(--sunk);
+  --series-deposit:#4C9E91;
+  /* 트리맵 등락 발산 스케일 — 손익색(kr/global)을 따라 바뀐다. 단계 = |등락률|/기간 범위 P 의 1/4씩, P 초과는 4단계 포화 */
+  --div-zero:var(--sunk);
+  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 40%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 70%,var(--div-zero));
+  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 40%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 70%,var(--div-zero));
+  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:var(--ink); --on-div-4:#FFFFFF;   /* 라벨 최저 4.82 */
+  --scrim:rgba(0,0,0,.36);
+  --drop-sm:drop-shadow(0 1px 1.5px rgba(15,35,40,.22)); --drop-md:drop-shadow(0 2px 4px rgba(15,35,40,.2));
+  --row-alt:color-mix(in srgb,var(--ink) 3.5%,var(--surface));
+  --accent-area:color-mix(in srgb,var(--accent) 14%,transparent);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]):not([data-theme="dark"]){
+    --canvas:#060B0D; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70. canvas #0A1214 → #060B0D(depth DK5: 대 surface 1.08 → 1.13) */
+    --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */
+    --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;
+    --hero:#111B1E; --hero-line:#1F2E31;
+    --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;
+    --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
+    --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
+    --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
+    --st-warn:#EE8857; --st-warn-wash:rgba(238,136,87,.12); --on-st-warn:#0A1214;
+    --ink-wash:rgba(230,240,239,.07);
+    --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;
+    --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */
+    --a-pension-non:#7288CF; --a-dc:#DF9ED9;
+    --on-a-invest:#0A1214; --on-a-crypto:#0A1214; --on-a-isa:#0A1214; --on-a-cash:#0A1214; --on-a-pension:#0A1214; --on-a-retire:#0A1214;
+    --on-a-pension-non:#0A1214; --on-a-dc:#0A1214;
+    --l-free:#9ED5E3; --l-cond:#72A8B6; --l-lock:#3F7582; --on-l-free:#0A1214; --on-l-cond:#0A1214; --on-l-lock:#FFFFFF;
+    --g-market:#9BC4E1; --g-account:#A18FB7; --g-dividend:#DFBDA0;
+    --g-market-bg:#171F25; --g-account-bg:#201C24; --g-dividend-bg:#241C16; --edge:#5F7779;
+    --gloss:rgba(255,255,255,.14); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);
+    --trough:inset 0 1px 3px rgba(0,0,0,.5); --shadow-card:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px -12px rgba(0,0,0,.7);
+    --elev-ground:inset 0 1px 0 rgba(255,255,255,.05);                          /* depth DK5: 다크는 그림자 대신 윗변 빛. 윗변 대 면 1.14 */
+    --shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 32px -12px rgba(0,0,0,.8);
+    --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px #2E4245;
+    color-scheme:dark;
+    --on-q-bad:#0A1214;                                                         /* 7.62 */
+    --accent-fill:#1FB5A3;                                                      /* 큰 채움 면 전용(07 B1): 대 surface 6.83, on-accent 6.67 */
+    --surface-2:#18262A;
+    --series-deposit:#2A7A70;
+    --tooltip-line:var(--hair-strong);
+    --div-zero:#2E4245;                                                       /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
+    --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
+    --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
+    --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */
+    --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); --drop-md:drop-shadow(0 2px 4px rgba(0,0,0,.5));
+    --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
+    --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
+    --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+  }
+}
+:root[data-theme="dark"]{
+  --canvas:#060B0D; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70. canvas #0A1214 → #060B0D(depth DK5: 대 surface 1.08 → 1.13) */
+  --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */
+  --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;
+  --hero:#111B1E; --hero-line:#1F2E31;
+  --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;
+  --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
+  --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
+  --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
+  --st-warn:#EE8857; --st-warn-wash:rgba(238,136,87,.12); --on-st-warn:#0A1214;
+  --ink-wash:rgba(230,240,239,.07);
+  --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;
+  --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */
+  --a-pension-non:#7288CF; --a-dc:#DF9ED9;
+  --on-a-invest:#0A1214; --on-a-crypto:#0A1214; --on-a-isa:#0A1214; --on-a-cash:#0A1214; --on-a-pension:#0A1214; --on-a-retire:#0A1214;
+  --on-a-pension-non:#0A1214; --on-a-dc:#0A1214;
+  --l-free:#9ED5E3; --l-cond:#72A8B6; --l-lock:#3F7582; --on-l-free:#0A1214; --on-l-cond:#0A1214; --on-l-lock:#FFFFFF;
+  --g-market:#9BC4E1; --g-account:#A18FB7; --g-dividend:#DFBDA0;
+  --g-market-bg:#171F25; --g-account-bg:#201C24; --g-dividend-bg:#241C16; --edge:#5F7779;
+  --gloss:rgba(255,255,255,.14); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);
+  --trough:inset 0 1px 3px rgba(0,0,0,.5); --shadow-card:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px -12px rgba(0,0,0,.7);
+  --elev-ground:inset 0 1px 0 rgba(255,255,255,.05);                          /* depth DK5: 다크는 그림자 대신 윗변 빛. 윗변 대 면 1.14 */
+  --shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 32px -12px rgba(0,0,0,.8);
+  --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px #2E4245;
+  color-scheme:dark;
+  --on-q-bad:#0A1214;                                                         /* 7.62 */
+  --accent-fill:#1FB5A3;                                                      /* 큰 채움 면 전용(07 B1): 대 surface 6.83, on-accent 6.67 */
+  --surface-2:#18262A;
+  --series-deposit:#2A7A70;
+  --tooltip-line:var(--hair-strong);
+  --div-zero:#2E4245;                                                       /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
+  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
+  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
+  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */
+  --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); --drop-md:drop-shadow(0 2px 4px rgba(0,0,0,.5));
+  --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
+  --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
+  --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+}
+
+/* 호환 이름 — base·controls·standalone 과 일부 화면 CSS 가 쓴다. 값은 위 토큰에서 */
+:root {
+  color-scheme: light;
+  --paper:var(--canvas); --paper-sunk:var(--sunk); --surface-hover:var(--sunk);
+  --rule-strong:var(--hair-strong); --rule-ink:var(--body);
+  --ink-body:var(--body); --ink-muted:var(--muted); --ink-faint:var(--faint);
+  --font-display:var(--f-ui); --font-body:var(--f-ui);
+  --radius-xs:4px; --radius-sm:var(--r-control); --radius-full:999px;
+  --dur-fast:var(--dur);
+  --fs-xs:12px;  --fs-sm:13px;   --lh-sm:1.55;
+  --fs-md:15px;  --lh-md:1.6;
+  --fs-lg:16px;  --lh-lg:1.6;
+  --fs-xl:20px;  --lh-xl:1.4;
+  --fs-2xl:24px; --lh-2xl:1.3;
+  --tracking-tight:-0.02em; --tracking-normal:0; --tracking-label:0;
+  --fw-medium:500; --fw-bold:700;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px;
+}
+
+/* 손익 색 — 컴포넌트는 --rise/--fall(+-wash)만 쓴다. kr = 상승 적·하락 청(기본), global = 상승 녹·하락 적 */
+:root,
+:root[data-sign="kr"] {
+  --rise: var(--red); --rise-wash: var(--red-wash);
+  --fall: var(--blue); --fall-wash: var(--blue-wash);
+}
+:root[data-sign="global"] {
+  --rise: var(--green); --rise-wash: var(--green-wash);
+  --fall: var(--red); --fall-wash: var(--red-wash);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; }
+}
+
+/* 셸·카드·차트 component 토큰 — 값은 위 semantic 별칭뿐. 근거 .omc/design/03-color.md §5-3, §6 */
+:root{
+  --side-bg:var(--surface-1); --side-line:var(--hair); --side-brand-fg:var(--ink);
+  --side-find-bg:var(--sunk); --side-find-fg:var(--muted); --side-find-line:var(--hair-strong);
+  --side-group-label:var(--muted);
+  --side-fg:var(--muted); --side-fg-hover:var(--ink); --side-item-hover:var(--ink-wash);
+  --side-fg-active:var(--accent); --side-item-active:var(--accent-wash); --side-indicator:var(--accent);
+  --side-badge-warn-bg:var(--st-warn); --side-badge-warn-fg:var(--on-st-warn);
+  --side-badge-bad-bg:transparent; --side-badge-bad-fg:var(--q-bad); --side-badge-bad-line:var(--q-bad);   /* §12-7 외곽선형: 빨강 면 대신 ✖ + 1px 테두리. 글자 6.25/7.05 */
+  --side-badge-dot-warn:var(--st-warn); --side-badge-dot-bad:var(--q-bad); --side-badge-dot-ring:var(--side-bg);
+  --rail-icon:var(--muted); --rail-icon-active:var(--accent);
+  --head-bg:var(--surface-1); --head-line:var(--hair);
+  --head-crumb:var(--muted); --head-title:var(--ink); --head-asof:var(--body); --head-sub:var(--muted);
+  --skeleton:var(--sunk);
+  --foot-bg:var(--surface-1); --foot-line:var(--hair); --foot-fg-strong:var(--ink); --foot-fg:var(--muted);
+  --foot-dot-ok:var(--q-ok); --foot-dot-part:var(--q-part); --foot-dot-bad:var(--q-bad);
+  --chip-neutral-bg:var(--sunk); --chip-neutral-fg:var(--body);
+  --chip-part-bg:var(--q-part-wash); --chip-part-fg:var(--q-part);
+  --chip-bad-bg:transparent; --chip-bad-fg:var(--q-bad); --chip-bad-line:var(--q-bad);   /* §12-7 외곽선형 */
+  --tag-sample-bg:var(--sunk); --tag-sample-fg:var(--body);   /* [샘플] 조건부 — 운영 빌드는 슬롯 미렌더 */
+  --card-bg:var(--surface-1); --card-line:var(--hair); --card-shadow:var(--elev-ground); --card-row-alt:var(--row-alt);   /* depth R + DK5: 라이트 접지 그림자 · 다크 윗변 빛. --shadow-card 는 기존 화면 호환용으로만 남김(새 카드 금지) */
+  --card-hero-bg:var(--hero); --card-hero-line:var(--hero-line);
+  --series-primary:var(--accent); --series-area:var(--accent-area); --series-gloss:var(--gloss);   /* 이름만 남는다. 데이터 마크에 쓰지 않는다(depth) */
+  --focus-ring:var(--accent); --focus-halo:var(--accent-soft);
+  /* 호버 카드(11-hover.md, §11-8) — 별칭만 */
+  --tooltip-hero:var(--tooltip-fg); --link-ring:var(--accent); --on-link-ring:var(--on-accent);
+  --scrub-pill-bg:var(--ink); --scrub-pill-fg:var(--surface);
+  --accent-fill:var(--accent);   /* 큰 채움 면(약 24×24 초과) 전용. 다크는 위 다크 블록에서 #1FB5A3. 글자·선·링은 --accent */
+  /* 툴팁 한 벌 — 레일 이름 툴팁 + 차트 데이터 툴팁(.cl-tip). 다크 line 만 위 다크 블록에서 hair-strong */
+  --tooltip-bg:var(--surface-2); --tooltip-fg:var(--ink); --tooltip-label:var(--muted); --tooltip-note:var(--body);
+  --tooltip-line:var(--hair); --tooltip-shadow:var(--shadow-pop);
+}
+/* 차트(06-viz) component 토큰 — 근거 03-color.md §11. 손익 의미가 아닌 값(입금·출금·매수·매도·배당)에는 rise/fall 금지 */
+:root{
+  --div-rise-4:var(--rise); --div-fall-4:var(--fall); --div-gap:var(--surface); --div-other-line:var(--hair-strong);
+  --div-top-ring:var(--ink); --div-top-ring-inner:var(--surface);   /* H-05 상위 5 칸: inset 0 0 0 2px ring, inset 0 0 0 3px inner. ink 단독은 4단계 면 위 1.62~2.89 미달 → 이중 테두리로 16.26/15.07 */
+  --bar-rise:var(--rise); --bar-fall:var(--fall); --ref-line:var(--muted);
+  --band-ok:var(--sunk); --band-part:color-mix(in srgb,var(--q-part) 18%,var(--surface)); --band-warn:color-mix(in srgb,var(--st-warn) 40%,var(--surface)); --bullet-value:var(--ink);   /* 이름만 남음: A-02 경고 기준 대비 % 막대의 현재 값(불릿 폐기) */
+  --db-track:var(--sunk); --db-band:color-mix(in srgb,var(--accent) 18%,var(--surface)); --db-now:var(--ink); --db-after:var(--accent); --db-link:var(--muted); --db-target:var(--ink); --db-out:var(--st-warn);
+  --flow-in:var(--accent); --flow-out:var(--faint); --flow-net:var(--ink); --flow-net-ring:var(--surface);
+  --line-mine:var(--accent); --line-index:var(--faint);
+  --line-index-rest:color-mix(in oklab,var(--line-index) 55%,var(--surface)); --line-index-hover:var(--ink);   /* H-07 v3: 기본 연하게(보조선 1.88), 호버·포커스 ink 2px */
+  --spark-grid:var(--faint);               /* H-07 스파크 가로 격자선, 1px 점선. y값 가늠용 읽기 보조 → 1.4.11 대상, 3.48/3.76. 데이터 선(ink 1.25 실선)과 대비 4.68/4.00 */
+  --spark-grid-label:var(--muted);         /* 격자선 값 라벨 9px, 5.77/6.60 */
+  --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
+  --trade-buy:var(--accent); --trade-sell:var(--faint);
+  --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
+  --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
+  --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */
+  --dd-line:var(--ink);                    /* P-04f 하락 폭 선 1.25px. 16.26/15.07 */
+  --dd-area:color-mix(in srgb,var(--ink) 8%,transparent);   /* P-04f 단색 폴백(지금 그리는 면은 --dd-area-op 그라데이션) */
+  /* 꺾은선 면 세로 그라데이션 진한 끝 불투명도(숫자, stop-opacity:var()). 기준 쪽 끝은 0. 03 §3-6 · 다크 값은 위 다크 블록 */
+  --series-area-op:.18;   /* H-06 평가금 면 B: --accent, 평가금 최댓값 → 플롯 바닥 0 */
+  --pl-area-op:.18;       /* P-02f 누적선 면 D: --rise/--fall, 극값 → 0선 0 */
+  --dd-area-op:.12;       /* P-04f 하락 폭 면 D: --ink, 0선 0 → 최대 저점 */
+  --price-area-op:.16;    /* O2a 가격 드로어 면 D: --rise/--fall, 극값 → 평단 0 */
+  --dd-mark:var(--ink);                    /* P-04f 고점 ○ · 최대 저점 ● */
+}
+
+/* 시안 전용 보탬(tokens.css 에 없는 값): 다크 scrim .5(00 미결 #4) */
+:root[data-theme="dark"]{--scrim:rgba(0,0,0,.5)}
+
+/* ── 3. 셸 ── */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--surface-0);color:var(--body);font:15px/1.6 var(--f-ui);word-break:keep-all;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:4px}
+.n{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.g{font-family:var(--f-ui);font-variant-emoji:text;font-style:normal}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.up{color:var(--rise)} .dn{color:var(--fall)} .flat{color:var(--muted)}
+.d .g{font-size:.85em;margin-right:.25em}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.app.rail{grid-template-columns:56px minmax(0,1fr)}
+.col{min-width:0;display:flex;flex-direction:column;min-height:100vh}
+
+/* 좌측 패널 240 / 레일 56 */
+.side{position:sticky;top:0;height:100vh;width:240px;z-index:30;background:var(--side-bg);border-right:1px solid var(--side-line);display:flex;flex-direction:column}
+.app.rail .side{width:56px}
+.app.rail.over .side{width:240px;box-shadow:var(--shadow-pop)}
+.app.over::after{content:"";position:fixed;inset:0 0 0 240px;background:var(--scrim);z-index:25}
+.p1{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px 0 16px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;color:var(--side-brand-fg);font-weight:650;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+.mark{width:24px;height:24px;flex:none;border-radius:7px;background:var(--accent);position:relative}
+.mark::before,.mark::after{content:"";position:absolute;left:5px;height:4px;border-radius:2px;background:var(--on-accent)}
+.mark::after{right:5px;bottom:5px;opacity:.9}.mark::before{width:8px;bottom:11px;opacity:.55}
+.tag-s{height:18px;padding:0 6px;border-radius:5px;background:var(--tag-sample-bg);color:var(--tag-sample-fg);font:500 11px/18px var(--f-ui)}
+.ib{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--muted);margin-left:auto;flex:none}
+.ib:hover{background:var(--side-item-hover);color:var(--ink)}
+.p2{height:44px;flex:none;padding:4px 12px 8px}
+.find{width:100%;height:32px;display:flex;align-items:center;gap:8px;padding:0 8px 0 10px;border-radius:var(--r-control);background:var(--side-find-bg);border:1px solid var(--side-find-line);color:var(--side-find-fg);font-size:13px}
+.find svg.i{width:16px;height:16px}
+.find kbd{margin-left:auto;font:500 11px var(--f-num);color:var(--side-find-fg)}
+.p3{flex:1;min-height:0;overflow:auto;padding:4px 0}
+.grp{height:24px;display:flex;align-items:center;padding:0 20px;margin-top:6px;font-size:12px;font-weight:600;color:var(--side-group-label)}
+.grp:first-child{margin-top:0}
+.nav{position:relative;height:30px;margin:0 8px;padding:0 8px 0 12px;display:flex;align-items:center;gap:10px;border-radius:var(--r-control);color:var(--side-fg);font-size:14px;font-weight:500;white-space:nowrap}
+.nav:hover{background:var(--side-item-hover);color:var(--side-fg-hover)}
+.nav[aria-current="page"]{background:var(--side-item-active);color:var(--side-fg-active);font-weight:620}
+.nav[aria-current="page"]::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 2px 2px 0;background:var(--side-indicator)}
+.nav svg.i{width:18px;height:18px}
+.badge{margin-left:auto;height:18px;padding:0 6px;border-radius:9px;font:600 11px/18px var(--f-ui);display:inline-flex;gap:3px;align-items:center}
+.badge.warn{background:var(--side-badge-warn-bg);color:var(--side-badge-warn-fg)}
+.badge.bad{background:var(--side-badge-bad-bg);color:var(--side-badge-bad-fg);box-shadow:inset 0 0 0 1px var(--side-badge-bad-line)}
+.badge .n{font-weight:600}
+.dot{display:none;position:absolute;top:1px;left:26px;width:14px;height:14px;border-radius:50%;background:var(--side-badge-dot-ring);font-size:10px;line-height:14px;text-align:center}
+.dot.warn{color:var(--side-badge-dot-warn)}.dot.bad{color:var(--side-badge-dot-bad)}
+.p45{flex:none;border-top:1px solid var(--side-line);padding:8px 0 10px}
+.p45 .nav{height:36px;width:calc(100% - 16px)}
+/* 레일 */
+.app.rail:not(.over) .p1{padding:0 4px 0 8px;gap:2px}
+.app.rail:not(.over) .brand .lbl,.app.rail:not(.over) .tag-s{display:none}
+.app.rail:not(.over) .mark{width:22px;height:22px}
+.app.rail:not(.over) .ib{width:22px;height:28px}
+.app.rail:not(.over) .p2{padding:4px 8px 8px}
+.app.rail:not(.over) .find{justify-content:center;padding:0}
+.app.rail:not(.over) .find span,.app.rail:not(.over) .find kbd{display:none}
+.app.rail:not(.over) .grp{font-size:0;padding:0 18px}
+.app.rail:not(.over) .grp::after{content:"";flex:1;height:1px;background:var(--side-line)}
+.app.rail:not(.over) .nav{justify-content:center;padding:0;margin:0 6px}
+.app.rail:not(.over) .nav .lbl,.app.rail:not(.over) .nav .badge{display:none}
+.app.rail:not(.over) .nav .dot{display:block}
+.app.rail:not(.over) .nav{color:var(--rail-icon)}
+.app.rail:not(.over) .nav[aria-current="page"]{color:var(--rail-icon-active)}
+
+/* 헤더 56 */
+.wrap{width:100%;max-width:calc(1520px + 2 * var(--pad));margin-inline:auto;padding-inline:var(--pad)}
+:root{--pad:32px}
+@media (min-width:1920px){:root{--pad:40px}}
+.head{position:sticky;top:0;z-index:20;height:56px;flex:none;background:var(--head-bg);border-bottom:1px solid var(--head-line)}
+.head .wrap{height:100%;display:flex;align-items:center;gap:24px}
+.hdl{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap}
+.crumb{font-size:13px;color:var(--head-crumb)}
+.crumb-sep{color:var(--faint);font-size:13px}
+.hdl h1{margin:0;font-size:18px;font-weight:650;letter-spacing:-.01em;color:var(--head-title)}
+.asof{font-size:13px;color:var(--head-asof);padding-left:10px;margin-left:2px;border-left:1px solid var(--hair-strong);line-height:1}
+.hr{margin-left:auto;display:flex;align-items:center;gap:8px}
+.pills{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--sunk);border:1px solid var(--hair)}
+.pills button{height:28px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
+.pills button:hover{color:var(--ink)}
+.pills button[aria-pressed="true"]{background:var(--accent-fill);color:var(--on-accent);font-weight:600}
+.pills.sm button{height:22px;padding:0 9px;font-size:12px}
+.pills.sm button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--hair-strong)}
+
+/* 본문 12col */
+.main{flex:1;padding-block:24px 32px;container-type:inline-size}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:16px}
+@container (width < 1100px){.grid{column-gap:16px}}
+.c1-12{grid-column:1/-1}.c1-7{grid-column:1/8}.c8-12{grid-column:8/13}.c1-4{grid-column:1/5}.c5-8{grid-column:5/9}.c9-12{grid-column:9/13}
+
+/* footer 32 */
+.foot{position:sticky;bottom:0;z-index:20;height:32px;flex:none;background:var(--foot-bg);border-top:1px solid var(--foot-line);font-size:12px}
+.foot .wrap{height:100%;display:flex;align-items:center;gap:16px}
+.fl{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 6px 0 4px;margin-left:-4px;border-radius:6px;color:var(--foot-fg-strong);font-weight:600}
+.fl:hover{background:var(--ink-wash)}
+.fl .g{font-size:12px}
+.fl svg.i{width:14px;height:14px;color:var(--muted);transition:transform var(--dur) var(--ease)}
+.fl[aria-expanded="true"] svg.i{transform:rotate(180deg)}
+.fc{display:flex;gap:6px;min-width:0;overflow:hidden}
+.chip{border:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:10px;font:500 11px/20px var(--f-ui);white-space:nowrap}
+.chip.part{background:var(--chip-part-bg);color:var(--chip-part-fg)}
+.chip.bad{background:var(--chip-bad-bg);color:var(--chip-bad-fg);box-shadow:inset 0 0 0 1px var(--chip-bad-line)}
+.chip.neu{background:var(--chip-neutral-bg);color:var(--chip-neutral-fg)}
+.fr{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--foot-fg);white-space:nowrap}
+.ok{color:var(--foot-dot-ok)}.part{color:var(--foot-dot-part)}.bad{color:var(--foot-dot-bad)}.warn{color:var(--st-warn)}
+
+/* 오버레이(surface-2): 표시 설정 O3 · 신뢰 상세 O4 · 툴팁 */
+.pop{position:fixed;z-index:40;background:var(--surface-2);border:1px solid var(--tooltip-line);box-shadow:var(--shadow-pop);border-radius:12px;padding:14px 16px;font-size:13px;color:var(--body)}
+.pop h3{margin:0 0 8px;font-size:13px;font-weight:650;color:var(--ink)}
+.pop .row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:32px}
+.pop .row + .row{border-top:1px solid var(--hair)}
+.pop .row.hit{background:var(--ink-wash);margin:0 -8px;padding:0 8px;border-radius:6px}
+.pop dt{color:var(--muted)}.pop dd{margin:0;color:var(--ink);font-weight:500;display:flex;gap:6px;align-items:center}
+.tip{position:fixed;z-index:50;pointer-events:none;background:var(--tooltip-bg);color:var(--tooltip-fg);border:1px solid var(--tooltip-line);box-shadow:var(--tooltip-shadow);border-radius:10px;padding:10px 12px;font-size:12px;min-width:184px;max-width:280px}
+.tip.nm{min-width:0;max-width:none;width:auto;white-space:nowrap}
+.tip-d{font-weight:600;font-size:13px;color:var(--tooltip-fg);margin-bottom:4px}
+.tip-r{display:flex;justify-content:space-between;gap:16px;line-height:1.7}
+.tip-r span:first-child{color:var(--tooltip-label)}
+.tip-r span:last-child{color:var(--tooltip-fg);font-weight:500;font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tip-n{margin-top:4px;padding-top:6px;border-top:1px solid var(--tooltip-line);color:var(--tooltip-note);line-height:1.5}
+
+/* ── 4. 카드 공통 ── */
+@media (forced-colors:active){.area-g{display:none}} /* 03 §3-6: 강제 색상 모드에서는 면을 그리지 않는다 */
+.card{background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;min-width:0;position:relative;box-shadow:var(--card-shadow)} /* depth R + DK5(03 §1-1 #7): 카드만 깊이, 데이터 마크는 평면 */
+.ch{display:flex;align-items:center;gap:8px;height:24px;min-width:0;white-space:nowrap}
+.ch h2{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
+.ch .sub{font-size:12px;color:var(--muted)}
+.lnk{margin-left:auto;display:inline-flex;align-items:center;gap:1px;color:var(--accent);font-size:13px;font-weight:600;border-radius:6px;padding:2px 2px 2px 6px}
+.lnk svg.i{width:14px;height:14px}
+.lnk:hover{color:var(--accent-hover);background:var(--accent-wash)}
+.tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 11px/18px var(--f-ui);white-space:nowrap}
+.lab{font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
+.host{outline:none;position:relative}
+.host:focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px;border-radius:6px}
+svg.ch-svg{display:block;overflow:visible}
+.ax{font:500 11px var(--f-num);fill:var(--muted);font-variant-numeric:tabular-nums}
+
+/* 상태 변형 */
+.c1-6{grid-column:1/7}.c7-12{grid-column:7/13}
+.skel{display:inline-block;height:12px;border-radius:4px;background:var(--skeleton);vertical-align:middle}
+.is-loading .card{pointer-events:none}
+.is-loading .card > :not(.ch){visibility:hidden}
+.is-loading .card.chk > *{visibility:hidden}
+.is-loading .card::after{content:"";position:absolute;left:20px;right:20px;top:52px;bottom:16px;border-radius:8px;background:repeating-linear-gradient(180deg,var(--skeleton) 0 12px,transparent 12px 24px)}
+.is-loading .card.chk::after{top:14px;bottom:14px;right:40%}
+.is-loading .card.tot::after{top:20px}
+.card.is-err > :not(.ch):not(.err){visibility:hidden}
+.err{position:absolute;left:20px;right:20px;top:48px;bottom:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;border:1px dashed var(--hair-strong);border-radius:10px;font-size:13px;color:var(--body)}
+.err b{color:var(--ink);font-size:14px}
+.err small{font-size:11px;color:var(--muted)}
+.empty{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:24px;font-size:13px;color:var(--body)}
+.empty b{color:var(--ink);font-size:14px}
+.btn-text{border:0;background:none;color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+/* 시안 전용 안내(운영 아님) */
+.qa-out{position:fixed;left:0;bottom:40px;z-index:99;max-width:640px;max-height:60vh;overflow:auto;background:#000;color:#0f0;font:11px/1.4 monospace;padding:8px;white-space:pre-wrap}
+
+/* 입체감 R + DK5: 카드만 --card-shadow(라이트 접지 · 다크 윗변 빛), 데이터 표시는 평면 */
+.card{box-shadow:var(--card-shadow)}
+
+
+/* 툴팁 v2: 같은 --tooltip-* 한 벌. 머리(무엇·맥락 칩) → 핵심 값 → 맥락 비교(미니 시각) → 주석 */
+.tip.v2{min-width:208px;max-width:300px;padding:10px 12px 11px}
+.tip.v2.w{width:300px}
+.tip.v2.hov{pointer-events:auto}
+.v2 .t-h{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;font-weight:600;color:var(--tooltip-fg);white-space:nowrap}
+.v2 .t-h > span:first-child{overflow:hidden;text-overflow:ellipsis}
+.v2 .t-chip{flex:none;height:18px;padding:0 6px;border-radius:5px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 11px/18px var(--f-ui)}
+.v2 .t-hero{display:flex;align-items:baseline;gap:8px;margin:3px 0 6px;white-space:nowrap}
+.v2 .t-hero b{font:600 20px/1.2 var(--f-num);letter-spacing:-.01em;color:var(--tooltip-hero);font-variant-numeric:tabular-nums}
+.v2 .t-hero span{font:500 13px var(--f-num);color:var(--tooltip-note);font-variant-numeric:tabular-nums}
+.v2 .up{color:var(--rise)!important}.v2 .dn{color:var(--fall)!important}
+.v2 .t-sub{font-size:11px;line-height:1.45;color:var(--tooltip-label);margin:0 0 4px}
+.v2 .t-row{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:22px;font-size:12px}
+.v2 .t-row > span:first-child{color:var(--tooltip-label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v2 .t-row .n{color:var(--tooltip-fg);font-weight:500;text-align:right;white-space:nowrap;font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.v2 .t-row.me > span:first-child{color:var(--tooltip-fg);font-weight:600}
+.v2 .t-row.me .n{font-weight:700}
+.v2 .t-m{display:block;height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}
+.v2 .t-m i{display:block;height:100%;border-radius:3px}
+.v2 .t-n{margin-top:6px;padding-top:6px;border-top:1px solid var(--tooltip-line);color:var(--tooltip-note);font-size:11.5px;line-height:1.5}
+.v2 .t-n kbd{font:600 10px var(--f-ui);border:1px solid var(--hair-strong);border-radius:3px;padding:0 3px;color:var(--tooltip-label)}
+.v2 .t-rng{position:relative;height:30px;margin:2px 0 0}
+.v2 .t-rng .bar{position:absolute;left:0;right:0;top:7px;height:4px;border-radius:2px;background:var(--sunk)}
+.v2 .t-rng .fill{position:absolute;top:0;bottom:0;border-radius:2px}
+.v2 .t-rng .st{position:absolute;top:-4px;width:2px;height:12px;margin-left:-1px;background:var(--tooltip-label);border-radius:1px}
+.v2 .t-rng .cur{position:absolute;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--tooltip-fg);box-shadow:0 0 0 2px var(--tooltip-bg)}
+.v2 .t-rng .lo,.v2 .t-rng .hi{position:absolute;bottom:0;font:500 10px var(--f-num);color:var(--tooltip-label);font-variant-numeric:tabular-nums}
+.v2 .t-rng .hi{right:0}
+.v2 .t-dv{position:relative;height:8px}
+.v2 .t-dv::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--hair-strong)}
+.v2 .t-dv i{position:absolute;top:1px;height:6px;border-radius:1px}
+.v2 .sw{display:inline-block;width:14px;vertical-align:middle;margin-right:5px}
+.v2 .t-comp{display:flex;gap:2px;height:8px;margin:2px 0 3px}
+.v2 .t-comp i{display:block;height:100%;border-radius:2px;background:var(--hair-strong);min-width:2px}
+.v2 .t-comp-l{display:flex;gap:2px;font-size:10px;color:var(--tooltip-label);margin-bottom:4px}
+.v2 .t-comp-l span{overflow:hidden;white-space:nowrap;min-width:2px}
+.v2 .t-eq{font:500 11.5px/1.6 var(--f-num);color:var(--tooltip-label);margin-top:2px}
+.v2 .t-eq b{white-space:nowrap;color:var(--tooltip-fg);font-weight:700;background:var(--ink-wash);padding:1px 4px;border-radius:3px}
+.v2 .t-ba{display:flex;align-items:center;gap:6px;margin:4px 0 6px;font:500 12px var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.v2 .t-ba span{padding:2px 6px;border-radius:5px;background:var(--sunk);color:var(--tooltip-note)}
+.v2 .t-ba span:last-child{background:var(--ink-wash);color:var(--tooltip-fg);font-weight:600}
+.v2 .t-band{position:relative;height:10px}
+.v2 .t-band .bg{position:absolute;left:0;right:0;top:3px;height:4px;border-radius:2px;background:var(--sunk)}
+.v2 .t-band .ok{position:absolute;top:1px;height:8px;border-radius:2px;background:var(--hair-strong)}
+.v2 .t-band .tg{position:absolute;top:0;width:1px;height:10px;background:var(--tooltip-label)}
+.v2 .t-band .cur{position:absolute;top:-3px;font-size:11px;line-height:14px;margin-left:-5px;color:var(--st-warn)}
+.v2 .t-grp{font-size:11px;font-weight:600;color:var(--tooltip-label);margin:6px 0 1px}
+.v2 .t-act{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid var(--tooltip-line);font-size:12px}
+.v2 .t-act a{color:var(--accent);font-weight:600;text-decoration:none}
+/* 연동 하이라이트 */
+.hv-link{outline:2px solid var(--link-ring);outline-offset:2px}
+.hv-cue{position:absolute;top:-10px;right:16px;z-index:5;height:20px;line-height:20px;padding:0 8px;border-radius:10px;background:var(--link-ring);color:var(--on-link-ring);font-size:11px;font-weight:600;pointer-events:none;white-space:nowrap}
+/* 진입 피드백 0ms(03 §4-5): 칸 테두리 · 행 배경은 판정 없이 바로. 상자 · 흐림 · 연동은 HV 판정 뒤 */
+.tm-c:hover{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.trows li:hover,.gl:hover{background:var(--ink-wash)}
+.tm-c{transition:opacity .12s}
+.tm-c.hv-dim{opacity:.38}
+.tile.hv-on{border-color:var(--link-ring)!important}
+.chip.hv-on,.nav.hv-on{outline:2px solid var(--link-ring);outline-offset:1px}
+.trows li.hv-dim,.gl.hv-dim{opacity:.45;transition:opacity .12s}
+/* 스크럽: 자산 추이 범례 = 읽기 값 */
+.lg.hv-ro{gap:14px;white-space:nowrap}
+.lg.hv-ro .ro-d{color:var(--ink);font-weight:600;font-family:var(--f-num);min-width:78px}
+.lg.hv-ro b{font:600 13px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.lg.hv-ro b.up{color:var(--rise)} .lg.hv-ro b.dn{color:var(--fall)}
+.hv-pill rect{fill:var(--scrub-pill-bg)} .hv-pill text{fill:var(--scrub-pill-fg);font:600 10.5px var(--f-num);font-variant-numeric:tabular-nums}
+/* 비교선 리드아웃(v2 (a)안): 오른쪽 라벨 칸이 그 날짜 순위표로 바뀐다 */
+.ro-nm{font:500 11px var(--f-ui);fill:var(--muted)}
+.ro-v{font:600 11px var(--f-num);font-variant-numeric:tabular-nums}
+.ro-me .ro-nm{fill:var(--line-mine);font-weight:700}
+#mkNote.ro{color:var(--ink);font-weight:600}
+#mkNote.ro .n{font-weight:700}
+@media (prefers-reduced-motion:reduce){.tm-c,.trows li,.gl{transition:none}}
+
+/* ── 시안 2 공용(kit-s2) — 색은 토큰 이름만. 02 §2.8 · §2.9 수치 ── */
+.hsub{font-size:13px;color:var(--head-sub);white-space:nowrap}
+.hsub:not(:empty)::before{content:"·";margin:0 6px 0 2px;color:var(--faint)}
+.c1-3{grid-column:1/4}.c4-6{grid-column:4/7}.c7-9{grid-column:7/10}.c10-12{grid-column:10/13}.c1-8{grid-column:1/9}
+/* KPI 칸 118 (02 §2.8 KPI 규격: 16 + 머리 24 + 8 + 값 36 + 꼬리 18 + 16) */
+.kpi{height:118px}
+.kl{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+.it{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;color:var(--muted);flex:none}
+.it:hover{color:var(--ink)}
+.it svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+.kv{height:36px;margin-top:8px;display:flex;align-items:baseline;gap:2px;line-height:36px;white-space:nowrap;width:max-content;max-width:100%}
+.kv b{font:600 28px/36px var(--f-num);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.kv .u{font-size:15px;font-weight:500;color:var(--body);margin-left:1px}
+.kv .na{font:600 28px/36px var(--f-num);color:var(--muted)}
+.kt{height:18px;line-height:18px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .qm{margin-left:auto;font-size:11px;color:var(--q-part);white-space:nowrap}
+/* 점검 띠 40 (02 §2.8 예외: 0 · 좌 20 우 12 · 0) */
+.band{height:40px;padding:0 12px 0 20px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--body);white-space:nowrap;min-width:0}
+.band .g{font-size:12px}
+.band b{font-weight:600;color:var(--ink)}
+.band .bt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.band .act{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}
+/* 한 줄 막대 48 (02 §2.8 예외) */
+.bar48{height:48px;padding:0 12px 0 20px;display:flex;align-items:center;gap:12px;min-width:0}
+/* 버튼 · 입력 (02 §2.9 · 03 §1-13) */
+.btn{height:32px;padding:0 14px;border-radius:var(--r-control);background:var(--accent-fill);color:var(--on-accent);font-size:13px;font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--accent-hover)}
+.btn[disabled]{background:var(--sunk);color:var(--muted);cursor:not-allowed;box-shadow:inset 0 0 0 1px var(--hair)}
+.btn-g{height:28px;padding:0 12px;border-radius:var(--r-control);border:1px solid var(--hair-strong);color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap;background:none}
+.btn-g:hover{border-color:var(--accent);color:var(--accent)}
+.btn-g.sm{height:24px;padding:0 8px}
+.lnk-t{color:var(--accent);font-size:12px;font-weight:600;white-space:nowrap}
+.lnk-t:hover{text-decoration:underline;text-underline-offset:3px}
+/* 표 공통(가변 카드) */
+.tb{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.tb th{height:32px;padding:0 8px;font-size:12px;font-weight:500;color:var(--muted);text-align:left;white-space:nowrap;border-bottom:1px solid var(--hair-strong)}
+.tb td{height:40px;padding:0 8px;color:var(--body);white-space:nowrap;border-bottom:1px solid var(--hair)}
+.tb .r{text-align:right}
+.tb td.n,.tb .num{font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink)}
+.tb tbody tr.go{cursor:pointer}
+.tb tbody tr.go:hover,.tb tbody tr.go:focus-visible{background:var(--ink-wash)}
+.tb tfoot td{border-bottom:0;border-top:1px solid var(--hair-strong);font-weight:600;color:var(--ink)}
+.tb th button{font:inherit;color:inherit;display:inline-flex;align-items:center;gap:3px}
+.tb th button:hover{color:var(--ink)}
+.tb th[aria-sort="descending"] button{color:var(--ink);font-weight:600}
+.tb th:first-child,.tb td:first-child{padding-left:0}
+.tb th:last-child,.tb td:last-child{padding-right:0}
+.nm{color:var(--ink);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.tg{display:inline-flex;align-items:center;height:18px;padding:0 6px;margin-left:6px;border-radius:5px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 11px/18px var(--f-ui);white-space:nowrap;vertical-align:1px}
+.tg.part{background:var(--chip-part-bg);color:var(--chip-part-fg)}
+.tg.bad{background:var(--chip-bad-bg);color:var(--chip-bad-fg);box-shadow:inset 0 0 0 1px var(--chip-bad-line)}
+.tg.acc{background:var(--accent-wash);color:var(--accent)}
+.fold{height:36px}
+.fold td{border-bottom:0}
+/* 마크 hover 공통 표시(진입 피드백 0ms) */
+.hv-me{background:var(--ink-wash)}
+.hv-veil{opacity:.4;transition:opacity .12s}
+@media (prefers-reduced-motion:reduce){.hv-veil{transition:none}}
+/* 가변 카드 로딩(02 §2.8: 머리 + 3행) */
+.is-loading .card.var{height:auto}
+.is-loading .card.var > :not(.ch){display:none}
+.is-loading .card.var::after{position:static;display:block;height:60px;margin-top:8px}
+/* A/B 비교 토글(시안 전용, 운영 아님) */
+.ab{position:fixed;right:16px;bottom:44px;z-index:60;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.ab .pills{box-shadow:var(--shadow-pop)}
+.ab-l{font-size:11px;color:var(--muted);background:var(--surface-2);border:1px solid var(--hair);border-radius:6px;padding:2px 6px}
+/* M 모달(O7 확인) — 06 §3 · §5.5 */
+.mscrim{position:fixed;inset:0;z-index:44;background:var(--scrim)}
+.modal{position:fixed;z-index:45;left:50%;top:50%;transform:translate(-50%,-50%);width:440px;max-width:calc(100vw - 32px);background:var(--surface-2);border:1px solid var(--tooltip-line);box-shadow:var(--shadow-pop);border-radius:14px;padding:20px 24px 18px;color:var(--body);font-size:13px}
+.modal h3{margin:0 0 12px;font-size:16px;font-weight:650;color:var(--ink)}
+.modal dl{margin:0;display:grid;grid-template-columns:auto 1fr;column-gap:16px}
+.modal dt{color:var(--muted);line-height:30px;white-space:nowrap}
+.modal dd{margin:0;color:var(--ink);font-family:var(--f-num);font-variant-numeric:tabular-nums;line-height:30px;text-align:right;white-space:nowrap}
+.modal .mn{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:var(--sunk);font-size:12px;line-height:1.5}
+.modal .mn.part{background:var(--q-part-wash);color:var(--q-part)}
+.modal .mbtn{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+
+/* ── 쏠림 점검 본문 (12-concentration.md §2·§3) ── */
+.sum{margin-left:auto;display:flex;gap:12px;font-size:12px;color:var(--body);white-space:nowrap}
+.sum b{font:600 12px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.sum .g{margin-right:3px}
+.xr{width:100%;border-collapse:collapse;margin-top:8px;table-layout:fixed;font-size:13px}
+.xr col.cv{width:96px}.xr col.cn{width:28%}.xr col.cx{width:auto}.xr col.cd{width:152px}
+.xr th{height:28px;padding:0 8px;font-size:12px;font-weight:500;color:var(--muted);text-align:left;white-space:nowrap;border-bottom:1px solid var(--hair-strong);vertical-align:bottom;padding-bottom:6px}
+.xr th:first-child,.xr td:first-child{padding-left:0}
+.xr th:last-child,.xr td:last-child{padding-right:0;text-align:right}
+.xr td{height:44px;padding:0 8px;border-bottom:1px solid var(--hair);white-space:nowrap;color:var(--body)}
+.xr tbody tr.rw{cursor:pointer}
+.xr tbody tr.rw.hv-me{background:var(--ink-wash)}
+.xr .vd{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:500}
+.xr .vd .g{font-size:12px;width:12px;text-align:center}
+.vd.na,.vd.na .g{color:var(--muted)}
+.vd .g.na{color:var(--faint)}
+.xr .rn{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:500;max-width:100%;overflow:hidden}
+.xr .rn svg{width:14px;height:14px;flex:none;color:var(--muted);transition:transform var(--dur) var(--ease)}
+.xr .rn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.xr .rn span{overflow:hidden;text-overflow:ellipsis}
+.xr .dv{font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--muted)}
+.xr .dv b{font-weight:600;color:var(--ink)}
+/* 경고 기준 대비 % 막대(03 §1-6 구간 띠 · §3-3 A-02) — 띠 3 + 경고선 점선 + 현재 막대 + 끝 % 라벨 */
+.xb{position:relative;height:14px;margin-right:44px}
+.xb .bd{position:absolute;top:0;bottom:0}
+.xb .bd.ok{background:var(--band-ok);border-radius:3px 0 0 3px}
+.xb .bd.part{background:var(--band-part)}
+.xb .bd.warn{background:var(--band-warn);border-radius:0 3px 3px 0}
+.xb .vb{position:absolute;left:0;top:4px;height:6px;border-radius:0 2px 2px 0;background:var(--bullet-value);min-width:2px}
+.xb .lim{position:absolute;top:-4px;bottom:-4px;width:0;border-left:1px dashed var(--bullet-limit)}
+.xb .pl{position:absolute;top:50%;transform:translateY(-50%);margin-left:6px;font:600 11px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.xax{position:relative;height:14px;margin-right:44px;font:500 11px var(--f-num);color:var(--muted);font-variant-numeric:tabular-nums}
+.xax span{position:absolute;bottom:0;transform:translateX(-50%)}
+.xax span:first-child{transform:none}
+.xr tr.why td{text-align:left!important;height:auto;padding:0 0 12px;border-bottom:1px solid var(--hair);white-space:normal;font-size:12px;line-height:1.6;color:var(--body)}
+.xr tr.why .wn{font-family:var(--f-num);color:var(--muted);white-space:nowrap}
+/* 툴팁 미니 띠(③) */
+.t-xb{position:relative;height:10px;border-radius:3px;overflow:hidden;display:block}
+.t-xb i{position:absolute;top:0;bottom:0}
+.t-xb .v{top:3px;bottom:3px;background:var(--bullet-value);border-radius:0 2px 2px 0}
+.t-xb .l{top:0;bottom:0;width:0;border-left:1px dashed var(--bullet-limit)}
+.card.var.is-err{min-height:132px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side" aria-label="주 메뉴">
+    <div class="p1">
+      <a class="brand" href="#" aria-label="홈"><span class="mark" aria-hidden="true"></span><span class="lbl">자산 대시보드</span><span class="tag-s">샘플</span></a>
+      <button class="ib" id="railBtn" aria-label="패널 접기" aria-expanded="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16"/><path d="M20 12H9M13 8l-4 4 4 4"/></svg></button>
+    </div>
+    <div class="p2"><button class="find" data-tip="찾기 · Ctrl K"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>찾기</span><kbd>Ctrl K</kbd></button></div>
+    <nav class="p3" id="nav"></nav>
+    <div class="p45">
+      <button class="nav" id="setBtn" aria-haspopup="dialog" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" stroke="none"/></svg><span class="lbl">표시 설정</span></button>
+      <button class="nav" data-tip="계정"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span class="lbl">계정</span></button>
+    </div>
+  </aside>
+
+  <div class="col">
+    <header class="head"><div class="wrap">
+      <div class="hdl"><span class="crumb">포트폴리오</span><span class="crumb-sep" aria-hidden="true">/</span><h1>쏠림 점검</h1><span class="asof" id="asof"></span><span class="hsub" id="hsub"></span></div>
+      
+    </div></header>
+
+    
+    <main class="main"><div class="wrap"><div class="grid" id="grid">
+
+      <!-- 1.1 A-02 쏠림 규칙 표(가변) -->
+      <section class="card var c1-12" id="rules" data-qa="쏠림 규칙" aria-labelledby="rH">
+        <div class="ch"><h2 id="rH">쏠림 규칙</h2><span class="sub" id="rSub"></span><span class="sum" id="rSum"></span></div>
+        <table class="xr" id="xr">
+          <caption class="sr">쏠림 규칙별 판정, 경고 기준 대비 비율, 현재 값과 경고 기준</caption>
+          <colgroup><col class="cv"><col class="cn"><col class="cx"><col class="cd"></colgroup>
+          <thead><tr><th scope="col">판정</th><th scope="col">규칙</th><th scope="col"><span class="sr">경고 기준 대비</span><div class="xax" aria-hidden="true" id="xax"></div></th><th scope="col">현재 / 경고 기준</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </section>
+
+    </div></div></main>
+</main>
+
+    <footer class="foot"><div class="wrap">
+      <button class="fl" id="fl" aria-expanded="false" aria-controls="o4"></button>
+      <div class="fc" id="fc"></div>
+      <div class="fr"><span id="agg"></span><span class="tag-s">가상 데이터</span></div>
+    </div></footer>
+  </div>
+</div>
+
+<div class="pop" id="o3" role="dialog" aria-label="표시 설정" hidden style="width:280px">
+  <h3>표시 설정</h3>
+  <div class="row"><span>테마</span><div class="pills sm" role="group" aria-label="테마" id="thP"></div></div>
+  <div class="row"><span>상승색</span><div class="pills sm" role="group" aria-label="상승색" id="sgP"></div></div>
+</div>
+<div class="pop" id="o4" role="dialog" aria-label="데이터 상태 상세" hidden style="width:480px"></div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="sr" aria-live="polite" id="live"></div>
+
+
+<script>
+const DATA = {"asOf":"2026-10-23","loadedAt":"2026-10-23T07:05:11","outScopes":2,"total":100000000,"count":32,"rules":[{"id":"UNMANAGED_ASSETS","label":"배분 미관리 자산","v":16,"unit":"%","warn":40,"caution":10,"verdict":"caution","detail":"목적자금·유동성은 의도적으로 리밸런싱에서 제외한 자산입니다. 스코프 미지정은 관리 사각지대입니다."},{"id":"TOP5_CONCENTRATION","label":"상위 5종목 비중","v":38.99,"unit":"%","warn":70,"caution":55,"verdict":"pass","detail":"상위 5종목이 절반을 넘으면 나머지 분산은 사실상 장식입니다."},{"id":"SINGLE_POSITION","label":"단일 종목 최대 비중","v":12,"unit":"%","warn":30,"caution":20,"verdict":"pass","detail":"글로벌자산배분 펀드(샘플)"},{"id":"EFFECTIVE_N","label":"유효 종목수","v":19.98,"unit":"","warn":8,"caution":12,"verdict":"pass","detail":"실제 보유는 32종이지만 비중을 반영하면 이 정도입니다."},{"id":"SINGLE_ACCOUNT","label":"단일 계좌 최대 비중","v":25,"unit":"%","warn":40,"caution":30,"verdict":"pass","detail":"한 계좌에 몰리면 기관 리스크와 세제 유연성이 함께 줄어듭니다."},{"id":"FX_EXPOSURE","label":"외화 노출","v":14.21,"unit":"%","warn":40,"caution":25,"verdict":"pass","detail":"환율이 움직이면 이 비중만큼 원화 자산가치가 함께 움직입니다."}]};
+const SHELL_OK = true; // footer · 패널 배지 = 샘플 실제 상태(이상 없음)
+const Q = new URLSearchParams(location.search);
+const $ = (s) => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const M = "−";
+const nf = new Intl.NumberFormat("ko-KR");
+const sgn = (v) => (v > 0 ? "+" : v < 0 ? M : "");
+const won = (v) => nf.format(Math.round(Math.abs(v)));
+const wonS = (v) => sgn(Math.round(v)) + won(v) + "원";
+const man1 = (v) => { const a = Math.abs(v); return a >= 1e8 ? sgn(v) + (a / 1e8).toFixed(1) + "억" : sgn(v) + (a / 1e4).toFixed(1) + "만"; };
+const man0 = (v) => { const a = Math.abs(v); return a >= 1e8 ? sgn(v) + (a / 1e8).toFixed(1) + "억" : sgn(v) + nf.format(Math.round(a / 1e4)) + "만"; };
+const manU = (v) => (Math.abs(v) >= 1e8 ? (Math.abs(v) / 1e8).toFixed(1) + "억" : nf.format(Math.round(Math.abs(v) / 1e3) / 10) + "만"); // 부호 없는 금액(원금·매수·목표): 9,153.9만 · 600만
+const pct = (v, d = 2) => sgn(+v.toFixed(d)) + Math.abs(v).toFixed(d) + "%";
+const dir = (v) => (v > 0 ? "up" : v < 0 ? "dn" : "flat");
+const tri = (v) => (v > 0 ? "▲" : v < 0 ? "▼" : "");
+const delta = (v, txt) => `<b class="d ${dir(v)} n"><span class="g" aria-hidden="true">${tri(v)}</span>${txt}</b>`;
+const md = (d) => `${d.slice(5, 7)}/${d.slice(8, 10)}`; // 13 §4 날짜 MM/DD
+const BAD = "✖︎";
+const chevR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const chevU = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
+const chevD = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const svg = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const ST = Q.get("state") || "";
+const STATE_OK = SHELL_OK; // 기본 = '주의 예시'(footer 칩·흐름 배지를 보이기 위한 예시값)
+// 상태 변형(v2 리뷰 M6, 04 §2.6·§2.9·W1a) — 데이터 변형은 그리기 전에 적용
+if (ST === "tm-empty") DATA.movers.forEach((r) => { r.k = 0; r.p = 0; });
+if (ST === "tm-oneside") DATA.movers = DATA.movers.filter((r) => r.k > 0);
+if (ST === "tm-clamp") { DATA.movers.forEach((r) => { if (r.k < 0) { r.k *= 0.15; } }); DATA.movers.filter((r) => r.k > 0).slice(-3).forEach((r) => { r.k = 0; r.p = 0.01; }); }
+
+/* ── 툴팁 한 벌(호버·키보드 공용) ── */
+const tipEl = $("#tip"), live = $("#live");
+const tipHTML = (t, rows, note) => `<div class="tip-d">${t}</div>${rows.map(([k, v]) => `<div class="tip-r"><span>${k}</span><span>${v}</span></div>`).join("")}${note ? `<div class="tip-n">${note}</div>` : ""}`;
+function tipAt(html, x, y) {
+  tipEl.innerHTML = html; tipEl.hidden = false;
+  const r = tipEl.getBoundingClientRect();
+  let L = x + 14, T = y + 14;
+  if (L + r.width > innerWidth - 8) L = x - 14 - r.width;
+  if (T + r.height > innerHeight - 40) T = y - 14 - r.height;
+  tipEl.style.left = Math.max(8, L) + "px"; tipEl.style.top = Math.max(8, T) + "px";
+}
+const tipHide = () => { tipEl.hidden = true; tipEl.classList.remove("nm"); };
+/** 그래프 호스트 키보드: ←/→·↑/↓ 이동, Esc 닫기. show(i) 는 {html, x, y, say} 반환 */
+function keyNav(host, n, show, clear) {
+  let i = -1;
+  const go = (k) => { i = (k + n) % n; const s = show(i); tipAt(s.html, s.x, s.y); live.textContent = s.say || ""; };
+  host.onkeydown = (e) => {
+    if (["ArrowRight", "ArrowDown"].includes(e.key)) { go(i + 1); e.preventDefault(); }
+    else if (["ArrowLeft", "ArrowUp"].includes(e.key)) { go(i - 1); e.preventDefault(); }
+    else if (e.key === "Escape") { tipHide(); clear && clear(); }
+  };
+  host.onfocus = () => { if (host.matches(":focus-visible")) go(Math.max(i, 0)); };
+  host.onblur = () => { tipHide(); clear && clear(); };
+}
+
+/* ── hover 시간 함수 1개 — 03 §4-5 D안. 값 · 판정은 앱 src/cl/tip.js 의 HOVER 표 · intent() 와 같다(시안 사본).
+   mark  데이터 마크 상자: 최근 100ms 속도 ≤ 0.2px/ms 가 200ms. 같은 무리 이웃 즉시, 0.6px/ms 넘게 움직이면 숨겼다가 느려지면 즉시 다시. 이탈 100ms 유예
+   scrub 시계열 스크럽(상자 없음): ≤ 0.5px/ms 가 80ms, 열린 뒤 끊김 없이 따라감, 이탈 즉시
+   ui    아이콘 · 배지 · 칩 300ms + 150ms 유예(툴팁 위로 옮길 수 있음) · term 용어 450ms + 200ms 유예
+   warm  닫힌 뒤 300ms 안에 같은 무리로 돌아오면 즉시(스크럽 제외) · link 연동 테두리 · 이유 칩 · 형제 흐림은 250ms 뒤(ui · term 즉시)
+   키보드는 각 호스트의 keyNav 가 지연 없이 연다. 터치 탭 = 고정, 다시 탭 = 해제. Esc = 닫고 그 요소를 떠날 때까지 다시 열지 않는다.
+   ?demo= · ?measure= 캡처는 합성 이벤트라 판정을 건너뛴다(instant) ── */
+const HV = (() => { // 표 이름 HOVER 는 이 안에만 둔다(셸을 잘라 쓰는 다른 시안의 전역 HOVER 와 겹치지 않게). 바깥에서는 HV.HOVER
+  const HOVER = {
+    mark: { dwell: 200, vmax: 0.2, grace: 100, link: 250 },
+    scrub: { dwell: 80, vmax: 0.5, grace: 0, link: 250 },
+    ui: { dwell: 300, vmax: Infinity, grace: 150, link: 0 },
+    term: { dwell: 450, vmax: Infinity, grace: 200, link: 0 },
+    warm: 300, fast: 0.6, span: 100,
+  };
+  const REG = new WeakMap(), now = () => performance.now();
+  const S = { cur: null, cand: null, last: null, closeT: 0, linkT: 0, tickT: 0, warm: { g: null, until: 0 }, pinned: null, supp: null, overTip: false, linked: null, x: 0, y: 0, smp: [], instant: Q.has("demo") || Q.has("measure") };
+  const speed = (t) => { const A = S.smp; let i = A.length - 1; if (i < 0 || t - A[i].t > 60) return 0; while (i > 0 && t - A[i - 1].t <= HOVER.span) i--; const a = A[Math.max(0, i - 1)], b = A[A.length - 1]; return Math.hypot(b.x - a.x, b.y - a.y) / Math.max(16, b.t - a.t); };
+  const same = (a, b) => !!a && !!b && a.reg === b.reg && a.key === b.key;
+  const resolve = (target, x, y) => { const el = target?.closest?.("[data-hv]"), reg = el && REG.get(el); if (!reg) return null; const key = reg.h.at ? reg.h.at(x, y, target) : el; return key == null ? null : { reg, key }; };
+  const unlinkNow = () => { clearTimeout(S.linkT); S.linkT = 0; if (S.linked) { const l = S.linked; S.linked = null; l.reg.h.unlink?.(l.key); } };
+  const doLink = (tg) => { if (!tg.reg.h.link) return; S.linked = tg; tg.reg.h.link(tg.key); };
+  const linkLater = (tg, how) => { const L = HOVER[tg.reg.kind].link; if (!L || how !== "hover" || S.instant) doLink(tg); else S.linkT = setTimeout(() => { S.linkT = 0; if (same(S.cur, tg)) doLink(tg); }, L); };
+  function open(tg, how = "hover") {
+    clearTimeout(S.closeT); S.closeT = 0;
+    const prev = S.cur; if (same(prev, tg)) return;
+    unlinkNow();
+    if (prev && prev.reg !== tg.reg) prev.reg.h.close?.("switch");
+    S.cur = { ...tg, kind: tg.reg.kind, how }; S.cand = null;
+    tg.reg.h.open?.(tg.key, how, { x: S.x, y: S.y });
+    linkLater(tg, how);
+  }
+  function close(reason) {
+    clearTimeout(S.closeT); S.closeT = 0;
+    const c = S.cur; if (!c) return;
+    unlinkNow(); S.cur = null;
+    S.warm = reason === "esc" || c.kind === "scrub" ? { g: null, until: 0 } : { g: c.reg.group, until: now() + HOVER.warm };
+    c.reg.h.close?.(reason);
+  }
+  const tick = () => { clearTimeout(S.tickT); S.tickT = S.cand && !S.pinned ? setTimeout(() => evaluate(), 16) : 0; };
+  function evaluate(tg) {
+    const t = now(), v = speed(t);
+    if (tg === undefined) tg = S.last; else S.last = tg;
+    if (S.supp && tg?.reg.el !== S.supp) S.supp = null;
+    if (S.pinned) return;
+    if (S.cur) {
+      const cur = S.cur, c = HOVER[cur.kind];
+      if (tg && tg.reg === cur.reg && (tg.key === cur.key || cur.kind === "scrub")) {
+        clearTimeout(S.closeT); S.closeT = 0;
+        if (cur.kind === "scrub") { if (tg.key !== cur.key) { unlinkNow(); S.cur = { ...tg, kind: "scrub", how: cur.how }; tg.reg.h.open?.(tg.key, "move", { x: S.x, y: S.y }); linkLater(S.cur, cur.how); } }
+        else if (cur.kind === "mark" && v > HOVER.fast && !S.instant) close("fast");
+        else if (cur.kind === "mark") cur.reg.h.move?.(cur.key, { x: S.x, y: S.y });
+        tick(); return;
+      }
+      if (S.overTip && (cur.kind === "ui" || cur.kind === "term")) { clearTimeout(S.closeT); S.closeT = 0; return; }
+      if (tg && tg.reg.kind === cur.kind && tg.reg.group === cur.reg.group && cur.kind !== "scrub") {
+        if (cur.kind === "mark" && v > HOVER.fast && !S.instant) { close("fast"); S.cand = { tg, since: null }; tick(); return; }
+        open(tg); return; // 같은 무리 이웃 = 즉시
+      }
+      if (!S.closeT) { if (c.grace && !S.instant) S.closeT = setTimeout(() => { S.closeT = 0; close("leave"); evaluate(); }, c.grace); else close("leave"); }
+      if (S.cur && S.closeT) return;
+    }
+    if (!tg || tg.reg.el === S.supp) { S.cand = null; tick(); return; }
+    if (S.instant) { open(tg); return; }
+    const kind = tg.reg.kind, c = HOVER[kind];
+    if (kind !== "scrub" && S.warm.g === tg.reg.group && t < S.warm.until) {
+      if (kind !== "mark" || v <= HOVER.fast) { open(tg); return; }
+      S.warm.until = t + HOVER.warm; S.cand = { tg, since: null }; tick(); return;
+    }
+    if (!same(S.cand?.tg, tg)) S.cand = { tg, since: v <= c.vmax ? t : null };
+    else if (v > c.vmax) S.cand.since = null;
+    else if (S.cand.since == null) S.cand.since = t;
+    if (S.cand.since != null && t - S.cand.since >= c.dwell) open(tg); else tick();
+  }
+  document.addEventListener("mousemove", (e) => {
+    if (e.sourceCapabilities?.firesTouchEvents) return; // 터치가 만든 mousemove 는 탭 고정이 맡는다
+    S.x = e.clientX; S.y = e.clientY;
+    S.smp.push({ x: S.x, y: S.y, t: now() }); if (S.smp.length > 30) S.smp.shift();
+    S.overTip = !!e.target?.closest?.("#tip.hov");
+    evaluate(S.overTip ? null : resolve(e.target, S.x, S.y));
+  }, { passive: true });
+  document.documentElement.addEventListener("mouseleave", () => { S.overTip = false; evaluate(null); });
+  addEventListener("scroll", () => { const c = S.cur; if (!c) return; if (c.how === "key") c.reg.h.open?.(c.key, "key", { x: S.x, y: S.y }); else { S.pinned = null; close("scroll"); } }, { capture: true, passive: true });
+  document.addEventListener("pointerdown", (e) => {
+    if (e.target?.closest?.("#tip")) return;
+    const tg = e.pointerType === "touch" ? resolve(e.target, e.clientX, e.clientY) : null;
+    if (tg && (tg.reg.kind === "mark" || tg.reg.kind === "scrub")) { // 터치: 첫 탭 = 고정(그 탭의 click 은 삼킨다), 다시 탭 = 해제 + 동작(03 §4-7)
+      S.x = e.clientX; S.y = e.clientY;
+      if (S.pinned && same(S.cur, tg)) { S.pinned = null; close("unpin"); return; }
+      S.pinned = null; close("switch"); S.pinned = tg; open(tg, "pin"); S.eat = now(); return;
+    }
+    if (S.pinned && !S.pinned.reg.el.contains(e.target)) { S.pinned = null; close("unpin"); }
+    const c = S.cur; // UI 요소를 누르면 그 행동이 미리보기를 대신한다. 떠날 때까지 다시 열지 않는다
+    if (c && c.kind === "ui" && c.reg.el.contains(e.target)) { S.supp = c.reg.el; S.cand = null; close("click"); }
+    else if (S.cand?.tg.reg.kind === "ui" && S.cand.tg.reg.el.contains(e.target)) { S.supp = S.cand.tg.reg.el; S.cand = null; }
+  }, true);
+  document.addEventListener("click", (e) => { if (!S.eat) return; const fresh = now() - S.eat < 1000; S.eat = 0; if (fresh) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener("keydown", (e) => { if (e.key !== "Escape" || !S.cur) return; S.supp = S.cur.reg.el; S.pinned = null; S.cand = null; close("esc"); });
+  return {
+    /** el 하나를 hover 대상으로 등록. kind = mark · scrub · ui · term. h = { group, at(x, y, target) → 키 | null, open(key, how, pt), move(key, pt), close(reason), link(key), unlink(key) } */
+    reg(el, kind, h = {}) { const r = { el, kind, group: h.group ?? el, h }; REG.set(el, r); el.dataset.hv = kind; return r; },
+    close, HOVER, get instant() { return S.instant; },
+  };
+})();
+/** 꺾은선 면(03 §3-6): 앱 charts.js areaGrad 와 같은 규칙 — 극값 y(진한 끝, 불투명도 토큰) → 기준 y(0%). 1px 미만이면 null(면 없음) */
+function areaGrad(yFar, yBase, color, op) {
+  if (!Number.isFinite(yFar) || !Number.isFinite(yBase) || Math.abs(yFar - yBase) < 1) return null;
+  const c = `var(--${color})`;
+  return { x1: 0, y1: +yFar.toFixed(1), x2: 0, y2: +yBase.toFixed(1), stops: [{ offset: 0, color: c, opacity: `var(--${op})` }, { offset: 1, color: c, opacity: 0 }] };
+}
+/** areaGrad → defs 안 <linearGradient>(userSpaceOnUse, 차트마다 고유 id) → fill 값. 그릴 면이 없으면 null */
+function gradFill(s, g) {
+  if (!g) return null;
+  const defs = s.querySelector("defs") || svg("defs", {}, s), id = "ag" + Math.random().toString(36).slice(2, 8);
+  const lg = svg("linearGradient", { id, gradientUnits: "userSpaceOnUse", x1: g.x1, y1: g.y1, x2: g.x2, y2: g.y2 }, defs);
+  g.stops.forEach((st) => svg("stop", { offset: st.offset, style: `stop-color:${st.color};stop-opacity:${st.opacity}` }, lg));
+  return `url(#${id})`;
+}
+document.addEventListener("scroll", tipHide, true);
+
+/* ── 셸: 패널·레일 ── */
+const ICON = {
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9"/>',
+  hold: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
+  perf: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  flows: '<path d="M4 7.5h13a3 3 0 0 1 3 3V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7.5 15 4l1.5 3.5"/><path d="M16 14h1.5"/>', // 신규: 입출금(지갑)
+  trades: '<path d="M7 20V4M3 8l4-4 4 4"/><path d="M17 4v16M13 16l4 4 4-4"/>',
+  div: '<path d="M12 2.5v8M8.5 7 12 10.5 15.5 7"/><circle cx="12" cy="16.5" r="5"/><path d="M12 14.5v4"/>',
+  conc: '<path d="M11 4.05A8 8 0 1 0 19.95 13H11z"/><path d="M14 2.6A7 7 0 0 1 21.4 10H14z"/>', // 신규: 쏠림 점검(한 조각이 튀어나온 원)
+  alloc: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  target: '<circle cx="11" cy="13" r="7.5"/><circle cx="11" cy="13" r="3.5"/><path d="M11 13 19 5M16 5h3v3"/>', // 신규: 목표 설정(과녁+화살)
+  contrib: '<ellipse cx="9" cy="6" rx="6" ry="2.5"/><path d="M3 6v4.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6"/><path d="M3 10.5V15c0 1.4 2.7 2.5 6 2.5"/><path d="M18 13.5v7M14.5 17h7"/>', // 신규: 납입(동전 더미 + 더하기)
+  rebal: '<path d="M12 4v16M8 20h8"/><path d="M5 7.5h14"/><path d="M5 7.5 2.5 13a2.5 2.5 0 0 0 5 0z"/><path d="M19 7.5 16.5 13a2.5 2.5 0 0 0 5 0z"/>', // 신규: 리밸런싱(저울)
+  manual: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/><path d="M13 20h7"/>', // 신규: 수기 입력(연필+줄)
+  lineage: '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h2.5a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3H17M7 18h2.5a3 3 0 0 0 3-3v0a3 3 0 0 1 3-3"/>', // 신규: 흐름(노드 연결)
+};
+const NAV = [
+  ["개요", [["home", "홈"]]],
+  ["포트폴리오", [["hold", "보유"], ["perf", "성과"], ["flows", "입출금"], ["trades", "매매"], ["div", "배당"], ["conc", "쏠림 점검", 1]]],
+  ["계획", [["alloc", "목표 대비", 0, "warn"], ["target", "목표 설정"], ["contrib", "납입"], ["rebal", "리밸런싱"]]],
+  ["데이터", [["manual", "수기 입력"], ["lineage", "흐름", 0, "bad"]]],
+];
+function drawNav() {
+  const failN = STATE_OK ? 0 : 1;
+  const out = [];
+  for (const [g, items] of NAV) {
+    out.push(`<div class="grp">${g}</div>`);
+    for (const [ic, label, cur, b] of items) {
+      const n = b === "warn" ? DATA.outScopes : b === "bad" ? failN : 0;
+      const glyph = b === "warn" ? "◆" : BAD;
+      const bt = n ? `${b === "warn" ? "범위 밖" : "실패"} ${n}` : "";
+      out.push(`<a class="nav" href="#"${cur ? ' aria-current="page"' : ""} data-tip="${label}${bt ? ` · ${glyph} ${bt}` : ""}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[ic]}</svg><span class="lbl">${label}</span>${n ? `<span class="badge ${b}"><span class="g" aria-hidden="true">${glyph}</span><span class="n" aria-hidden="true">${n}</span><span class="sr">${bt}</span></span><span class="dot ${b} g" aria-hidden="true">${glyph}</span>` : ""}</a>`);
+    }
+  }
+  $("#nav").innerHTML = out.join("");
+}
+const app = $("#app");
+let userRail = Q.has("rail");
+function applyRail() {
+  const auto = innerWidth < 1410;
+  app.classList.toggle("rail", auto || userRail);
+  if (!auto) app.classList.remove("over");
+  const open = !app.classList.contains("rail") || app.classList.contains("over");
+  $("#railBtn").setAttribute("aria-expanded", open);
+  $("#railBtn").setAttribute("aria-label", open ? "패널 접기" : "패널 펼치기");
+  $("#railBtn").innerHTML = open
+    ? '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16"/><path d="M20 12H9M13 8l-4 4 4 4"/></svg>'
+    : '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v16"/><path d="M4 12h11M11 8l4 4-4 4"/></svg>';
+}
+$("#railBtn").onclick = () => {
+  if (innerWidth < 1410) app.classList.toggle("over"); else userRail = !userRail;
+  applyRail(); drawAll();
+};
+app.addEventListener("click", (e) => { if (app.classList.contains("over") && !e.target.closest(".side")) { app.classList.remove("over"); applyRail(); } });
+// 레일 이름 툴팁(같은 tooltip 토큰). 펼친 패널에서는 이름이 보이므로 띄우지 않는다
+// UI 아이콘 = HV ui(300ms · 150ms 유예, 레일 이웃 즉시, 03 §4-5). 키보드 포커스는 아래 focusin 이 지연 없이 연다
+const railOn = () => app.classList.contains("rail") && !app.classList.contains("over");
+const railTip = (t) => { const r = t.getBoundingClientRect(); tipEl.classList.remove("w", "hov"); tipEl.classList.add("nm"); tipAt(`<div class="tip-d" style="margin:0">${t.dataset.tip}</div>`, r.right - 6, r.top - 6); };
+HV.reg($(".side"), "ui", { group: "nav", at: (x, y, tg) => (railOn() && tg?.closest?.("[data-tip]")) || null, open: railTip, close: tipHide });
+document.addEventListener("focusin", (e) => {
+  const t = e.target.closest(".side [data-tip]");
+  if (t && app.classList.contains("rail") && !app.classList.contains("over")) { const r = t.getBoundingClientRect(); tipEl.classList.remove("w", "hov"); tipEl.classList.add("nm"); tipAt(`<div class="tip-d" style="margin:0">${t.dataset.tip}</div>`, r.right - 6, r.top - 6); }
+});
+
+/* ── 헤더 · 기간 공통 세트(홈 기본 1개월) ── */
+function pills(host, items, cur, on) {
+  host.innerHTML = items.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${k === cur}">${l}</button>`).join("");
+  host.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; host.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); on && on(b.dataset.k); };
+}
+const PERIODS = [["1w", "1주"], ["1m", "1개월"], ["3m", "3개월"], ["ytd", "올해"], ["6m", "6개월"], ["1y", "1년"], ["all", "전체"], ["custom", "직접"]];
+
+/* ── footer · O4 ── */
+function drawFoot() {
+  $("#agg").textContent = `집계 ${md(DATA.asOf)} ${DATA.loadedAt.slice(11, 16)}`;
+  const fl = $("#fl");
+  if (STATE_OK) {
+    fl.innerHTML = `<span class="g ok" aria-hidden="true">●</span>이상 없음${chevU}`;
+    $("#fc").innerHTML = "";
+  } else {
+    fl.innerHTML = `<span class="g part" aria-hidden="true">◐</span>주의 2${chevU}`;
+    $("#fc").innerHTML = `<button type="button" class="chip part" data-row="환율"><span class="g" aria-hidden="true">◐</span>환율 지연 1일</button><button type="button" class="chip bad" data-row="수집 흐름"><span class="g" aria-hidden="true">${BAD}</span>실패 1</button>`;
+    $("#fc").onclick = (e) => { const c = e.target.closest(".chip"); if (!c) return; if ($("#o4").hidden) fl.onclick(); $("#o4").querySelectorAll(".row").forEach((r) => r.classList.toggle("hit", r.firstElementChild.textContent === c.dataset.row)); };
+  }
+  const o4 = $("#o4");
+  const rows = [
+    ["기준일", `${md(DATA.asOf)} (금) 종가`],
+    ["가격", `<span class="g ok">●</span>정상 · ${md(DATA.asOf)}`],
+    ["배당", `<span class="g ok">●</span>정상 · ${md(DATA.asOf)}`],
+    ["환율", STATE_OK ? `<span class="g ok">●</span>정상` : `<span class="g part">◐</span>지연 1일 · 해외 2종목`],
+    ["수집 흐름", STATE_OK ? `<span class="g ok">●</span>37 정상 · ○ 수동 3` : `<span class="g bad">${BAD}</span>실패 1 · 데이터 › 흐름`],
+    ["적재", `${md(DATA.asOf)} ${DATA.loadedAt.slice(11, 16)} · 39행`],
+  ];
+  o4.innerHTML = `<h3>데이터 상태</h3><dl style="margin:0">${rows.map(([k, v]) => `<div class="row"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+  fl.onclick = () => {
+    const open = o4.hidden;
+    if (open) { $("#o3").hidden = true; $("#setBtn").setAttribute("aria-expanded", false); }
+    o4.hidden = !open; fl.setAttribute("aria-expanded", open);
+    if (open) { const r = fl.getBoundingClientRect(); o4.style.left = r.left + "px"; o4.style.bottom = innerHeight - r.top + 6 + "px"; o4.style.top = "auto"; }
+  };
+}
+/* O3 표시 설정 */
+const html = document.documentElement;
+// 테마: system(기기 따르기, 기본) · light · dark. CSS 는 data-theme=light|dark 만 보므로 system 은 OS 값으로 풀어 넣는다
+const mq = matchMedia("(prefers-color-scheme: dark)");
+let themePref = "system";
+function setTheme(t) { themePref = t; html.dataset.themePref = t; html.dataset.theme = t === "system" ? (mq.matches ? "dark" : "light") : t; }
+mq.addEventListener("change", () => { if (themePref === "system") setTheme("system"); });
+function setSign(s) { html.dataset.sign = s; }
+$("#setBtn").onclick = (e) => {
+  e.stopPropagation();
+  const o3 = $("#o3"), open = o3.hidden; o3.hidden = !open; $("#setBtn").setAttribute("aria-expanded", open);
+  if (open) { $("#o4").hidden = true; $("#fl").setAttribute("aria-expanded", false); }
+  if (open) { const r = $("#setBtn").getBoundingClientRect(); o3.style.left = r.right + 8 + "px"; o3.style.top = "auto"; o3.style.bottom = innerHeight - r.bottom + "px"; }
+};
+document.addEventListener("click", (e) => { if (!e.target.closest("#o3,#setBtn")) { $("#o3").hidden = true; $("#setBtn").setAttribute("aria-expanded", false); } });
+
+
+const HVS = (() => {
+/*
+ * hover 공통 — 시간 함수 1개(intent) + 위치 함수 1개(place). 01 §3.6 '.cl-tip 사용 계약'.
+ * 문자열 SVG 차트(charts.js · perf-chart.js)는 intent(host, kind, { at, open, close })로 바로 부르고,
+ * React 카드는 tip.jsx 의 useIntent · Tip 으로 같은 함수를 부른다. 값은 HOVER 표 한 곳(03 §4-5, proposals/hover D안).
+ *
+ * 판정(D안 — 종류별 차등):
+ *   mark  데이터 마크 상자 툴팁: 최근 100ms 속도 ≤ 0.2px/ms 가 200ms 이어지면 연다. 같은 무리(group) 이웃은 즉시,
+ *         단 0.6px/ms 넘게 움직이는 동안은 숨기고 같은 무리에서 다시 느려지면 즉시 다시. 이탈 100ms 유예.
+ *   scrub 시계열 스크럽(상자 없음): ≤ 0.5px/ms 가 80ms. 열린 뒤에는 끊김 없이 따라간다. 이탈 즉시.
+ *   ui    아이콘 · 배지 · 칩: 300ms(시간만) · 150ms 유예 · 툴팁 위로 옮길 수 있다(hoverable).
+ *   term  용어 툴팁(InfoTip): 450ms · 200ms 유예 · hoverable.
+ *   warm  닫힌 뒤 300ms 안에 같은 무리로 돌아오면 판정 없이 즉시(스크럽 제외).
+ *   link  연동 테두리 · 이유 칩 · 형제 흐림은 툴팁이 250ms 머문 뒤(ui · term · 키보드 · 탭 고정은 즉시).
+ *   키보드 포커스(:focus-visible)는 0ms(show), 터치 탭 = 고정 · 다시 탭 · 바깥 탭 = 해제. Esc 는 닫고 그 요소를 떠날 때까지 다시 열지 않는다.
+ * 한 번에 하나만 열린다(포인터가 하나라서). D · M 오버레이가 열리면('cl:overlay') 닫는다(06 §2.1).
+ */
+
+
+
+const HOVER = {
+  mark: { dwell: 200, vmax: 0.2, grace: 100, link: 250 },
+  scrub: { dwell: 80, vmax: 0.5, grace: 0, link: 250 },
+  ui: { dwell: 300, vmax: Infinity, grace: 150, link: 0 },
+  term: { dwell: 450, vmax: Infinity, grace: 200, link: 0 },
+  warm: 300,
+  fast: 0.6,
+  span: 100, // 속도를 재는 창(ms)
+};
+
+const now = () => performance.now();
+const REG = new WeakMap(); // 요소 → 등록 { el, kind, group, h }
+const ST = { cur: null, cand: null, last: null, closeT: 0, linkT: 0, tickT: 0, warm: { group: null, until: 0 }, pinned: null, supp: null, overTip: false, x: 0, y: 0, samples: [] };
+let wired = false;
+
+/** 최근 100ms 이동 속도(px/ms). 표본이 끊긴 지 60ms 넘으면 0(멈춤) */
+function speed(t) {
+  const S = ST.samples;
+  let i = S.length - 1;
+  if (i < 0 || t - S[i].t > 60) return 0;
+  while (i > 0 && t - S[i - 1].t <= HOVER.span) i--;
+  const a = S[Math.max(0, i - 1)], b = S[S.length - 1];
+  return Math.hypot(b.x - a.x, b.y - a.y) / Math.max(16, b.t - a.t);
+}
+
+const same = (a, b) => !!a && !!b && a.reg === b.reg && a.key === b.key;
+const groupOf = (tg) => tg.reg.group;
+
+/** 포인터 아래 대상 → { reg, key } | null. 호스트 하나에 마크가 여럿이면 h.at(x, y)가 키를 준다(없으면 null = 빈 곳) */
+function resolve(target, x, y) {
+  const el = target?.closest?.("[data-hv]");
+  const reg = el && REG.get(el);
+  if (!reg) return null;
+  const key = reg.h.at ? reg.h.at(x, y) : el;
+  return key == null ? null : { reg, key };
+}
+
+function unlink() {
+  clearTimeout(ST.linkT);
+  ST.linkT = 0;
+  if (ST.linked) { const l = ST.linked; ST.linked = null; l.reg.h.unlink?.(l.key); }
+}
+function doLink(tg) {
+  if (!tg.reg.h.link) return;
+  ST.linked = tg;
+  tg.reg.h.link(tg.key);
+}
+
+function open(tg, how = "hover") {
+  clearTimeout(ST.closeT);
+  ST.closeT = 0;
+  const prev = ST.cur;
+  if (same(prev, tg)) return;
+  unlink();
+  if (prev && prev.reg !== tg.reg) prev.reg.h.close?.("switch");
+  ST.cur = { ...tg, kind: tg.reg.kind, how };
+  ST.cand = null;
+  tg.reg.h.open?.(tg.key, how, { x: ST.x, y: ST.y });
+  const L = HOVER[tg.reg.kind].link;
+  if (!L || how !== "hover") doLink(tg);
+  else ST.linkT = setTimeout(() => { ST.linkT = 0; if (same(ST.cur, tg)) doLink(tg); }, L);
+}
+
+function close(reason) {
+  clearTimeout(ST.closeT);
+  ST.closeT = 0;
+  const c = ST.cur;
+  if (!c) return;
+  unlink();
+  ST.cur = null;
+  ST.warm = reason === "esc" || c.kind === "scrub" ? { group: null, until: 0 } : { group: c.reg.group, until: now() + HOVER.warm };
+  c.reg.h.close?.(reason);
+}
+
+function tick() {
+  clearTimeout(ST.tickT);
+  ST.tickT = ST.cand && !ST.pinned ? setTimeout(() => evaluate(), 16) : 0;
+}
+
+/** 포인터 대상이 바뀔 때, 움직일 때, 그리고 후보가 있는 동안 16ms마다(멈춘 포인터) 부른다 */
+function evaluate(tg) {
+  const t = now(), v = speed(t);
+  if (tg === undefined) tg = ST.last; else ST.last = tg;
+  if (ST.supp && tg?.reg.el !== ST.supp) ST.supp = null; // Esc 억제는 그 요소를 떠나면 풀린다
+  if (ST.pinned) {
+    if (ST.cur?.kind === "scrub" && tg?.reg === ST.cur.reg && tg.key !== ST.cur.key) { const how = ST.cur.how; ST.cur = null; open(tg, how); }
+    return;
+  }
+  // 1) 열려 있는 것
+  if (ST.cur) {
+    const cur = ST.cur, c = HOVER[cur.kind];
+    if (tg && tg.reg === cur.reg && (tg.key === cur.key || cur.kind === "scrub")) {
+      clearTimeout(ST.closeT); ST.closeT = 0;
+      if (cur.kind === "scrub") { if (tg.key !== cur.key) { unlink(); ST.cur = { ...tg, kind: "scrub", how: cur.how }; tg.reg.h.open?.(tg.key, "move", { x: ST.x, y: ST.y }); doLinkLater(ST.cur); } }
+      else if (cur.kind === "mark" && v > HOVER.fast) close("fast");
+      else if (cur.kind === "mark") cur.reg.h.move?.(cur.key, { x: ST.x, y: ST.y });
+      tick();
+      return;
+    }
+    if (ST.overTip && (cur.kind === "ui" || cur.kind === "term")) { clearTimeout(ST.closeT); ST.closeT = 0; return; }
+    if (tg && tg.reg.kind === cur.kind && groupOf(tg) === cur.reg.group && cur.kind !== "scrub") {
+      if (cur.kind === "mark" && v > HOVER.fast) { close("fast"); ST.cand = { tg, since: null }; tick(); return; }
+      open(tg); // 같은 무리 이웃 = 즉시
+      return;
+    }
+    if (!ST.closeT) {
+      if (c.grace) ST.closeT = setTimeout(() => { ST.closeT = 0; close("leave"); evaluate(); }, c.grace);
+      else close("leave");
+    }
+    if (ST.cur && ST.closeT) return;
+  }
+  // 2) 후보
+  if (!tg || tg.reg.el === ST.supp) { ST.cand = null; tick(); return; }
+  const kind = tg.reg.kind, c = HOVER[kind];
+  if (kind !== "scrub" && ST.warm.group === groupOf(tg) && t < ST.warm.until) {
+    if (kind !== "mark" || v <= HOVER.fast) { open(tg); return; }
+    ST.warm.until = t + HOVER.warm; // 빠르게 훑는 동안은 숨기고, 같은 무리에서 느려지면 즉시 다시
+    ST.cand = { tg, since: null }; tick();
+    return;
+  }
+  if (!same(ST.cand?.tg, tg)) ST.cand = { tg, since: v <= c.vmax ? t : null };
+  else if (v > c.vmax) ST.cand.since = null;
+  else if (ST.cand.since == null) ST.cand.since = t;
+  if (ST.cand.since != null && t - ST.cand.since >= c.dwell) open(tg);
+  else tick();
+}
+function doLinkLater(tg) {
+  const L = HOVER[tg.reg.kind].link;
+  if (!L || tg.how !== "hover") doLink(tg);
+  else ST.linkT = setTimeout(() => { ST.linkT = 0; if (same(ST.cur, tg)) doLink(tg); }, L);
+}
+
+function onMove(e) {
+  if (e.pointerType === "touch") return; // 터치는 탭 고정만(스크럽 끌기는 차트가 맡는다)
+  ST.x = e.clientX; ST.y = e.clientY;
+  ST.samples.push({ x: ST.x, y: ST.y, t: now() });
+  if (ST.samples.length > 30) ST.samples.shift();
+  ST.overTip = !!e.target?.closest?.("[data-hv-tip]");
+  evaluate(ST.overTip ? null : resolve(e.target, ST.x, ST.y));
+}
+
+function wire() {
+  if (wired || typeof document === "undefined") return;
+  wired = true;
+  document.addEventListener("pointermove", onMove, { passive: true });
+  document.documentElement.addEventListener("pointerleave", () => { ST.overTip = false; evaluate(null); });
+  // 스크롤하면 닫는다. 키보드로 연 것은 Tab 이 일으킨 스크롤 뒤 다시 붙인다(자리만 다시 계산)
+  addEventListener("scroll", () => {
+    const c = ST.cur;
+    if (!c) return;
+    if (c.how === "key") c.reg.h.open?.(c.key, "key", { x: ST.x, y: ST.y });
+    else { ST.pinned = null; close("scroll"); }
+  }, { capture: true, passive: true });
+  // 탭(터치) = 고정 토글, 바깥 누름 = 해제. 툴팁 안 누름은 그대로 둔다
+  document.addEventListener("pointerdown", (e) => {
+    if (e.target?.closest?.("[data-hv-tip]")) return;
+    const tg = e.pointerType === "touch" ? resolve(e.target, e.clientX, e.clientY) : null;
+    // 용어 툴팁(term)은 버튼 자신의 누름 토글이 맡는다. 마크: 첫 탭 = 고정(그 탭의 click 은 삼킨다 — 칸 · 행의 드로어가 바로 열리지 않게),
+    // 같은 마크를 다시 탭 = 해제하고 click 을 그대로 보낸다(행동은 두 번째 탭, 03 §4-7)
+    if (tg && tg.reg.kind === "mark") {
+      ST.x = e.clientX; ST.y = e.clientY;
+      if (ST.pinned && same(ST.cur, tg)) { ST.pinned = null; close("unpin"); return; }
+      ST.pinned = null; close("switch"); ST.pinned = tg; open(tg, "pin");
+      ST.eatClick = performance.now();
+      return;
+    }
+    if (ST.pinned && !(ST.pinned.reg.el.contains(e.target))) { ST.pinned = null; close("unpin"); }
+    // UI 요소를 누르면 그 행동(이동 · 팝오버)이 미리보기를 대신한다. 떠날 때까지 다시 열지 않는다
+    const c = ST.cur;
+    if (c && c.kind === "ui" && c.reg.el.contains(e.target)) { ST.supp = c.reg.el; ST.cand = null; close("click"); }
+    else if (ST.cand?.tg.reg.kind === "ui" && ST.cand.tg.reg.el.contains(e.target)) { ST.supp = ST.cand.tg.reg.el; ST.cand = null; }
+  }, true);
+  document.addEventListener("click", (e) => {
+    if (!ST.eatClick) return;
+    const fresh = performance.now() - ST.eatClick < 1000;
+    ST.eatClick = 0;
+    if (fresh) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !ST.cur) return;
+    ST.supp = ST.cur.reg.el; ST.pinned = null; ST.cand = null;
+    close("esc");
+  });
+  addEventListener("cl:overlay", () => { ST.pinned = null; ST.cand = null; close("overlay"); });
+}
+
+/**
+ * 요소 하나를 hover 대상으로 등록한다. kind = "mark" | "scrub" | "ui" | "term".
+ * h = {
+ *   group     같은 무리 키(이웃 즉시 · warm 범위). 기본 = 요소 자신
+ *   at(x, y)  호스트 하나에 마크가 여럿일 때 포인터 아래 키(없으면 null). 없으면 키 = 요소
+ *   open(key, how, pt)  how = "hover" | "key" | "pin" | "move"(스크럽 이동). pt = 포인터 좌표
+ *   move(key, pt)       열린 마크 위에서 포인터가 움직일 때(커서 추종 자리)
+ *   close(reason)
+ *   link(key) · unlink(key)  연동 테두리 · 이유 칩 · 형제 흐림
+ *   focus     true 면 :focus-visible 포커스에 즉시 열고 blur 에 닫는다(단일 요소용. 차트 호스트는 show 를 직접 부른다)
+ * }
+ * 반환: { show(key, how="key"), hide(), toggle(key), destroy() }
+ */
+function intent(el, kind, h = {}) {
+  wire();
+  const reg = { el, kind, group: h.group ?? el, h };
+  REG.set(el, reg);
+  el.dataset.hv = kind;
+  const api = {
+    show(key = el, how = "key") {
+      if (ST.pinned && ST.pinned.reg !== reg) ST.pinned = null;
+      const tg = { reg, key };
+      if (same(ST.cur, tg) && ST.cur.how !== how) { ST.cur.how = how; return; }
+      open(tg, how);
+    },
+    hide(reason = "blur") { if (ST.cur?.reg === reg) { if (ST.pinned?.reg === reg) ST.pinned = null; close(reason); } },
+    toggle(key = el) {
+      const tg = { reg, key };
+      if (same(ST.cur, tg) && (ST.pinned || ST.cur.how !== "hover")) { ST.pinned = null; ST.supp = el; close("unpin"); return; }
+      ST.pinned = null; ST.pinned = tg; open(tg, "pin"); if (ST.cur) ST.cur.how = "pin";
+    },
+    isOpen: () => ST.cur?.reg === reg,
+    destroy() {
+      if (ST.cur?.reg === reg) close("destroy");
+      if (ST.cand?.tg.reg === reg) ST.cand = null;
+      if (ST.last?.reg === reg) ST.last = null;
+      if (ST.pinned?.reg === reg) ST.pinned = null;
+      if (REG.get(el) === reg) { REG.delete(el); delete el.dataset.hv; }
+      el.removeEventListener("focus", onFocus);
+      el.removeEventListener("blur", onBlur);
+    },
+  };
+  const onFocus = () => { if (el.matches(":focus-visible")) api.show(el, "key"); };
+  const onBlur = () => { if (ST.cur?.reg === reg && ST.cur.how === "key") close("blur"); };
+  if (h.focus) { el.addEventListener("focus", onFocus); el.addEventListener("blur", onBlur); }
+  // 등록이 다시 일어나면(React 다시 그림) 열린 상태를 새 등록으로 옮긴다
+  if (ST.cur?.reg.el === el && ST.cur.reg !== reg) ST.cur = { ...ST.cur, reg };
+  return api;
+}
+
+/* ───────── 위치 함수 1개 (03 §4-4) ───────── */
+
+const EDGE = 8, FOOT = 40, GAP = { beside: 8, below: 6, above: 6, rail: 8, cursor: 14 };
+
+/**
+ * 툴팁 상자 자리(뷰포트 좌표). box = { width, height }, a = DOMRect | { x, y }(포인터), mode:
+ *   "beside" 요소 오른쪽 위 맞춤(모자라면 왼쪽) · "below" 요소 아래 왼쪽 맞춤(모자라면 위) · "above" 위(모자라면 아래)
+ *   "rail"   요소 오른쪽 8, 세로 가운데 · "cursor" 포인터 +14(끝에서 반대로)
+ * 공통: 화면 가장자리 8px 안, footer 위 40px 안.
+ */
+function place(box, a, mode = "below") {
+  const W = innerWidth, H = innerHeight, w = box.width, h = box.height, g = GAP[mode] ?? 8;
+  const r = a && "left" in a ? a : { left: a.x, right: a.x, top: a.y, bottom: a.y, width: 0, height: 0 };
+  let x, y;
+  if (mode === "cursor") {
+    x = r.left + g; y = r.top + g;
+    if (x + w > W - EDGE) x = r.left - g - w;
+    if (y + h > H - FOOT) y = r.top - g - h;
+  } else if (mode === "beside" || mode === "rail") {
+    x = r.right + g; y = mode === "rail" ? r.top + r.height / 2 - h / 2 : r.top;
+    if (x + w > W - EDGE) x = r.left - g - w;
+  } else if (mode === "above") {
+    x = r.left; y = r.top - g - h;
+    if (y < EDGE) y = r.bottom + g;
+  } else {
+    x = r.left; y = r.bottom + g;
+    if (y + h > H - FOOT) y = r.top - g - h;
+  }
+  return { left: Math.round(Math.max(EDGE, Math.min(x, W - EDGE - w))), top: Math.round(Math.max(EDGE, Math.min(y, H - FOOT - h))) };
+}
+
+/** 호스트 안 absolute 툴팁(문자열 SVG 차트의 `.cl-tip`)용 — place() 결과를 호스트 기준 좌표로 */
+function placeIn(host, tipEl, a, mode) {
+  const p = place({ width: tipEl.offsetWidth, height: tipEl.offsetHeight }, a, mode);
+  const hr = host.getBoundingClientRect();
+  return { left: p.left - hr.left, top: p.top - hr.top };
+}
+
+/**
+ * body 에 붙는 떠 있는 툴팁 한 벌(바닐라 · 문자열 HTML). 차트가 intent 의 open/close 에서 부른다.
+ * const t = floatTip(); t.show(html, anchorRect | {x,y}, mode, { wide, hoverable }); t.hide();
+ */
+function floatTip(id) {
+  let el = null;
+  const make = () => {
+    el = document.createElement("div");
+    el.className = "cl-tip cl-tip-f";
+    el.setAttribute("role", "tooltip");
+    if (id) el.id = id;
+    el.hidden = true;
+    document.body.appendChild(el);
+  };
+  return {
+    get el() { if (!el) make(); return el; },
+    show(html, a, mode = "beside", o = {}) {
+      if (!el) make();
+      el.innerHTML = html;
+      el.classList.toggle("cl-tip-w", !!o.wide);
+      el.classList.toggle("cl-tip-hov", !!o.hoverable);
+      if (o.hoverable) el.dataset.hvTip = ""; else delete el.dataset.hvTip;
+      el.hidden = false;
+      const p = place({ width: el.offsetWidth, height: el.offsetHeight }, a, mode);
+      el.style.left = `${p.left}px`; el.style.top = `${p.top}px`;
+    },
+    hide() { if (el) el.hidden = true; },
+    destroy() { el?.remove(); el = null; },
+  };
+}
+
+return { HOVER, intent, place };
+})();
+/* ══ kit-s2 공용 런타임 — 셸 스크립트(HV) · HVS(src/cl/tip.js) 다음에 들어간다 ══ */
+tipEl.classList.add("v2");
+/* 툴팁 4단(03 §4-2): 머리 · 핵심 값 · 맥락 비교(최대 3행) · 주석 */
+const tH = (t, chip) => `<div class="t-h"><span>${t}</span>${chip ? `<span class="t-chip">${chip}</span>` : ""}</div>`;
+const tV = (main, side, cls = "") => `<div class="t-hero"><b class="${cls}">${main}</b>${side ? `<span class="${cls}">${side}</span>` : ""}</div>`;
+const tR = (k, viz, v, cls = "") => `<div class="t-row ${cls}"><span>${k}</span>${viz || "<span></span>"}<span class="n">${v}</span></div>`;
+const tM = (f, color) => `<span class="t-m"><i style="width:${Math.max(2, Math.min(100, f * 100)).toFixed(1)}%;background:${color}"></i></span>`;
+const tN = (n) => (n ? `<div class="t-n">${n}</div>` : "");
+const tBA = (a, b) => `<div class="t-ba"><span>${a}</span>→<span>${b}</span></div>`;
+const man1u = (v) => { const a = Math.abs(v); return a >= 1e8 ? (a / 1e8).toFixed(1) + "억" : a >= 1e4 ? (a / 1e4).toFixed(1) + "만" : nf.format(Math.round(a)); }; // 툴팁 핵심 값: 만 단위 소수 1자리(부호 없음). 1만 미만은 원 단위 숫자(뒤에 "원"을 붙인다)
+/** 칸 · 보조 글자 금액(부호 없음): 1억 · 1.2억 · 8,400만 · 3,036원(1만 미만) — 03 §5-4 */
+const manK = (v) => { const a = Math.abs(v); if (a >= 1e8) return (Math.round(a / 1e7) / 10).toString().replace(/\.0$/, "") + "억"; if (a >= 1e4) return nf.format(Math.round(a / 1e3) / 10) + "만"; return nf.format(Math.round(a)) + "원"; };
+const ymd = (d) => `${d.slice(2, 4)}.${d.slice(5, 7)}.${d.slice(8, 10)}`;
+
+/** 툴팁 한 벌 표시 — 위치는 src/cl/tip.js place() 하나(03 §4-4: 가장자리 8 · footer 위 40) */
+let tipHov = false;
+function tipShow(html, anchor, mode = "beside", o = {}) {
+  tipEl.innerHTML = html; tipEl.hidden = false;
+  tipEl.classList.remove("nm");
+  tipEl.classList.toggle("w", !!o.wide);
+  tipHov = !!o.hoverable; tipEl.classList.toggle("hov", tipHov);
+  if (tipHov) tipEl.dataset.hvTip = ""; else delete tipEl.dataset.hvTip;
+  const p = HVS.place({ width: tipEl.offsetWidth, height: tipEl.offsetHeight }, anchor, mode);
+  tipEl.style.left = p.left + "px"; tipEl.style.top = p.top + "px";
+}
+function tipOff() { tipEl.hidden = true; tipEl.classList.remove("hov"); delete tipEl.dataset.hvTip; }
+
+/**
+ * hover 엔진 하나: 셸에 HV(홈 원본의 hover 시간 함수, src/cl/tip.js 와 같은 HOVER 표 · 판정)가 있으면 그것에 등록하고,
+ * 없으면 빌드가 넣은 HVS(src/cl/tip.js 그대로)의 intent() 를 쓴다. 키보드 · 포커스는 각 호스트가 지연 없이 연다(셸 keyNav 와 같은 방식).
+ * 반환 api = { show(key, how), hide(reason) }
+ */
+const SHELL_HV = typeof HV !== "undefined" && HV && typeof HV.reg === "function";
+function hvReg(el, kind, h) {
+  if (!SHELL_HV) return HVS.intent(el, kind, h);
+  HV.reg(el, kind, h);
+  let open = null;
+  return {
+    show(key, how = "key") { HV.close("switch"); if (open != null && open !== key) h.unlink?.(open); open = key; h.open?.(key, how, { x: 0, y: 0 }); h.link?.(key); },
+    hide(reason = "blur") { if (open == null) return; const k = open; open = null; h.unlink?.(k); h.close?.(reason); },
+  };
+}
+
+/* 연동 하이라이트(03 §4-6): 테두리 2px + 이유 칩. 데이터 마크는 툴팁이 250ms 머문 뒤(HV 가 부른다) */
+let linked = [];
+function linkEl(el, cue) { if (!el) return; el.classList.add("hv-link"); linked.push(el); if (cue) { const c = document.createElement("span"); c.className = "hv-cue"; c.textContent = cue; el.appendChild(c); } }
+function unlinkAll() { linked.forEach((e) => { e.classList.remove("hv-link"); e.querySelectorAll(":scope > .hv-cue").forEach((c) => c.remove()); }); linked = []; }
+
+/**
+ * 데이터 마크 호스트(틀 A~C 상자). 호스트 안 [data-i] 요소가 마크다. hover = intent("mark"), 키보드 = 화살표 · Home/End · Esc(G2).
+ * o = { html(i) → 툴팁 HTML, say(i) → aria-live 문장, mode: "beside"|"below"|"above"|"cursor", wide, link(i) · unlink(i), grid: 열 수(↑/↓ 이동 폭), dim: 형제 흐림 }
+ */
+const HOSTS = {};
+function markHost(host, o) {
+  const els = () => [...host.querySelectorAll("[data-i]")];
+  const byI = (i) => host.querySelector(`[data-i="${i}"]`);
+  let cur = null;
+  const vis = (i, on) => { const e = byI(i); if (e) e.classList.toggle("hv-me", on); };
+  const api = hvReg(host, "mark", {
+    group: host,
+    at(x, y) { const e = document.elementFromPoint(x, y)?.closest("[data-i]"); return e && host.contains(e) && !e.closest("[data-noi]") ? e.dataset.i : null; },
+    open(i, how, pt) {
+      if (cur != null && cur !== i) vis(cur, false);
+      cur = i; vis(i, true);
+      const e = byI(i); if (!e) return;
+      const cursor = o.mode === "cursor" && how === "hover";
+      tipShow(o.html(i), cursor ? pt : e.getBoundingClientRect(), cursor ? "cursor" : o.mode === "cursor" ? o.keyMode || "below" : o.mode || "beside", { wide: o.wide });
+      if (o.say) live.textContent = o.say(i);
+    },
+    move(i, pt) { if (o.mode === "cursor") { const p = HVS.place({ width: tipEl.offsetWidth, height: tipEl.offsetHeight }, pt, "cursor"); tipEl.style.left = p.left + "px"; tipEl.style.top = p.top + "px"; } },
+    close() { if (cur != null) vis(cur, false); tipOff(); unlinkAll(); if (o.dim) host.classList.remove("hv-dimmed"); },
+    link(i) { if (o.dim) host.classList.add("hv-dimmed"); o.link && o.link(i); },
+    unlink(i) { if (o.dim) host.classList.remove("hv-dimmed"); unlinkAll(); o.unlink && o.unlink(i); },
+  });
+  host.tabIndex = 0;
+  host.setAttribute("aria-describedby", "tip");
+  const keys = () => els().map((e) => e.dataset.i);
+  const go = (k) => { const ks = keys(); if (!ks.length) return; const n = ks.length; api.show(ks[((k % n) + n) % n], "key"); };
+  const idx = () => keys().indexOf(cur);
+  host.addEventListener("keydown", (e) => {
+    const step = o.grid || 1, i = Math.max(0, idx());
+    const m = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: step, ArrowUp: -step }[e.key];
+    if (m != null) { e.preventDefault(); go(cur == null ? 0 : i + m); }
+    else if (e.key === "Home" || e.key === "End") { e.preventDefault(); go(e.key === "Home" ? 0 : keys().length - 1); }
+    else if (e.key === "Enter" && cur != null && o.enter) { o.enter(cur); }
+    else if (e.key === "Escape") { api.hide("esc"); }
+  });
+  host.addEventListener("focus", () => { if (host.matches(":focus-visible")) go(Math.max(0, idx())); });
+  host.addEventListener("blur", () => api.hide("blur"));
+  const h = { api, reset() { cur = null; } };
+  if (o.id) HOSTS[o.id] = h;
+  return h;
+}
+/** 시안 캡처용: ?tip=<호스트 id>:<키> 면 그 마크 툴팁을 키보드 열기와 같은 자리에 연다(연동 포함) */
+function demoTip() { const t = Q.get("tip"); if (!t) return; const [id, k] = t.split(":"); const h = HOSTS[id]; if (h) h.api.show(k, "key"); }
+/** UI 요소(배지 · 칩 · 용어 버튼): ui 300/150 · term 450/200, hoverable. 포커스(:focus-visible)는 즉시 */
+function uiTip(el, html, kind = "ui", mode = "below", link) {
+  const h = {
+    focus: true,
+    open() { tipShow(typeof html === "function" ? html() : html, el.getBoundingClientRect(), mode, { hoverable: true }); link && link(); },
+    close() { tipOff(); unlinkAll(); },
+  };
+  const api = hvReg(el, kind, h);
+  if (SHELL_HV) { // 셸 HV 는 포커스를 다루지 않는다: :focus-visible 이면 즉시, blur · Esc 면 닫는다
+    el.addEventListener("focus", () => { if (el.matches(":focus-visible")) api.show(el, "key"); });
+    el.addEventListener("blur", () => api.hide("blur"));
+    el.addEventListener("keydown", (e) => { if (e.key === "Escape") api.hide("esc"); });
+  }
+  return api;
+}
+const infoSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>';
+/** 용어 툴팁 버튼(InfoTip, term 450/200) — 문안은 평서문 ~다(03 §5-3) */
+function infoBtn(name, text) {
+  const b = document.createElement("button"); b.type = "button"; b.className = "it"; b.setAttribute("aria-label", `${name} 설명`); b.innerHTML = infoSvg;
+  uiTip(b, () => tH(name) + `<div class="t-n" style="border:0;margin:0;padding:0">${text}</div>`, "term");
+  return b;
+}
+
+/* ── 카드 상태(02 §3.4): 오류 · 빈 상태 · 로딩 ── */
+function cardErr(card, what, rid) {
+  card.classList.add("is-err");
+  const e = document.createElement("div"); e.className = "err"; e.setAttribute("role", "alert");
+  e.innerHTML = `<b>${what} 불러오기 실패</b><span class="n">서버 응답 503 · 요청 ID req_${rid}</span><button type="button" class="btn-g">다시 시도</button>`;
+  e.querySelector("button").onclick = () => { card.classList.remove("is-err"); e.remove(); };
+  card.appendChild(e);
+}
+function shellLoading() {
+  $("#asof").innerHTML = '<span class="skel" style="width:64px"></span>'; $("#hsub").textContent = "";
+  $("#fl").innerHTML = '<span class="skel" style="width:72px"></span>';
+  $("#fc").innerHTML = ""; $("#agg").innerHTML = '<span class="skel" style="width:96px"></span>';
+}
+/** 카드 높이 기록(상태 변형 간 높이 같음 확인용, G9) */
+const CARD_H = {};
+
+/* ── A/B 비교 토글(시안 전용) ── */
+function abToggle(label, key, items) {
+  let box = $(".ab"); if (!box) { box = document.createElement("div"); box.className = "ab"; document.body.appendChild(box); }
+  const cur = Q.get(key) || items[0][0];
+  const w = document.createElement("div"); w.style.display = "flex"; w.style.gap = "6px"; w.style.alignItems = "center";
+  w.innerHTML = `<span class="ab-l">${label}</span><div class="pills sm" role="group" aria-label="${label} 비교"></div>`;
+  box.appendChild(w);
+  pills(w.querySelector(".pills"), items, cur, (k) => { const u = new URL(location.href); if (k === items[0][0]) u.searchParams.delete(key); else u.searchParams.set(key, k); location.href = u.href; });
+  return cur;
+}
+
+/* ── 자기 검증(?qa) 공통: 가로 넘침 · 카드 세로 넘침 · 카드 밖 글자 · nowrap 글자 넘침 · 대비 표본 ── */
+const qaRect = (e) => e.getBoundingClientRect();
+const qaInside = (a, b, t = 0.5) => a.left >= b.left - t && a.right <= b.right + t && a.top >= b.top - t && a.bottom <= b.bottom + t;
+const qaOver = (a, b) => !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
+function qaContrast(samp) {
+  const rgb = (c) => (c.match(/[\d.]+/g) || [0, 0, 0]).map(Number).slice(0, 3);
+  const lum = (c) => { const [r, g, b] = rgb(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const bg = getComputedStyle($(".card")).backgroundColor;
+  const notes = [];
+  const line = samp.map(([k, sel, prop, min]) => { const e = document.querySelector(sel); if (!e) return `${k} -`; const v = cr(getComputedStyle(e)[prop], bg); if (v < min) notes.push(`note 대비 미달 ${k} ${v.toFixed(2)}`); return `${k} ${v.toFixed(2)}`; });
+  return { line: "contrast: " + line.join(" · "), notes };
+}
+function qaRun(extra) {
+  const out = [];
+  let bad = 0;
+  out.push(`viewport ${innerWidth}x${innerHeight} rail=${app.classList.contains("rail")} theme=${html.dataset.theme} sign=${html.dataset.sign} state=${ST || "-"} docW=${document.documentElement.scrollWidth} docH=${document.documentElement.scrollHeight}`);
+  out.push(`main inner=${Math.round($(".grid").clientWidth)} gap=${getComputedStyle($(".grid")).columnGap}`);
+  if (document.documentElement.scrollWidth > innerWidth) { bad++; out.push("FAIL 가로 넘침"); }
+  document.querySelectorAll(".card").forEach((c) => {
+    if (c.hidden || c.closest("[hidden]")) return;
+    const r = qaRect(c), cls = [...c.classList].filter((x) => /^c\d/.test(x)).join("");
+    out.push(`card ${c.dataset.qa || c.id || c.getAttribute("aria-label")} ${cls} x=${Math.round(r.left)} y=${Math.round(r.top + scrollY)} w=${Math.round(r.width)} h=${Math.round(r.height)}`);
+    if (c.scrollHeight > c.clientHeight + 1 && getComputedStyle(c).overflowY !== "auto") { bad++; out.push(`  FAIL 세로 넘침 ${c.scrollHeight}>${c.clientHeight}`); }
+    c.querySelectorAll("*").forEach((e) => {
+      if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return;
+      if (e.closest(".sr") || e.closest("[hidden]") || e.closest(".hv-cue") || e.closest("[data-qa-scroll]")) return;
+      const er = qaRect(e); if (!er.width) return;
+      if (!qaInside(er, r)) { bad++; out.push(`  FAIL 카드 밖 '${e.textContent.trim().slice(0, 20)}'`); }
+      const cs = getComputedStyle(e);
+      if (!e.closest("svg") && e.scrollWidth > e.clientWidth + 1 && cs.whiteSpace === "nowrap" && cs.overflow === "visible" && cs.display !== "inline") { bad++; out.push(`  FAIL 글자 넘침 '${e.textContent.trim().slice(0, 20)}' ${e.scrollWidth}>${e.clientWidth}`); }
+      else if (cs.textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth + 1) out.push(`  note 말줄임 '${e.textContent.trim().slice(0, 24)}'`);
+    });
+  });
+  // 글리프 규칙(03 §2, V6): ✕ ✓ 0건, ▲▼ 는 손익 전용(이 4화면에는 손익 수치가 없다 → 0건)
+  const txt = document.querySelector(".main").innerText;
+  if (/[✕✓]/.test(txt)) { bad++; out.push("FAIL ✕/✓ 글리프"); }
+  if (/[▲▼]/.test(txt)) { bad++; out.push("FAIL ▲▼ (손익 아닌 화면)"); }
+  if (extra) bad += extra(out) || 0;
+  out.push(`RESULT fail=${bad}`);
+  const pre = document.createElement("pre"); pre.className = "qa-out"; pre.id = "qa"; pre.textContent = out.join("\n");
+  document.body.appendChild(pre);
+}
+
+/* ══ 쏠림 점검 본문 ══ */
+$("#asof").textContent = `${md(DATA.asOf)} 종가`;
+drawNav(); drawFoot(); applyRail();
+setTheme(Q.get("theme") || "light"); if (Q.get("sign")) setSign(Q.get("sign")); // 테마 기본 = 라이트(07 ②)
+pills($("#thP"), [["system", "기기"], ["light", "라이트"], ["dark", "다크"]], themePref, setTheme);
+pills($("#sgP"), [["kr", "▲ 빨강"], ["global", "▲ 초록"]], html.dataset.sign, setSign);
+function drawAll() {}
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { applyRail(); drawAll(); }, 120); });
+
+/* 규칙 이름 · 이유(평서문 ~다, 03 §5-3). null 이유 = 값으로 만든다 */
+const RULE = {
+  UNMANAGED_ASSETS: ["목표 밖 자산", "목적자금·유동성처럼 일부러 뺀 자산을 포함한다. 목표가 없으면 리밸런싱에서 빠진다."],
+  TOP5_CONCENTRATION: ["상위 5종목", "상위 5종목이 클수록 나머지 종목의 분산 효과가 작아진다."],
+  SINGLE_POSITION: ["최대 종목", null],
+  EFFECTIVE_N: ["실질 종목 수", null],
+  SINGLE_ACCOUNT: ["최대 계좌", "한 계좌에 몰리면 금융사 장애·세제 변화에 한꺼번에 묶인다."],
+  FX_EXPOSURE: ["외화 비중", "환율이 1% 움직이면 이 비중의 1%만큼 총자산이 함께 움직인다."],
+};
+const VD = { pass: ["●", "ok", "정상"], caution: ["◐", "part", "주의"], warn: ["◆", "warn", "경고"], unknown: ["—", "na", "확인 불가"] };
+const short = (s) => s.replace(/\(샘플\)$/, "");
+let rules = DATA.rules.map((r) => ({ ...r }));
+if (ST === "warn") { const s = rules.find((r) => r.id === "SINGLE_POSITION"); s.v = 32; s.verdict = "warn"; } // [시안] 경고 1행
+if (ST === "na") { const f = rules.find((r) => r.id === "FX_EXPOSURE"); f.v = null; f.verdict = "unknown"; } // [시안] 확인 불가 1행
+const le = (r) => r.id === "EFFECTIVE_N"; // '이하이면 나쁨'
+const op = (r) => (le(r) ? "≤" : "≥");
+const fv = (r, v) => (v == null ? "—" : r.unit === "%" ? `${+v.toFixed(1)}%` : v.toFixed(1));
+// 경고 기준 대비 %: '이상이면 나쁨' = 현재 ÷ 경고, '이하이면 나쁨' = 경고 ÷ 현재. 주의선도 같은 식으로 행마다 환산(03 §3-3)
+const ratio = (r) => (r.v == null ? null : (le(r) ? r.warn / r.v : r.v / r.warn) * 100);
+const cRatio = (r) => (le(r) ? r.warn / r.caution : r.caution / r.warn) * 100;
+rules.forEach((r) => { r.ratio = ratio(r); r.cr = cRatio(r); r.name = RULE[r.id]?.[0] || r.label;
+  r.why = RULE[r.id]?.[1] || (r.id === "SINGLE_POSITION" ? `${short(r.detail)} · 이 종목이 10% 빠지면 전체가 약 ${(r.v / 10).toFixed(1)}% 빠진다.` : r.id === "EFFECTIVE_N" ? `실제 보유는 ${DATA.count}종목이고 비중을 반영하면 약 ${Math.round(r.v)}종목이다.` : r.detail);
+  r.room = r.v == null ? null : le(r) ? r.v - r.warn : r.warn - r.v; });
+const SEV = { warn: 3, caution: 2, pass: 1, unknown: 0 };
+rules.sort((a, b) => (Math.round(b.ratio ?? -1) - Math.round(a.ratio ?? -1)) || SEV[b.verdict] - SEV[a.verdict]); // 경고에 가까운 순(같은 %면 판정이 무거운 쪽 위, 확인 불가는 끝)
+const MAX = Math.max(125, Math.ceil(Math.max(...rules.map((r) => r.ratio || 0)) / 25) * 25); // 공통 축 0–125%(넘으면 25 단위로 늘린다)
+const X = (p) => `${(Math.min(p, MAX) / MAX) * 100}%`;
+const chev = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+const open = new Set((Q.get("open") || "").split(",").filter(Boolean));
+
+function barHTML(r) {
+  if (r.ratio == null) return `<div class="xb" aria-hidden="true"><i class="bd ok" style="left:0;width:${X(r.cr)}"></i><i class="bd part" style="left:${X(r.cr)};width:calc(${X(100)} - ${X(r.cr)})"></i><i class="bd warn" style="left:${X(100)};right:0"></i><i class="lim" style="left:${X(100)}"></i></div>`;
+  const out = r.ratio >= 100;
+  return `<div class="xb" aria-hidden="true"><i class="bd ok" style="left:0;width:${X(r.cr)}"></i><i class="bd part" style="left:${X(r.cr)};width:calc(${X(100)} - ${X(r.cr)})"></i><i class="bd warn" style="left:${X(100)};right:0"></i><i class="vb" style="width:${X(r.ratio)}"></i><i class="lim" style="left:${X(100)}"></i><span class="pl${out ? " out" : ""}" style="left:${X(r.ratio)}">${Math.round(r.ratio)}%</span></div>`;
+}
+function draw() {
+  const n = { pass: 0, caution: 0, warn: 0 };
+  rules.forEach((r) => (n[r.verdict] = (n[r.verdict] || 0) + 1));
+  $("#rSub").textContent = `전체 자산 · ${manK(DATA.total)} · ${DATA.count}종목`;
+  $("#rSum").innerHTML = `<span><span class="g ok" aria-hidden="true">●</span>정상 <b>${n.pass}</b></span><span><span class="g part" aria-hidden="true">◐</span>주의 <b>${n.caution}</b></span><span><span class="g warn" aria-hidden="true">◆</span>경고 <b>${n.warn}</b></span>`;
+  $("#xax").innerHTML = [0, 50, 100].map((t) => `<span style="left:${X(t)}">${t}%</span>`).join("");
+  $("#rows").innerHTML = rules.map((r, i) => {
+    const [g, c, t] = VD[r.verdict] || VD.unknown, on = open.has(r.id);
+    return `<tr class="rw" data-i="${i}" data-id="${r.id}">
+      <td><span class="vd ${c === "na" ? "na" : ""}"><span class="g ${c}" aria-hidden="true">${g}</span>${t}</span></td>
+      <td><button type="button" class="rn" aria-expanded="${on}" aria-controls="why-${r.id}">${chev}<span>${r.name}</span></button></td>
+      <td>${barHTML(r)}<span class="sr">경고 기준 대비 ${r.ratio == null ? "확인 불가" : Math.round(r.ratio) + "%"}</span></td>
+      <td class="dv"><b>${fv(r, r.v)}</b> / ${op(r)}${fv(r, r.warn)}</td></tr>
+      <tr class="why" id="why-${r.id}" ${on ? "" : "hidden"}><td></td><td colspan="3">${r.why} <span class="wn">· 주의 ${op(r)}${fv(r, r.caution)} · 경고 ${op(r)}${fv(r, r.warn)}</span></td></tr>`;
+  }).join("");
+  $("#rows").onclick = (e) => { const tr = e.target.closest("tr.rw"); if (!tr) return; const b = tr.querySelector(".rn"), w = $("#why-" + tr.dataset.id), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); w.hidden = !on; };
+}
+/* hover: 틀 C, 행 hover(넓은 행 = 커서 추종, 키보드 = 행 아래 고정). ③ 미니 띠 · 경고까지 여유 · 주의 기준, ④ 이유 한 줄 */
+const miniBand = (r) => `<span class="t-xb"><i style="left:0;width:${X(r.cr)};background:var(--band-ok)"></i><i style="left:${X(r.cr)};width:calc(${X(100)} - ${X(r.cr)});background:var(--band-part)"></i><i style="left:${X(100)};right:0;background:var(--band-warn)"></i>${r.ratio == null ? "" : `<i class="v" style="left:0;width:${X(r.ratio)}"></i>`}<i class="l" style="left:${X(100)}"></i></span>`;
+function tipOf(i) {
+  const r = rules[i], [, , t] = VD[r.verdict] || VD.unknown;
+  const roomTxt = r.room == null ? "—" : r.room > 0 ? `${fv(r, r.room)}${r.unit === "%" ? "p" : ""} 남음` : `${fv(r, -r.room)}${r.unit === "%" ? "p" : ""} 넘음`;
+  return tH(r.name, t) + tV(fv(r, r.v), `/ ${op(r)}${fv(r, r.warn)}`)
+    + tR("경고 기준 대비", miniBand(r), r.ratio == null ? "—" : `${Math.round(r.ratio)}%`)
+    + tR("경고까지", "", roomTxt) + tR("주의 기준", "", `${op(r)}${fv(r, r.caution)}`)
+    + tN(r.v == null ? "값을 계산할 원천이 없어 판정하지 않는다." : r.why);
+}
+const sayOf = (i) => { const r = rules[i], [, , t] = VD[r.verdict] || VD.unknown; return `${r.name}, ${t}, 현재 ${fv(r, r.v)}, 경고 기준 ${op(r)}${fv(r, r.warn)}, 경고 기준 대비 ${r.ratio == null ? "확인 불가" : Math.round(r.ratio) + "%"}`; };
+
+function applyState() {
+  const grid = $("#grid"), card = $("#rules");
+  if (ST === "loading") { grid.classList.add("is-loading"); shellLoading(); $("#rSub").textContent = ""; $("#rSum").innerHTML = ""; }
+  if (ST === "error") { $("#xr").style.visibility = "hidden"; $("#rSum").innerHTML = ""; cardErr(card, "쏠림 점검", "4d7e10"); }
+  if (ST === "empty") { $("#xr").remove(); $("#rSum").innerHTML = ""; $("#rSub").textContent = "전체 자산"; card.insertAdjacentHTML("beforeend", '<div class="empty"><b>보유 없음</b><span>보유 종목이 생기면 다음 적재 뒤 규칙을 계산한다.</span></div>'); }
+}
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  draw();
+  if (ST !== "loading" && ST !== "error" && ST !== "empty") markHost($("#rows"), { id: "rows", html: tipOf, say: sayOf, mode: "cursor", keyMode: "below" });
+  applyState();
+  demoTip();
+  if (Q.has("qa")) runQA();
+  if (Q.get("focus")) { const h = $("#rows"); h.focus({ preventScroll: true }); for (let i = 1; i < (+Q.get("k") || 1); i++) h.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" })); }
+});
+
+/* ── 자기 검증(?qa) ── */
+function runQA() {
+  qaRun((out) => {
+    let bad = 0;
+    const rs = [...document.querySelectorAll("#rows tr.rw")];
+    // 정렬: 경고 기준 대비 % 내림차순
+    const rr = rs.map((tr) => rules[+tr.dataset.i].ratio ?? -1);
+    if (rr.some((v, i) => i && Math.round(v) > Math.round(rr[i - 1]))) { bad++; out.push("FAIL 정렬(경고에 가까운 순) 아님"); }
+    rs.forEach((tr) => { const h = Math.round(qaRect(tr).height); if (h && h !== 44) { bad++; out.push(`FAIL 행 높이 ${h} ≠ 44`); } });
+    // 막대 끝 % 라벨이 칸 안 · 경고선 위치 = 100%
+    document.querySelectorAll("#rows .xb").forEach((b) => { const cell = qaRect(b.closest("td")); const pl = b.querySelector(".pl"); if (pl && !qaInside(qaRect(pl), cell, 1)) { bad++; out.push(`FAIL % 라벨 칸 밖 '${pl.textContent}'`); } });
+    out.push("rows: " + rules.map((r) => `${r.id}=${r.ratio == null ? "—" : Math.round(r.ratio)}%(${r.verdict})`).join(" "));
+    out.push(`axis max=${MAX}%`);
+    const c = qaContrast([["판정 글자", ".vd", "color", 4.5], ["규칙 이름", ".rn", "color", 4.5], ["현재 / 기준", ".dv", "color", 4.5], ["% 라벨", ".pl", "color", 4.5], ["축 글자", ".xax", "color", 4.5], ["정상 글리프", ".vd .g.ok", "color", 3], ["주의 글리프", ".vd .g.part", "color", 3], ["현재 막대", ".vb", "backgroundColor", 3]]);
+    out.push(c.line); c.notes.forEach((n) => out.push(n));
+    return bad;
+  });
+}
+</script>
+</body>
+</html>

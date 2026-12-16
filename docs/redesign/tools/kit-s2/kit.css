@@ -1,0 +1,76 @@
+/* ── 시안 2 공용(kit-s2) — 색은 토큰 이름만. 02 §2.8 · §2.9 수치 ── */
+.hsub{font-size:13px;color:var(--head-sub);white-space:nowrap}
+.hsub:not(:empty)::before{content:"·";margin:0 6px 0 2px;color:var(--faint)}
+.c1-3{grid-column:1/4}.c4-6{grid-column:4/7}.c7-9{grid-column:7/10}.c10-12{grid-column:10/13}.c1-8{grid-column:1/9}
+/* KPI 칸 118 (02 §2.8 KPI 규격: 16 + 머리 24 + 8 + 값 36 + 꼬리 18 + 16) */
+.kpi{height:118px}
+.kl{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+.it{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;color:var(--muted);flex:none}
+.it:hover{color:var(--ink)}
+.it svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+.kv{height:36px;margin-top:8px;display:flex;align-items:baseline;gap:2px;line-height:36px;white-space:nowrap;width:max-content;max-width:100%}
+.kv b{font:600 28px/36px var(--f-num);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.kv .u{font-size:15px;font-weight:500;color:var(--body);margin-left:1px}
+.kv .na{font:600 28px/36px var(--f-num);color:var(--muted)}
+.kt{height:18px;line-height:18px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .qm{margin-left:auto;font-size:11px;color:var(--q-part);white-space:nowrap}
+/* 점검 띠 40 (02 §2.8 예외: 0 · 좌 20 우 12 · 0) */
+.band{height:40px;padding:0 12px 0 20px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--body);white-space:nowrap;min-width:0}
+.band .g{font-size:12px}
+.band b{font-weight:600;color:var(--ink)}
+.band .bt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.band .act{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}
+/* 한 줄 막대 48 (02 §2.8 예외) */
+.bar48{height:48px;padding:0 12px 0 20px;display:flex;align-items:center;gap:12px;min-width:0}
+/* 버튼 · 입력 (02 §2.9 · 03 §1-13) */
+.btn{height:32px;padding:0 14px;border-radius:var(--r-control);background:var(--accent-fill);color:var(--on-accent);font-size:13px;font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--accent-hover)}
+.btn[disabled]{background:var(--sunk);color:var(--muted);cursor:not-allowed;box-shadow:inset 0 0 0 1px var(--hair)}
+.btn-g{height:28px;padding:0 12px;border-radius:var(--r-control);border:1px solid var(--hair-strong);color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap;background:none}
+.btn-g:hover{border-color:var(--accent);color:var(--accent)}
+.btn-g.sm{height:24px;padding:0 8px}
+.lnk-t{color:var(--accent);font-size:12px;font-weight:600;white-space:nowrap}
+.lnk-t:hover{text-decoration:underline;text-underline-offset:3px}
+/* 표 공통(가변 카드) */
+.tb{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.tb th{height:32px;padding:0 8px;font-size:12px;font-weight:500;color:var(--muted);text-align:left;white-space:nowrap;border-bottom:1px solid var(--hair-strong)}
+.tb td{height:40px;padding:0 8px;color:var(--body);white-space:nowrap;border-bottom:1px solid var(--hair)}
+.tb .r{text-align:right}
+.tb td.n,.tb .num{font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink)}
+.tb tbody tr.go{cursor:pointer}
+.tb tbody tr.go:hover,.tb tbody tr.go:focus-visible{background:var(--ink-wash)}
+.tb tfoot td{border-bottom:0;border-top:1px solid var(--hair-strong);font-weight:600;color:var(--ink)}
+.tb th button{font:inherit;color:inherit;display:inline-flex;align-items:center;gap:3px}
+.tb th button:hover{color:var(--ink)}
+.tb th[aria-sort="descending"] button{color:var(--ink);font-weight:600}
+.tb th:first-child,.tb td:first-child{padding-left:0}
+.tb th:last-child,.tb td:last-child{padding-right:0}
+.nm{color:var(--ink);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.tg{display:inline-flex;align-items:center;height:18px;padding:0 6px;margin-left:6px;border-radius:5px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 11px/18px var(--f-ui);white-space:nowrap;vertical-align:1px}
+.tg.part{background:var(--chip-part-bg);color:var(--chip-part-fg)}
+.tg.bad{background:var(--chip-bad-bg);color:var(--chip-bad-fg);box-shadow:inset 0 0 0 1px var(--chip-bad-line)}
+.tg.acc{background:var(--accent-wash);color:var(--accent)}
+.fold{height:36px}
+.fold td{border-bottom:0}
+/* 마크 hover 공통 표시(진입 피드백 0ms) */
+.hv-me{background:var(--ink-wash)}
+.hv-veil{opacity:.4;transition:opacity .12s}
+@media (prefers-reduced-motion:reduce){.hv-veil{transition:none}}
+/* 가변 카드 로딩(02 §2.8: 머리 + 3행) */
+.is-loading .card.var{height:auto}
+.is-loading .card.var > :not(.ch){display:none}
+.is-loading .card.var::after{position:static;display:block;height:60px;margin-top:8px}
+/* A/B 비교 토글(시안 전용, 운영 아님) */
+.ab{position:fixed;right:16px;bottom:44px;z-index:60;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.ab .pills{box-shadow:var(--shadow-pop)}
+.ab-l{font-size:11px;color:var(--muted);background:var(--surface-2);border:1px solid var(--hair);border-radius:6px;padding:2px 6px}
+/* M 모달(O7 확인) — 06 §3 · §5.5 */
+.mscrim{position:fixed;inset:0;z-index:44;background:var(--scrim)}
+.modal{position:fixed;z-index:45;left:50%;top:50%;transform:translate(-50%,-50%);width:440px;max-width:calc(100vw - 32px);background:var(--surface-2);border:1px solid var(--tooltip-line);box-shadow:var(--shadow-pop);border-radius:14px;padding:20px 24px 18px;color:var(--body);font-size:13px}
+.modal h3{margin:0 0 12px;font-size:16px;font-weight:650;color:var(--ink)}
+.modal dl{margin:0;display:grid;grid-template-columns:auto 1fr;column-gap:16px}
+.modal dt{color:var(--muted);line-height:30px;white-space:nowrap}
+.modal dd{margin:0;color:var(--ink);font-family:var(--f-num);font-variant-numeric:tabular-nums;line-height:30px;text-align:right;white-space:nowrap}
+.modal .mn{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:var(--sunk);font-size:12px;line-height:1.5}
+.modal .mn.part{background:var(--q-part-wash);color:var(--q-part)}
+.modal .mbtn{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}

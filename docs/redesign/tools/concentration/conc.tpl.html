@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쏠림 점검 · 자산 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<!-- 빌드: node docs/redesign/tools/build-concentration.mjs (셸 = home/ 원본 표식 구간, 토큰 = src/styles/tokens.css, hover 시간 = src/cl/tip.js, 공용 = kit-s2/ → docs/redesign/assets/concentration.html).
+     규격: docs/redesign/12-concentration.md
+     URL 옵션: ?theme=system|light|dark · ?sign=global · ?rail · ?open=<규칙 id>(행 펼침) · ?focus=rows&k=n(키보드 n번째 행) · ?qa
+     ?state= loading · error · empty · warn(경고 1행 합성) · na(확인 불가 1행 합성) -->
+<style>
+/*__CSS_SHELL__*/
+/*__CSS_TIP__*/
+/*__CSS_KIT__*/
+/* ── 쏠림 점검 본문 (12-concentration.md §2·§3) ── */
+.sum{margin-left:auto;display:flex;gap:12px;font-size:12px;color:var(--body);white-space:nowrap}
+.sum b{font:600 12px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.sum .g{margin-right:3px}
+.xr{width:100%;border-collapse:collapse;margin-top:8px;table-layout:fixed;font-size:13px}
+.xr col.cv{width:96px}.xr col.cn{width:28%}.xr col.cx{width:auto}.xr col.cd{width:152px}
+.xr th{height:28px;padding:0 8px;font-size:12px;font-weight:500;color:var(--muted);text-align:left;white-space:nowrap;border-bottom:1px solid var(--hair-strong);vertical-align:bottom;padding-bottom:6px}
+.xr th:first-child,.xr td:first-child{padding-left:0}
+.xr th:last-child,.xr td:last-child{padding-right:0;text-align:right}
+.xr td{height:44px;padding:0 8px;border-bottom:1px solid var(--hair);white-space:nowrap;color:var(--body)}
+.xr tbody tr.rw{cursor:pointer}
+.xr tbody tr.rw.hv-me{background:var(--ink-wash)}
+.xr .vd{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:500}
+.xr .vd .g{font-size:12px;width:12px;text-align:center}
+.vd.na,.vd.na .g{color:var(--muted)}
+.vd .g.na{color:var(--faint)}
+.xr .rn{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:500;max-width:100%;overflow:hidden}
+.xr .rn svg{width:14px;height:14px;flex:none;color:var(--muted);transition:transform var(--dur) var(--ease)}
+.xr .rn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.xr .rn span{overflow:hidden;text-overflow:ellipsis}
+.xr .dv{font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--muted)}
+.xr .dv b{font-weight:600;color:var(--ink)}
+/* 경고 기준 대비 % 막대(03 §1-6 구간 띠 · §3-3 A-02) — 띠 3 + 경고선 점선 + 현재 막대 + 끝 % 라벨 */
+.xb{position:relative;height:14px;margin-right:44px}
+.xb .bd{position:absolute;top:0;bottom:0}
+.xb .bd.ok{background:var(--band-ok);border-radius:3px 0 0 3px}
+.xb .bd.part{background:var(--band-part)}
+.xb .bd.warn{background:var(--band-warn);border-radius:0 3px 3px 0}
+.xb .vb{position:absolute;left:0;top:4px;height:6px;border-radius:0 2px 2px 0;background:var(--bullet-value);min-width:2px}
+.xb .lim{position:absolute;top:-4px;bottom:-4px;width:0;border-left:1px dashed var(--bullet-limit)}
+.xb .pl{position:absolute;top:50%;transform:translateY(-50%);margin-left:6px;font:600 11px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.xax{position:relative;height:14px;margin-right:44px;font:500 11px var(--f-num);color:var(--muted);font-variant-numeric:tabular-nums}
+.xax span{position:absolute;bottom:0;transform:translateX(-50%)}
+.xax span:first-child{transform:none}
+.xr tr.why td{text-align:left!important;height:auto;padding:0 0 12px;border-bottom:1px solid var(--hair);white-space:normal;font-size:12px;line-height:1.6;color:var(--body)}
+.xr tr.why .wn{font-family:var(--f-num);color:var(--muted);white-space:nowrap}
+/* 툴팁 미니 띠(③) */
+.t-xb{position:relative;height:10px;border-radius:3px;overflow:hidden;display:block}
+.t-xb i{position:absolute;top:0;bottom:0}
+.t-xb .v{top:3px;bottom:3px;background:var(--bullet-value);border-radius:0 2px 2px 0}
+.t-xb .l{top:0;bottom:0;width:0;border-left:1px dashed var(--bullet-limit)}
+.card.var.is-err{min-height:132px}
+</style>
+</head>
+<body>
+<!--__BODY_TOP__-->
+    <main class="main"><div class="wrap"><div class="grid" id="grid">
+
+      <!-- 1.1 A-02 쏠림 규칙 표(가변) -->
+      <section class="card var c1-12" id="rules" data-qa="쏠림 규칙" aria-labelledby="rH">
+        <div class="ch"><h2 id="rH">쏠림 규칙</h2><span class="sub" id="rSub"></span><span class="sum" id="rSum"></span></div>
+        <table class="xr" id="xr">
+          <caption class="sr">쏠림 규칙별 판정, 경고 기준 대비 비율, 현재 값과 경고 기준</caption>
+          <colgroup><col class="cv"><col class="cn"><col class="cx"><col class="cd"></colgroup>
+          <thead><tr><th scope="col">판정</th><th scope="col">규칙</th><th scope="col"><span class="sr">경고 기준 대비</span><div class="xax" aria-hidden="true" id="xax"></div></th><th scope="col">현재 / 경고 기준</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </section>
+
+    </div></div></main>
+<!--__BODY_BOT__-->
+<script>
+const DATA = /*__DATA__*/null;
+const SHELL_OK = true; // footer · 패널 배지 = 샘플 실제 상태(이상 없음)
+/*__JS_SHELL__*/
+/*__JS_HV__*/
+/*__JS_KIT__*/
+/* ══ 쏠림 점검 본문 ══ */
+$("#asof").textContent = `${md(DATA.asOf)} 종가`;
+drawNav(); drawFoot(); applyRail();
+setTheme(Q.get("theme") || "light"); if (Q.get("sign")) setSign(Q.get("sign")); // 테마 기본 = 라이트(07 ②)
+pills($("#thP"), [["system", "기기"], ["light", "라이트"], ["dark", "다크"]], themePref, setTheme);
+pills($("#sgP"), [["kr", "▲ 빨강"], ["global", "▲ 초록"]], html.dataset.sign, setSign);
+function drawAll() {}
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { applyRail(); drawAll(); }, 120); });
+
+/* 규칙 이름 · 이유(평서문 ~다, 03 §5-3). null 이유 = 값으로 만든다 */
+const RULE = {
+  UNMANAGED_ASSETS: ["목표 밖 자산", "목적자금·유동성처럼 일부러 뺀 자산을 포함한다. 목표가 없으면 리밸런싱에서 빠진다."],
+  TOP5_CONCENTRATION: ["상위 5종목", "상위 5종목이 클수록 나머지 종목의 분산 효과가 작아진다."],
+  SINGLE_POSITION: ["최대 종목", null],
+  EFFECTIVE_N: ["실질 종목 수", null],
+  SINGLE_ACCOUNT: ["최대 계좌", "한 계좌에 몰리면 금융사 장애·세제 변화에 한꺼번에 묶인다."],
+  FX_EXPOSURE: ["외화 비중", "환율이 1% 움직이면 이 비중의 1%만큼 총자산이 함께 움직인다."],
+};
+const VD = { pass: ["●", "ok", "정상"], caution: ["◐", "part", "주의"], warn: ["◆", "warn", "경고"], unknown: ["—", "na", "확인 불가"] };
+const short = (s) => s.replace(/\(샘플\)$/, "");
+let rules = DATA.rules.map((r) => ({ ...r }));
+if (ST === "warn") { const s = rules.find((r) => r.id === "SINGLE_POSITION"); s.v = 32; s.verdict = "warn"; } // [시안] 경고 1행
+if (ST === "na") { const f = rules.find((r) => r.id === "FX_EXPOSURE"); f.v = null; f.verdict = "unknown"; } // [시안] 확인 불가 1행
+const le = (r) => r.id === "EFFECTIVE_N"; // '이하이면 나쁨'
+const op = (r) => (le(r) ? "≤" : "≥");
+const fv = (r, v) => (v == null ? "—" : r.unit === "%" ? `${+v.toFixed(1)}%` : v.toFixed(1));
+// 경고 기준 대비 %: '이상이면 나쁨' = 현재 ÷ 경고, '이하이면 나쁨' = 경고 ÷ 현재. 주의선도 같은 식으로 행마다 환산(03 §3-3)
+const ratio = (r) => (r.v == null ? null : (le(r) ? r.warn / r.v : r.v / r.warn) * 100);
+const cRatio = (r) => (le(r) ? r.warn / r.caution : r.caution / r.warn) * 100;
+rules.forEach((r) => { r.ratio = ratio(r); r.cr = cRatio(r); r.name = RULE[r.id]?.[0] || r.label;
+  r.why = RULE[r.id]?.[1] || (r.id === "SINGLE_POSITION" ? `${short(r.detail)} · 이 종목이 10% 빠지면 전체가 약 ${(r.v / 10).toFixed(1)}% 빠진다.` : r.id === "EFFECTIVE_N" ? `실제 보유는 ${DATA.count}종목이고 비중을 반영하면 약 ${Math.round(r.v)}종목이다.` : r.detail);
+  r.room = r.v == null ? null : le(r) ? r.v - r.warn : r.warn - r.v; });
+const SEV = { warn: 3, caution: 2, pass: 1, unknown: 0 };
+rules.sort((a, b) => (Math.round(b.ratio ?? -1) - Math.round(a.ratio ?? -1)) || SEV[b.verdict] - SEV[a.verdict]); // 경고에 가까운 순(같은 %면 판정이 무거운 쪽 위, 확인 불가는 끝)
+const MAX = Math.max(125, Math.ceil(Math.max(...rules.map((r) => r.ratio || 0)) / 25) * 25); // 공통 축 0–125%(넘으면 25 단위로 늘린다)
+const X = (p) => `${(Math.min(p, MAX) / MAX) * 100}%`;
+const chev = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+const open = new Set((Q.get("open") || "").split(",").filter(Boolean));
+
+function barHTML(r) {
+  if (r.ratio == null) return `<div class="xb" aria-hidden="true"><i class="bd ok" style="left:0;width:${X(r.cr)}"></i><i class="bd part" style="left:${X(r.cr)};width:calc(${X(100)} - ${X(r.cr)})"></i><i class="bd warn" style="left:${X(100)};right:0"></i><i class="lim" style="left:${X(100)}"></i></div>`;
+  const out = r.ratio >= 100;
+  return `<div class="xb" aria-hidden="true"><i class="bd ok" style="left:0;width:${X(r.cr)}"></i><i class="bd part" style="left:${X(r.cr)};width:calc(${X(100)} - ${X(r.cr)})"></i><i class="bd warn" style="left:${X(100)};right:0"></i><i class="vb" style="width:${X(r.ratio)}"></i><i class="lim" style="left:${X(100)}"></i><span class="pl${out ? " out" : ""}" style="left:${X(r.ratio)}">${Math.round(r.ratio)}%</span></div>`;
+}
+function draw() {
+  const n = { pass: 0, caution: 0, warn: 0 };
+  rules.forEach((r) => (n[r.verdict] = (n[r.verdict] || 0) + 1));
+  $("#rSub").textContent = `전체 자산 · ${manK(DATA.total)} · ${DATA.count}종목`;
+  $("#rSum").innerHTML = `<span><span class="g ok" aria-hidden="true">●</span>정상 <b>${n.pass}</b></span><span><span class="g part" aria-hidden="true">◐</span>주의 <b>${n.caution}</b></span><span><span class="g warn" aria-hidden="true">◆</span>경고 <b>${n.warn}</b></span>`;
+  $("#xax").innerHTML = [0, 50, 100].map((t) => `<span style="left:${X(t)}">${t}%</span>`).join("");
+  $("#rows").innerHTML = rules.map((r, i) => {
+    const [g, c, t] = VD[r.verdict] || VD.unknown, on = open.has(r.id);
+    return `<tr class="rw" data-i="${i}" data-id="${r.id}">
+      <td><span class="vd ${c === "na" ? "na" : ""}"><span class="g ${c}" aria-hidden="true">${g}</span>${t}</span></td>
+      <td><button type="button" class="rn" aria-expanded="${on}" aria-controls="why-${r.id}">${chev}<span>${r.name}</span></button></td>
+      <td>${barHTML(r)}<span class="sr">경고 기준 대비 ${r.ratio == null ? "확인 불가" : Math.round(r.ratio) + "%"}</span></td>
+      <td class="dv"><b>${fv(r, r.v)}</b> / ${op(r)}${fv(r, r.warn)}</td></tr>
+      <tr class="why" id="why-${r.id}" ${on ? "" : "hidden"}><td></td><td colspan="3">${r.why} <span class="wn">· 주의 ${op(r)}${fv(r, r.caution)} · 경고 ${op(r)}${fv(r, r.warn)}</span></td></tr>`;
+  }).join("");
+  $("#rows").onclick = (e) => { const tr = e.target.closest("tr.rw"); if (!tr) return; const b = tr.querySelector(".rn"), w = $("#why-" + tr.dataset.id), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); w.hidden = !on; };
+}
+/* hover: 틀 C, 행 hover(넓은 행 = 커서 추종, 키보드 = 행 아래 고정). ③ 미니 띠 · 경고까지 여유 · 주의 기준, ④ 이유 한 줄 */
+const miniBand = (r) => `<span class="t-xb"><i style="left:0;width:${X(r.cr)};background:var(--band-ok)"></i><i style="left:${X(r.cr)};width:calc(${X(100)} - ${X(r.cr)});background:var(--band-part)"></i><i style="left:${X(100)};right:0;background:var(--band-warn)"></i>${r.ratio == null ? "" : `<i class="v" style="left:0;width:${X(r.ratio)}"></i>`}<i class="l" style="left:${X(100)}"></i></span>`;
+function tipOf(i) {
+  const r = rules[i], [, , t] = VD[r.verdict] || VD.unknown;
+  const roomTxt = r.room == null ? "—" : r.room > 0 ? `${fv(r, r.room)}${r.unit === "%" ? "p" : ""} 남음` : `${fv(r, -r.room)}${r.unit === "%" ? "p" : ""} 넘음`;
+  return tH(r.name, t) + tV(fv(r, r.v), `/ ${op(r)}${fv(r, r.warn)}`)
+    + tR("경고 기준 대비", miniBand(r), r.ratio == null ? "—" : `${Math.round(r.ratio)}%`)
+    + tR("경고까지", "", roomTxt) + tR("주의 기준", "", `${op(r)}${fv(r, r.caution)}`)
+    + tN(r.v == null ? "값을 계산할 원천이 없어 판정하지 않는다." : r.why);
+}
+const sayOf = (i) => { const r = rules[i], [, , t] = VD[r.verdict] || VD.unknown; return `${r.name}, ${t}, 현재 ${fv(r, r.v)}, 경고 기준 ${op(r)}${fv(r, r.warn)}, 경고 기준 대비 ${r.ratio == null ? "확인 불가" : Math.round(r.ratio) + "%"}`; };
+
+function applyState() {
+  const grid = $("#grid"), card = $("#rules");
+  if (ST === "loading") { grid.classList.add("is-loading"); shellLoading(); $("#rSub").textContent = ""; $("#rSum").innerHTML = ""; }
+  if (ST === "error") { $("#xr").style.visibility = "hidden"; $("#rSum").innerHTML = ""; cardErr(card, "쏠림 점검", "4d7e10"); }
+  if (ST === "empty") { $("#xr").remove(); $("#rSum").innerHTML = ""; $("#rSub").textContent = "전체 자산"; card.insertAdjacentHTML("beforeend", '<div class="empty"><b>보유 없음</b><span>보유 종목이 생기면 다음 적재 뒤 규칙을 계산한다.</span></div>'); }
+}
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  draw();
+  if (ST !== "loading" && ST !== "error" && ST !== "empty") markHost($("#rows"), { id: "rows", html: tipOf, say: sayOf, mode: "cursor", keyMode: "below" });
+  applyState();
+  demoTip();
+  if (Q.has("qa")) runQA();
+  if (Q.get("focus")) { const h = $("#rows"); h.focus({ preventScroll: true }); for (let i = 1; i < (+Q.get("k") || 1); i++) h.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" })); }
+});
+
+/* ── 자기 검증(?qa) ── */
+function runQA() {
+  qaRun((out) => {
+    let bad = 0;
+    const rs = [...document.querySelectorAll("#rows tr.rw")];
+    // 정렬: 경고 기준 대비 % 내림차순
+    const rr = rs.map((tr) => rules[+tr.dataset.i].ratio ?? -1);
+    if (rr.some((v, i) => i && Math.round(v) > Math.round(rr[i - 1]))) { bad++; out.push("FAIL 정렬(경고에 가까운 순) 아님"); }
+    rs.forEach((tr) => { const h = Math.round(qaRect(tr).height); if (h && h !== 44) { bad++; out.push(`FAIL 행 높이 ${h} ≠ 44`); } });
+    // 막대 끝 % 라벨이 칸 안 · 경고선 위치 = 100%
+    document.querySelectorAll("#rows .xb").forEach((b) => { const cell = qaRect(b.closest("td")); const pl = b.querySelector(".pl"); if (pl && !qaInside(qaRect(pl), cell, 1)) { bad++; out.push(`FAIL % 라벨 칸 밖 '${pl.textContent}'`); } });
+    out.push("rows: " + rules.map((r) => `${r.id}=${r.ratio == null ? "—" : Math.round(r.ratio)}%(${r.verdict})`).join(" "));
+    out.push(`axis max=${MAX}%`);
+    const c = qaContrast([["판정 글자", ".vd", "color", 4.5], ["규칙 이름", ".rn", "color", 4.5], ["현재 / 기준", ".dv", "color", 4.5], ["% 라벨", ".pl", "color", 4.5], ["축 글자", ".xax", "color", 4.5], ["정상 글리프", ".vd .g.ok", "color", 3], ["주의 글리프", ".vd .g.part", "color", 3], ["현재 막대", ".vb", "backgroundColor", 3]]);
+    out.push(c.line); c.notes.forEach((n) => out.push(n));
+    return bad;
+  });
+}
+</script>
+</body>
+</html>

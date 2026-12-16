@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>흐름 · 자산 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<!-- 빌드: node docs/redesign/tools/build-data-lineage.mjs (셸 = home/ 원본 표식 구간, 토큰 = src/styles/tokens.css, hover 시간 = src/cl/tip.js, 공용 = kit-s2/ → docs/redesign/assets/data-lineage.html).
+     규격: docs/redesign/18-data-lineage.md
+     URL 옵션: ?stage=0..4(단계 · 기본 1 수집) · ?node=<id>(경로 고정) · ?theme= · ?sign=global · ?rail · ?qa · ?tip=g:<노드 번호> · ?tip=strip:<행*100+일>
+     A/B: ?label=b(노드 이름을 기술 이름으로)
+     ?state= loading · error · empty · fail(수집 실패 1 합성) · unknown(Airflow 확인 불가 합성) -->
+<style>
+/*__CSS_SHELL__*/
+/*__CSS_TIP__*/
+/*__CSS_KIT__*/
+/* ── 흐름 본문 (18-data-lineage.md §2·§3) ── */
+.band .g.bad{color:var(--q-bad)}.band .g.na{color:var(--faint)}
+.kv .u2{font-size:15px;font-weight:500;color:var(--body);margin-left:2px}
+.h480{height:480px}
+.lgq{margin-left:auto;display:flex;gap:10px;font-size:11px;color:var(--muted);white-space:nowrap}
+.lgq span{display:inline-flex;gap:3px;align-items:center}
+.g.ok{color:var(--q-ok)}.g.part{color:var(--q-part)}.g.bad{color:var(--q-bad)}.g.man{color:var(--muted)}.g.na{color:var(--faint)}
+/* 단계 머리 28 */
+.stg{position:relative;height:28px;margin-top:8px}
+.stg button{position:absolute;top:0;height:28px;border-radius:var(--r-control);font-size:12px;font-weight:600;color:var(--body);display:flex;align-items:center;gap:6px;padding:0 8px;border:1px solid var(--hair);white-space:nowrap;overflow:hidden}
+.stg button b{font:500 12px var(--f-num);color:var(--muted)}
+.stg button:hover{border-color:var(--hair-strong);color:var(--ink)}
+.stg button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-wash)}
+.stg button .q{margin-left:auto;font-size:11px}
+/* 그래프 380 */
+.gw{position:relative;height:380px;margin-top:8px}
+.gw svg{position:absolute;inset:0;overflow:visible}
+.gw .lane{fill:var(--row-alt)}
+.gw .ln-lab{font:600 11px var(--f-ui);fill:var(--muted);paint-order:stroke;stroke:var(--card-bg);stroke-width:4px;stroke-linejoin:round}
+.gw path.e{fill:none;stroke:var(--hair-strong);stroke-width:1}
+.gw path.e.ref{stroke-dasharray:3 3}
+.gw.path path.e{opacity:.18}
+.gw.path path.e.on{opacity:1;stroke:var(--accent);stroke-width:1.5}
+.nd{position:absolute;height:20px;display:flex;align-items:center;gap:5px;padding:0 6px;border-radius:5px;background:var(--card-bg);border:1px solid var(--hair-strong);font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;cursor:pointer}
+.nd .g{font-size:10px;width:10px;flex:none;text-align:center}
+.nd .t{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nd .t i{font-style:normal;color:var(--muted)}
+.nd.tech{font:500 11px var(--f-num)}
+.nd[data-q="bad"]{border-color:var(--q-bad);box-shadow:inset 0 0 0 1px var(--q-bad)}
+.nd[data-q="unknown"] .t{color:var(--muted)}
+.nd.hv-me{background:var(--ink-wash)}
+.nd.col-on{border-color:var(--accent)}
+.gw.path .nd{opacity:.35}
+.gw.path .nd.on{opacity:1}
+.gw.path .nd.me{opacity:1;box-shadow:inset 0 0 0 1px var(--accent);border-color:var(--accent)}
+@media (prefers-reduced-motion:no-preference){.gw .nd,.gw path.e{transition:opacity .12s}}
+/* 단계별 상태 표 + 14일 칸 */
+.strip{display:inline-flex;gap:2px;vertical-align:middle}
+.strip i{width:10px;height:14px;border-radius:2px;display:inline-grid;place-items:center;font:normal 9px/1 var(--f-ui);box-sizing:border-box}
+.strip i[data-k="ok"]{background:var(--hair-strong)}
+.strip i[data-k="none"]{box-shadow:inset 0 0 0 1px var(--hair)}
+.strip i[data-k="man"]{color:var(--muted);box-shadow:inset 0 0 0 1px var(--hair-strong)}
+.strip i[data-k="bad"]{color:var(--q-bad);box-shadow:inset 0 0 0 1px var(--q-bad)}
+.strip i[data-k="part"]{color:var(--q-part);box-shadow:inset 0 0 0 1px var(--q-part)}
+.strip i.hv-me{outline:2px solid var(--ink);outline-offset:1px}
+.tb .stt{display:inline-flex;gap:6px;align-items:center;color:var(--ink)}
+.tb .stt .g{font-size:11px;width:11px;text-align:center}
+.tb .tech{font:500 11px var(--f-num);color:var(--muted)}
+.tb tr.prob td{background:var(--ink-wash)}
+.slg{display:flex;gap:10px;font-size:11px;color:var(--muted);white-space:nowrap;margin-left:auto}
+.slg span{display:inline-flex;gap:4px;align-items:center}
+</style>
+</head>
+<body>
+<!--__BODY_TOP__-->
+    <main class="main"><div class="wrap"><div class="grid" id="grid">
+
+      <!-- 1.1 L-01 점검 띠(실패 · 확인 불가 있을 때만) -->
+      <section class="card band c1-12" id="chk" data-qa="점검" aria-label="흐름 점검" hidden></section>
+
+      <!-- 2.1–2.4 L-02 지표 4칸 -->
+      <section class="card kpi c1-3" id="k1"></section>
+      <section class="card kpi c4-6" id="k2"></section>
+      <section class="card kpi c7-9" id="k3"></section>
+      <section class="card kpi c10-12" id="k4"></section>
+
+      <!-- 3.1 L-03 전체 흐름 그래프 -->
+      <section class="card h480 c1-12" id="gCard" data-qa="전체 흐름" aria-labelledby="gH">
+        <div class="ch"><h2 id="gH">전체 흐름</h2><span class="sub" id="gSub"></span><span class="lgq" aria-hidden="true"><span><span class="g ok">●</span>정상</span><span><span class="g part">◐</span>지연</span><span><span class="g bad">✖︎</span>실패</span><span><span class="g man">○</span>수동</span><span><span class="g na">—</span>확인 불가</span></span></div>
+        <div class="stg" id="stg" role="group" aria-label="단계"></div>
+        <div class="gw" id="gw" role="img"></div>
+      </section>
+
+      <!-- 4.1 L-04 단계별 상태 표(가변) -->
+      <section class="card var c1-12" id="tCard" data-qa="단계별 상태" aria-labelledby="tH">
+        <div class="ch"><h2 id="tH">단계별 상태</h2><span class="sub" id="tSub"></span><span class="slg" aria-hidden="true" id="tLg"></span></div>
+        <table class="tb" id="tb"></table>
+      </section>
+
+    </div></div></main>
+<!--__BODY_BOT__-->
+<script>
+const DATA = /*__DATA__*/null;
+const _st = new URLSearchParams(location.search).get("state");
+const SHELL_OK = _st !== "fail"; // 수집 실패 예시만 footer ✖ · 패널 흐름 배지
+/*__JS_SHELL__*/
+/*__JS_HV__*/
+/*__JS_KIT__*/
+/* ══ 흐름 본문 ══ */
+const LABEL = abToggle("노드 이름", "label", [["a", "A 역할(한글)"], ["b", "B 기술 이름"]]);
+const FAIL = ST === "fail", UNK = ST === "unknown";
+let N = DATA.nodes.map((n) => ({ ...n, f: { ...n.f }, h: [...n.h] }));
+const byId = Object.fromEntries(N.map((n) => [n.id, n]));
+const fwd = {}, back = {};
+N.forEach((n) => { fwd[n.id] = []; back[n.id] = []; });
+DATA.edges.forEach(([a, b]) => { fwd[a].push(b); back[b].push(a); });
+const walk = (id, adj) => { const s = new Set(), st = [id]; while (st.length) { const x = st.pop(); for (const y of adj[x] || []) if (!s.has(y)) { s.add(y); st.push(y); } } return s; };
+// [시안] 합성 상태 — 수집 실패 1(배당 수집, 오늘 칸 실패) · Airflow 확인 불가
+if (FAIL) {
+  const d = byId["dag:account_ingest_dividend"]; d.state = "bad"; d.h[d.h.length - 1] = "bad"; d.reason = "증권사 API 응답 시간 초과"; Object.assign(d.f, { last_state: "failed", failed_task: "fetch_dividend", duration_s: 61 });
+  d.runs = [["scheduled", "failed", "2026-10-23T07:20:04+09:00", "2026-10-23T07:21:05+09:00"], ...d.runs.slice(1)];
+  walk(d.id, fwd).forEach((id) => { const x = byId[id]; if (x.state === "ok") x.state = "up"; });
+}
+if (UNK) N.filter((n) => n.kind === "dag").forEach((n) => { n.state = "unknown"; n.h[n.h.length - 1] = null; });
+const KST = (iso) => { if (!iso) return null; const t = Date.parse(/(Z|[+-]\d\d:?\d\d)$/.test(iso) ? iso : iso + "+09:00") + 9 * 36e5; const x = new Date(t).toISOString(); return { d: x.slice(0, 10), hm: x.slice(11, 16) }; };
+const at = (iso) => { const k = KST(iso); return !k ? "—" : k.d === DATA.asOf ? k.hm : `${md(k.d)} ${k.hm}`; };
+const dur = (s) => (s == null ? null : s < 60 ? `${Math.round(s * 10) / 10}초` : `${Math.floor(s / 60)}분${Math.round(s) % 60 ? ` ${Math.round(s) % 60}초` : ""}`);
+const Q8 = { ok: ["●", "ok", "정상"], late: ["◐", "part", "지연"], up: ["◐", "part", "이전 단계 영향"], bad: [BAD, "bad", "실패"], man: ["○", "man", "수동"], unknown: ["—", "na", "확인 불가"] };
+const qOf = (s) => Q8[s] || Q8.unknown;
+const SO = { bad: 0, late: 1, up: 2, unknown: 3, man: 4, ok: 5 };
+const SCREEN_NAME = { "/allocation": "목표 대비" }; // 픽스처 화면 노드는 옛 IA 이름(배분) — 새 13화면 이름으로 보인다(18 §7 운영 확인)
+const nameOf = (n) => (n.kind === "screen" ? SCREEN_NAME[n.f.path] || n.nm : n.kind === "source" ? n.nm : n.role || n.nm);
+const techOf = (n) => `${n.pre}${n.nm}`;
+const GROUP = Object.fromEntries(DATA.groups.map((g) => [g.id, g.label]));
+let stage = Math.min(4, Math.max(0, +(Q.get("stage") ?? 1)));
+let pinned = Q.get("node") || null;
+
+$("#asof").textContent = `${md(DATA.asOf)} 종가`;
+const gk = KST(DATA.gen); $("#hsub").textContent = `확인 ${md(gk.d)} ${gk.hm}`;
+setTheme(Q.get("theme") || "light"); if (Q.get("sign")) setSign(Q.get("sign"));
+drawNav(); drawFoot(); applyRail();
+pills($("#thP"), [["system", "기기"], ["light", "라이트"], ["dark", "다크"]], themePref, setTheme);
+pills($("#sgP"), [["kr", "▲ 빨강"], ["global", "▲ 초록"]], html.dataset.sign, setSign);
+if (FAIL) { // footer F-L ✖ 주의 1 · F-C ✖ 실패 1(패널 흐름 배지와 같은 수, 02 §2.6)
+  $("#fl").innerHTML = `<span class="g bad" aria-hidden="true">${BAD}</span>주의 1${chevU}`;
+  $("#fc").innerHTML = `<button type="button" class="chip bad" data-row="수집 흐름" id="chipBad"><span class="g" aria-hidden="true">${BAD}</span>실패 1</button>`;
+  $("#fc").onclick = () => { if ($("#o4").hidden) $("#fl").onclick(); $("#o4").querySelectorAll(".row").forEach((r) => r.classList.toggle("hit", r.firstElementChild.textContent === "수집 흐름")); };
+  uiTip($("#chipBad"), () => tH(`${BAD} 실패 1`) + tR("배당 수집", "", "07:21") + tR("마지막 성공", "", "10/22 07:21") + tN("영향 화면 배당 · 홈 · 데이터 상태. 흐름 화면의 점검 띠와 같은 실패다."), "ui", "above", () => linkEl($("#chk"), "같은 실패"));
+}
+function drawAll() { drawGraph(); }
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { applyRail(); drawAll(); }, 120); });
+
+/* ── 1.1 L-01 점검 띠(접힘 40): 실패 노드 · Airflow 확인 불가 ── */
+function drawCheck() {
+  const bad = N.filter((n) => n.state === "bad").sort((a, b) => a.st - b.st), air = UNK ? "unreachable" : DATA.sources.airflow;
+  const c = $("#chk");
+  if (!bad.length && air === "ok") { c.hidden = true; return; }
+  c.hidden = false;
+  if (bad.length) {
+    const n = bad[0], scr = n.scr.map((x) => (x === "배분" ? "목표 대비" : x));
+    c.innerHTML = `<span class="g bad" aria-label="실패">${BAD}</span><span class="bt"><b>${nameOf(n)} 실패</b> · ${at(n.runs[0]?.[3])} · ${n.reason || n.f.failed_task}${bad.length > 1 ? ` · 외 ${bad.length - 1}곳` : ""} · 영향 화면 ${scr.join(" · ") || "없음"}</span><span class="act"><button type="button" class="btn-g sm" id="chkPath">경로 보기</button><a class="lnk-t" href="#" id="chkOpen">상세 ›</a></span>`;
+    $("#chkPath").onclick = () => { pinned = n.id; stage = n.st; drawGraph(); drawTable(); $("#gCard").scrollIntoView({ block: "nearest" }); };
+  } else {
+    const k = N.filter((n) => n.state === "unknown").length;
+    c.innerHTML = `<span class="g na" aria-label="확인 불가">—</span><span class="bt"><b>Airflow 확인 불가</b> · 연결 실패 · 수집 단계 ${k}곳 상태 모름 · 저장 · 계산 단계는 DB 기준</span>`;
+  }
+}
+
+/* ── 2.1–2.4 L-02 지표 4칸(118) ── */
+function drawKpis() {
+  const dags = N.filter((n) => n.kind === "dag"), reg = dags.filter((n) => n.f.schedule), known = reg.filter((n) => n.state !== "unknown"), ok = known.filter((n) => n.state === "ok").length;
+  const tables = N.filter((n) => n.kind === "table" && n.f.loaded_at).sort((a, b) => Date.parse(b.f.loaded_at) - Date.parse(a.f.loaded_at));
+  const mvs = N.filter((n) => n.kind === "mv" && n.f.refreshed_at).sort((a, b) => Date.parse(b.f.refreshed_at) - Date.parse(a.f.refreshed_at));
+  const screens = N.filter((n) => n.kind === "screen"), hit = screens.filter((n) => n.state === "up" || n.state === "bad");
+  const t = tables[0], mv = mvs[0], prod = t && N.find((n) => n.nm === t.f.producer);
+  const cell = (id, label, v, u, tail, aria) => { const e = $("#" + id); e.innerHTML = `<div class="ch"><span class="kl">${label}</span></div><div class="kv">${v === "—" ? '<span class="na">—</span>' : `<b>${v}</b>${u ? `<span class="u2">${u}</span>` : ""}`}</div><div class="kt">${tail}</div>`; e.setAttribute("role", "group"); e.setAttribute("aria-label", aria); };
+  cell("k1", "수집 성공", known.length ? `${ok}/${reg.length}` : "—", "", known.length ? `정기 ${reg.length} · 수동 ${dags.length - reg.length} 제외` : "Airflow 확인 불가", `수집 성공 ${ok} / ${reg.length}`);
+  cell("k2", "최근 저장", t ? at(t.f.loaded_at) : "—", "", t ? `${prod ? nameOf(prod) : t.f.producer} · 기준일 ${md(t.f.data_date)}` : "기록 없음", `최근 저장 ${t ? at(t.f.loaded_at) : "없음"}`);
+  cell("k3", "계산 갱신", mv ? at(mv.f.refreshed_at) : "—", "", mv ? `MV ${mvs.length} · 소요 ${dur(mv.f.duration_s)}` : "기록 없음", `계산 갱신 ${mv ? at(mv.f.refreshed_at) : "없음"}`);
+  cell("k4", "영향 화면", `${hit.length}`, "곳", `화면 ${screens.length} 중`, `영향 화면 ${hit.length}곳, 화면 ${screens.length} 중`);
+}
+
+/* ── 3.1 L-03 전체 흐름: 단계 5열 × 담당 띠(시장 · 계좌 · 배당). 출처 · 화면 열은 띠 없이 전체 높이에 고르게 ── */
+let gHost = null, LAY = null;
+const PITCH = 22, NH = 20, LGAP = 12, GUT = 28;
+function layout(W) {
+  const fr = [0.15, 0.21, 0.22, 0.25, 0.17], usable = W - GUT * 4;
+  const CW = fr.map((f) => Math.floor(usable * f)), CX = []; CW.reduce((x, w, i) => { CX[i] = x; return x + w + GUT; }, 0);
+  const lanes = DATA.groups.map((g) => g.id).filter((k) => N.some((n) => n.gr === k && n.st > 0 && n.st < 4));
+  const rows = Object.fromEntries(lanes.map((k) => [k, Math.max(...[1, 2, 3].map((c) => N.filter((n) => n.st === c && n.gr === k).length))]));
+  const LT = {}; let y = 0; lanes.forEach((k) => { LT[k] = { top: y, h: rows[k] * PITCH }; y += rows[k] * PITCH + LGAP; });
+  const H = y - LGAP, pos = {};
+  // 처음 자리: 띠 안 위에서부터, 출처 · 화면은 전체 높이에 고르게
+  [0, 4].forEach((c) => { const col = N.filter((n) => n.st === c), slot = H / col.length; col.forEach((n, i) => (pos[n.id] = { c, y: Math.round(slot * i + (slot - NH) / 2) })); });
+  [1, 2, 3].forEach((c) => lanes.forEach((k) => N.filter((n) => n.st === c && n.gr === k).forEach((n, i) => (pos[n.id] = { c, y: LT[k].top + i * PITCH }))));
+  // 무게중심 정렬 2회(앞 단계 → 뒤 단계): 띠 안 순서만 바꾼다
+  for (let pass = 0; pass < 2; pass++) [1, 2, 3, 4].forEach((c) => {
+    const groups = c === 4 ? [null] : lanes;
+    groups.forEach((k) => {
+      const col = N.filter((n) => n.st === c && (c === 4 || n.gr === k));
+      const bc = (n) => { const nb = back[n.id].filter((x) => pos[x] && pos[x].c < c); return nb.length ? nb.reduce((a, x) => a + pos[x].y, 0) / nb.length : pos[n.id].y; };
+      const ys = col.map((n) => pos[n.id].y).sort((a, b) => a - b);
+      col.slice().sort((a, b) => bc(a) - bc(b)).forEach((n, i) => (pos[n.id].y = ys[i]));
+    });
+  });
+  return { CW, CX, lanes, LT, H, pos };
+}
+function drawStages() {
+  const L = LAY;
+  $("#stg").innerHTML = DATA.stages.map((s, c) => { const col = N.filter((n) => n.st === c), prob = col.filter((n) => n.state === "bad" || n.state === "late" || n.state === "up").length; return `<button type="button" data-c="${c}" aria-pressed="${c === stage}" style="left:${L.CX[c]}px;width:${L.CW[c]}px">${s}<b>${col.length}</b>${prob ? `<span class="q g ${col.some((n) => n.state === "bad") ? "bad" : "part"}" aria-label="문제 ${prob}">${col.some((n) => n.state === "bad") ? BAD : "◐"} ${prob}</span>` : ""}</button>`; }).join("");
+  $("#stg").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; stage = +b.dataset.c; drawStages(); drawTable(); markCol(); };
+}
+function markCol() { document.querySelectorAll("#gw .nd").forEach((d) => d.classList.toggle("col-on", +d.dataset.c === stage)); }
+function drawGraph() {
+  const host = $("#gw"), W = host.clientWidth;
+  LAY = layout(W); const L = LAY;
+  drawStages();
+  $("#gSub").textContent = `노드 ${N.length} · 연결 ${DATA.edges.length}`;
+  let s = `<svg width="${W}" height="380" aria-hidden="true">`;
+  L.lanes.forEach((k) => { const t = L.LT[k]; s += `<rect class="lane" x="${L.CX[1] - 8}" y="${t.top - 3}" width="${L.CX[3] + L.CW[3] - L.CX[1] + 16}" height="${t.h + 4}" rx="6"/>`; });
+  DATA.edges.forEach(([a, b, ref], i) => {
+    const p = L.pos[a], q = L.pos[b]; if (!p || !q || p.c === q.c) return;
+    const x1 = L.CX[p.c] + L.CW[p.c], y1 = p.y + NH / 2, x2 = L.CX[q.c], y2 = q.y + NH / 2, dx = Math.max(16, (x2 - x1) / 2);
+    s += `<path class="e${ref ? " ref" : ""}" data-e="${i}" d="M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}"/>`;
+  });
+  L.lanes.forEach((k) => { const t = L.LT[k]; s += `<text class="ln-lab" transform="translate(${L.CX[1] - 14},${t.top + t.h / 2}) rotate(-90)" text-anchor="middle">${GROUP[k]}</text>`; });
+  s += "</svg>";
+  s += N.map((n, i) => { const p = L.pos[n.id], [g, k] = qOf(n.state); return `<div class="nd${LABEL === "b" ? " tech" : ""}" data-i="${i}" data-c="${p.c}" data-q="${n.state}" style="left:${L.CX[p.c]}px;top:${p.y}px;width:${L.CW[p.c]}px" aria-haspopup="dialog"><span class="g ${k}" aria-hidden="true">${g}</span><span class="t">${LABEL === "b" && n.kind !== "screen" && n.kind !== "source" ? `<i>${n.pre}</i>${n.nm}` : nameOf(n)}</span></div>`; }).join("");
+  host.innerHTML = s;
+  host.setAttribute("aria-label", `전체 흐름 ${N.length}개 노드, 단계 ${DATA.stages.join(" · ")}. 화살표로 노드를 읽고 Enter 로 노드 상세를 연다.`);
+  markCol();
+  if (pinned) showPath(N.findIndex((n) => n.id === pinned), true);
+  gHost = markHost(host, { id: "g", html: nodeTip, say: nodeSay, mode: "beside", link: (i) => showPath(+i), unlink: () => { if (!pinned) clearPath(); else showPath(N.findIndex((n) => n.id === pinned), true); }, enter: (i) => pinNode(+i) });
+  host.onclick = (e) => { const d = e.target.closest(".nd"); if (d) pinNode(+d.dataset.i); };
+}
+function pinNode(i) { // 노드 선택 → O2b 노드 상세(06 §5.2 · 시안 overlays.html) + 경로 고정. 이 시안은 경로 고정과 ?node= 만 보인다
+  const n = N[i]; pinned = pinned === n.id ? null : n.id;
+  const u = new URL(location.href); if (pinned) u.searchParams.set("node", pinned); else u.searchParams.delete("node"); history.replaceState(null, "", u);
+  if (pinned) showPath(i, true); else clearPath();
+}
+function showPath(i, pin) {
+  const n = N[i]; if (!n) return;
+  const on = new Set([n.id, ...walk(n.id, fwd), ...walk(n.id, back)]);
+  const host = $("#gw"); host.classList.add("path");
+  host.querySelectorAll(".nd").forEach((d) => { const id = N[+d.dataset.i].id; d.classList.toggle("on", on.has(id)); d.classList.toggle("me", id === n.id); });
+  host.querySelectorAll("path.e").forEach((p) => { const [a, b] = DATA.edges[+p.dataset.e]; p.classList.toggle("on", on.has(a) && on.has(b) && (walk(n.id, fwd).has(b) || b === n.id || walk(n.id, back).has(a) || a === n.id)); });
+}
+function clearPath() { const h = $("#gw"); h.classList.remove("path"); h.querySelectorAll(".on,.me").forEach((e) => e.classList.remove("on", "me")); }
+function nodeTip(i) {
+  const n = N[+i], [g, k, t] = qOf(n.state), f = n.f;
+  let rows = "";
+  if (n.kind === "dag") rows = tR("최근 실행", "", f.last_start ? `${at(f.last_start)} · ${dur(f.duration_s)}` : "—") + tR("일정", "", f.schedule ? `매일 ${f.schedule}` : "수동") + tR("영향 화면", "", `${n.scr.length}`);
+  else if (n.kind === "table") rows = tR("기준일", "", f.data_date ? md(f.data_date) : "—") + tR("최근 갱신", "", at(f.loaded_at)) + tR("행 수", "", f.rows != null ? nf.format(f.rows) : "—");
+  else if (n.kind === "mv" || n.kind === "view" || n.kind === "fn") rows = tR("종류", "", f.type || n.kind) + tR("최근 갱신", "", f.refreshed_at ? `${at(f.refreshed_at)} · ${dur(f.duration_s)}` : "조회 때 계산") + tR("영향 화면", "", `${n.scr.length}`);
+  else if (n.kind === "screen") rows = tR("경로", "", f.path) + tR("입력", "", `${f.inputs}`) + tR("영향", "", `${f.affected || 0}`);
+  else rows = tR("종류", "", f.type || "—") + tR("사용 수집", "", `${f.dags ?? "—"}`);
+  const sub = n.state === "bad" ? (n.reason || f.failed_task) : n.state === "up" ? "앞 단계 실패의 영향" : n.info;
+  return tH(nameOf(n), DATA.stages[n.st]) + tV(`<span class="g ${k}" style="font-size:14px">${g}</span> ${t}`, sub || "") + rows + tN(`${n.kind === "screen" || n.kind === "source" ? "" : techOf(n) + " · "}<kbd>Enter</kbd> 노드 상세`);
+}
+const nodeSay = (i) => { const n = N[+i]; return `${DATA.stages[n.st]} ${nameOf(n)}, ${qOf(n.state)[2]}, 앞 ${back[n.id].length} · 뒤 ${fwd[n.id].length}`; };
+
+/* ── 4.1 L-04 단계별 상태 표: 고른 단계, 문제 행 위, 14일 기록 칸 ── */
+const DAY = { ok: ["ok", "", "정상"], late: ["part", "◐", "지연"], up: ["part", "◐", "이전 단계 영향"], bad: ["bad", BAD, "실패"], man: ["man", "○", "수동"] };
+const dayOf = (v) => DAY[v] || ["none", "", "미실행"];
+const COLS = {
+  0: [["종류", (n) => n.f.type || "—"], ["사용 수집", (n) => `${n.f.dags ?? "—"}`, "r"]],
+  1: [["일정", (n) => n.f.schedule || "수동", "r"], ["최근 실행", (n) => (n.f.last_start ? `${at(n.f.last_start)} · ${dur(n.f.duration_s)}` : "—"), "r"], ["14일 실행", (n) => (n.f.runs_14d != null ? `${n.f.runs_14d}회` : "—"), "r"], ["실패 태스크", (n) => n.f.failed_task || "—"]],
+  2: [["기준일", (n) => (n.f.data_date ? (n.f.data_date > DATA.asOf ? `~${ymd(n.f.data_date)}` : md(n.f.data_date)) : "—"), "r"], ["최근 갱신", (n) => at(n.f.loaded_at), "r"], ["행 수", (n) => (n.f.rows != null ? nf.format(n.f.rows) : "—"), "r"]],
+  3: [["종류", (n) => n.f.type || "—"], ["최근 갱신", (n) => (n.f.refreshed_at ? `${at(n.f.refreshed_at)} · ${dur(n.f.duration_s)}` : "조회 때 계산"), "r"], ["행 수", (n) => (n.f.rows != null ? nf.format(n.f.rows) : "—"), "r"]],
+  4: [["경로", (n) => n.f.path], ["입력", (n) => `${n.f.inputs}`, "r"]],
+};
+let tRows = [];
+function drawTable() {
+  const rows = N.filter((n) => n.st === stage).sort((a, b) => SO[a.state] - SO[b.state] || (a.gr || "").localeCompare(b.gr || "") || nameOf(a).localeCompare(nameOf(b), "ko"));
+  tRows = rows;
+  const hasStrip = rows.some((n) => n.h.some((v) => v != null)), cols = COLS[stage];
+  const prob = rows.filter((n) => SO[n.state] <= 2).length;
+  $("#tSub").textContent = `${DATA.stages[stage]} ${rows.length}${prob ? ` · 문제 ${prob}` : ""} · 문제 행 위`;
+  $("#tLg").innerHTML = hasStrip ? `<span>14일 ${md(DATA.days[0])}–${md(DATA.days.at(-1))}</span><span><span class="strip"><i data-k="ok"></i></span>정상</span><span><span class="strip"><i data-k="man">○</i></span>수동</span><span><span class="strip"><i data-k="bad">${BAD}</i></span>실패</span><span><span class="strip"><i data-k="none"></i></span>미실행</span>` : "";
+  $("#tb").innerHTML = `<caption class="sr">${DATA.stages[stage]} 단계 노드 상태</caption><thead><tr><th scope="col">상태</th><th scope="col">${stage === 4 ? "화면" : "이름"}</th>${stage > 0 && stage < 4 ? '<th scope="col">담당</th>' : ""}${cols.map(([h, , r]) => `<th scope="col" class="${r || ""}">${h}</th>`).join("")}${hasStrip ? '<th scope="col">14일 기록</th>' : ""}<th scope="col" class="r">영향 화면</th></tr></thead><tbody>${rows.map((n, ri) => {
+    const [g, k, t] = qOf(n.state);
+    return `<tr class="${SO[n.state] <= 2 ? "prob" : ""}"><td><span class="stt"><span class="g ${k}" aria-hidden="true">${g}</span>${t}</span></td><td><span class="nm">${nameOf(n)}</span>${n.kind !== "screen" && n.kind !== "source" ? ` <span class="tech">${techOf(n)}</span>` : ""}</td>${stage > 0 && stage < 4 ? `<td>${GROUP[n.gr] || "공통"}</td>` : ""}${cols.map(([, fn, r]) => `<td class="${r || ""} n">${fn(n)}</td>`).join("")}${hasStrip ? `<td>${n.h.some((v) => v != null) ? `<span class="strip">${n.h.map((v, d) => { const [dk, dg] = dayOf(v); return `<i data-k="${dk}" data-i="${ri * 100 + d}">${dg}</i>`; }).join("")}</span>` : '<span class="mut">—</span>'}</td>` : ""}<td class="r n">${n.kind === "screen" ? (n.state === "up" ? "영향" : "—") : n.scr.length}</td></tr>`;
+  }).join("")}</tbody>`;
+  if (hasStrip) markHost($("#tb tbody"), { id: "strip", html: stripTip, say: stripSay, mode: "beside", grid: DATA.days.length });
+}
+function stripTip(i) {
+  const n = tRows[Math.floor(+i / 100)], d = +i % 100, v = n.h[d], [, g, t] = dayOf(v), day = DATA.days[d];
+  const run = n.runs.find((r) => KST(r[2])?.d === day);
+  return tH(nameOf(n), md(day)) + tV(`${g ? `${g} ` : ""}${t}`) + (run ? tR("시작", "", KST(run[2]).hm) + tR("끝", "", run[3] ? KST(run[3]).hm : "—") + tR("방식", "", { scheduled: "정기", manual: "수동", backfill: "보충" }[run[0]] || run[0]) : tR("기록", "", v == null ? "실행 없음" : "실행 이력 5건 밖")) + tN(n.kind === "table" ? "그날 이 표에 적재가 있었는지 본다." : "그날 이 수집의 마지막 실행 결과다.");
+}
+const stripSay = (i) => { const n = tRows[Math.floor(+i / 100)], d = +i % 100; return `${nameOf(n)} ${md(DATA.days[d])} ${dayOf(n.h[d])[2]}`; };
+
+function applyState() {
+  const grid = $("#grid");
+  if (ST === "loading") { grid.classList.add("is-loading"); shellLoading(); $("#hsub").textContent = ""; ["#gSub", "#tSub"].forEach((s) => ($(s).textContent = "")); $("#tLg").innerHTML = ""; $("#stg").innerHTML = ""; }
+  if (ST === "error") { // /lineage/graph 한 응답 → 지표 · 그래프 · 표가 함께 실패. 띠는 그리지 않는다
+    ["k1", "k2", "k3", "k4"].forEach((id) => { const c = $("#" + id); c.classList.add("is-err"); c.querySelectorAll(".kv,.kt").forEach((x) => (x.style.visibility = "hidden")); c.insertAdjacentHTML("beforeend", '<div class="err" role="alert" style="top:44px;bottom:12px;flex-direction:row;gap:10px"><b style="font-size:13px">흐름 불러오기 실패</b></div>'); });
+    $("#stg").style.visibility = "hidden"; cardErr($("#gCard"), "흐름", "7f20c3");
+    const t = $("#tCard"); t.style.minHeight = "132px"; $("#tb").hidden = true; $("#tLg").innerHTML = ""; cardErr(t, "흐름", "7f20c3");
+  }
+  if (ST === "empty") grid.innerHTML = '<section class="card c1-12" data-qa="흐름 빈 상태"><div class="ch"><h2>흐름</h2></div><div class="empty"><b>흐름 정보 없음</b><span>Airflow · DB 카탈로그 연결 설정이 없다.</span></div></section>';
+}
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  if (ST !== "empty") { drawCheck(); drawKpis(); drawGraph(); drawTable(); }
+  applyState();
+  demoTip();
+  if (Q.has("qa")) runQA();
+});
+
+/* ── 자기 검증(?qa) ── */
+function runQA() {
+  qaRun((out) => {
+    let bad = 0;
+    if (ST === "empty") return 0;
+    [["k1", 118], ["k2", 118], ["k3", 118], ["k4", 118], ["gCard", 480]].forEach(([id, h]) => { const v = Math.round(qaRect($("#" + id)).height); if (v !== h) { bad++; out.push(`FAIL 높이 ${id} ${v} ≠ ${h}`); } });
+    if (!$("#chk").hidden && Math.round(qaRect($("#chk")).height) !== 40) { bad++; out.push("FAIL 점검 띠 높이 ≠ 40"); }
+    if (ST === "loading" || ST === "error") return bad;
+    // 노드: 그래프 안 · 서로 안 겹침 · 이름 말줄임 수
+    const gr = qaRect($("#gw")), nds = [...document.querySelectorAll("#gw .nd")].map((d) => [d, qaRect(d)]);
+    let ell = 0;
+    nds.forEach(([d, r], i) => { if (!qaInside(r, gr, 1)) { bad++; out.push(`FAIL 노드 그래프 밖 '${d.textContent}'`); } nds.slice(i + 1).forEach(([e, s]) => { if (qaOver(r, s)) { bad++; out.push(`FAIL 노드 겹침 '${d.textContent}' · '${e.textContent}'`); } }); const t = d.querySelector(".t"); if (t.scrollWidth > t.clientWidth + 1) ell++; });
+    out.push(`graph nodes=${nds.length} ellipsis=${ell} lanes=${LAY.lanes.join(",")} H=${LAY.H}`);
+    if (LAY.H > 380) { bad++; out.push(`FAIL 그래프 높이 ${LAY.H} > 380`); }
+    const c = qaContrast([["KPI 값", ".kv b", "color", 4.5], ["KPI 꼬리", ".kt", "color", 4.5], ["노드 이름", ".nd .t", "color", 4.5], ["노드 테두리", ".nd", "borderTopColor", 3], ["간선", "#gw path.e", "stroke", 3], ["단계 수", ".stg button b", "color", 4.5], ["띠 이름", ".ln-lab", "fill", 4.5], ["표 기술 이름", ".tb .tech", "color", 4.5], ["정상 칸", ".strip i[data-k=ok]", "backgroundColor", 3], ["범례", ".lgq", "color", 4.5]]);
+    out.push(c.line); c.notes.forEach((n) => out.push(n));
+    return bad;
+  });
+}
+</script>
+</body>
+</html>
