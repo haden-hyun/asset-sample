@@ -2,6 +2,7 @@
 // 사용: BROWSER=<chrome|edge 경로> node docs/redesign/proposals/depth/audit-depth.mjs [--no-shot]
 // 1부(계산): tokens.css 값으로 깊이 효과가 마크 대비·트리맵 단계 구분에 주는 영향.
 // 2부(렌더): depth.html 을 안마다 캡처해 카드 그림자 실측 대비, 패널 유채색 비율(03 §1-8 측정식)을 잰다.
+// §5~§7: 다크 카드 깊이 후보(DK1a~DK5) — 면 · 경계 계산, 카드 위 글자 · 데이터 대비, 다크 패널 렌더 실측.
 import { readFileSync, mkdtempSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
@@ -71,6 +72,21 @@ P("|---|---|---|---|");
 for (const [tn, th] of Object.entries(THEMES)) { const T = th.T, s = C(T, "surface"); for (const [nm, c] of [["band-ok(sunk)", C(T, "sunk")], ["band-part(q-part 18%)", mixRgb(C(T, "q-part"), s, 0.18)], ["band-warn(st-warn 40%)", mixRgb(C(T, "st-warn"), s, 0.4)]]) P(`| ${tn} | ${nm} | ${f2(cr(c, s))} | ${f2(cr(over(W, th.gloss, c), s))} |`); }
 P("\n띠 면은 03 §1-11 E5(면 구분, 비대상)이고 값은 ink 막대·숫자·글리프가 전달한다. trough(inset 1px 그림자)는 띠 윗변에만 1~3px 어두운 줄을 더한다.\n");
 
+
+// ---- 다크 카드 깊이 후보(DK): 계산 ----
+const DK = { R: { face: "#111B1E", canvas: "#0A1214" }, DK1a: { face: "#142024", canvas: "#0A1214" }, DK1b: { face: "#111B1E", canvas: "#060B0D" }, DK2: { face: "#111B1E", canvas: "#0A1214", hl: 0.05 }, DK3: { face: "#111B1E", canvas: "#0A1214", line: "#2A3C40" }, DK4: { face: "#111B1E", canvas: "#0A1214" }, DK5: { face: "#111B1E", canvas: "#060B0D", hl: 0.05 } };
+P("\n## 5. 다크 카드 깊이 후보(DK): 면 · 경계 계산값\n");
+P("카드 면 대 바탕, 테두리 대 바탕 · 대 면, 윗변 하이라이트 줄 대 면, 떠 있는 면(surface-2 #18262A) 대 카드 면. 대비는 WCAG 비, 괄호는 ΔE00. 라이트 R 짝: 카드 면 #FFFFFF 대 canvas #F2F6F6 = " + f2(cr(W, C(L, "canvas"))) + " (" + f1(de00(W, C(L, "canvas"))) + ").\n");
+P("| 안 | 카드 면 대 바탕 | 테두리 대 바탕 | 테두리 대 면 | 윗변 줄 대 면 | surface-2 대 면 |");
+P("|---|---|---|---|---|---|");
+const pr = (a, b) => `${f2(cr(a, b))} (${f1(de00(a, b))})`;
+for (const [k, o] of Object.entries(DK)) { const F = hex(o.face), Cv = hex(o.canvas), Ln = hex(o.line || resolve(D, "hair")); P(`| ${k} | ${pr(F, Cv)} | ${pr(Ln, Cv)} | ${pr(Ln, F)} | ${o.hl ? pr(over(W, o.hl, F), F) : "—"} | ${pr(C(D, "surface-2"), F)} |`); }
+P("\n## 6. 다크 카드 깊이 후보: 카드 위 글자 · 데이터 대비 (기준 글자 4.5 · 마크 3.00)\n");
+P("카드 면 색만 바뀌는 안(DK1a)이 데이터에 영향을 준다. DK1b · DK2 · DK3 · DK4 · DK5는 카드 면이 현행(#111B1E)과 같아 R 열과 같다.\n");
+const DKT = [["ink", 4.5], ["body", 4.5], ["muted", 4.5], ["faint", 3], ["hair-strong", 3], ["series-deposit", 3], ["accent", 3], ["red", 3], ["blue", 3], ["c1", 3], ["c4", 3], ["c5", 3], ["c6", 3]];
+P("| 토큰 | 기준 | R · DK1b~5 (면 #111B1E) | DK1a (면 #142024) | 변화 |");
+P("|---|---|---|---|---|");
+for (const [k, th] of DKT) { const a = cr(C(D, k), hex("#111B1E")), b = cr(C(D, k), hex("#142024")); const fl = (v) => (v < th ? `**${f2(v)}** 미달` : f2(v)); P(`| ${k} | ${th} | ${fl(a)} | ${fl(b)} | ${((b / a - 1) * 100).toFixed(1)}% |`); }
 // ---- 2부: 렌더 실측 ----
 if (!process.argv.includes("--no-shot")) {
   const { readPng } = await import(join(ROOT, "docs/redesign/tools/chroma-area.mjs"));
@@ -92,6 +108,18 @@ if (!process.argv.includes("--no-shot")) {
       const face = px(img, cx, y0 + 20); let top = 1; for (let y = y0 + 1; y <= y0 + 1; y++) top = Math.max(top, cr(px(img, cx, y), face));
       P(`| ${o} | ${th === "light" ? "L" : "D"} | ${f2(worst)} | ${f2(top)} | ${f2(chromaIn(img, R[th].panel.map(Math.round)))} | ${f2(chromaIn(img, R[th].ln.map(Math.round)))} |`);
     }
+  }
+
+  P("\n## 7. 렌더 실측 · 다크 카드 깊이 후보(DK, 다크 패널만)\n");
+  P("면 = KPI 카드 면(위에서 20px) vs 바탕(패널 왼쪽 위 여백 4px 지점, 어느 카드 그림자도 닿지 않는 곳). 테두리 = 카드 윗변 테두리 줄 vs 바탕. 윗변 = 테두리 바로 안쪽 1px vs 면. 그림자 = 카드 아래 바깥 1~10px 최암 vs 바탕. 유채색은 §4와 같은 식.\n");
+  P("| 안 | 면 대 바탕 | 테두리 대 바탕 | 윗변 대 면 | 그림자 대 바탕 | 패널 유채색 % | 수익률 카드 유채색 % |");
+  P("|---|---|---|---|---|---|---|");
+  for (const o of ["R", "DK1a", "DK1b", "DK2", "DK3", "DK4", "DK5"]) {
+    const f = join(dir, `dk-${o}.png`); run([`${HTML}?only=${o}`, "--size", "1460x760", "--shot", f]); const img = readPng(f);
+    const pn = rect(o, `.panel[data-theme=dark]`), kp = rect(o, `.panel[data-theme=dark] .card.kpi`), ln = rect(o, `.panel[data-theme=dark] .card.ln`);
+    const [x0, y0, x1, y1] = kp.map(Math.round), cx = Math.round((x0 + x1) / 2), canvas = px(img, Math.round(pn[0]) + 4, Math.round(pn[1]) + 4), face = px(img, cx, y0 + 20); // 바탕은 패널 왼쪽 위 여백(카드 그림자 밖)
+    let worst = 1; for (let y = y1 + 1; y <= y1 + 10; y++) worst = Math.max(worst, cr(px(img, cx, y), canvas));
+    P(`| ${o} | ${pr(face, canvas)} | ${f2(cr(px(img, cx, y0), canvas))} | ${f2(cr(px(img, cx, y0 + 1), face))} | ${f2(worst)} | ${f2(chromaIn(img, pn.map(Math.round)))} | ${f2(chromaIn(img, ln.map(Math.round)))} |`);
   }
 }
 console.log(out.join("\n"));

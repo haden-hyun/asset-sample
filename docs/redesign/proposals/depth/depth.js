@@ -8,6 +8,12 @@
     { k: "D", t: "D · B + 막대 윗변 하이라이트 · trough · 트리맵 inset", d: "B에 더해 굵기 8px 이상 막대에 윗변 1px 흰 하이라이트, 띠·트랙에 기존 --trough 오목 그림자, 트리맵 칸에 위 1px 밝게 · 아래 1px 어둡게 inset." },
     { k: "R", t: "R · 권장안(데이터 마크 평면 + 라이트 카드 접지 그림자 + 트랙 trough)", d: "데이터 마크(선·막대·트리맵·도넛)는 A와 같이 평면이다. 카드는 라이트에서만 아주 옅은 접지 그림자(--p-card-ground, 실측 대비 1.04), 다크는 그림자 없이 기존 tonal 면. 값이 없는 바탕 트랙(경고 기준 띠)에만 기존 --trough 오목 그림자." },
     { k: "X", t: "X · 반례: 3D 인코딩(원근 · 돌출)", d: "막대를 사선 투영으로 돌출하고 도넛을 기울였다. 같은 데이터인데 값 읽기가 틀어진다. 어떤 화면에도 쓰지 않는다." },
+    { k: "DK1a", light: "R", h: "다크 모드 보완 · 카드 깊이 후보(DK). 왼쪽은 모두 라이트 R, 오른쪽 다크만 바뀐다. 데이터 마크는 모두 평면", t: "DK1a · 카드 면 한 단계 밝게(표면 밝기 단계)", d: "다크 --surface(카드 · 크롬) #111B1E → #142024(surface ↔ surface-2 oklab 중간). Material 다크 elevation · Apple elevated 배경과 같은 방식. 카드 위 글자 · 마크 대비가 함께 내려간다." },
+    { k: "DK1b", light: "R", t: "DK1b · 바탕 한 단계 어둡게(카드 면 그대로)", d: "다크 --canvas #0A1214 → #060B0D. 카드 면 · 데이터 색은 바뀌지 않고 카드와 바탕의 명도 차만 커진다. Apple 'base는 더 어둡게, elevated는 더 밝게'의 base 쪽." },
+    { k: "DK2", light: "R", t: "DK2 · 카드 윗변 1px 안쪽 하이라이트", d: "다크 카드에 inset 0 1px 0 rgba(255,255,255,.05). 위에서 빛이 닿는 모서리처럼 보인다. 카드 안쪽 여백 14px 안이라 데이터와 겹치지 않는다." },
+    { k: "DK3", light: "R", t: "DK3 · 카드 테두리 대비 상향", d: "다크 --card-line을 --hair #1F2E31 → #2A3C40으로. 깊이라기보다 경계가 또렷해진다. 표 · 구분선의 --hair는 그대로 둔다." },
+    { k: "DK4", light: "R", t: "DK4 · 큰 블러 어두운 그림자", d: "다크 카드에 0 2px 4px rgba(0,0,0,.5), 0 12px 28px −6px rgba(0,0,0,.85). 바탕이 이미 검정에 가까워 효과를 재 본다." },
+    { k: "DK5", light: "R", t: "DK5 · 조합(DK1b + DK2) — 다크 권장 후보", d: "바탕 한 단계 어둡게(#060B0D) + 카드 윗변 하이라이트 .05. 카드 면 · 데이터 색 · 테두리는 현행 그대로다." },
   ];
 
   // ---- 데이터 (합성, 고정) ----
@@ -141,7 +147,8 @@
   const root = document.querySelector(".page");
   OPTS.forEach((o) => {
     const sec = document.createElement("section"); sec.className = "opt"; sec.id = "opt-" + o.k;
-    sec.innerHTML = `<h2>${o.t}</h2><p>${o.d}</p><div class="pair">${["light", "dark"].map((th) => `<div class="panel o-${o.k}" data-theme="${th}" data-sign="kr" data-opt="${o.k}"><div class="cap">${o.k} · ${th === "light" ? "라이트" : "다크"}</div>${o.k === "X" ? x3dHtml() : panelHtml()}</div>`).join("")}</div>`;
+    if (o.h) { const hh = document.createElement("h2"); hh.className = "grp"; hh.textContent = o.h; root.appendChild(hh); }
+    sec.innerHTML = `<h2>${o.t}</h2><p>${o.d}</p><div class="pair">${["light", "dark"].map((th) => { const k = th === "light" && o.light ? o.light : o.k; return `<div class="panel o-${k}" data-theme="${th}" data-sign="kr" data-opt="${k}"><div class="cap">${k} · ${th === "light" ? "라이트" : "다크"}</div>${o.k === "X" ? x3dHtml() : panelHtml()}</div>`; }).join("")}</div>`;
     root.appendChild(sec);
   });
   document.querySelectorAll(".panel").forEach((p) => {
@@ -152,6 +159,6 @@
   });
   // ?only=A,B&theme=dark → 측정용 필터
   const q = new URLSearchParams(location.search);
-  if (q.get("only")) { const keep = q.get("only").split(","); document.querySelectorAll(".opt").forEach((s) => { if (!keep.includes(s.id.slice(4))) s.remove(); }); }
+  if (q.get("only")) { const keep = q.get("only").split(","); document.querySelectorAll(".opt").forEach((s) => { if (!keep.includes(s.id.slice(4))) s.remove(); }); document.querySelectorAll(".grp").forEach((g) => g.remove()); }
   document.documentElement.dataset.ready = "1";
 })();

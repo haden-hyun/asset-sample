@@ -92,6 +92,7 @@
   --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); --drop-md:drop-shadow(0 2px 4px rgba(0,0,0,.5));
   --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
   --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
+  --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
 }
 
 /* 호환 이름 — base·controls·standalone 과 일부 화면 CSS 가 쓴다. 값은 위 토큰에서 */
@@ -175,6 +176,15 @@
   --trade-buy:var(--accent); --trade-sell:var(--faint);
   --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
   --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
+  --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */
+  --dd-line:var(--ink);                    /* P-04f 하락 폭 선 1.25px. 16.26/15.07 */
+  --dd-area:color-mix(in srgb,var(--ink) 8%,transparent);   /* P-04f 단색 폴백(지금 그리는 면은 --dd-area-op 그라데이션) */
+  /* 꺾은선 면 세로 그라데이션 진한 끝 불투명도(숫자, stop-opacity:var()). 기준 쪽 끝은 0. 03 §3-6 · 다크 값은 위 다크 블록 */
+  --series-area-op:.18;   /* H-06 평가금 면 B: --accent, 평가금 최댓값 → 플롯 바닥 0 */
+  --pl-area-op:.18;       /* P-02f 누적선 면 D: --rise/--fall, 극값 → 0선 0 */
+  --dd-area-op:.12;       /* P-04f 하락 폭 면 D: --ink, 0선 0 → 최대 저점 */
+  --price-area-op:.16;    /* O2a 가격 드로어 면 D: --rise/--fall, 극값 → 평단 0 */
+  --dd-mark:var(--ink);                    /* P-04f 고점 ○ · 최대 저점 ● */
 }
 
 
@@ -205,6 +215,7 @@ body{margin:0;background:#E4EAEA;color:#0F2328;font:14px/1.5 var(--f-ui)}
 .page>p.lead{margin:0 0 20px;color:#2F4449;max-width:1100px}
 .opt{margin:0 0 28px}
 .opt>h2{font-size:16px;font-weight:650;margin:0 0 2px}
+.page>h2.grp{font-size:17px;font-weight:700;margin:36px 0 14px;padding-top:14px;border-top:2px solid #0F2328}
 .opt>p{margin:0 0 10px;color:#2F4449;font-size:13px;max-width:1300px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .panel{background:var(--canvas);color:var(--body);border-radius:12px;padding:14px;font-family:var(--f-ui)}
@@ -270,6 +281,19 @@ svg text{font-family:var(--f-num);font-size:10px;fill:var(--muted)}
 .o-D .hl{display:inline}
 .o-C .gl{display:inline}
 
+/* ===== DK · 다크 카드 깊이 후보 (라이트 패널은 R 그대로, 다크 패널만 바뀐다. 데이터 마크는 모두 평면) ===== */
+/* DK1a 카드 면 한 단계 밝게: surface(카드·크롬)를 surface ↔ surface-2 oklab 중간값으로 */
+.o-DK1a[data-theme="dark"]{--surface:#142024}
+/* DK1b 바탕 한 단계 어둡게: canvas만 내린다(카드 면 · 데이터는 그대로) */
+.o-DK1b[data-theme="dark"],.o-DK5[data-theme="dark"]{--canvas:#060B0D}
+/* DK2 카드 윗변 1px 안쪽 하이라이트(흰색 .05) */
+.o-DK2[data-theme="dark"] .card,.o-DK5[data-theme="dark"] .card{box-shadow:var(--p-dk-hl)}
+/* DK3 카드 테두리 대비 상향(hair → 한 단계 밝은 선) */
+.o-DK3[data-theme="dark"]{--card-line:#2A3C40}
+/* DK4 큰 블러 어두운 그림자 */
+.o-DK4[data-theme="dark"] .card{box-shadow:0 2px 4px rgba(0,0,0,.5),0 12px 28px -6px rgba(0,0,0,.85)}
+:root,[data-theme]{--p-dk-hl:inset 0 1px 0 rgba(255,255,255,.05)}
+
 /* ===== X · 반례(3D 인코딩) ===== */
 .x3d .note{font-size:11px;color:var(--muted);margin-top:6px}
 </style>
@@ -277,7 +301,7 @@ svg text{font-family:var(--f-num);font-size:10px;fill:var(--muted)}
 <body>
 <div class="page">
 <h1>입체감(depth) 시안 비교 · 같은 대시보드 조각, 라이트 / 다크</h1>
-<p class="lead">각 줄은 같은 데이터, 같은 토큰(src/styles/tokens.css 사본)이다. 바뀌는 것은 깊이 효과뿐이다. 카드 5종: 총자산 + 시장 몫 4행(H-04), 수익률 선 + 툴팁(P-02f), 월별 입출금 막대(A-09), 분리 트리맵(H-05), 자산 도넛(O-05) + 경고 기준 띠(A-02). 판단과 수치는 같은 폴더 README.md에 있다.</p>
+<p class="lead">각 줄은 같은 데이터, 같은 토큰(src/styles/tokens.css 사본)이다. 바뀌는 것은 깊이 효과뿐이다. 카드 5종: 총자산 + 시장 몫 4행(H-04), 수익률 선 + 툴팁(P-02f), 월별 입출금 막대(A-09), 분리 트리맵(H-05), 자산 도넛(O-05) + 경고 기준 띠(A-02). 아래 DK 묶음은 다크 모드 카드 깊이 후보로, 라이트 R과 짝지어 다크만 바꿨다. 판단과 수치는 같은 폴더 README.md(§10 다크 모드)에 있다.</p>
 
 </div>
 <script>
@@ -291,6 +315,12 @@ svg text{font-family:var(--f-num);font-size:10px;fill:var(--muted)}
     { k: "D", t: "D · B + 막대 윗변 하이라이트 · trough · 트리맵 inset", d: "B에 더해 굵기 8px 이상 막대에 윗변 1px 흰 하이라이트, 띠·트랙에 기존 --trough 오목 그림자, 트리맵 칸에 위 1px 밝게 · 아래 1px 어둡게 inset." },
     { k: "R", t: "R · 권장안(데이터 마크 평면 + 라이트 카드 접지 그림자 + 트랙 trough)", d: "데이터 마크(선·막대·트리맵·도넛)는 A와 같이 평면이다. 카드는 라이트에서만 아주 옅은 접지 그림자(--p-card-ground, 실측 대비 1.04), 다크는 그림자 없이 기존 tonal 면. 값이 없는 바탕 트랙(경고 기준 띠)에만 기존 --trough 오목 그림자." },
     { k: "X", t: "X · 반례: 3D 인코딩(원근 · 돌출)", d: "막대를 사선 투영으로 돌출하고 도넛을 기울였다. 같은 데이터인데 값 읽기가 틀어진다. 어떤 화면에도 쓰지 않는다." },
+    { k: "DK1a", light: "R", h: "다크 모드 보완 · 카드 깊이 후보(DK). 왼쪽은 모두 라이트 R, 오른쪽 다크만 바뀐다. 데이터 마크는 모두 평면", t: "DK1a · 카드 면 한 단계 밝게(표면 밝기 단계)", d: "다크 --surface(카드 · 크롬) #111B1E → #142024(surface ↔ surface-2 oklab 중간). Material 다크 elevation · Apple elevated 배경과 같은 방식. 카드 위 글자 · 마크 대비가 함께 내려간다." },
+    { k: "DK1b", light: "R", t: "DK1b · 바탕 한 단계 어둡게(카드 면 그대로)", d: "다크 --canvas #0A1214 → #060B0D. 카드 면 · 데이터 색은 바뀌지 않고 카드와 바탕의 명도 차만 커진다. Apple 'base는 더 어둡게, elevated는 더 밝게'의 base 쪽." },
+    { k: "DK2", light: "R", t: "DK2 · 카드 윗변 1px 안쪽 하이라이트", d: "다크 카드에 inset 0 1px 0 rgba(255,255,255,.05). 위에서 빛이 닿는 모서리처럼 보인다. 카드 안쪽 여백 14px 안이라 데이터와 겹치지 않는다." },
+    { k: "DK3", light: "R", t: "DK3 · 카드 테두리 대비 상향", d: "다크 --card-line을 --hair #1F2E31 → #2A3C40으로. 깊이라기보다 경계가 또렷해진다. 표 · 구분선의 --hair는 그대로 둔다." },
+    { k: "DK4", light: "R", t: "DK4 · 큰 블러 어두운 그림자", d: "다크 카드에 0 2px 4px rgba(0,0,0,.5), 0 12px 28px −6px rgba(0,0,0,.85). 바탕이 이미 검정에 가까워 효과를 재 본다." },
+    { k: "DK5", light: "R", t: "DK5 · 조합(DK1b + DK2) — 다크 권장 후보", d: "바탕 한 단계 어둡게(#060B0D) + 카드 윗변 하이라이트 .05. 카드 면 · 데이터 색 · 테두리는 현행 그대로다." },
   ];
 
   // ---- 데이터 (합성, 고정) ----
@@ -424,7 +454,8 @@ svg text{font-family:var(--f-num);font-size:10px;fill:var(--muted)}
   const root = document.querySelector(".page");
   OPTS.forEach((o) => {
     const sec = document.createElement("section"); sec.className = "opt"; sec.id = "opt-" + o.k;
-    sec.innerHTML = `<h2>${o.t}</h2><p>${o.d}</p><div class="pair">${["light", "dark"].map((th) => `<div class="panel o-${o.k}" data-theme="${th}" data-sign="kr" data-opt="${o.k}"><div class="cap">${o.k} · ${th === "light" ? "라이트" : "다크"}</div>${o.k === "X" ? x3dHtml() : panelHtml()}</div>`).join("")}</div>`;
+    if (o.h) { const hh = document.createElement("h2"); hh.className = "grp"; hh.textContent = o.h; root.appendChild(hh); }
+    sec.innerHTML = `<h2>${o.t}</h2><p>${o.d}</p><div class="pair">${["light", "dark"].map((th) => { const k = th === "light" && o.light ? o.light : o.k; return `<div class="panel o-${k}" data-theme="${th}" data-sign="kr" data-opt="${k}"><div class="cap">${k} · ${th === "light" ? "라이트" : "다크"}</div>${o.k === "X" ? x3dHtml() : panelHtml()}</div>`; }).join("")}</div>`;
     root.appendChild(sec);
   });
   document.querySelectorAll(".panel").forEach((p) => {
@@ -435,7 +466,7 @@ svg text{font-family:var(--f-num);font-size:10px;fill:var(--muted)}
   });
   // ?only=A,B&theme=dark → 측정용 필터
   const q = new URLSearchParams(location.search);
-  if (q.get("only")) { const keep = q.get("only").split(","); document.querySelectorAll(".opt").forEach((s) => { if (!keep.includes(s.id.slice(4))) s.remove(); }); }
+  if (q.get("only")) { const keep = q.get("only").split(","); document.querySelectorAll(".opt").forEach((s) => { if (!keep.includes(s.id.slice(4))) s.remove(); }); document.querySelectorAll(".grp").forEach((g) => g.remove()); }
   document.documentElement.dataset.ready = "1";
 })();
 
