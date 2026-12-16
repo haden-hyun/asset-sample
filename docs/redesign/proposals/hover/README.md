@@ -1,6 +1,6 @@
 # 제안 · hover 개선: 지나가는 손에는 뜨지 않게
 
-상태: **제안(정본 아님)**. 2026-12-16. 정본(01~06)은 고치지 않았다. 채택되면 §8의 초안대로 03을 먼저 고치고 결정 기록에 한 줄 남긴다(00 '작업 방식').
+상태: **채택 — D안(사용자 결정 2026-12-16)**. 값은 §7.1 그대로다. 정본 03 반영은 **적용 대기**(§8 초안, 03을 다른 작업이 고치는 중이라 ④ hover 2단계에서 넣는다). 구현 진행은 §10.
 
 | 파일 | 내용 |
 |---|---|
@@ -168,7 +168,7 @@ export const HOVER = {
 - `charts.js`의 `pointermove → show(i)`는 `intent(host, "mark" | "scrub", { onOpen: show, onMove: show, onClose: hide })`로 바뀐다. 키 처리(`onkeydown`)는 그대로 둔다.
 - `prefers-reduced-motion`: 지연은 움직임이 아니라 그대로 둔다. 흐림 120ms 전환만 0(현행 규칙).
 
-## 8. 정본 변경 초안(채택 시, 지금은 고치지 않았다)
+## 8. 정본 변경 초안 — 적용 대기(D 채택, ④ hover 2단계에서 03 · 01 · 04 · 05에 넣는다)
 
 **03 §4-1 #5 (위치 · 시간 규칙) 교체**
 
@@ -210,7 +210,7 @@ export const HOVER = {
 
 | # | 내용 | 누가 |
 |---|---|---|
-| 1 | **D 채택 여부**와 수치(마크 200ms, 용어 450ms). 더 조용하게 원하면 마크 250 · 용어 500까지 올려도 §6 '읽기'는 성공한다(추정, 측정 안 함) | 사용자 |
+| 1 | ~~D 채택 여부와 수치~~ → **채택**(2026-12-16, §7.1 값 그대로). 키보드 0ms, 터치 탭 고정 | 결정됨 |
 | 2 | 스크럽도 거를지. 지금 D는 느린 배회 · 150ms 멈칫에 스크럽 1회가 켜진다(상자 없음, 카드 안 범례만). 0ms로 두거나(현행) 판정을 더 엄하게(0.3px/ms · 150ms 시험 — 멈칫 1회는 그대로) | 사용자 |
 | 3 | 실제 마우스 · 트랙패드 · Windows 고배율에서 체감 확인. 이 측정은 합성 궤적이다(04 §7 #8과 같은 한계) | ④ 구현 뒤 |
 | 4 | 현 코드의 정본 불일치 두 건은 D 채택과 무관하게 ④에서 고칠 것: `drawTrend2` · `returnsChart`가 시계열에 상자를 띄운다(03 §4-1 #3 위반), InfoTip이 0ms다(05 §3 · 03 §4-5 위반) | ④ |
@@ -226,3 +226,24 @@ BROWSER=<chrome> node docs/redesign/tools/page.mjs "docs/redesign/proposals/hove
 BROWSER=<chrome> node docs/redesign/proposals/hover/measure-home.mjs
 # 리눅스 headless에서 샌드박스 오류가 나면 BROWSER에 `--no-sandbox`를 붙인 래퍼 스크립트를 준다
 ```
+
+## 10. 결정 기록 · 구현 상태
+
+**결정(2026-12-16, 사용자)**: hover는 D안(종류별 차등 + 시간 함수 1개). 마크 상자 0.2px/ms 이하 200ms · 같은 무리 이웃 즉시(warm 300ms) · 열린 마크는 0.6px/ms 넘는 이동이면 숨겼다가 느려지면 즉시 다시, 스크럽 0.5px/ms 이하 80ms(상자 없음), UI 아이콘 · 배지 · 칩 300ms + 150ms 유예, 용어 450ms + 200ms 유예, 연동 테두리 · 흐림은 툴팁 250ms 뒤, 키보드 포커스 0ms, 터치 탭 고정. 정본 반영 문안은 §8(적용 대기). 03 결정 기록에 넣을 한 줄은 §8 끝 그대로다.
+
+**구현 1단계(④ hover, 미커밋)**
+
+| 곳 | 한 일 |
+|---|---|
+| `src/cl/tip.js` | `HOVER` 표(§7.1 값) · `intent(el, kind, h)` 시간 함수 1개(`hover.html` `evaluate()` 이식: 최근 100ms 속도, 후보 · 열림 · warm · 고정 · Esc 억제, 16ms 틱은 후보가 있을 때만) · `place(box, anchor, mode)` 위치 함수 1개(beside · below · above · rail · cursor, 가장자리 8 · footer 위 40, 끝에서 반전) · `placeIn` · `floatTip`(문자열 SVG 차트용 바닐라 API). 스크롤이면 닫고(키보드로 연 것은 다시 붙임), `cl:overlay`(D · M 열림)면 닫는다. UI 요소를 누르면 미리보기를 닫고 떠날 때까지 다시 열지 않는다 |
+| `src/cl/tip.jsx` | `useIntent(kind, handlers, opts)` · `Tip`(body 포털, `role="tooltip"`, 틀 B 300 고정, hoverable = `data-hv-tip`) · 4단 조각(`TipHead` · `TipHero` · `TipRow` · `TipNote` · `TipAct` · `TipBand`) · 다른 카드 연동 이벤트 `hvLink` / `useHvLink` |
+| `src/cl/cl.css` | `.cl-tip.cl-tip-f`(떠 있는 공통 툴팁, `--tooltip-*`) · 4단 조각 규칙 · `.cl-link` / `.cl-cue`(홈 밖 연동). 기존 호스트 안 `.cl-tip`(charts.js)은 그대로 |
+| `InfoTip`(`parts.jsx`) | 0ms → `term` 450ms · 200ms 유예 · hoverable, 키보드 0ms, 누름 · 탭 = 고정 토글 |
+| 레일 이름(`Shell.jsx`) | `setTimeout(300)`(유예 없음) → `ui` 300 · 150, 같은 무리 즉시, warm |
+| 패널 배지 카드 | 신규. 목표 대비 = 묶음별 밴드 막대 + `리밸런싱 계산 ›`(→ H-02 테두리 + `점검 띠의 같은 항목`), 흐름 = 실패 노드 + `흐름 ›`(→ footer 실패 칩 테두리). 펼침 · 레일 모두 |
+| footer F-C 칩 카드 | 신규. 재산정(→ P-02f `재산정 날 표식`) · 누락 · 환율 지연(→ H-04 카드 `전일 환율 기준 환 요인` + H-07 환율 타일) · 배당 지연 · 실패(→ 패널 흐름 배지) · 휴장 · 갱신 중 |
+| H-02 요약줄(`Home.jsx`) | 신규 카드(틀 C, 접혀 있을 때만, → 패널 목표 대비 배지 테두리) |
+
+실측(`npm run dev:sample`, headless Chromium 1440×900, CDP 실제 마우스, `measure-home.mjs`와 같은 궤적 5구간 × 빠름 · 느긋): `/` · `/performance`에서 지나가기 새 툴팁 **0**(`/performance` 세로 구간 1은 시작점이 `?` 누름 영역 위에 500ms 머문 경우). 읽기 성공: H-02 요약줄 멈춘 뒤 201ms, footer 칩 194ms, 배지 131ms, 용어 `?` 317ms(진입부터 300 · 450ms, 감속 중에 이미 흐름). 키보드 포커스 0~7ms(측정 왕복 포함). 레일: 지나가기 0, 첫 이름 314ms, 이웃 0ms, 떠난 뒤 154ms에 닫힘, warm 재진입 10ms, Esc 뒤 머물러도 다시 안 열림, 배지 카드 위로 옮겨도 유지. `page.mjs --qa` 1280 · 1440 · 1920 fail=0.
+
+**2단계(남음)**: 데이터 마크 상자 툴팁 · 스크럽 · 연동 250ms 지연을 `intent`에 연결(`charts.js` · `perf-chart.js` · `HomeTrend` · `PriceDrawer`, 시계열은 상자 없이 스크럽 — `drawTrend2` · `returnsChart`가 상자와 리드아웃을 둘 다 그리는 문제), 터치 고정, 03 §4 반영(§8), 07 갱신. 같이 정할 것: 지금 홈 데이터 마크 연동(트리맵 칸 · H-04 행 · 목표 행 → 다른 카드 테두리)은 부품 `onActive`로 **0ms** 즉시다(`Treemap.jsx` · `bars.jsx`는 1단계 파일 밖). H-05 맵 머리 · 보조 줄 UI 카드도 `Treemap.jsx` 안이라 2단계. 01 §3.6이 `.cl-tip`으로 바꾸라 한 네이티브 `title` 6곳(O-02 `Holdings.jsx:67-68`, O-05 `Donut.jsx:98`, A-01 `Allocation.jsx:53`, `GoalBars` `parts.jsx:46`, D-06 `Dividend.jsx:193 · 197`, `contrib-chart.js`)은 모두 1단계 허용 파일 밖(또는 `parts.jsx` InfoTip 외 부분)이라 손대지 않았다.
