@@ -114,7 +114,7 @@ function Products({ rows, funds }) {
           <tbody>
             {top.map((r) => (
               <tr key={r.product_code} tabIndex={0} data-item={r.product_code} aria-haspopup="dialog" onClick={(e) => go(r.product_code, e.currentTarget)} onKeyDown={(e) => e.key === "Enter" && go(r.product_code, e.currentTarget)}>
-                <td className="cl-s-nm" title={r.product_name}>{r.product_name}{r.has_history === false && <span className="cl-tag">분배 이력 없음</span>}{r.expected_is_reference && <span className="cl-tag" title="지급 주기를 판정할 수 없어 최근 12개월 실지급 합으로 계산했습니다">참고치</span>}
+                <td className="cl-s-nm" title={r.product_name}>{r.product_name}{r.has_history === false && <span className="cl-tag">분배 이력 없음</span>}{r.expected_is_reference && <span className="cl-tag">참고치</span>}
                   <span className="cl-k-only cl-k-sub">{freqOf(r)} · 주당 {dps(r.ttm_dps, r.currency_code)} · {won(r.quantity)}주</span></td>
                 <td className="cl-m-hide cl-k-hide">{freqOf(r)}</td>
                 <td className="cl-n cl-m-hide cl-k-hide">{dps(r.ttm_dps, r.currency_code)}</td>
@@ -140,6 +140,8 @@ function Products({ rows, funds }) {
           </tr></tfoot>
         </table></div>
       )}
+      {/* '참고치' 뜻은 숨긴 title 이 아니라 카드 주석에 상시 적는다(click-vs-delay K43) */}
+      {sorted.some((r) => r.expected_is_reference) && <p className="cl-scope-note cl-divp-note">참고치 = 지급 주기를 판정할 수 없어 최근 12개월 실지급 합으로 계산한 예상 연배당이다.</p>}
     </section>
   );
 }

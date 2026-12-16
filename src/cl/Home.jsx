@@ -9,7 +9,7 @@
  * hover 시간 · 위치는 tip.js(D안). H-02 요약줄 = UI 카드(300ms · 150ms 유예), 셸 배지 · footer 칩 연동은 useHvLink.
  * 데이터 마크(트리맵 · 4행 · 목표 행)의 상자 툴팁과 연동 250ms 지연은 ④ hover 2단계 — 지금은 부품 onActive 로 연동만 즉시 잇는다.
  */
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
@@ -25,7 +25,7 @@ import { HomePeriod, addDays, rangeQuery, resolveRange } from "./HomeRange.jsx";
 import { TrendCard } from "./HomeTrend.jsx";
 import { MarketCard } from "./HomeMarket.jsx";
 import { man1, manU, mmdd, pct, pp, tri, wonS, wonU } from "./homeFmt.js";
-import { Tip, TipBand, TipHead, TipHero, TipNote, TipRow, hvLink, useIntent, useHvLink, useMarkHost } from "./tip.jsx";
+import { Tip, TipHead, TipHero, TipNote, TipRow, hvLink, useHvLink, useMarkHost } from "./tip.jsx";
 import "./home.css";
 
 const PERF_P = new Set(["1m", "3m", "6m", "ytd", "1y", "all"]);
@@ -82,40 +82,18 @@ function useCheckItems(sumAll) {
   return { items: items.sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat)), loading, failed };
 }
 
-/** 띠 밖으로 벗어난 만큼(%p) */
-const offOf = (x) => (x.cur > x.tg + x.bd ? x.cur - x.tg - x.bd : x.cur - (x.tg - x.bd));
-const pp1 = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}%p`;
-
-/** H-02 요약줄 카드(03 §4-8 틀 C) — 무엇이 몇 개, 제일 급한 것. 접혀 있을 때만 */
-function CheckSummaryTip({ items }) {
-  const worst = items.find((x) => x.cat === "out") || items[0];
-  return (
-    <>
-      <TipHead chip={worst.cat === "out" ? "가장 벗어난 항목" : null}>점검 {items.length}</TipHead>
-      {worst.cat === "out"
-        ? <><TipHero side={pp1(offOf(worst))}>{worst.name} {worst.cur.toFixed(1)}%</TipHero>
-          <TipRow k="허용 범위" viz={<TipBand cur={worst.cur} tg={worst.tg} bd={worst.bd} />}>목표 {worst.tg}±{worst.bd}</TipRow></>
-        : <TipHero>{worst.name}</TipHero>}
-      {CATS.map(([cat, g, lab, cls]) => {
-        const n = items.filter((x) => x.cat === cat).length;
-        return n ? <TipRow key={cat} k={<><span className={`t-g ${cls}`} aria-hidden="true">{g}</span> {lab}</>}>{n}항목</TipRow> : null;
-      })}
-      <TipNote><kbd>Enter</kbd> 펼침</TipNote>
-    </>
-  );
-}
-
 function CheckBand({ sumAll, link }) {
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
   const { items, loading, failed } = useCheckItems(sumAll);
-  const tRef = useRef(null);
-  const [tip, setTip] = useState(false);
-  const hv = useIntent("ui", {
-    open: () => setTip(true), close: () => setTip(false),
-    link: () => hvLink({ to: "badge-warn" }), unlink: () => hvLink(null),
-  });
-  const setT = useCallback((el) => { tRef.current = el; hv(el); }, [hv]);
+  // 요약줄에는 hover 카드가 없다 — 누르면 펼쳐지는 목록을 미리 그리지 않는다(06 §2.1, click-vs-delay U-3 A).
+  // 연동(→ 패널 '목표 대비' 배지 테두리)은 펼친 동안 붙인다(범위 밖 항목이 있을 때)
+  const hasOut = items.some((x) => x.cat === "out");
+  useEffect(() => {
+    if (!open || !hasOut) return undefined;
+    hvLink({ to: "badge-warn" });
+    return () => hvLink(null);
+  }, [open, hasOut]);
   if (loading) return <section className="hm-card hm-chk hm-c1-12" aria-label="점검" aria-busy="true"><div className="hm-chk-skel"><Skeleton rows={1} /></div></section>;
   if (failed || !items.length) return null; // 0개 = 띠 없음(자리도 없음). 원천 실패도 그리지 않는다[추정 04 §3.1]
   const sum = CATS.map(([cat, g, lab, cls]) => {
@@ -126,7 +104,7 @@ function CheckBand({ sumAll, link }) {
   return (
     <section className={`hm-card hm-chk hm-c1-12${link ? " hm-link" : ""}`} aria-label="점검">
       <Cue link={link} />
-      <button type="button" className="hm-chk-t" ref={setT} aria-expanded={open} aria-controls="hm-chk-l" onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="hm-chk-t" aria-expanded={open} aria-controls="hm-chk-l" onClick={() => setOpen((o) => !o)}>
         <span className="hm-chk-h">점검<span className="cl-num">{items.length}</span></span>
         <span className="hm-chk-sum">
           {sum.map((s, i) => (
@@ -138,7 +116,6 @@ function CheckBand({ sumAll, link }) {
         </span>
         <svg className="hm-i hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
-      {tip && !open && <Tip anchor={() => tRef.current} place="below" frame="C" hoverable><CheckSummaryTip items={items} /></Tip>}
       {open && (
         <ul className="hm-chk-l" id="hm-chk-l">
           {items.map((it) => {
@@ -379,7 +356,7 @@ function TradesCard({ rg, onPick, wide }) {
         <TipRow k={`${nm} 총액 중`} viz={<span className="t-m" aria-hidden="true"><i style={{ width: `${Math.max(2, w * 100)}%`, background: `var(--trade-${r.side})` }} /></span>}>{(w * 100).toFixed(1)}%</TipRow>
         <TipRow k="수량 · 횟수">{r.qty != null ? `${(+r.qty).toLocaleString("ko-KR")} · ` : ""}{r.count}회</TipRow>
         <TipRow k={`마지막 ${nm}`}>{mmdd(r.last_date)}</TipRow>
-        <TipNote><kbd>Enter</kbd> 종목 상세</TipNote>
+        <TipNote>클릭 · <kbd>Enter</kbd> 종목 상세</TipNote>
       </>
     );
   };

@@ -413,7 +413,8 @@ function useBadges() {
 const offOf = (c) => { const hi = c.target_ratio_pct + c.band_pp, lo = c.target_ratio_pct - c.band_pp; return c.current_ratio_pct > hi ? c.current_ratio_pct - hi : c.current_ratio_pct - lo; };
 const pp1 = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}%p`;
 
-/** 패널 배지 상태 카드(02 §2.4 배지 표, 03 §4-8 틀 C hoverable) — warn = 목표 대비 범위 밖, bad = 흐름 수집 실패 */
+/** 패널 배지 상태 카드(02 §2.4 배지 표, 03 §4-8 틀 C hoverable) — warn = 목표 대비 범위 밖, bad = 흐름 수집 실패.
+    hover 미리보기라 링크를 두지 않는다 — 행동은 항목 클릭(화면 이동). proposals/hover/click-vs-delay U-1 A */
 function BadgeCard({ kind }) {
   const { details } = useAllocations();
   const lin = useLineage().data;
@@ -433,9 +434,8 @@ function BadgeCard({ kind }) {
               </TipRow>))}
           </div>
         ))}
-        <TipAct left={<><i className="t-sw" aria-hidden="true" />허용 범위 · <span className="t-g warn" aria-hidden="true">◆</span> 지금</>}>
-          <Link to={`/allocation/rebal${grp[0] ? `?scope=${grp[0].d.scope_code}` : ""}`}>리밸런싱 계산 ›</Link>
-        </TipAct>
+        <TipAct left={<><i className="t-sw" aria-hidden="true" />허용 범위 · <span className="t-g warn" aria-hidden="true">◆</span> 지금</>} />
+        <TipNote>누르면 목표 대비 화면으로 간다.</TipNote>
       </>
     );
   }
@@ -447,7 +447,7 @@ function BadgeCard({ kind }) {
         <TipRow key={x.id} k={`${x.prefix || ""}${x.name}`}><span className="t-g bad" aria-hidden="true">{BAD}</span> {x.fields?.failed_task || "실패"}</TipRow>))}
       {bad.length > 6 && <TipRow k={`외 ${bad.length - 6}`} />}
       <TipNote>{bad.find((x) => x.reason)?.reason}</TipNote>
-      <TipAct><Link to="/data/lineage">흐름 ›</Link></TipAct>
+      <TipNote>누르면 흐름 화면으로 간다.</TipNote>
     </>
   );
 }

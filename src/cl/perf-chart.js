@@ -57,12 +57,13 @@ function pill(s, x, y, txt, anchor = "middle") {
   g.insertBefore(el("rect", { x: rx, y: y - 9, width: w, height: 18, rx: 4 }), t);
   return g;
 }
-/** 시간축 호스트 공통 — 틀 D 스크럽(상자 없음). 마우스 = tip.js intent("scrub")(0.5px/ms 이하 80ms 뒤 시작, 열린 뒤 끊김 없이 따라감),
- *  터치 = 누른 채 끌기(떼면 최근 값), 키보드 = 포커스 즉시 · ←/→ · Home/End · Esc. show(i, speak) / clear() */
+/** 시간축 호스트 공통 — 틀 D 스크럽(상자 없음). 마우스 = tip.js intent("scrub")(0.5px/ms 이하 80ms 뒤 시작, 열린 뒤 끊김 없이 따라감)
+ *  · 클릭 = 그 날짜 고정(다시 클릭 · Esc · 바깥 누름 해제, U-4 A), 터치 = 누른 채 끌기(떼면 최근 값), 키보드 = 포커스 즉시 · ←/→ · Home/End · Esc.
+ *  show(i, speak, pinned) / clear() */
 function bindScrub(host, s, n, X0, W0, { show, clear }) {
   const at = (cx) => { const r = host.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.round(((cx - r.left - X0) / W0) * (n - 1)))); };
   let i = -1;
-  const hv = intent(s, "scrub", { group: host, at: (x) => at(x), open: (k, how) => { i = k; show(k, how === "key"); }, close: () => { i = -1; clear(); } });
+  const hv = intent(s, "scrub", { group: host, clickPin: true, at: (x) => at(x), open: (k, how) => { i = k; show(k, how === "key", how === "pin"); }, close: () => { i = -1; clear(); } });
   s.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") return; s.setPointerCapture?.(e.pointerId); show(at(e.clientX), false); });
   s.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse" && e.buttons) show(at(e.clientX), false); });
   const up = (e) => { if (e.pointerType !== "mouse") clear(); };
@@ -85,7 +86,7 @@ function bindScrub(host, s, n, X0, W0, { show, clear }) {
 
 /**
  * P-02f 수익률. series = [{ k, nm, v[], main?, stroke?, dash?, w? }] — series[0] = 주선(0 위 --rise · 아래 --fall + 같은 색 12% 면).
- * evIdx = 재산정 날 인덱스(○ 표식). fd = 날짜 표기. onScrub(i | null) = 범례 읽기 값. label = 호스트 aria-label
+ * evIdx = 재산정 날 인덱스(○ 표식). fd = 날짜 표기. onScrub(i | null, pinned) = 범례 읽기 값(pinned = 클릭 고정 → '고정' 칩). label = 호스트 aria-label
  * 축 왼쪽 44, 오른쪽 여백 계열 1개 10 · 2개 이상 100(끝 라벨 칸, 13px 간격으로 밀어 겹침 0)
  */
 export function retChart(host, W, { dates, series, evIdx = [], fd, onScrub, live, label }) {
@@ -133,12 +134,12 @@ export function retChart(host, W, { dates, series, evIdx = [], fd, onScrub, live
   const cross = el("line", { y1: T, y2: H - B, class: "pf-cross", visibility: "hidden" }, s);
   const dots = series.map((x) => el("circle", { r: 3.5, class: `pf-dot pf-dot-${x.main ? "main" : x.k}`, visibility: "hidden" }, s));
   let pills = [];
-  const show = (i, speak) => {
+  const show = (i, speak, pinned) => {
     cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
     dots.forEach((d, k) => { d.setAttribute("cx", X(i)); d.setAttribute("cy", Y(series[k].v[i])); d.setAttribute("visibility", "visible"); });
     pills.forEach((p) => p.remove());
     pills = [pill(s, Math.min(Math.max(X(i), L + 30), W - Rr - 30), H - 9, fd(dates[i])), pill(s, 4, Y(m[i]), pc2(m[i]), "start")];
-    onScrub?.(i);
+    onScrub?.(i, !!pinned);
     if (speak && live) live.textContent = `${fd(dates[i])} · ${series.map((x) => `${x.nm} ${pc2(x.v[i])}`).join(" · ")}`;
   };
   const clear = () => {
@@ -164,7 +165,7 @@ export function ddMarks(v) {
 }
 
 /**
- * P-04f 하락 폭. v = drawdown_pct[], mk = ddMarks(v). onScrub(i | null) = 머리 주석 읽기 값.
+ * P-04f 하락 폭. v = drawdown_pct[], mk = ddMarks(v). onScrub(i | null, pinned) = 머리 주석 읽기 값.
  * 표식 라벨 위치 규칙(05 §3.7): y 도메인 아래 끝을 늘려 저점 밑 라벨 줄 18px 확보, 저점 라벨은 저점 바로 아래(기준선 = 저점 + 14).
  * 가로는 저점 x 에서 오른쪽, 플롯 끝을 넘으면 왼쪽(끝 정렬). 회복 라벨이 저점 라벨과 겹치면 눈금 왼쪽(끝 정렬)
  */
@@ -206,12 +207,12 @@ export function ddChart(host, W, { dates, v, mk, fd, onScrub, live, label }) {
   const cross = el("line", { y1: T, y2: H - B, class: "pf-cross", visibility: "hidden" }, s);
   const dot = el("circle", { r: 3.5, class: "pf-dot pf-dot-dd", visibility: "hidden" }, s);
   let pl = null;
-  const show = (i, speak) => {
+  const show = (i, speak, pinned) => {
     cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
     dot.setAttribute("cx", X(i)); dot.setAttribute("cy", Y(v[i])); dot.setAttribute("visibility", "visible");
     pl?.remove();
     pl = pill(s, Math.min(Math.max(X(i), L + 30), W - Rr - 30), H - 9, fd(dates[i]));
-    const r = onScrub?.(i);
+    const r = onScrub?.(i, !!pinned);
     if (speak && live && r) live.textContent = r;
   };
   const clear = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); pl?.remove(); pl = null; onScrub?.(null); };

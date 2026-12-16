@@ -262,7 +262,7 @@ export function SplitTreemap({ rows = [], P = 10, onOpen, onActive, className = 
             <TipHero cls={up ? "up" : "dn"} side={pctS(r.change_pct)}>{up ? "▲" : "▼"} {amtShort(r.change_krw)}원</TipHero>
             {r.weight_pct != null && <TipRow k="포트폴리오 비중">{(+r.weight_pct).toFixed(1)}%{r.eval_krw != null ? ` · ${amtShort(r.eval_krw).replace(/^\+/, "")}` : ""}</TipRow>}
             {L.rankOf.get(r.product_code) && <TipRow k="영향 순위">{L.rankOf.get(r.product_code)}위 / {L.total}</TipRow>}
-            <TipNote>넓이는 손익 금액, 색은 등락률이다.{r.start_date ? ` ${md(r.start_date)} 편입.` : ""} <kbd>Enter</kbd> 종목 상세</TipNote>
+            <TipNote>넓이는 손익 금액, 색은 등락률이다.{r.start_date ? ` ${md(r.start_date)} 편입.` : ""} 클릭 · <kbd>Enter</kbd> 종목 상세</TipNote>
           </>
         );
       })()}

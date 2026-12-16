@@ -420,15 +420,16 @@ export function lineChart(host, W, { dates, series, H, yFmt, zero, evIndex = [],
   const setHov = (k) => { if (k === hov) return; hov = k; paint(); onHighlight?.(k); };
   host.lc = { highlight: (k) => { ext = k ?? null; paint(); } };
   if (!live) return;
-  // 시계열 = 틀 D 스크럽(03 §4-1 #3 · §4-4, tip.js intent "scrub"): 상자를 띄우지 않는다. 화면 값은 readout(i)(카드 안 리드아웃), 낭독은 say(i)
+  // 시계열 = 틀 D 스크럽(03 §4-1 #3 · §4-4, tip.js intent "scrub"): 상자를 띄우지 않는다. 화면 값은 readout(i, pinned)(카드 안 리드아웃), 낭독은 say(i).
+  // 마우스 클릭 = 그 날짜 고정(pinned = true → 리드아웃 '고정' 칩), 다시 클릭 · Esc · 바깥 누름 해제(U-4 A)
   const xh = host.querySelector(".xh"), sr = host.querySelector(".sr-only");
   const [ln] = xh.children;
-  const show = (i, speak) => {
+  const show = (i, speak, pinned) => {
     xh.style.display = "";
     ln.setAttribute("x1", x(i)); ln.setAttribute("x2", x(i));
     if (readout) xh.querySelectorAll(".cl-dot-s").forEach((c) => { const v = series[+c.dataset.d].v[i]; c.setAttribute("cx", x(i)); c.setAttribute("cy", y(v ?? 0)); c.style.display = v == null ? "none" : ""; });
     else { const d0 = xh.children[1]; d0.setAttribute("cx", x(i)); d0.setAttribute("cy", y(series[0].v[i] ?? 0)); }
-    readout?.(i);
+    readout?.(i, !!pinned);
     if (speak && say) sr.textContent = say(i);
   };
   const hide = () => { xh.style.display = "none"; readout?.(null); setHov(null); };
@@ -438,7 +439,7 @@ export function lineChart(host, W, { dates, series, H, yFmt, zero, evIndex = [],
     return { i: Math.min(N - 1, Math.max(0, Math.round((((e.clientX - r.left) * sx - m.l) / (W - m.l - m.r)) * (N - 1)))), py: (e.clientY - r.top) * sx };
   };
   let ki = N, py = -1;
-  const hv = intent(hit, "scrub", { group: host, at: (cx) => idxAt({ clientX: cx, clientY: 0 }).i, open: (i, how) => { ki = i; show(i, how === "key"); lineAt(i); }, close: () => { ki = N; hide(); } });
+  const hv = intent(hit, "scrub", { group: host, clickPin: true, at: (cx) => idxAt({ clientX: cx, clientY: 0 }).i, open: (i, how) => { ki = i; show(i, how === "key", how === "pin"); lineAt(i); }, close: () => { ki = N; hide(); } });
   // 선 hover: 스크럽이 열려 있을 때 그 날짜에서 8px 안에 있는 가장 가까운 지수 선
   const lineAt = (i) => {
     if (py < 0) return;

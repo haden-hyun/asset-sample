@@ -177,11 +177,12 @@ function ReturnsCard({ rq, s, scope, period, span, fd }) {
   const evIdx = useMemo(() => pts.map((p, i) => (p.is_event ? i : -1)).filter((i) => i >= 0), [pts]);
   const dates = useMemo(() => pts.map((p) => p.date), [pts]);
   const [at, setAt] = useState(null);
+  const [pin, setPin] = useState(false); // 클릭 고정 → 범례 '고정' 칩(U-4 A)
   const live = useRef(null);
   const n = dates.length;
   const ref = useChart((host, W) => {
     retChart(host, W, {
-      dates, series, evIdx, fd, onScrub: setAt, live: live.current,
+      dates, series, evIdx, fd, onScrub: (k, p) => { setAt(k); setPin(k != null && p); }, live: live.current,
       label: `수익률 ${period} · 일 단위 ${n}점 · ${series.map((x) => `${x.nm} ${pc2(x.v[n - 1])}`).join(" · ")} · ←/→ 날짜 이동`,
     });
   }, [series, fd, period]);
@@ -196,7 +197,7 @@ function ReturnsCard({ rq, s, scope, period, span, fd }) {
           : (
             <>
               <div className="pf-lg" aria-hidden="true">
-                <span className="pf-lg-d cl-num">{at == null ? `최근 ${mmdd(dates[n - 1])}` : fd(dates[i])}</span>
+                <span className="pf-lg-d cl-num">{at == null ? `최근 ${mmdd(dates[n - 1])}` : fd(dates[i])}{pin && <span className="cl-pin">고정</span>}</span>
                 {series.map((x) => {
                   const v = x.v[i];
                   return (
@@ -391,7 +392,7 @@ function ContribCard({ preset, scope, period }) {
         {r.return_pct != null && <TipRow k="등락률">{pc2(r.return_pct)}</TipRow>}
         {r.end_krw != null && <TipRow k="포트폴리오 비중" viz={<span className="t-m" aria-hidden="true"><i style={{ width: `${Math.max(2, w * 100)}%`, background: "var(--series-deposit)" }} /></span>}>{(w * 100).toFixed(1)}% · {manU(r.end_krw)}</TipRow>}
         <TipRow k="기여 순위">{r.rank}위 / {all.length}</TipRow>
-        <TipNote>{Math.abs(exGap) >= 1e5 ? `재산정 제외 시 ${man1(r.total_ex_events_krw)}원. ` : ""}{held.has(r.key) ? <><kbd>Enter</kbd> 종목 상세</> : "지금 보유하지 않은 종목이다."}</TipNote>
+        <TipNote>{Math.abs(exGap) >= 1e5 ? `재산정 제외 시 ${man1(r.total_ex_events_krw)}원. ` : ""}{held.has(r.key) ? <>클릭 · <kbd>Enter</kbd> 종목 상세</> : "지금 보유하지 않은 종목이다."}</TipNote>
       </>
     );
   };
@@ -421,6 +422,7 @@ function DrawdownCard({ dq, sq, period, fd }) {
   const v = useMemo(() => pts.map((p) => p.drawdown_pct ?? 0), [pts]);
   const mk = useMemo(() => ddMarks(v), [v]);
   const [note, setNote] = useState(null);
+  const [pin, setPin] = useState(false);
   const live = useRef(null);
   const n = dates.length;
   const ddP = (x) => (Math.abs(x ?? 0) < 5e-3 ? "0.00%" : `${MINUS}${Math.abs(x).toFixed(2)}%`);
@@ -431,8 +433,9 @@ function DrawdownCard({ dq, sq, period, fd }) {
     const tag = (i) => (mk ? (i === mk.lo ? " · 최대 하락" : i === mk.pk ? " · 고점" : i === mk.ri ? " · 회복" : "") : "");
     ddChart(host, W, {
       dates, v, mk, fd, live: live.current,
-      onScrub: (i) => {
-        if (i == null) { setNote(null); return null; }
+      onScrub: (i, p) => {
+        if (i == null) { setNote(null); setPin(false); return null; }
+        setPin(p);
         setNote(`${fd(dates[i])} · 고점 대비 ${ddP(v[i])} · 고점 ${fd(peakOf(i))}${tag(i)}`);
         return `${fd(dates[i])} 고점 대비 ${ddP(v[i])}, 고점 ${fd(peakOf(i))}`;
       },
@@ -445,7 +448,7 @@ function DrawdownCard({ dq, sq, period, fd }) {
         <h2 id="pf-d-h">하락 폭</h2>
         <b className="pf-fig cl-num">{sq.isLoading ? <span className="pf-skel-t" aria-label="불러오는 중" /> : s ? ddP(s.current_drawdown_pct) : "—"}</b>
         <span className="pf-sub">{period}</span>
-        <span className={`pf-sub pf-note cl-num${note ? " pf-ro" : ""}`}>{note || "고점 대비 · 가격 기준"}</span>
+        <span className={`pf-sub pf-note cl-num${note ? " pf-ro" : ""}`}>{note || "고점 대비 · 가격 기준"}{note && pin && <span className="cl-pin">고정</span>}</span>
       </div>
       {dq.isLoading ? <Skeleton h={188} className="pf-mt8" />
         : dq.isError ? <CardError what="하락 폭" q={dq} h={188} className="pf-mt8" />

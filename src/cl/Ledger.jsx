@@ -49,7 +49,8 @@ export default function Ledger({ preset: preset0 = "ytd", scope = "all" }) {
   const from = startOf(preset, health.data?.as_of);
   const inRange = (d) => !from || d >= from;
   const scoped = scope !== "all";
-  const allTag = scoped ? <span className="cl-tag" title="누락·재산정은 계좌와 무관해 묶음으로 거르지 않습니다">전체 기준</span> : null;
+  // '전체 기준' 뜻은 숨긴 title 이 아니라 카드 주석에 상시 적는다(터치 · 키보드도 읽는다, click-vs-delay K43)
+  const allTag = scoped ? <span className="cl-tag">전체 기준</span> : null;
   const months = {};
   const bucket = (d) => (months[d.slice(0, 7)] ||= { flows: [], items: [] });
   const flows = (flow.data?.points || []).filter((p) => Math.abs(p.flow_krw) >= 1000);
@@ -83,7 +84,7 @@ export default function Ledger({ preset: preset0 = "ytd", scope = "all" }) {
         </div>
       </div>
       <p className="cl-scope-note cl-led-note">
-        {scoped ? `${sLabel} · 계좌 간 이체 포함` : "전체 계좌 합계 · 이체 상쇄"} · 누락·재산정은 전체 기준
+        {scoped ? `${sLabel} · 계좌 간 이체 포함 · 전체 기준 = 누락·재산정은 계좌와 무관해 묶음으로 거르지 않는다` : "전체 계좌 합계 · 이체 상쇄 · 누락·재산정은 전체 기준"}
         {" · "}<Link className="cl-btn-text cl-led-in" to="/data">수기 입력</Link>
       </p>
       {keys.map((ym) => {

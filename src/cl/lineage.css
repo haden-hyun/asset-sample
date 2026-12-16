@@ -126,7 +126,7 @@
 .cl-app td.ln-grp i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:1px}
 .cl-app table.ln-tbl .ln-g{display:inline-block;margin-right:6px}
 .cl-app .ln-tail{font-family:var(--f-ui);font-size:12px;color:var(--muted)}
-.cl-app td.ln-why{max-width:140px;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--muted)}
+.cl-app td.ln-why{max-width:160px;white-space:normal;font-size:12px;color:var(--muted)}
 .cl-app .ln-foot{margin-top:12px;font-size:12px;color:var(--muted)}
 
 /* 14일 칸 */

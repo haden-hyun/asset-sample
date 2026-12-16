@@ -129,10 +129,10 @@ function MarketBody({ d, asOf, linkFx }) {
     yFmt: (v) => (v === 0 ? "0%" : `${sg(v)}${Math.abs(+v.toFixed(1))}%`),
     endFmt: (v) => pct(v, 1),
     label: cmpLabel,
-    readout: (i) => {
+    readout: (i, pin) => {
       if (i == null) { setRo(null); return; }
       const rows = cmp.series.map((s) => ({ key: s.key, name: s.name, v: s.v[i] })).filter((r) => r.v != null).sort((a, b) => b.v - a.v);
-      setRo({ date: cmp.dates[i], rows });
+      setRo({ date: cmp.dates[i], rows, pin });
     },
     say: (i) => `${mmdd(cmp.dates[i])} · 기간 시작 대비 · ${cmp.series.map((s) => `${s.name} ${pct(s.v[i])}`).join(" · ")}`,
     onHighlight: (k) => setLineHi(keyOfS(k)),
@@ -156,7 +156,7 @@ function MarketBody({ d, asOf, linkFx }) {
   };
   return (
     <>
-      <span className={`hm-ch-note${ro ? " ro" : ""}`} aria-hidden={ro ? "true" : undefined}>{ro ? `${ymdDot(ro.date)} · 기간 시작 대비 · 지수 ${ro.rows.length}` : "가격지수 · 현지 통화 기준"}</span>
+      <span className={`hm-ch-note${ro ? " ro" : ""}`} aria-hidden={ro ? "true" : undefined}>{ro ? `${ymdDot(ro.date)} · 기간 시작 대비 · 지수 ${ro.rows.length}` : "가격지수 · 현지 통화 기준"}{ro?.pin && <span className="cl-pin">고정</span>}</span>
       <div className="hm-tiles" ref={setTiles} role="group" aria-label="지수·환율 타일">
         {all.map((m, i) => {
           const isFx = m.fx, s = m.series || [], ld = s.length ? s[s.length - 1].date : null, loc = !isFx && ld && ld !== asOf ? mmdd(ld) : "";

@@ -38,3 +38,4 @@
 @container panel (width < 640px){
   .cl-app .cl-mx-wide.cl-dvh-part,.cl-app .cl-dvh-six,.cl-app .cl-dvh-unit{display:none}
 }
+.cl-scope-note.cl-divp-note{margin:8px 0 0}

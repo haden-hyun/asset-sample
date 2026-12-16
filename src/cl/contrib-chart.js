@@ -1,7 +1,7 @@
 /*
  * 배분 › 납입 차트 — 올해 누적 납입 계단 · 균등 페이스 점선 · 한도 가로선 · 오늘 점. x 축 = 1/1 ~ 12/31.
  * hover = 틀 D 스크럽(03 §4-1 #3, 상자 없음): 월 단위로 크로스헤어 + 점, 플롯 위 읽기 줄 `n월 · 누적 · 페이스`.
- * 시간은 tip.js intent("scrub")(80ms), 키보드 ←/→ · Home/End 월 이동 · Esc, 터치는 누른 채 끌기. 이동마다 aria-live 문장.
+ * 시간은 tip.js intent("scrub")(80ms) · 마우스 클릭 = 그 달 고정(읽기 줄 끝 '고정', U-4 A), 키보드 ←/→ · Home/End 월 이동 · Esc, 터치는 누른 채 끌기. 이동마다 aria-live 문장.
  */
 import { esc } from "./charts.js";
 import { axWon, isoMs, krw, niceStep } from "./format.js";
@@ -91,7 +91,7 @@ function bindMonthScrub(host, { year, asOf, rows, target, x, y, m, W, pb, t0, t1
   const n = months.length;
   const mk = (tag, attrs) => { const e = document.createElementNS(SVGNS, tag); for (const a in attrs) e.setAttribute(a, attrs[a]); layer.appendChild(e); return e; };
   let i = -1;
-  const show = (k) => {
+  const show = (k, pinned) => {
     i = k;
     const p = months[k], px = x(p.t), py = y(p.cum);
     layer.innerHTML = "";
@@ -102,6 +102,7 @@ function bindMonthScrub(host, { year, asOf, rows, target, x, y, m, W, pb, t0, t1
     const right = px > W / 2;
     const t = mk("text", { x: right ? px - 6 : px + 6, y: m.t - 8, "text-anchor": right ? "end" : "start", class: "cl-ctb-capl" });
     t.textContent = txt;
+    if (pinned) { const ts = document.createElementNS(SVGNS, "tspan"); ts.setAttribute("class", "cl-pin-t"); ts.textContent = " · 고정"; t.appendChild(ts); }
     if (live) live.textContent = txt;
   };
   const clear = () => { i = -1; layer.innerHTML = ""; };
@@ -111,7 +112,7 @@ function bindMonthScrub(host, { year, asOf, rows, target, x, y, m, W, pb, t0, t1
     months.forEach((p, k) => { if (Math.abs(x(p.t) - sx) < Math.abs(x(months[b].t) - sx)) b = k; });
     return b;
   };
-  const hv = intent(s, "scrub", { group: host, at: (cx) => at(cx), open: (k) => show(k), close: () => clear() });
+  const hv = intent(s, "scrub", { group: host, clickPin: true, at: (cx) => at(cx), open: (k, how) => show(k, how === "pin"), close: () => clear() });
   s.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") return; s.setPointerCapture?.(e.pointerId); show(at(e.clientX)); });
   s.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse" && e.buttons) show(at(e.clientX)); });
   const up = (e) => { if (e.pointerType !== "mouse") clear(); };

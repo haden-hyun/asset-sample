@@ -3,7 +3,7 @@
  * 평가금 = ink 2px 선 + 면(03 §3-6 B: y축이 0이 아니라 --accent 세로 그라데이션, 평가금 최댓값 --series-area-op → 플롯 바닥 0%),
  * 넣은 원금 = --series-deposit 점선. y축 오른쪽 금액, x축 월.
  * hover = 틀 D 스크럽: 떠 있는 상자 없이 범례가 그 주 값으로 바뀌고, 플롯 안에 x · y 알약 · 간격 막대 · 두 점.
- * 마우스 = tip.js intent("scrub")(0.5px/ms 이하 80ms 뒤 시작, 지나가기만 하면 켜지지 않는다), 터치 = 누른 채 끌기,
+ * 마우스 = tip.js intent("scrub")(0.5px/ms 이하 80ms 뒤 시작, 지나가기만 하면 켜지지 않는다) · 클릭 = 그 주 고정(범례 '고정' 칩), 터치 = 누른 채 끌기,
  * 키보드 포커스 즉시(마지막 주) · ←/→ · Home/End · Esc, 이동마다 aria-live.
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -61,7 +61,12 @@ export function TrendCard({ pts, quality }) {
   const N = wk.length;
   const idxAt = (el, cx) => { const r = el.getBoundingClientRect(); return Math.max(0, Math.min(N - 1, Math.round(((cx - r.left) / (r.width || 1)) * (N - 1)))); };
   const hitEl = useRef(null);
-  const scrub = useIntent("scrub", { at: (x) => (hitEl.current ? idxAt(hitEl.current, x) : null), open: (i) => setCur(i), close: () => setCur(-1) });
+  const [pin, setPin] = useState(false); // 마우스 클릭 고정(범례 '고정' 칩) — 다시 클릭 · Esc · 바깥 누름 · ←/→ 로 풀린다
+  const scrub = useIntent("scrub", {
+    at: (x) => (hitEl.current ? idxAt(hitEl.current, x) : null),
+    open: (i, how) => { setCur(i); setPin(how === "pin"); },
+    close: () => { setCur(-1); setPin(false); },
+  }, { clickPin: true });
   const setHit = useCallback((el) => { hitEl.current = el; scrub(el); }, [scrub]);
   const ok = N >= 2 && W > 0 && H > 0;
   let body = null;
@@ -150,7 +155,7 @@ export function TrendCard({ pts, quality }) {
           onBlur={() => { scrub.api.current?.hide(); setCur(-1); }}
           aria-label={`자산 추이 · ${perName} · 주 단위 ${N}점 · 처음 ${wonU(wk[0].v)} · 마지막 ${wonU(wk[N - 1].v)} · ←/→ 주별 값`}>
           <div className="hm-tr-lg">
-            <span className="hm-tr-d cl-num">{cur >= 0 ? `${ymdDot(shown.d)} 주` : `최근 ${mmdd(shown.d)}`}</span>
+            <span className="hm-tr-d cl-num">{cur >= 0 ? `${ymdDot(shown.d)} 주` : `최근 ${mmdd(shown.d)}`}{pin && cur >= 0 && <span className="cl-pin">고정</span>}</span>
             <span><i className="hm-lg-val" />평가금 <b className="cl-num">{mF(shown.v, false)}</b></span>
             <span><i className="hm-lg-dep" />넣은 원금 <b className="cl-num">{mF(shown.p, false)}</b></span>
             <span>손익 <b className={`cl-num cl-${g > 0 ? "up" : g < 0 ? "down" : "flat"}`}>{tri(g) && <span className="hm-gl" aria-hidden="true">{tri(g)} </span>}{mF(g)}</b></span>

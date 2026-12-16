@@ -4,10 +4,11 @@ import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } fr
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useLineage, useLineageNode, useManualEntry } from "../lib/queries.js";
 import { Failed, Loading } from "./Shell.jsx";
-import { EmptyState, Tabs } from "./parts.jsx";
+import { EmptyState, Tabs, WrapText } from "./parts.jsx";
 import { md, won } from "./format.js";
 import { at, collectStats, dur, failAt, kst, refDay } from "./lineageFmt.js";
 import { useOverlay } from "./overlay.jsx";
+import { useIntent } from "./tip.jsx";
 import "./lineage.css";
 
 /** 상태 → 모양 · 색 · 글 (모양은 품질 색만) */
@@ -342,6 +343,12 @@ function Kpis({ d, m }) {
 function Graph({ d, m, stage, setStage, sel, setSel, onOpen, graphRef }) {
   const { V, E, GO, GR, H } = m.L;
   const [preview, setPreview] = useState(null);
+  // 경로 미리보기(L-03) = 데이터 마크 시간(tip.js intent "mark"): 머무름 200ms 뒤, 강조 · 흐림은 그 뒤 250ms(연동과 같은 무게 — 그래프 전체가 바뀐다).
+  // 상자는 없다. 지나가기만 하면 켜지지 않는다. 키보드 포커스는 즉시(onFocus). 클릭 = L-05 드로어. proposals/hover/click-vs-delay K41
+  const pv = useIntent("mark", {
+    at: (x, y) => { const b = document.elementFromPoint(x, y)?.closest?.(".ln-node[data-node]"); return b ? b.dataset.node : null; },
+    link: (id) => setPreview(id), unlink: () => setPreview(null),
+  }, { group: "ln-node" });
   const [cur, setCur] = useState(null);   // 로빙 tabindex
   const btns = useRef({});
   const focus = preview || sel;
@@ -437,7 +444,7 @@ function Graph({ d, m, stage, setStage, sel, setSel, onOpen, graphRef }) {
               );
             })}
           </div>
-          <div className="ln-grid" style={{ height: H }} data-stage={stage}>
+          <div className="ln-grid" ref={pv} style={{ height: H }} data-stage={stage}>
             {GO.map((k) => (
               <div key={k} className="ln-band-l" style={{ top: GR[k].top, height: GR[k].h, color: gKey(k === COMMON ? null : k) }}>
                 <span>{label[k] || k}</span>
@@ -466,10 +473,9 @@ function Graph({ d, m, stage, setStage, sel, setSel, onOpen, graphRef }) {
                 <button key={n.id} ref={(el) => { btns.current[n.id] = el; }} type="button" className="ln-node" data-node={n.id} data-q={n.state}
                   aria-haspopup="dialog" aria-current={n.id === sel ? "true" : undefined} data-dim={on ? undefined : ""} tabIndex={n.id === tabStop ? 0 : -1}
                   aria-label={`${full(n)} · ${line2(n)} · ${m.stages[c] ?? ""}${n.group ? ` · ${label[n.group] || n.group}` : ""} · ${q.t}`}
-                  title={full(n)} style={{ left: TX[c] + PAD, top: y, width: W[c] }}
+                  style={{ left: TX[c] + PAD, top: y, width: W[c] }}
                   onClick={(e) => { setCur(n.id); onOpen(n.id, e.currentTarget); }}
                   onKeyDown={(e) => move(e, n.id)}
-                  onPointerEnter={(e) => e.pointerType === "mouse" && setPreview(n.id)} onPointerLeave={() => setPreview(null)}
                   onFocus={(e) => { setCur(n.id); if (e.target.matches(":focus-visible")) setPreview(n.id); }} onBlur={() => setPreview(null)}>
                   <span className="ln-g" aria-hidden="true" style={{ color: q.c }}>{q.g}</span>
                   <span className="ln-txt">
@@ -546,7 +552,7 @@ function StageTable({ d, m, stage, setStage, onOpen }) {
                       const [v, tail] = fn(f, ref);
                       return <td key={h} className={al === "r" ? "cl-n cl-num" : undefined}>{v ?? "—"}{tail && <span className="ln-tail">{tail}</span>}</td>;
                     })}
-                    <td className="ln-why" title={n.reason || undefined}>{n.reason || ""}</td>
+                    <td className="ln-why"><WrapText text={n.reason} /></td>
                     <td><Strip history={n.history} days={days} /></td>
                   </tr>
                 );

@@ -1,11 +1,11 @@
 /* 두 화면 이상이 쓰는 부품 — 납입 목표 막대 · 탭·필터 · 종목 드로어 링크 · URL 쿼리 갱신 · 공통 상수(묶음·계좌 묶음·기간) · 용어 툴팁 · 빈 상태(+ 상태 변형 재수출) */
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useGoals } from "../lib/queries.js";
 import { Failed, Loading } from "./Shell.jsx";
 import { krw, manAbs, monthsLeft as leftMonths } from "./format.js";
 import { GLOSSARY } from "./glossary.js";
-import { Tip, TipHead, TipHero, TipNote, TipRow, useDataTips, useIntent } from "./tip.jsx";
+import { Tip, TipHead, TipHero, TipNote, TipRow, useDataTips } from "./tip.jsx";
 import "./vz.css";
 
 /* 카드 상태 변형(로딩 · 오류 · 준비 중) — states.jsx. 빈 상태는 아래 EmptyState */
@@ -213,29 +213,84 @@ export const PERIODS_PERF = [["1m", "1개월"], ["3m", "3개월"], ["ytd", "올�
 /** 시세 드로어 기간 — 기본 '보유기간'(이번 보유 시작일부터). 시세가 최대 1년이라 '전체' 없음 */
 export const PERIODS_DRAWER = [["hold", "보유기간", null], ...PERIODS.filter(([k]) => k !== "all")];
 
-/** 용어 툴팁(원형 i 아이콘, 03 · 성과 시안 .it). term = GLOSSARY 키. 시간은 tip.js intent("term"): 호버 450ms · 200ms 유예(툴팁 위로 옮길 수 있다),
- *  키보드 포커스 0ms, 누름 · 탭 = 고정 토글, Esc · 바깥 누름 · 스크롤로 닫는다(≤760 은 아래 시트 — cl.css). */
-/** 용어 툴팁 자리 — 버튼 가운데 아래 8(폭 290 기준, 위 공간이 없으면 위) */
+/** 용어 토글팁(원형 i 아이콘, 06 P-tip · 03 §4-5). term = GLOSSARY 키. hover · 포커스로는 열지 않는다(hover = 아이콘 색만).
+ *  열기: 클릭 · 탭 · Enter · Space — 모두 button 의 click 이벤트(뗄 때, WCAG 2.5.2), 0ms.
+ *  닫기: 다시 누름 · Esc · 바깥 누름 · Tab 으로 버튼을 떠남 · D/M 오버레이가 열림('cl:overlay'). 스크롤은 닫지 않고 자리만 다시 잰다.
+ *  초점은 옮기지 않는다(조작 없음). 낭독은 버튼 옆 상시 라이브 영역(role="status")이 맡는다 — 열 때 내용을 넣는다.
+ *  P 하나 규칙: 다른 P(셸 팝오버 · 다른 토글팁)를 누르면 그쪽의 바깥 누름으로 이것이 닫히고, 이것을 누르면 그쪽이 닫힌다.
+ *  ≤760 은 아래 시트(cl.css). proposals/hover/click-vs-delay U-2 A · U-5 A */
+/** 용어 토글팁 자리 — 버튼 가운데 아래 8(폭 290 기준, 아래 공간이 없으면 위) */
 const itAnchor = (b) => { if (!b) return null; const r = b.getBoundingClientRect(), l = r.left + r.width / 2 - 145; return { left: l, right: l + 290, top: r.top - 2, bottom: r.bottom + 2, width: 290, height: r.height + 4 }; };
 export function InfoTip({ term }) {
   const g = GLOSSARY[term];
   const id = useId();
   const btn = useRef(null);
+  const box = useRef(null);
   const [open, setOpen] = useState(false);
-  const hv = useIntent("term", { open: () => setOpen(true), close: () => setOpen(false) });
-  const setBtn = useCallback((el) => { btn.current = el; hv(el); }, [hv]);
+  const [, reflow] = useState(0);
+  useEffect(() => {
+    if (!open) return undefined;
+    const inside = (t) => btn.current?.contains(t) || box.current?.contains(t);
+    const down = (e) => { if (!inside(e.target)) setOpen(false); };
+    const key = (e) => {
+      if (e.key !== "Escape" || document.querySelector('[aria-modal="true"]')) return;
+      e.preventDefault();
+      e.stopPropagation(); // 아래 층(드로어) · hover 툴팁 · 차트 고정이 같은 Esc 로 함께 닫히지 않게(P > D)
+      setOpen(false);
+    };
+    const move = () => reflow((n) => n + 1);
+    const over = () => setOpen(false);
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("keydown", key, true);
+    addEventListener("scroll", move, { capture: true, passive: true });
+    addEventListener("resize", move);
+    addEventListener("cl:overlay", over);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("keydown", key, true);
+      removeEventListener("scroll", move, { capture: true });
+      removeEventListener("resize", move);
+      removeEventListener("cl:overlay", over);
+    };
+  }, [open]);
   if (!g) return null;
   const [t, d, f, e, n] = g; // 이름 · 정의 · 식 · 예 · 덧붙임(선택)
   return (
     <>
-      <button ref={setBtn} type="button" className="cl-info" aria-label={`${t} 설명`} aria-expanded={open} aria-describedby={open ? id : undefined}
-        onClick={() => hv.api.current?.toggle()}>
+      <button ref={btn} type="button" className="cl-info" aria-label={`${t} 설명`} aria-expanded={open} aria-controls={open ? id : undefined}
+        onClick={() => setOpen((o) => !o)}
+        onBlur={(ev) => { if (ev.relatedTarget && !box.current?.contains(ev.relatedTarget)) setOpen(false); }}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></svg></button>
+      <span className="sh-sr" role="status">{open ? `${t}. ${d} ${f} ${e}${n ? ` ${n}` : ""}` : ""}</span>
       {open && (
-        <Tip id={id} anchor={() => itAnchor(btn.current)} place="below" hoverable className="cl-infotip">
+        <Tip id={id} anchor={() => itAnchor(btn.current)} place="below" role="note" className="cl-infotip" boxRef={box}>
           <div className="cl-it-t">{t}</div><div>{d}</div><div className="cl-it-f">{f}</div><div className="cl-it-e">{e}</div>{n && <div className="cl-it-n">{n}</div>}
         </Tip>)}
     </>
+  );
+}
+
+/** 길이 가변 문장(흐름 실패 사유 · 수기 입력 오류) — 숨긴 title 대신 상시 표시(click-vs-delay K44 · 03 §4-7 필수 정보).
+ *  2줄까지 보이고 넘치면 `펼침` 버튼으로 행 안에서 펼친다(다시 누르면 `접기`). 버튼 누름은 행의 클릭으로 올라가지 않는다 */
+export function WrapText({ text, className = "" }) {
+  const ref = useRef(null);
+  const [over, setOver] = useState(false);
+  const [open, setOpen] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || open) return undefined;
+    const m = () => setOver(el.scrollHeight > el.clientHeight + 1);
+    m();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(m);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [text, open]);
+  if (!text) return null;
+  return (
+    <span className={`cl-wrap2${open ? " open" : ""}${className ? ` ${className}` : ""}`}>
+      <span ref={ref} className="cl-wrap2-t">{text}</span>
+      {(over || open) && <button type="button" className="cl-wrap2-b" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}>{open ? "접기" : "펼침"}</button>}
+    </span>
   );
 }
 

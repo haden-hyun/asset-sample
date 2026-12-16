@@ -7,7 +7,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { Failed, Loading } from "./Shell.jsx";
-import { EmptyState, PeriodSeg, ScopeTabs, Tabs } from "./parts.jsx";
+import { EmptyState, PeriodSeg, ScopeTabs, Tabs, WrapText } from "./parts.jsx";
 import Lineage, { LineageStamp, LineageSub } from "./Lineage.jsx";
 import { useManualEntry } from "../lib/queries.js";
 import { md, won } from "./format.js";
@@ -282,9 +282,9 @@ function History({ rows, names }) {
               <td className="cl-s-nm">{names[x.account_id] || x.account_id}</td>
               <td className="cl-num cl-m-hide">{md(x.conf?.standard_date)}</td>
               <td className="cl-num cl-s-v">{confText(x.conf)}</td>
-              <td className="cl-m-hide" title={x.error_text || undefined}><Tag outcome={x.outcome} /></td>
+              <td className="cl-m-hide"><Tag outcome={x.outcome} /><WrapText className="cl-me-why" text={x.error_text} /></td>
               <td className="cl-s-meta cl-m-only-cell">{md(x.conf?.standard_date)} · {when} 입력</td>
-              <td className="cl-s-sub cl-m-only-cell"><Tag outcome={x.outcome} /></td>
+              <td className="cl-s-sub cl-m-only-cell"><Tag outcome={x.outcome} /><WrapText className="cl-me-why" text={x.error_text} /></td>
             </tr>
           );
         })}

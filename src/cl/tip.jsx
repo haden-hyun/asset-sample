@@ -9,17 +9,17 @@ import { intent, place } from "./tip.js";
 
 /**
  * 요소 하나를 hover 대상으로 등록하는 ref 콜백을 돌려준다. handlers = { open, close, link, unlink, move, at }(tip.js intent).
- * opts = { group, focus }. 반환 ref 에 .api(show · hide · toggle)가 붙는다.
+ * opts = { group, focus, clickPin(시계열: 마우스 클릭 = 고정) }. 반환 ref 에 .api(show · hide · toggle · pin · isPinned)가 붙는다.
  */
 export function useIntent(kind, handlers, opts = {}) {
   const hRef = useRef(handlers);
   hRef.current = handlers;
   const api = useRef(null);
-  const { group, focus = kind === "ui" || kind === "term" } = opts;
+  const { group, focus = kind === "ui", clickPin = false } = opts;
   const ref = useCallback((el) => {
     api.current?.destroy();
     api.current = el ? intent(el, kind, {
-      group, focus,
+      group, focus, clickPin,
       at: hRef.current.at ? (x, y) => hRef.current.at(x, y) : undefined,
       open: (...a) => hRef.current.open?.(...a),
       close: (...a) => hRef.current.close?.(...a),
@@ -27,17 +27,19 @@ export function useIntent(kind, handlers, opts = {}) {
       link: (...a) => hRef.current.link?.(...a),
       unlink: (...a) => hRef.current.unlink?.(...a),
     }) : null;
-  }, [kind, group, focus]);
+  }, [kind, group, focus, clickPin]);
   ref.api = api;
   return ref;
 }
 
 /**
  * 떠 있는 툴팁. anchor = 요소 | DOMRect | { x, y } | () => 그중 하나. place = tip.js place 의 mode.
- * frame = "A" | "B" | "C"(B 는 폭 300 고정). hoverable = 포인터가 툴팁 위로 갈 수 있다(UI · 용어 툴팁).
+ * frame = "A" | "B" | "C"(B 는 폭 300 고정). hoverable = 포인터가 툴팁 위로 갈 수 있다(UI 툴팁 · 배지 카드).
+ * role 기본 "tooltip"(용어 토글팁은 "note" — 낭독은 InfoTip 의 라이브 영역). boxRef = 상자 요소 ref(바깥 누름 판정용)
  */
-export function Tip({ id, anchor, place: mode = "below", frame, hoverable, className = "", children }) {
-  const ref = useRef(null);
+export function Tip({ id, anchor, place: mode = "below", frame, hoverable, role = "tooltip", boxRef, className = "", children }) {
+  const own = useRef(null);
+  const ref = boxRef || own;
   const [pos, setPos] = useState(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -49,7 +51,7 @@ export function Tip({ id, anchor, place: mode = "below", frame, hoverable, class
     setPos((o) => (o && o.left === p.left && o.top === p.top ? o : p));
   });
   return createPortal(
-    <div ref={ref} id={id} role="tooltip" data-hv-tip={hoverable ? "" : undefined}
+    <div ref={ref} id={id} role={role} data-hv-tip={hoverable ? "" : undefined}
       className={`cl-tip cl-tip-f${frame === "B" ? " cl-tip-w" : ""}${hoverable ? " cl-tip-hov" : ""}${className ? ` ${className}` : ""}`}
       style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: "hidden" }}>
       {children}

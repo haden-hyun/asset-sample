@@ -14,3 +14,7 @@
 .cl-tip .t-dv{position:relative;display:block;height:6px;border-radius:3px;background:var(--sunk)}
 .cl-tip .t-dv i{position:absolute;top:0;height:100%;border-radius:2px;min-width:2px}
 .cl-tip .t-dv b{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--hair-strong)}
+
+/* 시계열 클릭 고정 칩(03 §4-5 '시계열 고정') — 범례 · 리드아웃 끝에. 다시 클릭 · Esc · 바깥 누름으로 풀린다 */
+.cl-pin{display:inline-flex;align-items:center;height:18px;padding:0 7px;margin-left:6px;border:1px solid var(--accent);border-radius:9px;color:var(--accent);font-size:11px;font-weight:600;line-height:1;vertical-align:1px;white-space:nowrap}
+.cl-pin-t{fill:var(--accent);font-weight:650}

@@ -375,7 +375,7 @@ export default function Holdings() {
                 const sub = subs.length > 1 ? subs.map(([t, x]) => `${t} ${manAbs(x)}`).join(" · ") : g.note;
                 return (
                   <tr key={g.id} tabIndex={0} aria-selected={!!g.scope && tab === g.scope} onClick={() => pick(g)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), pick(g))}>
-                    <td className="cl-s-nm"><span className="cl-an"><i style={{ background: gColor(g) }} /><span><b>{g.name}</b><small title={sub}>{sub}</small></span></span></td>
+                    <td className="cl-s-nm"><span className="cl-an"><i style={{ background: gColor(g) }} /><span><b>{g.name}</b><small>{sub}</small></span></span></td>
                     <td className="cl-n cl-s-v"><b className="cl-v">{manAbs(v)}</b></td>
                     <td className="cl-n cl-m-hide"><span className="cl-sharecell"><span className="cl-sbar"><i style={{ width: `${T ? Math.min(100, (v / T) * 250) : 0}%` }} /></span>{share(v, T)}</span></td>
                     <td className={`cl-n cl-m-hide cl-k-hide cl-${flat ? "flat" : dir(pl)}`}>{flat ? "–" : sMan(pl)}</td>
