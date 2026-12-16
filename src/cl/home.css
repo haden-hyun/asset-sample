@@ -90,7 +90,8 @@
 .cl-app .hm-h320{height:320px;padding:16px 20px 12px;display:flex;flex-direction:column}
 .cl-app .hm-plot{position:relative;flex:1;min-height:0;margin-top:8px}
 .cl-app .hm-hline{stroke:var(--hair);stroke-width:1}
-.cl-app .hm-tr-area{fill:var(--series-area)}
+/* H-06 평가금 면: fill 은 HomeTrend.jsx 그라데이션 url(03 §3-6 B). 강제 색상에서는 면 없음 */
+@media (forced-colors:active){.cl-app .hm-tr-area{fill:none}}
 .cl-app .hm-tr-dep{fill:none;stroke:var(--series-deposit);stroke-width:1.5;stroke-dasharray:5 4}
 .cl-app .hm-tr-val{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
 .cl-app .hm-tr-end{fill:var(--ink);stroke:var(--surface);stroke-width:2}

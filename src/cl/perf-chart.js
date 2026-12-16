@@ -2,8 +2,9 @@
  * 성과 차트 2종(05 §3.3 P-02f 수익률 · §3.7 P-04f 하락 폭). 시안 docs/redesign/tools/performance/perf.tpl.html 의 그리기를 옮겼다.
  * 둘 다 틀 D(떠 있는 상자 없음): 크로스헤어 + 점 + x 날짜 알약(+ P-02f y 값 알약). 읽기 값은 부르는 쪽이 그린다(onScrub).
  * 호스트 tabindex=0 · role=img · ←/→ · Home/End · Esc, 키보드 포커스만으로 첫 날짜. live 문장은 opts.live 요소에 쓴다.
- * 색은 토큰만(--rise · --fall · --line-excl · --dd-*). 꺾은선 면 채움 · 입체감은 정본 값(면 12% · 8%, 단색) — 제안 결정 전.
+ * 색은 토큰만(--rise · --fall · --line-excl · --dd-*). 면 = 03 §3-6 D(기준선 0% → 극값 --pl-area-op · --dd-area-op 세로 그라데이션), 선 그림자 없음.
  */
+import { areaGrad } from "./charts.js";
 import { MINUS } from "./format.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -12,6 +13,13 @@ function el(tag, attrs, parent) {
   for (const k in attrs) if (attrs[k] != null) e.setAttribute(k, attrs[k]);
   parent?.appendChild(e);
   return e;
+}
+/** areaGrad(charts.js) → defs 안 <linearGradient id>. 그릴 면이 없으면(극값 = 기준) null */
+function gradEl(defs, id, g) {
+  if (!g) return null;
+  const lg = el("linearGradient", { id, gradientUnits: "userSpaceOnUse", x1: g.x1, y1: g.y1, x2: g.x2, y2: g.y2 }, defs);
+  g.stops.forEach((st) => el("stop", { offset: st.offset, style: `stop-color:${st.color};stop-opacity:${st.opacity}` }, lg));
+  return `url(#${id})`;
 }
 const sgn = (v) => (v > 0 ? "+" : v < 0 ? MINUS : "");
 /** 퍼센트 값 → "+10.83%"(소수 2자리로 0이면 부호 없음) */
@@ -96,7 +104,12 @@ export function retChart(host, W, { dates, series, evIdx = [], fd, onScrub, live
   el("rect", { x: 0, y: y0, width: W, height: H }, el("clipPath", { id: id + "d" }, defs));
   const pth = (v) => v.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join("");
   const m = series[0].v, area = pth(m) + `L${X(n - 1)},${y0}L${X(0)},${y0}Z`;
-  for (const k of ["u", "d"]) el("path", { d: area, class: `pf-area-${k}`, "clip-path": `url(#${id + k})` }, s);
+  // 면 D: 0선 위 · 아래로 나눠 각 극값(보이는 구간) → 0선 0%. 극값이 0선과 1px 안이면 그쪽 면 없음
+  const mv = m.filter((x) => x != null), far = { u: Y(Math.max(0, ...mv)), d: Y(Math.min(0, ...mv)) };
+  for (const k of ["u", "d"]) {
+    const fill = gradEl(defs, `${id}g${k}`, areaGrad(far[k], y0, k === "u" ? "rise" : "fall", "pl-area-op"));
+    if (fill) el("path", { d: area, class: `pf-area-${k}`, fill, "clip-path": `url(#${id + k})` }, s);
+  }
   series.slice(1).forEach((x) => el("path", { d: pth(x.v), class: `pf-ln pf-ln-${x.k}` }, s));
   for (const k of ["u", "d"]) el("path", { d: pth(m), class: `pf-ln pf-main-${k}`, "clip-path": `url(#${id + k})` }, s);
   evIdx.forEach((i) => el("circle", { cx: X(i), cy: Y(m[i]), r: 3.5, class: "pf-ev" }, s));
@@ -165,7 +178,9 @@ export function ddChart(host, W, { dates, v, mk, fd, onScrub, live, label }) {
   });
   monthLabs(dates, X, s, H);
   const pth = v.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join("");
-  el("path", { d: pth + `L${X(n - 1)},${Y(0)}L${X(0)},${Y(0)}Z`, class: "pf-dd-area" }, s);
+  // 면 D: 0선 0% → 최대 저점 --dd-area-op(깊을수록 진함)
+  const ddFill = gradEl(el("defs", {}, s), "dd" + Math.random().toString(36).slice(2, 7), areaGrad(Y(mn), Y(0), "ink", "dd-area-op"));
+  if (ddFill) el("path", { d: pth + `L${X(n - 1)},${Y(0)}L${X(0)},${Y(0)}Z`, class: "pf-dd-area", fill: ddFill }, s);
   el("path", { d: pth, class: "pf-dd-line" }, s);
   const ddP = (x) => `${MINUS}${Math.abs(x).toFixed(2)}%`;
   if (mk) {

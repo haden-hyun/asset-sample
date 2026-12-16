@@ -340,9 +340,25 @@ export function divBars(host, W, bars, { stack = null, nowMonth = "", taxLabel =
 }
 
 /**
- * 시간축 선 차트. series = [{v:[..], cls, fill?(0선까지 엷어지는 면의 색 토큰), invert?, color?, dy?,
+ * 꺾은선 면 세로 그라데이션(03 §3-6) — 면은 장식, 기준 쪽 끝은 늘 0%.
+ * yFar = 진한 끝(보이는 구간 극값 y), yBase = 0% 끝(기준선 y: 0선 · 평단 · 플롯 바닥), color = 색 토큰, op = 불투명도 토큰(숫자).
+ * gradientUnits="userSpaceOnUse" 좌표라 기간 · 크기가 바뀌면 다시 계산한다. 둘 차이가 1px 미만이면 null(면을 그리지 않는다).
+ * 반환 { x1, y1, x2, y2, stops:[{offset, color, opacity}] } — SVG 문자열 · DOM · JSX 어디서든 같은 값으로 그린다. id 는 부르는 쪽이 차트마다 고유하게 준다.
+ */
+export function areaGrad(yFar, yBase, color, op) {
+  if (!Number.isFinite(yFar) || !Number.isFinite(yBase) || Math.abs(yFar - yBase) < 1) return null;
+  const c = `var(--${color})`;
+  return {
+    x1: 0, y1: +yFar.toFixed(1), x2: 0, y2: +yBase.toFixed(1),
+    stops: [{ offset: 0, color: c, opacity: `var(--${op})` }, { offset: 1, color: c, opacity: 0 }],
+  };
+}
+
+/**
+ * 시간축 선 차트. series = [{v:[..], cls, color?, dy?,
  *   name?(계열 이름 — 리드아웃 · live), end?(false 면 끝 라벨 없음), dash?(stroke-dasharray), kind?('index' = 쉼/강조 지수 선)}]
  * opts: zero(기준선 값) · endFmt(선 끝 값 라벨) · band([a, b] 두 계열 사이 면) · hover(i → 툴팁 HTML) · label(낭독 요약)
+ *   면 채움 없음(03 §3-6: 비교선 · 다계열은 E). 기준선 면이 필요한 차트는 areaGrad 로 직접 그린다
  *   mr(오른쪽 여백 — 끝 라벨 칸, H-07 비교선 112) · readout(i | null → 카드 안 리드아웃, 03 §4-4. 떠 있는 상자 대신 부르는 쪽이 그린다)
  *   say(i → live 문장) · onHighlight(k | null → 강조된 지수 선, 타일 연동용)
  * hover 나 readout 을 주면 호스트가 키보드로 움직인다(tabindex 0, ←/→ · Home/End · Esc, aria-live).
@@ -367,8 +383,7 @@ export function lineChart(host, W, { dates, series, H, yFmt, zero, evIndex = [],
     g += `<line class="cl-grid-l" x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}"/><text class="cl-ax" x="${m.l - 10}" y="${y(t) + 4}" text-anchor="end">${yFmt(t)}</text>`;
   });
   if (zero != null) g += `<line class="cl-base-l" x1="${m.l}" x2="${W - m.r}" y1="${y(zero)}" y2="${y(zero)}"/>`;
-  const gid = "lc" + Math.random().toString(36).slice(2, 7);
-  let defs = "", paths = "", ends = "";
+  let paths = "", ends = "";
   if (band) {
     const [a, b] = band.map((k) => series[k].v);
     const top = a.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(v ?? 0).toFixed(1)).join("");
@@ -381,11 +396,6 @@ export function lineChart(host, W, { dates, series, H, yFmt, zero, evIndex = [],
     const s = series[k];
     let d = "";
     s.v.forEach((v, i) => { d += (i ? "L" : "M") + x(i).toFixed(1) + "," + y(v ?? 0).toFixed(1); });
-    if (s.fill) {
-      const yz = y(zero), yfar = s.invert ? y(lo) : y(hi);
-      defs += `<linearGradient id="${gid}${k}" gradientUnits="userSpaceOnUse" x1="0" y1="${yfar}" x2="0" y2="${yz}"><stop offset="0" style="stop-color:var(--${s.fill});stop-opacity:.30"/><stop offset="1" style="stop-color:var(--${s.fill});stop-opacity:.02"/></linearGradient>`;
-      paths += `<path d="${d}L${x(N - 1)},${yz}L${x(0)},${yz}Z" fill="url(#${gid}${k})"/>`;
-    }
     paths += `<path class="${s.cls || ""}${s.kind === "index" ? " cl-l-idx" : ""}" data-s="${k}" d="${d}"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""}/>`;
     if (endFmt) {
       const v = s.v[N - 1], ex = x(N - 1), ey = y(v);
@@ -403,7 +413,7 @@ export function lineChart(host, W, { dates, series, H, yFmt, zero, evIndex = [],
     if (label) host.setAttribute("aria-label", `${label} 좌우 화살표로 날짜를 옮깁니다.`);
     host.tabIndex = 0;
   }
-  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" ${live ? 'aria-hidden="true"' : `role="img"${label ? ` aria-label="${esc(label)}"` : ""}`}><defs>${defs}</defs>${g}${paths}${evm}${ends}${monthTicks(dates, x, pb + 20)}
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" ${live ? 'aria-hidden="true"' : `role="img"${label ? ` aria-label="${esc(label)}"` : ""}`}>${g}${paths}${evm}${ends}${monthTicks(dates, x, pb + 20)}
     ${live ? `<g class="xh" style="display:none"><line class="cl-cross" y1="${m.t}" y2="${pb}"/>${dots}</g><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${pb - m.t}" fill="transparent" class="hit"/>` : ""}</svg>${hover ? '<div class="cl-tip" hidden></div>' : ""}${live ? '<div class="sr-only" aria-live="polite"></div>' : ""}`;
   // 지수 선 강조 — ext = 바깥에서 건 강조(타일), hov = 선 위 hover. hov 가 우선
   let ext = null, hov = null;

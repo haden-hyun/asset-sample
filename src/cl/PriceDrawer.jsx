@@ -8,7 +8,7 @@ import { useSources } from "../lib/sources.jsx";
 import { Failed, Loading } from "./Shell.jsx";
 import { PeriodSeg, PERIODS_DRAWER, TYPE_LABEL, takeItemOpener } from "./parts.jsx";
 import { FREQ_NAME, dir, isFund, isoMs as T, md, pct, px, qtyNum, qtyUnit, shortName, won } from "./format.js";
-import { niceTicks, vGrid } from "./charts.js";
+import { areaGrad, niceTicks, vGrid } from "./charts.js";
 import { useOverlay } from "./overlay.jsx";
 import "./holdings.css"; // hd-* 드로어 모양 — 다른 화면에서 열려도 실리게
 
@@ -121,6 +121,12 @@ function PriceChart({ data, period, a, avgNow, name }) {
     pts.forEach((p) => { if (p.close != null && isHeld(p)) run.push(p); else flush(); });
     flush();
   }
+  // 면 D(03 §3-6): 평단 위 --rise · 아래 --fall, 보유 구간 극값 --price-area-op → 평단 0%. 평단이 없으면 면 없음(E)
+  const hc = heldPts.map((p) => p.close);
+  const ag = area && yRef != null ? {
+    up: areaGrad(Y(Math.max(ref, ...hc)), yRef, "rise", "price-area-op"),
+    dn: areaGrad(Y(Math.min(ref, ...hc)), yRef, "fall", "price-area-op"),
+  } : {};
   // 시세 없는 구간(상장 전 등) 빗금
   const hatch = [];
   const firstP = priced[0].d;
@@ -187,12 +193,11 @@ function PriceChart({ data, period, a, avgNow, name }) {
           {yRef != null && <>
             <clipPath id={`hd-cu-${hid}`}><rect x="0" y="0" width={W} height={yRef} /></clipPath>
             <clipPath id={`hd-cd-${hid}`}><rect x="0" y={yRef} width={W} height={H - yRef} /></clipPath>
-            <linearGradient id={`hd-up-${hid}`} gradientUnits="userSpaceOnUse" x1="0" y1={m.t} x2="0" y2={yRef}>
-              <stop offset="0" style={{ stopColor: "var(--rise)", stopOpacity: 0.3 }} /><stop offset="1" style={{ stopColor: "var(--rise)", stopOpacity: 0.03 }} />
-            </linearGradient>
-            <linearGradient id={`hd-dn-${hid}`} gradientUnits="userSpaceOnUse" x1="0" y1={pb} x2="0" y2={yRef}>
-              <stop offset="0" style={{ stopColor: "var(--fall)", stopOpacity: 0.3 }} /><stop offset="1" style={{ stopColor: "var(--fall)", stopOpacity: 0.03 }} />
-            </linearGradient>
+            {["up", "dn"].map((k) => ag[k] && (
+              <linearGradient key={k} id={`hd-${k}-${hid}`} gradientUnits="userSpaceOnUse" x1={ag[k].x1} y1={ag[k].y1} x2={ag[k].x2} y2={ag[k].y2}>
+                {ag[k].stops.map((st) => <stop key={st.offset} offset={st.offset} style={{ stopColor: st.color, stopOpacity: st.opacity }} />)}
+              </linearGradient>
+            ))}
           </>}
         </defs>
         {hatch.filter(([a0, a1]) => a1 - a0 > 1).map(([a0, a1], i) => (
@@ -207,10 +212,8 @@ function PriceChart({ data, period, a, avgNow, name }) {
         ))}
         <line className="hd-base" x1={xL} x2={xR} y1={pb} y2={pb} />
         {xt.map((d) => <text key={d} className="cl-ax" x={X(d)} y={H - 8} textAnchor="middle">{span <= 40 * DAY ? md(d) : `${+d.slice(5, 7) === 1 ? `'${d.slice(2, 4)}.` : ""}${+d.slice(5, 7)}월`}</text>)}
-        {area && yRef != null && <>
-          <path d={area} fill={`url(#hd-up-${hid})`} clipPath={`url(#hd-cu-${hid})`} />
-          <path d={area} fill={`url(#hd-dn-${hid})`} clipPath={`url(#hd-cd-${hid})`} />
-        </>}
+        {ag.up && <path className="hd-area" d={area} fill={`url(#hd-up-${hid})`} clipPath={`url(#hd-cu-${hid})`} />}
+        {ag.dn && <path className="hd-area" d={area} fill={`url(#hd-dn-${hid})`} clipPath={`url(#hd-cd-${hid})`} />}
         {yRef != null && <line className="hd-ref" x1={xL} x2={xR} y1={yRef} y2={yRef} />}
         {xHold != null && <g><line className="hd-holdline" x1={xHold} x2={xHold} y1={m.t} y2={pb} /><text className="cl-ax-ui hd-region-lb" x={xHold + 6} y={m.t + 12}>보유 시작</text></g>}
         {lPre && <path className="hd-line-pre" d={lPre} />}

@@ -1,10 +1,12 @@
 /*
  * H-06 자산 추이(04 §3.5) — 카드 자체 기간 1년(기본) · 전체, 주 단위(금요일 + 첫 · 마지막 점).
- * 평가금 = ink 2px 선 + --series-area 면, 넣은 원금 = --series-deposit 점선. y축 오른쪽 금액, x축 월.
+ * 평가금 = ink 2px 선 + 면(03 §3-6 B: y축이 0이 아니라 --accent 세로 그라데이션, 평가금 최댓값 --series-area-op → 플롯 바닥 0%),
+ * 넣은 원금 = --series-deposit 점선. y축 오른쪽 금액, x축 월.
  * hover = 틀 D 스크럽: 떠 있는 상자 없이 범례가 그 주 값으로 바뀌고, 플롯 안에 x · y 알약 · 간격 막대 · 두 점.
  * 키보드 ←/→ · Home/End · Esc, 이동마다 aria-live.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { areaGrad } from "./charts.js";
 import { addMonths } from "./HomeRange.jsx";
 import { mF, mmdd, tri, wonS, wonU, ymdDot } from "./homeFmt.js";
 
@@ -45,6 +47,7 @@ export function TrendCard({ pts, quality }) {
   const [live, setLive] = useState("");
   const [ref, { w: W, h: H }] = useSize();
   const pillX = useRef(null), pillY = useRef(null);
+  const gid = `hm-tr-g${useId().replace(/[^\w-]/g, "")}`;
   const last = pts[pts.length - 1]?.date;
   const from = period === "1y" && last ? addMonths(last, -12) : null;
   const wk = useMemo(() => weekly(from ? pts.filter((p) => p.date > from) : pts).map((p) => ({ d: p.date, v: p.market_value_krw, p: p.invested_krw })), [pts, from]);
@@ -69,6 +72,7 @@ export function TrendCard({ pts, quality }) {
       lastM = m;
     });
     const c = cur >= 0 ? wk[cur] : null;
+    const ag = areaGrad(Y(Math.max(...wk.map((o) => o.v))), Y(a), "accent", "series-area-op");
     body = (
       <svg width={W} height={H} className="hm-svg" aria-hidden="true">
         {t.map((v) => (
@@ -78,7 +82,14 @@ export function TrendCard({ pts, quality }) {
           </g>
         ))}
         {months.map(([x, l]) => <text key={l + x} x={x} y={H - 4} textAnchor="middle" className="hm-ax">{l}</text>)}
-        <path d={`${path("v")}L${X(N - 1)},${Y(a)}L${X(0)},${Y(a)}Z`} className="hm-tr-area" />
+        {ag && <>
+          <defs>
+            <linearGradient id={gid} gradientUnits="userSpaceOnUse" x1={ag.x1} y1={ag.y1} x2={ag.x2} y2={ag.y2}>
+              {ag.stops.map((st) => <stop key={st.offset} offset={st.offset} style={{ stopColor: st.color, stopOpacity: st.opacity }} />)}
+            </linearGradient>
+          </defs>
+          <path d={`${path("v")}L${X(N - 1)},${Y(a)}L${X(0)},${Y(a)}Z`} className="hm-tr-area" fill={`url(#${gid})`} />
+        </>}
         <path d={path("p")} className="hm-tr-dep" />
         <path d={path("v")} className="hm-tr-val" />
         <circle cx={X(N - 1)} cy={Y(wk[N - 1].v)} r="3.5" className="hm-tr-end" />
