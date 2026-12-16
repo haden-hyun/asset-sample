@@ -10,15 +10,15 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { usePositions } from "../lib/queries.js";
 import { HeadControls } from "./Shell.jsx";
-import { CardError, EmptyState, InfoTip, Pending, SCOPES, Skeleton, useHashScroll, useOpenItem, useQueryPatch } from "./parts.jsx";
+import { CardError, EmptyState, InfoTip, PERIODS_PERF, Pending, SCOPES, Skeleton, useHashScroll, useOpenItem, useQueryPatch } from "./parts.jsx";
 import { EqLine, ZeroRows } from "./bars.jsx";
 import { useChart } from "./charts.js";
 import { ddChart, ddMarks, pc2, retChart } from "./perf-chart.js";
 import { MINUS, dir, isoMs, sWon, won } from "./format.js";
 import "./perf.css";
 
-/** 기간 칸 순서(02 §2.5). 기본 전체 — parts.jsx PERIODS_PERF 순서(6m · ytd)와 다르다(보고서 변경안) */
-const PERIODS = [["1m", "1개월"], ["3m", "3개월"], ["ytd", "올해"], ["6m", "6개월"], ["1y", "1년"], ["all", "전체"]];
+/** 기간 = 공용 PERIODS_PERF(02 §2.5 순서). 기본 전체 */
+const PERIODS = PERIODS_PERF;
 const OPS = ["ISA", "BROKERAGE", "PENSION_SAVINGS", "RETIREMENT", "CRYPTO"]; // 관리 묶음 5
 const scopeQ = (scope) => (scope === "all" ? "" : `&scope_code=${scope}`);
 const normScope = (c) => (!c || String(c).toLowerCase() === "all" ? "all" : c);

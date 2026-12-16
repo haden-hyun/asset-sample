@@ -441,8 +441,10 @@
 }
 
 /* ── 용어 툴팁 · 빈 상태 ── */
-button.cl-info{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;border-radius:50%;border:1px solid var(--hair-strong);background:var(--surface);color:var(--muted);font:600 10px/1 var(--f-ui);cursor:help;padding:0;position:relative;vertical-align:1px}
-button.cl-info:hover,button.cl-info[aria-expanded="true"]{color:var(--accent);border-color:var(--accent)}
+/* 용어 툴팁 버튼 = 원형 i SVG(성과 시안 .it: 16 상자 · 아이콘 14 · 선 1.75). nowrap 머리 안에서도 넓힌 누름 영역(::after)이 글자 넘침으로 잡히지 않게 white-space:normal */
+button.cl-info{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:5px;border:0;border-radius:50%;background:none;color:var(--muted);cursor:help;padding:0;position:relative;vertical-align:-3px;white-space:normal}
+button.cl-info svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+button.cl-info:hover,button.cl-info[aria-expanded="true"]{color:var(--accent)}
 button.cl-info::after{content:"";position:absolute;inset:-14px}
 .cl-infotip{position:fixed;z-index:60;width:290px;max-width:calc(100vw - 24px);background:var(--surface);border:1px solid var(--hair);box-shadow:var(--shadow-pop);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55;color:var(--body)}
 .cl-it-t{color:var(--ink);font-weight:650;margin-bottom:2px}

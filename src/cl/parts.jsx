@@ -192,12 +192,12 @@ export const groupColor = (g) => `var(--a-${g.id})`;
 
 /** 기간 [키(서버 preset), 라벨, 일수] */
 export const PERIODS = [["1m", "1개월", 31], ["3m", "3개월", 92], ["6m", "6개월", 183], ["1y", "1년", 366], ["all", "전체", Infinity]];
-/** 성과·입출금 내역 기간 — '올해'(1월 1일부터) 포함 */
-export const PERIODS_PERF = [["1m", "1개월"], ["3m", "3개월"], ["6m", "6개월"], ["ytd", "올해"], ["1y", "1년"], ["all", "전체"]];
+/** 성과 · 입출금 · 매매 기간 — 02 §2.5 · §3.1 공통 세트 순서(1주 · 직접은 홈 전용). '올해' = 1월 1일부터 */
+export const PERIODS_PERF = [["1m", "1개월"], ["3m", "3개월"], ["ytd", "올해"], ["6m", "6개월"], ["1y", "1년"], ["all", "전체"]];
 /** 시세 드로어 기간 — 기본 '보유기간'(이번 보유 시작일부터). 시세가 최대 1년이라 '전체' 없음 */
 export const PERIODS_DRAWER = [["hold", "보유기간", null], ...PERIODS.filter(([k]) => k !== "all")];
 
-/** 용어 툴팁(?). term = GLOSSARY 키. 호버·키보드 포커스·탭으로 열고 Esc·바깥 누름·스크롤로 닫는다(≤760 은 아래 시트 — cl.css). */
+/** 용어 툴팁(원형 i 아이콘, 03 · 성과 시안 .it). term = GLOSSARY 키. 호버·키보드 포커스·탭으로 열고 Esc·바깥 누름·스크롤로 닫는다(≤760 은 아래 시트 — cl.css). */
 export function InfoTip({ term }) {
   const g = GLOSSARY[term];
   const id = useId();
@@ -222,7 +222,8 @@ export function InfoTip({ term }) {
       <button ref={btn} type="button" className="cl-info" aria-label={`${t} 설명`} aria-expanded={open} aria-describedby={open ? id : undefined}
         onMouseEnter={(ev) => ev.pointerType !== "touch" && setOpen(true)} onMouseLeave={() => setOpen(false)}
         onFocus={(ev) => ev.target.matches(":focus-visible") && setOpen(true)} onBlur={() => setOpen(false)}
-        onClick={() => setOpen((o) => !o)}>?</button>
+        onClick={() => setOpen((o) => !o)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></svg></button>
       {open && pos && createPortal(
         <div id={id} role="tooltip" className="cl-infotip" style={pos.above != null ? { left: pos.left, bottom: innerHeight - pos.above } : { left: pos.left, top: pos.top }}>
           <div className="cl-it-t">{t}</div><div>{d}</div><div className="cl-it-f">{f}</div><div className="cl-it-e">{e}</div>{n && <div className="cl-it-n">{n}</div>}

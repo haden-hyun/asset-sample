@@ -140,7 +140,7 @@ export function ZeroRows({ rows, layout = "factor", label, say, onOpen, onActive
               <span className={`vz-zr-lab ${L.lab}`}><span className="vz-zr-nm">{r.label}</span>{r.sub != null && <span className="vz-zr-sub cl-num">{r.sub}</span>}</span>
               {r.kind === "pending" ? <span className="vz-zr-pend">집계 준비 중</span> : (
                 <>
-                  <span className="vz-zr-trk" aria-hidden="true">{bar}{r.kind !== "ref" && <i className="vz-zr-ax" style={{ left: pc(x0) }} />}</span>
+                  <span className="vz-zr-trk" aria-hidden="true">{bar}<i className="vz-zr-ax" style={{ left: pc(x0) }} /></span>
                   <span className={`vz-zr-val cl-num ${L.val}${r.kind === "other" || r.tone === "ink" ? "" : ` cl-${d}`}`}>{r.text}</span>
                 </>
               )}
