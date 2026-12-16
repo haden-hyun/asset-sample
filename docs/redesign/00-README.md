@@ -23,7 +23,7 @@
 | assets/home-1440-first.png · home-1440-dark.png | 1440×900 첫 화면 라이트·다크 |
 | [assets/tokens.diff](assets/tokens.diff) | 운영 `src/styles/tokens.css` 적용 diff 원문(03 §1-12) |
 | assets/icons/ | 좌측 패널·레일 아이콘 SVG 13개 |
-| [tools/](tools/README.md) | 시안 빌드(build-home.mjs, home/ 원본), 화면 QA(qa.sh, `?qa`), 문구 검사(textcheck.mjs), 대비·토큰 검사(color-audit.mjs), 유채색 면적(chroma-area.mjs). 사용법은 tools/README.md |
+| [tools/](tools/README.md) | 시안 빌드(build-home.mjs, home/ 원본), 시안·구현 화면 공용 검사(page.mjs: --qa 겹침·넘침, --dom 문구 덤프, --shot, --rect), 문구 검사(textcheck.mjs), 대비·토큰 검사(color-audit.mjs), 유채색 면적(chroma-area.mjs). 사용법은 tools/README.md |
 
 ## 작업 방식 (확정)
 

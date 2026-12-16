@@ -390,7 +390,7 @@ function patchEq() {
     + row("시장(손익)", meter(Math.abs(d.market) / a, `var(--bar-${d.market >= 0 ? "rise" : "fall"})`), `<span class="${dir(d.market)}">${man1(d.market)}</span> · ${Math.round((Math.abs(d.market) / a) * 100)}%`)
     + row("시작 → 끝", "", `${mF(d.start, false)} → ${mF(d.end, false)}`) + note("시장 몫은 가격·환·배당·기타로 나뉜다.");
   const sh = () => tipBelow(html(), eq.getBoundingClientRect());
-  eq.setAttribute("role", "group"); eq.setAttribute("aria-label", `기간 증감 ${man1(inc)} = 입금 ${man1(d.flow)} + 시장 ${man1(d.market)}`);
+  eq.setAttribute("role", "group"); eq.setAttribute("aria-label", `기간 증감 ${man1(inc)}, 입금 ${man1(d.flow)}, 시장 ${man1(d.market)}`);
   single(eq, sh, `기간 증감 ${wonS(inc)}, 입금 ${wonS(d.flow)}, 시장 ${wonS(d.market)}`);
 }
 

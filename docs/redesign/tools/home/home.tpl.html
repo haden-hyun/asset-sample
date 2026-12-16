@@ -272,7 +272,7 @@ svg.ch-svg{display:block;overflow:visible}
 .cum{margin-top:12px}
 .cum-bar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--sunk);gap:2px}
 .cum-bar i{display:block;height:100%}
-.cum-cap{margin-top:4px;font-size:12px;color:var(--muted);white-space:nowrap;display:flex;gap:6px;align-items:center}
+.cum-cap{margin-top:4px;font-size:12px;color:var(--muted);white-space:nowrap;display:flex;gap:3px;align-items:center;overflow:hidden}
 .cum-cap .sw{width:8px;height:8px;border-radius:2px;display:inline-block;flex:none}
 .rets{margin:0;display:flex;flex-direction:column;justify-content:center;gap:8px;padding-left:20px;border-left:1px solid var(--hair)}
 .rets dt{font-size:12px;color:var(--muted);white-space:nowrap}
@@ -688,6 +688,7 @@ function drawTotal() {
   const cum = $("#cum");
   cum.innerHTML = `<div class="cum-bar" aria-hidden="true"><i style="width:${(inv / tot) * 100}%;background:var(--series-deposit)"></i><i style="flex:1;background:var(--bar-${pnl >= 0 ? "rise" : "fall"})"></i></div>
     <div class="cum-cap"><span>처음부터</span><span class="sw" style="background:var(--series-deposit)"></span>넣은 원금 <span class="n">${manU(inv)}</span><span class="sw" style="background:var(--bar-${pnl >= 0 ? "rise" : "fall"})"></span>손익 ${delta(pnl, man1(pnl))}</div>`;
+  const cap = cum.querySelector(".cum-cap"); if (cap.scrollWidth > cap.clientWidth + 1) cap.firstElementChild.hidden = true; // 넘치면 '처음부터' 라벨부터 숨김(aria-label 은 유지)
   cum.setAttribute("aria-label", `처음부터 · 넣은 원금 ${won(inv)}원 · 손익 ${wonS(pnl)}`);
   const cumTip = () => { const r = cum.getBoundingClientRect(); return { x: r.left + r.width * 0.6, y: r.top - 4, html: tipHTML("처음부터 · 25/09/01–", [["넣은 원금", won(inv) + "원"], ["손익", `<span class="${dir(pnl)}">${tri(pnl)} ${wonS(pnl)}</span>`], ["총자산 수익률 (전체)", pct(D.allR1)]]) }; };
   cum.onmouseenter = (e) => { const s = cumTip(); tipAt(s.html, e.clientX, e.clientY); };
