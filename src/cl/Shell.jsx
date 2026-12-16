@@ -91,7 +91,9 @@ function useStatus() {
     if (!h) return null;
     if (!h.has_data) return { none: true };
     const gaps = h.recent_gaps || [];
-    const recentGap = gaps.find((g) => (new Date(h.as_of) - new Date(g.date)) / 864e5 <= 7);
+    const recentGap = gaps
+      .filter((g) => { const d = (new Date(h.as_of) - new Date(g.date)) / 864e5; return d >= 0 && d <= 7; })
+      .sort((a, b) => String(a.date).localeCompare(String(b.date))).pop();
     const fx = h.fx_stale_positions > 0;
     const divStale = h.sources?.dividend?.state === "stale";
     const delays = [recentGap, fx, divStale].filter(Boolean).length;
@@ -126,7 +128,7 @@ function ManualRow({ hit }) {
 
 /** O4 데이터 상태 — F-L 위 6px, 왼쪽을 F-L 에 맞춤 */
 function StatusPop({ s, anchor, hit, onClose }) {
-  const ref = useOutside(onClose, anchor);
+  const ref = usePop(onClose, anchor, null); // O4 = 팝오버 자체에 초점(06 §3.4)
   const r = anchor.current?.getBoundingClientRect();
   const { h } = s;
   const pr = srcRow(h.sources?.price);
@@ -140,12 +142,13 @@ function StatusPop({ s, anchor, hit, onClose }) {
     ["수집 흐름", !s.dags ? "확인 중"
       : s.fails ? <><G c="bad" g={BAD} />실패 {s.fails} · <Link to="/data/lineage">데이터 › 흐름</Link></>
         : <><G c="ok" g="●" />{s.dags.ok} 정상 · ○ 수동 {s.manual}</>],
-    ["적재", <>{h.loaded_at ? `${md(String(h.loaded_at).slice(0, 10))} ${hm(h.loaded_at)}` : "—"} · {h.rows_today ?? 0}행</>],
+    ["적재", <>{h.loaded_at ? `${md(String(h.loaded_at).slice(0, 10))} ${hm(h.loaded_at)}` : "—"} · {h.rows_today ?? 0}행
+      {s.recentGap && <> · <G c="part" g="◐" />누락 {md(s.recentGap.date)}</>}</>],
     s.events.length > 0 && ["재산정", <><G c="part" g="◐" />{s.events.length}건 · 최근 {md(last.date)}</>],
     s.closed.length > 0 && ["휴장", s.closed.map((m) => `${MK[m]}(${h.markets.as_of[m].reason})`).join(" · ")],
   ].filter(Boolean);
   return (
-    <div className="sh-pop sh-o4" role="dialog" aria-label="데이터 상태 상세" ref={ref}
+    <div className="sh-pop sh-o4" role="dialog" aria-label="데이터 상태 상세" ref={ref} tabIndex={-1}
       style={{ left: r ? r.left : 0, bottom: r ? innerHeight - r.top + 6 : 40 }}>
       <h3>데이터 상태</h3>
       <dl>
@@ -156,15 +159,48 @@ function StatusPop({ s, anchor, hit, onClose }) {
   );
 }
 
-/** 바깥 클릭 · Esc 로 닫기. 닫히면 초점을 트리거로 */
-function useOutside(onClose, anchor) {
-  const ref = useRef(null);
+/* ── 셸 층(레일 오버레이 · 팝오버) Esc — 가장 위 하나만 닫는다(06 §3.4). 나중에 연 것이 위.
+   모달(aria-modal: 찾기 · 확인 · 현행 드로어)이 떠 있으면 Esc 는 그쪽 것이라 손대지 않는다.
+   캡처 단계라 모달이 Esc 로 먼저 닫혀 사라지기 전에 판정한다 ── */
+const layers = [];
+const onLayerKey = (e) => {
+  if (e.key !== "Escape" || !layers.length || document.querySelector('[aria-modal="true"]')) return;
+  e.preventDefault();
+  e.stopPropagation(); // 아래 층 · InfoTip · 차트 고정이 같은 Esc 로 함께 닫히지 않게
+  layers[layers.length - 1].current();
+};
+function useLayer(active, onEsc) {
+  const fn = useRef(onEsc);
+  fn.current = onEsc;
   useEffect(() => {
-    const down = (e) => { if (!ref.current?.contains(e.target) && !anchor.current?.contains(e.target)) onClose(false); };
-    const key = (e) => { if (e.key === "Escape") onClose(true); };
+    if (!active) return undefined;
+    if (!layers.length) document.addEventListener("keydown", onLayerKey, true);
+    layers.push(fn);
+    return () => {
+      const i = layers.indexOf(fn);
+      if (i >= 0) layers.splice(i, 1);
+      if (!layers.length) document.removeEventListener("keydown", onLayerKey, true);
+    };
+  }, [active]);
+}
+
+/** 팝오버(P) 공통 — 열면 first(선택자, 없으면 팝오버 자체)로 초점. Esc = 닫고 트리거로 초점.
+    바깥 누름 · Tab 으로 벗어남 = 닫기(초점은 옮기지 않는다) */
+function usePop(onClose, anchor, first) {
+  const ref = useRef(null);
+  useLayer(true, () => onClose(true));
+  useEffect(() => {
+    const el = ref.current;
+    (first && el?.querySelector(first) || el)?.focus();
+  }, [first]);
+  useEffect(() => {
+    const el = ref.current;
+    const inside = (t) => el?.contains(t) || anchor.current?.contains(t);
+    const down = (e) => { if (!inside(e.target)) onClose(false); };
+    const out = (e) => { if (e.relatedTarget && !inside(e.relatedTarget)) onClose(false); };
     document.addEventListener("mousedown", down);
-    document.addEventListener("keydown", key);
-    return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
+    el?.addEventListener("focusout", out);
+    return () => { document.removeEventListener("mousedown", down); el?.removeEventListener("focusout", out); };
   }, [onClose, anchor]);
   return ref;
 }
@@ -172,10 +208,14 @@ function useOutside(onClose, anchor) {
 function Footer() {
   const s = useStatus();
   const btn = useRef(null);
+  const opener = useRef(null); // F-L 또는 F-C 칩 — Esc 로 닫히면 여기로 초점
   const [open, setOpen] = useState(false);
   const [hit, setHit] = useState(null);
-  const close = useCallback((refocus) => { setOpen(false); setHit(null); if (refocus) btn.current?.focus(); }, []);
-  const chip = (row) => { setHit(row); setOpen(true); };
+  const close = useCallback((refocus) => {
+    setOpen(false); setHit(null);
+    if (refocus) (opener.current?.isConnected ? opener.current : btn.current)?.focus();
+  }, []);
+  const chip = (row) => (e) => { opener.current = e.currentTarget; setHit(row); setOpen(true); };
   let fl;
   if (!s) fl = <span className="sh-skel-t" style={{ width: 64 }} aria-label="확인 중" />;
   else if (s.none) fl = "확인 중";
@@ -188,14 +228,14 @@ function Footer() {
   return (
     <footer className="sh-foot"><div className="sh-wrap">
       <button type="button" className="sh-fl" ref={btn} aria-expanded={open} aria-haspopup="dialog" disabled={!ready}
-        onClick={() => (open ? close(false) : chip(null))}>{fl}<Ico k="chevU" /></button>
+        onClick={(e) => (open ? close(false) : chip(null)(e))}>{fl}<Ico k="chevU" /></button>
       {ready && (
         <div className="sh-fc">
-          {s.events.length > 0 && <button type="button" className="sh-chip part" onClick={() => chip("재산정")}><G g="◐" />재산정 {s.events.length}</button>}
-          {s.fx && <button type="button" className="sh-chip part" onClick={() => chip("환율")}><G g="◐" />환율 지연 {s.h.fx_worst_days_stale}일</button>}
-          {s.divStale && <button type="button" className="sh-chip part" onClick={() => chip("배당")}><G g="◐" />배당 지연</button>}
-          {s.fails > 0 && <button type="button" className="sh-chip bad" onClick={() => chip("수집 흐름")}><G g={BAD} />실패 {s.fails}</button>}
-          {s.closed.length > 0 && <button type="button" className="sh-chip neu" onClick={() => chip("휴장")}>휴장</button>}
+          {s.events.length > 0 && <button type="button" className="sh-chip part" onClick={chip("재산정")}><G g="◐" />재산정 {s.events.length}</button>}
+          {s.fx && <button type="button" className="sh-chip part" onClick={chip("환율")}><G g="◐" />환율 지연 {s.h.fx_worst_days_stale}일</button>}
+          {s.divStale && <button type="button" className="sh-chip part" onClick={chip("배당")}><G g="◐" />배당 지연</button>}
+          {s.fails > 0 && <button type="button" className="sh-chip bad" onClick={chip("수집 흐름")}><G g={BAD} />실패 {s.fails}</button>}
+          {s.closed.length > 0 && <button type="button" className="sh-chip neu" onClick={chip("휴장")}>휴장</button>}
           {s.refreshing && <span className="sh-chip neu">갱신 중</span>}
         </div>
       )}
@@ -220,10 +260,10 @@ function Pills({ label, items, value, onPick, sm }) {
 /** O3 표시 설정 — 테마(기기·라이트·다크) · 상승색. 밀도 없음 */
 function DisplayPop({ anchor, onClose }) {
   const t = useTheme();
-  const ref = useOutside(onClose, anchor);
+  const ref = usePop(onClose, anchor, '[aria-label="테마"] [aria-pressed="true"]'); // O3 = 선택된 테마
   const r = anchor.current?.getBoundingClientRect();
   return (
-    <div className="sh-pop sh-o3" role="dialog" aria-label="표시 설정" ref={ref} style={{ left: r ? r.right + 8 : 248, bottom: r ? innerHeight - r.bottom : 8 }}>
+    <div className="sh-pop sh-o3" role="dialog" aria-label="표시 설정" tabIndex={-1} ref={ref} style={{ left: r ? r.right + 8 : 248, bottom: r ? innerHeight - r.bottom : 8 }}>
       <h3>표시 설정</h3>
       <div className="sh-row"><span>테마</span><Pills sm label="테마" items={[["system", "기기"], ["light", "라이트"], ["dark", "다크"]]} value={t.theme} onPick={t.setTheme} /></div>
       <div className="sh-row"><span>상승색</span><Pills sm label="상승색" items={[["kr", "▲ 빨강"], ["global", "▲ 초록"]]} value={t.sign} onPick={t.setSign} /></div>
@@ -233,10 +273,10 @@ function DisplayPop({ anchor, onClose }) {
 
 function AccountPop({ anchor, onClose }) {
   const { logout } = useAuth();
-  const ref = useOutside(onClose, anchor);
+  const ref = usePop(onClose, anchor, "button");
   const r = anchor.current?.getBoundingClientRect();
   return (
-    <div className="sh-pop sh-acct" role="dialog" aria-label="계정" ref={ref} style={{ left: r ? r.right + 8 : 248, bottom: r ? innerHeight - r.bottom : 8 }}>
+    <div className="sh-pop sh-acct" role="dialog" aria-label="계정" tabIndex={-1} ref={ref} style={{ left: r ? r.right + 8 : 248, bottom: r ? innerHeight - r.bottom : 8 }}>
       <button type="button" className="sh-btn" onClick={logout}>로그아웃</button>
     </div>
   );
@@ -251,7 +291,7 @@ function useBadges() {
   return { warn, bad };
 }
 
-function Panel({ rail, over, onToggle, path }) {
+function Panel({ rail, over, onToggle, toggleRef, path }) {
   const badges = useBadges();
   const [folded, setFolded] = useState(readGroups);
   const [pop, setPop] = useState(null); // "disp" | "acct"
@@ -266,8 +306,12 @@ function Panel({ rail, over, onToggle, path }) {
     write(GROUPS_KEY, JSON.stringify(n));
     return n;
   });
+  const popRef = useRef(null);
+  popRef.current = pop;
   const closePop = useCallback((refocus) => {
-    setPop((p) => { if (refocus) (p === "disp" ? setRef : acctRef).current?.focus(); return null; });
+    const p = popRef.current;
+    setPop(null);
+    if (refocus) (p === "disp" ? setRef : acctRef).current?.focus();
   }, []);
   // 레일 이름 툴팁 — UI 아이콘이라 300ms 뒤
   const tipOn = (e) => {
@@ -286,7 +330,7 @@ function Panel({ rail, over, onToggle, path }) {
       <div className="sh-p1">
         <Link to="/" className="sh-brand" aria-label="홈" data-tip="홈"><span className="sh-mark" aria-hidden="true" /><span className="sh-lbl">자산 대시보드</span>
           {import.meta.env.VITE_SAMPLE && <span className="sh-tag">샘플</span>}</Link>
-        <button type="button" className="sh-ib" aria-expanded={!icon} aria-label={icon ? "패널 펼치기" : "패널 접기"} onClick={onToggle}><Ico k={icon ? "panel-expand" : "panel-collapse"} /></button>
+        <button type="button" className="sh-ib" ref={toggleRef} aria-expanded={!icon} aria-label={icon ? "패널 펼치기" : "패널 접기"} onClick={onToggle}><Ico k={icon ? "panel-expand" : "panel-collapse"} /></button>
       </div>
       <div className="sh-p2" data-tip="찾기"><Find className="sh-find" /></div>
       <nav className="sh-p3" aria-label="화면">
@@ -294,7 +338,9 @@ function Panel({ rail, over, onToggle, path }) {
           const closed = !icon && folded.includes(g) && g !== cur;
           return (
             <div key={g} className="sh-grp">
-              <button type="button" className="sh-grp-h" aria-expanded={!closed} onClick={() => !icon && g !== cur && fold(g)} tabIndex={icon ? -1 : 0}>
+              {/* 레일에서는 구분선일 뿐이라 접근성 트리에서 뺀다. 현재 그룹은 접을 수 없다 */}
+              <button type="button" className="sh-grp-h" aria-expanded={icon ? undefined : !closed} aria-hidden={icon || undefined}
+                aria-disabled={!icon && g === cur ? true : undefined} onClick={() => !icon && g !== cur && fold(g)} tabIndex={icon ? -1 : 0} disabled={icon || undefined}>
                 <span>{gl}</span><Ico k="chevD" className={`sh-i sh-chev${closed ? " sh-closed" : ""}`} />
               </button>
               {!closed && items.map(([to, name, ic, b]) => {
@@ -304,7 +350,7 @@ function Panel({ rail, over, onToggle, path }) {
                 return (
                   <NavLink key={to} to={to} end className="sh-nav" data-tip={`${name}${bt ? ` · ${glyph} ${bt}` : ""}`}>
                     <Ico k={ic} /><span className="sh-lbl">{name}</span>
-                    {n > 0 && <span className={`sh-badge ${b}`}><span aria-hidden="true">{glyph}</span><span aria-hidden="true">{n}</span><span className="sh-sr">{bt}</span></span>}
+                    {n > 0 && <span className={`sh-badge ${b}`}><span aria-hidden="true">{glyph}</span><span aria-hidden="true">{n}</span><span className="sh-sr"> · {bt}</span></span>}
                     {n > 0 && <span className={`sh-dot ${b}`} aria-hidden="true">{glyph}</span>}
                   </NavLink>
                 );
@@ -349,6 +395,7 @@ export function Shell({ children }) {
   const [over, setOver] = useState(false);
   const [sub, setSub] = useState("");
   const [slot, setSlot] = useState(null);
+  const toggleRef = useRef(null);
   const rail = !wide || pref === "rail";
   const toggle = () => {
     if (!wide) { setOver((o) => !o); return; }
@@ -357,17 +404,12 @@ export function Shell({ children }) {
     write(PANEL_KEY, n);
   };
   useEffect(() => setOver(false), [pathname, wide]);
-  useEffect(() => {
-    if (!over) return undefined;
-    const key = (e) => e.key === "Escape" && setOver(false);
-    document.addEventListener("keydown", key);
-    return () => document.removeEventListener("keydown", key);
-  }, [over]);
+  useLayer(over, () => { setOver(false); toggleRef.current?.focus(); });
   const ctx = useMemo(() => ({ slot, setSub }), [slot]);
   return (
     <HeadCtx.Provider value={ctx}>
       <div className={`cl-app sh-app${rail ? " sh-rail" : ""}${over ? " sh-over" : ""}`}>
-        <Panel rail={rail} over={over} onToggle={toggle} path={pathname} />
+        <Panel rail={rail} over={over} onToggle={toggle} toggleRef={toggleRef} path={pathname} />
         {over && <div className="sh-scrim" onClick={() => setOver(false)} />}
         <div className="sh-col">
           <Header sub={sub} setSlot={setSlot} />
