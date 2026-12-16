@@ -1,6 +1,6 @@
 /* 디자인 토큰 — 값의 유일한 출처. 의미·대비 근거는 docs/redesign/03-visual-text.md §1. 다크는 OS 다크 · [data-theme="dark"] 두 블록에 같은 값. */
 :root{
-  --canvas:#F2F6F6; --surface:#FFFFFF; --sunk:#E8EFEF; --hair:#DCE5E4; --hair-strong:#C1CFCD;
+  --canvas:#F2F6F6; --surface:#FFFFFF; --sunk:#E8EFEF; --hair:#DCE5E4; --hair-strong:#7D9A96;
   --ink:#0F2328; --body:#2F4449; --muted:#56696E; --faint:#7A8D90;            /* 2.69 → 3.48 */
   --accent:#0F766E; --accent-hover:#0B5F58; --accent-wash:#E3F3F0; --accent-soft:#9FD3CB; --on-accent:#FFFFFF;
   --hero:#FFFFFF; --hero-line:#DCE5E4;
@@ -48,7 +48,7 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]):not([data-theme="dark"]){
-    --canvas:#0A1214; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#2E4245; /* sunk ΔE 1.80 → 3.70 */
+    --canvas:#0A1214; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70 */
     --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */
     --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;
     --hero:#111B1E; --hero-line:#1F2E31;
@@ -76,7 +76,7 @@
     --surface-2:#18262A;
     --series-deposit:#2A7A70;
     --tooltip-line:var(--hair-strong);
-    --div-zero:var(--hair-strong);                                             /* 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
+    --div-zero:#2E4245;                                                       /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
     --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
     --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
     --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */
@@ -86,7 +86,7 @@
   }
 }
 :root[data-theme="dark"]{
-  --canvas:#0A1214; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#2E4245; /* sunk ΔE 1.80 → 3.70 */
+  --canvas:#0A1214; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70 */
   --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */
   --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;
   --hero:#111B1E; --hero-line:#1F2E31;
@@ -114,7 +114,7 @@
   --surface-2:#18262A;
   --series-deposit:#2A7A70;
   --tooltip-line:var(--hair-strong);
-  --div-zero:var(--hair-strong);                                             /* 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
+  --div-zero:#2E4245;                                                       /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
   --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
   --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
   --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */
