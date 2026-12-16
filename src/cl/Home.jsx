@@ -1,280 +1,262 @@
-import { useMemo, useState } from "react";
+/*
+ * 개요 › 홈 `/`(04 · 01 §3.7 ⑤). 12컬럼 그리드 1개, 모든 카드 높이 고정(04 §2).
+ *   r1 H-02 점검 띠(c1–12, 접힘 40 · 항목 0이면 없음)
+ *   r2 총자산 카드 = H-03 총자산(c1–5) + H-04 기간 증감(c6–12), h150
+ *   r3 H-06 자산 추이(c1–7) · H-05 등락 분리 트리맵(c8–12), h320
+ *   r4 H-07 시장(c1–12), h210
+ *   r5 H-08 기간 매매 · H-09 이번 달 배당 · H-10 납입 목표(c1–4 · c5–8 · c9–12, h216). 배당 원천 없으면 c1–6 · c7–12
+ * 제목 · 기준일은 셸 헤더(02 §2.5), 기간 세그먼트는 헤더 H-R 슬롯(HeadControls). 상태는 카드 단위(04 §4).
+ * hover 공통 Tip 은 개선안 결정 대기 — 부품 onActive 로 연동 하이라이트(--link-ring + 이유 칩)만 잇는다.
+ */
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
-import { useAllocations, useDividends, useGoals, useXray } from "../lib/queries.js";
+import { useAllocations, useDataHealth, useDividends, useGoals, useXray } from "../lib/queries.js";
 import { useSources } from "../lib/sources.jsx";
-import { Failed, Loading } from "./Shell.jsx";
-import { GoalBars, InfoTip, ItemLink, PeriodSeg, PERIODS, scopeName, Side } from "./parts.jsx";
-import { drawTrend2, useChart } from "./charts.js";
-import { dLabel, dir, isoMs, krw, krwParts, md, monthsLeft, pctP, sKrw, shortName, tradeQty, won } from "./format.js";
-import "./trend.css";
+import { HeadControls } from "./Shell.jsx";
+import { EmptyState, ItemLink, scopeName, useOpenItem } from "./parts.jsx";
+import { CardError, Skeleton } from "./states.jsx";
+import { EqLine, ZeroRows } from "./bars.jsx";
+import { SplitTreemap, TreemapLegend, rangeP } from "./Treemap.jsx";
+import { monthsLeft, shortName } from "./format.js";
+import { HomePeriod, addDays, rangeQuery, resolveRange } from "./HomeRange.jsx";
+import { TrendCard } from "./HomeTrend.jsx";
+import { MarketCard } from "./HomeMarket.jsx";
+import { man1, manU, mmdd, pct, pp, tri, wonS, wonU } from "./homeFmt.js";
 import "./home.css";
 
-/** ISO 날짜 문자열(UTC) 더하기 */
-const addDays = (iso, n) => new Date(isoMs(iso) + n * 864e5).toISOString().slice(0, 10);
-const addMonths = (iso, n) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
-};
-/** 홈 화면 기간 = 공통 기간 + 앞뒤 1주·직접. 자산 추이 카드만 자체 기간(1년·전체) */
-const RANGES = [["1w", "1주"], ...PERIODS, ["custom", "직접"]];
-const MONTHS = { "1m": 1, "3m": 3, "6m": 6, "1y": 12 };
+const PERF_P = new Set(["1m", "3m", "6m", "ytd", "1y", "all"]);
+const Chev = () => <svg className="hm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>;
+/** 카드 머리 이동 링크 `화면 ›` */
+const Go = ({ to, children }) => <Link className="hm-lnk" to={to}>{children}<Chev /></Link>;
+/** 손익 값(손익색 + ▲▼) */
+const Pnl = ({ v, children, className = "" }) => (
+  <b className={`cl-num cl-${v > 0 ? "up" : v < 0 ? "down" : "flat"} ${className}`}>{tri(v) && <span className="hm-gl" aria-hidden="true">{tri(v)} </span>}{children}</b>
+);
+/** 연동 이유 칩 */
+const Cue = ({ link }) => (link?.cue ? <span className="hm-cue">{link.cue}</span> : null);
 
-/**
- * URL(?r= · ?from=&to=) → 화면 기간 { r, qFrom, from, to, note, label, past }.
- * API는 date_from 날의 종가를 시작값으로 쓰므로 qFrom = 보이는 시작일(from)의 하루 전.
- */
-function resolveRange(sp, asOf, first) {
-  const r = sp.get("r") || (sp.get("from") || sp.get("to") ? "custom" : "1w");
-  let qFrom, to = asOf, note = "";
-  if (r === "custom") {
-    to = sp.get("to") && sp.get("to") < asOf ? sp.get("to") : asOf;
-    if (sp.get("to") && sp.get("to") > asOf) note = `${md(asOf)}까지 반영`;
-    const f = sp.get("from") || addDays(to, -6);
-    qFrom = addDays(f, -1);
-  } else if (MONTHS[r]) qFrom = addMonths(asOf, -MONTHS[r]);
-  else if (r === "all") qFrom = first;
-  else qFrom = addDays(asOf, -7);
-  if (qFrom < first) { qFrom = first; note = note || `데이터 ${md(first)}부터`; }
-  if (qFrom > to) qFrom = to;
-  const label = r === "custom" ? `${md(addDays(qFrom, 1))}–${md(to)}` : RANGES.find((x) => x[0] === r)?.[1] || "1주";
-  return { r, qFrom, from: addDays(qFrom, 1), to, note, label, past: to !== asOf };
-}
-
-/** 화면 기간 요약 — 총자산 오른쪽과 시장 카드가 같은 쿼리를 나눠 쓴다 */
+/** 화면 기간 요약 — 총자산 수익률 소열 · 기간 증감이 같은 쿼리를 나눠 쓴다 */
 const useRangeSummary = (rg) => useQuery({
   queryKey: ["perf-sum", "range", rg.qFrom, rg.to],
   queryFn: () => api.get(`/performance/summary?date_from=${rg.qFrom}&date_to=${rg.to}`),
   placeholderData: (prev) => prev,
   enabled: rg.qFrom < rg.to,
 });
-/** 운용 수익률 { tot: 총수익률 여부, v } — 배당 원천이 없으면 가격 기준(성과 화면과 같다) */
-const opRet = (s) => {
-  const tot = s.return_basis === "total" && s.twr_total_pct != null;
-  return { tot, v: tot ? s.twr_total_pct : s.twr_pct };
-};
 
-/** 퍼센트 증감(손익색 · ▲▼). 값이 없으면 — */
-const Delta = ({ v, dec = 2 }) =>
-  v == null ? <b className="cl-num">—</b> : <b className={`cl-delta cl-${dir(v)} cl-num`}>{pctP(v, dec)}</b>;
-/** 큰 금액(숫자 + 단위). signed = 부호 붙임 */
-const Big = ({ v, signed, title, className = "" }) => {
-  const [n, u] = krwParts(v);
-  const s = signed && n !== "0" && n !== "—" ? (v > 0 ? "+" : "−") : "";
-  return <div className={`cl-big${className && ` ${className}`}`} title={title}><span className="cl-bn">{s}{n}</span><span className="cl-unit">{u}</span></div>;
-};
-const NO_PREV = <p className="cl-goal-note">비교할 전날 없음</p>;
+/* ───────────── H-02 점검 띠 ───────────── */
 
-/** 점검 항목 [{ title, tag, why, measure, go, to }] — 배분 범위 밖 · 쏠림 경고 · 남은 납입 목표 · 기준가 재산정 */
+const CATS = [["out", "◆", "범위 밖", "warn"], ["risk", "◐", "쏠림 주의", "part"], ["goal", "◐", "남은 납입", "part"], ["event", "◐", "재산정", "part"]];
+/** 점검 항목 [{ cat, name, measure, go, to }] — 범위 밖 · 쏠림 주의 · 남은 납입(첫 1개) · 재산정 */
 function useCheckItems(sumAll) {
   const { scopes, details } = useAllocations();
   const xray = useXray();
   const goals = useGoals();
   const loading = scopes.isLoading || xray.isLoading || goals.isLoading || details.some((d) => d.isLoading);
+  const failed = scopes.isError || xray.isError || goals.isError;
   const items = [];
-  details.forEach((d) => {
-    (d.data?.categories || []).forEach((c) => {
-      if (c.in_band === false)
-        items.push({
-          title: `${scopeName(d.data)} ${shortName(c.category_name)}`, tag: "범위 밖",
-          why: "목표 비중에서 멀어질수록 처음 정한 위험 수준과 달라집니다.",
-          measure: `${c.current_ratio_pct.toFixed(1)}% / ${c.target_ratio_pct}±${c.band_pp}`,
-          go: "리밸런싱 계산", to: `/allocation/rebal?scope=${d.data.scope_code}`,
-        });
+  details.forEach((d) => (d.data?.categories || []).forEach((c) => {
+    if (c.in_band === false) items.push({
+      cat: "out", name: `${scopeName(d.data)} ${shortName(c.category_name)}`, dev: Math.abs(c.current_ratio_pct - c.target_ratio_pct),
+      measure: `${c.current_ratio_pct.toFixed(1)}% / 목표 ${c.target_ratio_pct}±${c.band_pp}`, go: "리밸런싱 계산", to: `/allocation/rebal?scope=${d.data.scope_code}`,
     });
-  });
-  (xray.data?.rules || []).filter((r) => r.verdict === "warn").forEach((r) =>
-    items.push({
-      title: r.label, tag: "주의", why: r.detail,
-      measure: `${Number(r.value).toLocaleString("ko-KR")}${r.unit || ""} / 기준 ${Number(r.threshold?.warn).toLocaleString("ko-KR")}${r.unit || ""}`,
-      go: "쏠림 점검", to: "/concentration",
-    }));
+  }));
+  items.sort((a, b) => (b.dev || 0) - (a.dev || 0)); // 범위 밖은 가장 벗어난 항목부터
+  (xray.data?.rules || []).filter((r) => r.verdict === "warn").forEach((r) => items.push({
+    cat: "risk", name: r.label, go: "쏠림 점검", to: "/concentration",
+    measure: `${Number(r.value).toLocaleString("ko-KR")}${r.unit || ""} / 기준 ${Number(r.threshold?.warn).toLocaleString("ko-KR")}${r.unit || ""}`,
+  }));
   const g = goals.data?.goals?.find((x) => x.remaining_krw > 0);
   if (g) {
     const left = monthsLeft(goals.data.as_of);
-    items.push({
-      title: g.label, tag: "남음",
-      why: "연말까지 채우지 못하면 남은 금액만큼 목표(세액공제 한도)에 못 미칩니다.",
-      measure: `${krw(g.remaining_krw)} · 월 ${krw(g.remaining_krw / left)} × ${left}개월`,
-      go: "납입 계획", to: "/allocation/contrib",
-    });
+    items.push({ cat: "goal", key: g.key, name: g.label, measure: `남은 ${manU(g.remaining_krw)} · 월 ${manU(g.remaining_krw / left)} × ${left}개월`, go: "납입 계획", to: "/allocation/contrib" });
   }
-  if (sumAll.event_dates?.length)
-    items.push({
-      title: "기준가 재산정", tag: `${sumAll.event_dates.length}건`,
-      why: `${sumAll.event_dates.map(dLabel).join(", ")} 일회성 재산정이라 운용 실력과는 다릅니다.`,
-      measure: `빼면 운용 수익률 ${pctP(sumAll.twr_ex_events_pct)}`,
-      go: "성과", to: "/performance",
-    });
-  return { items, loading };
+  if (sumAll?.event_dates?.length) items.push({
+    cat: "event", name: "기준가 재산정", measure: `${sumAll.event_dates.length}건 · 제외 시 ${pct(sumAll.twr_ex_events_pct)}`, go: "성과", to: "/performance",
+  });
+  const order = CATS.map((c) => c[0]);
+  return { items: items.sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat)), loading, failed };
 }
 
-/** 점검 띠 — 기본 접힘('점검 n' + 대상 한 줄), 펼치면 대상 · 꼬리표 · 수치(+이유) · 행동 */
-function CheckBand({ sumAll }) {
+function CheckBand({ sumAll, link }) {
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
-  const { items, loading } = useCheckItems(sumAll);
-  if (loading) return <section className="cl-hm-checks" aria-busy="true"><div className="cl-hm-chk-row"><span className="cl-hm-chk-h">점검</span></div></section>;
-  if (!items.length)
-    return <section className="cl-hm-checks"><div className="cl-hm-chk-row"><span className="cl-hm-chk-h">점검</span><span className="cl-hm-chk-ok">✓ 이상 없음</span></div></section>;
+  const { items, loading, failed } = useCheckItems(sumAll);
+  if (loading) return <section className="hm-card hm-chk hm-c1-12" aria-label="점검" aria-busy="true"><div className="hm-chk-skel"><Skeleton rows={1} /></div></section>;
+  if (failed || !items.length) return null; // 0개 = 띠 없음(자리도 없음). 원천 실패도 그리지 않는다[추정 04 §3.1]
+  const sum = CATS.map(([cat, g, lab, cls]) => {
+    const l = items.filter((x) => x.cat === cat);
+    if (!l.length) return null;
+    return { cat, g, lab, cls, text: `${lab} ${l.length} · ${l.slice(0, 2).map((x) => x.name).join(", ")}${l.length > 2 ? ` 외 ${l.length - 2}` : ""}` };
+  }).filter(Boolean);
   return (
-    <section className="cl-hm-checks">
-      <button type="button" className="cl-hm-chk-row cl-hm-chk-toggle" aria-expanded={open} aria-controls="hm-checks" onClick={() => setOpen((o) => !o)}>
-        <span className="cl-hm-chk-h">점검 <span className="cl-num">{items.length}</span></span>
-        {!open && (
-          <span className="cl-hm-chk-sum">
-            {items.map((it, i) => <span key={`${it.to}-${it.tag}-${it.title}`}>{i > 0 && <span className="cl-hm-dot" aria-hidden="true"> · </span>}{it.title}<span className="cl-tag cl-chk-tag">{it.tag}</span></span>)}
-          </span>
-        )}
-        <svg className="cl-hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    <section className={`hm-card hm-chk hm-c1-12${link ? " hm-link" : ""}`} aria-label="점검">
+      <Cue link={link} />
+      <button type="button" className="hm-chk-t" aria-expanded={open} aria-controls="hm-chk-l" onClick={() => setOpen((o) => !o)}>
+        <span className="hm-chk-h">점검<span className="cl-num">{items.length}</span></span>
+        <span className="hm-chk-sum">
+          {sum.map((s, i) => (
+            <span key={s.cat}>
+              {i > 0 && <span className="hm-sep" aria-hidden="true">|</span>}
+              <span className={`hm-g-${s.cls}`} aria-hidden="true">{s.g}</span> {s.text}
+            </span>
+          ))}
+        </span>
+        <svg className="hm-i hm-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       {open && (
-        <ul className="cl-hm-chk-list" id="hm-checks">
-          {items.map((it, i) => (
-            <li key={`${it.to}-${it.tag}-${it.title}`}>
-              <b className="cl-hm-chk-t">{it.title}</b>
-              <span className="cl-tag cl-chk-tag">{it.tag}</span>
-              <span className="cl-hm-chk-m">
+        <ul className="hm-chk-l" id="hm-chk-l">
+          {items.map((it) => {
+            const c = CATS.find((x) => x[0] === it.cat);
+            return (
+              <li key={`${it.cat}-${it.name}`}>
+                <span className={`hm-g-${c[3]}`} role="img" aria-label={it.cat === "out" ? "범위 밖" : "주의"}>{c[1]}</span>
+                <b>{it.name}</b>
                 <span className="cl-num">{it.measure}</span>
-                {it.why && <small>{it.why}</small>}
-              </span>
-              <button type="button" className={i === 0 ? "cl-btn" : "cl-btn-ghost"} onClick={() => nav(it.to)}>{it.go}</button>
-            </li>
-          ))}
+                <button type="button" className="hm-btn-g" onClick={() => nav(it.to)}>{it.go}</button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
   );
 }
 
-/** 총자산 카드 — 왼쪽 = 끝 날짜 잔액 + 처음부터 누적, 오른쪽 = 화면 기간(RangePart) */
-function Total({ sumAll, rg, divOn, onLatest }) {
-  // 입금액/투자손익은 기간과 무관하게 처음부터 누적 — 기간 기준이면 이전 투자손익이 '입금액'으로 둔갑한다
-  const upto = useQuery({
-    queryKey: ["perf-sum", "upto", rg.to], enabled: rg.past,
-    queryFn: () => api.get(`/performance/summary?date_to=${rg.to}`), placeholderData: (prev) => prev,
-  });
-  const cum = rg.past ? upto.data : sumAll;
+/* ───────────── H-03 + H-04 총자산 카드 ───────────── */
+
+/** 기준일 전날(달력)이 토 · 일이면 '전 거래일 대비'(공휴일 판정 원천은 미확정, 04 §3.2) */
+const prevLabel = (to) => ([0, 6].includes(new Date(`${addDays(to, -1)}T00:00:00Z`).getUTCDay()) ? "전 거래일 대비" : "전일 대비");
+
+function TotalLeft({ ser, rg, rq, onLatest }) {
+  const capRef = useRef(null);
+  const [hideCap, setHideCap] = useState(false);
+  const pts = ser.data?.points || [];
+  let i = pts.length - 1;
+  while (i > 0 && pts[i].date > rg.to) i--;
+  const p = pts[i], p0 = i > 0 ? pts[i - 1] : null;
+  const inv = p?.invested_krw ?? 0, pnl = p ? p.market_value_krw - inv : 0;
+  useLayoutEffect(() => {
+    const el = capRef.current;
+    if (!el) return;
+    setHideCap(false);
+    requestAnimationFrame(() => { if (el.scrollWidth > el.clientWidth + 1) setHideCap(true); });
+  }, [inv, pnl]);
+  const s = rq.data?.has_data ? rq.data : null;
   const head = (
-    <div className="cl-panel-head">
-      <h2>총자산{rg.past && <span className="cl-tag">과거 시점</span>}</h2>
-      <span className="cl-sub cl-num">{md(rg.to)} 잔액</span>
-      {rg.past && <button type="button" className="cl-btn-text" onClick={onLatest}>최신으로</button>}
+    <div className="hm-lab" id="hm-tot-lab">
+      총자산
+      {rg.past && <><span className="hm-tag cl-num">{mmdd(rg.to)} 기준</span><button type="button" className="hm-btn-t" onClick={onLatest}>최신으로</button></>}
     </div>
   );
-  let left;
-  if (upto.isError) left = <Failed q={upto} what="총자산" />;
-  else if (!cum) left = <Loading />;
+  let main;
+  if (ser.isError) main = <>{head}<CardError what="자산 추이" q={ser} h={106} /></>;
+  else if (!p) main = <>{head}<Skeleton h={106} /></>;
   else {
-    // 배당 원천이 있으면 투자손익 = 지급 배당(평가금에 이미 있음)을 빼고 락일 배당을 더한 값
-    const div = divOn && cum.dividend_krw != null ? cum.dividend_krw : null;
-    const total = cum.end_value_krw, principal = cum.start_value_krw + cum.net_flow_krw, earned = total - principal - (cum.dividend_paid_krw || 0) + (div || 0);
-    // 입금액/투자손익 막대 — 이익은 입금액 뒤에 잇고, 손실은 입금액 끝의 잃은 몫을 빗금으로
-    const M = Math.max(1, principal + Math.max(0, earned));
-    const pw = (Math.max(0, principal) / M) * 100, ew = (Math.min(Math.abs(earned), Math.max(0, principal)) / M) * 100;
-    left = (
+    const dd = p0 ? p.market_value_krw - p0.market_value_krw - (p.invested_krw - p0.invested_krw) : null;
+    const ddp = p0 && p0.market_value_krw ? (dd / p0.market_value_krw) * 100 : null;
+    const lab = prevLabel(p.date), tot = inv + Math.max(pnl, 0) || 1;
+    main = (
       <>
-        <Big v={total} title={`${won(total)}원`} />
-        <div className="cl-hm-tcum"><span className="cl-tag">처음부터 누적</span></div>
-        <dl className="cl-hm-tdl">
-          <dt><span className="cl-label">내 돈 수익률</span><InfoTip term="mwr" /></dt>
-          <dd><Delta v={cum.mwr_period_pct} />{cum.annualizable && cum.mwr_pct != null && <span className="cl-mini-note cl-num">연 {pctP(cum.mwr_pct)}</span>}</dd>
-          <dt><span className="cl-sw" style={{ background: "var(--accent-soft)" }} /><span className="cl-label">입금액</span></dt>
-          <dd><b className="cl-num">{krw(principal)}</b></dd>
-          <dt>
-            <span className={`cl-sw cl-hm-sw-${dir(earned)}`} />
-            <span className="cl-label">투자손익</span><InfoTip term={div != null ? "earnTotal" : "earnPrice"} />
-            <span className="cl-tag">{div != null ? "배당 포함" : "가격"}</span>
-          </dt>
-          <dd><b className={`cl-num cl-${dir(earned)}`}>{sKrw(earned)}</b></dd>
-        </dl>
-        <div className="cl-hm-pe" role="img" aria-label={`입금액 ${krw(principal)}, 투자손익 ${sKrw(earned)}`}>
-          {earned >= 0 ? (
-            <><i className="cl-hm-pe-p" style={{ width: `${pw}%` }} /><i className="cl-hm-pe-e cl-up" style={{ width: `${ew}%` }} /></>
-          ) : (
-            <><i className="cl-hm-pe-p" style={{ width: `${pw - ew}%` }} /><i className="cl-hm-pe-e cl-down" style={{ width: `${ew}%` }} /></>
-          )}
+        {head}
+        <div className="hm-big"><span className="hm-bn">{Math.round(p.market_value_krw).toLocaleString("ko-KR")}</span><span className="hm-u">원</span></div>
+        {dd == null ? <div className="hm-dd">{lab} —</div> : (
+          <div className="hm-dd" role="group" tabIndex={0} aria-label={`${lab} ${wonS(dd)} ${pct(ddp)}`}>
+            {lab} <Pnl v={dd}>{wonS(dd)}</Pnl><span className="cl-num">({pct(ddp)})</span>
+          </div>
+        )}
+        <div className="hm-cum" role="img" tabIndex={0} aria-label={`처음부터 · 넣은 원금 ${wonU(inv)} · 손익 ${wonS(pnl)}`}>
+          <div className="hm-cum-bar" aria-hidden="true">
+            <i style={{ width: `${(Math.max(0, inv) / tot) * 100}%`, background: "var(--series-deposit)" }} />
+            {pnl > 0 && <i style={{ flex: 1, background: "var(--bar-rise)" }} />}
+          </div>
+          <div className="hm-cum-cap" ref={capRef} aria-hidden="true">
+            {!hideCap && <span>처음부터</span>}
+            <span className="hm-sw" style={{ background: "var(--series-deposit)" }} />넣은 원금 <span className="cl-num">{manU(inv)}</span>
+            <span className="hm-sw" style={{ background: `var(--bar-${pnl >= 0 ? "rise" : "fall"})` }} />손익 <Pnl v={pnl}>{man1(pnl)}</Pnl>
+          </div>
         </div>
       </>
     );
   }
+  const r1 = s ? s.twr_total_pct ?? s.twr_pct : null, r3 = s ? s.mwr_period_pct : null;
   return (
-    <div className="cl-panel cl-hero cl-hm-total">
-      {head}
-      <div className="cl-hm-tot2">
-        <div className="cl-hm-tl">{left}</div>
-        <div className="cl-hm-tr"><RangePart rg={rg} /></div>
-      </div>
+    <div className="hm-tot-l">
+      <div className="hm-tot-m">{main}</div>
+      <dl className="hm-rets" role="group" tabIndex={0}
+        aria-label={s ? `수익률 ${rg.label}: 총자산 ${pct(r1)}, 내 돈 ${pct(r3)}${r1 != null && r3 != null ? `, 차이 ${pp(r3 - r1)}` : ""}` : `수익률 ${rg.label}`}>
+        <div className="hm-rets-h">수익률 <span className="hm-tag hm-tag-s">{rg.label}</span></div>
+        {rq.isError ? <div className="hm-muted">불러오기 실패</div> : (
+          <>
+            <div><dt>총자산 수익률</dt><dd>{s ? <Pnl v={r1}>{pct(r1)}</Pnl> : rg.qFrom >= rg.to ? <b className="cl-num">—</b> : <span className="hm-skel-t" />}</dd></div>
+            <div><dt>내 돈 수익률</dt><dd>{s ? <Pnl v={r3}>{pct(r3)}</Pnl> : rg.qFrom >= rg.to ? <b className="cl-num">—</b> : <span className="hm-skel-t" />}</dd></div>
+          </>
+        )}
+      </dl>
     </div>
   );
 }
 
-/** 총자산 오른쪽 — 화면 기간 증감(입금이 섞여 손익색 없음) + 운용 수익률 + 입금 / 시장 → 가격 · 환 · 배당 */
-function RangePart({ rg }) {
-  const q = useRangeSummary(rg);
-  const s = q.data;
-  const pp = ["1m", "3m", "6m", "1y", "all"].includes(rg.r) ? `?p=${rg.r}` : "";
+const LINK_ROWS = [
+  { to: "tm", cue: "가격 요인의 종목별 내역" },
+  { to: "mkt", cue: "환 요인의 두 환율", fx: true },
+  { to: "dv", cue: "배당 요인의 지급 내역" },
+  null,
+];
+const amt = (v) => (Math.abs(v || 0) < 500 ? "0" : man1(v));
+
+function TotalRight({ rg, rq, onRow }) {
+  const s = rq.data;
+  const range = rg.r === "custom" ? rg.label : `${rg.label} · ${mmdd(rg.from)}–${mmdd(rg.to)}`;
   const head = (
-    <div className="cl-hm-tr-head">
-      <span className="cl-tag cl-num">{md(rg.from)}–{md(rg.to)}</span>
-      {rg.note && <span className="cl-hm-tr-note cl-num">{rg.note}</span>}
-      <Link className="cl-btn-text" to={`/performance${pp}#causes`}>성과 ›</Link>
+    <div className="hm-ch">
+      <h2>기간 증감</h2>
+      <span className="hm-sub cl-num">{range}</span>
+      <Go to={`/performance${PERF_P.has(rg.r) ? `?p=${rg.r}` : ""}#causes`}>성과</Go>
     </div>
   );
-  if (rg.qFrom >= rg.to) return <>{head}{NO_PREV}</>;
-  if (q.isError) return <>{head}<Failed q={q} what="기간 증감" /></>;
-  if (!s) return <>{head}<Loading /></>;
-  if (!s.has_data) return <>{head}<p className="cl-goal-note">기간 데이터 없음</p></>;
-  const ch = s.end_value_krw - s.start_value_krw, dep = s.net_flow_krw, mk = s.total_gain_krw;
-  const op = opRet(s);
-  const paid = Math.abs(s.dividend_paid_krw || 0) >= 1 ? s.dividend_paid_krw : null;
-  const rows = [
-    { k: dep < 0 ? "출금" : "입금", v: dep, kind: "dep" },
-    { k: "시장", v: mk, kind: "mk" },
-    { k: "가격", v: s.price_gain_krw, sub: true },
-    { k: "환", v: s.fx_gain_krw, sub: true },
-    ...(paid != null ? [{ k: "배당", v: paid, sub: true }] : []),
-  ];
-  const M = Math.max(1, ...rows.map((r) => Math.abs(r.v || 0)));
+  let body;
+  if (rg.qFrom >= rg.to || (s && !s.has_data)) body = <div className="hm-eq-none">기간 데이터 없음</div>;
+  else if (rq.isError) body = <CardError what="기간 증감" q={rq} h={94} />;
+  else if (!s) body = <Skeleton h={94} />;
+  else {
+    const ch = s.end_value_krw - s.start_value_krw, dep = s.net_flow_krw, mk = s.total_gain_krw;
+    const div = s.dividend_krw ?? 0; // 배당 = 락일 기준(04 §3.3). 기타도 같은 기준으로 맞춘다
+    const other = mk - s.price_gain_krw - s.fx_gain_krw - div;
+    const rows = [["가격", s.price_gain_krw], ["환", s.fx_gain_krw], ["배당", div], ["기타", other]].map(([label, v]) => ({ key: label, label, v, text: amt(v) }));
+    body = (
+      <>
+        <EqLine size="md" items={[
+          { name: "증감", v: ch, text: man1(ch), tone: "ink" },
+          { name: dep < 0 ? "출금" : "입금", v: dep, text: man1(dep), tone: "ink" },
+          { name: "시장", v: mk, text: man1(mk), tone: "pnl", glyph: true },
+        ]} />
+        <div className="hm-zb">
+          <ZeroRows rows={rows} layout="h04" role="img" label={`시장 몫 분해: ${rows.map((r) => `${r.label} ${r.text}`).join(", ")}`}
+            say={(r) => `${r.label} ${wonS(r.v)}`} onActive={(i) => onRow(i >= 0 ? LINK_ROWS[i] : null)} />
+        </div>
+      </>
+    );
+  }
+  return <div className="hm-tot-r" aria-busy={rq.isFetching}>{head}{body}</div>;
+}
+
+function TotalCard({ ser, rg, onLatest, onRow, link }) {
+  const rq = useRangeSummary(rg);
   return (
-    <div aria-busy={q.isFetching}>
-      {head}
-      <div className="cl-hm-rangefig">
-        <Big v={ch} signed />
-        <span className="cl-hm-kv">
-          <span className="cl-label">운용 수익률</span><InfoTip term={op.tot ? "twrTotal" : "twrOp"} />
-          <Delta v={op.v} />
-          {!op.tot && <span className="cl-tag">가격</span>}
-        </span>
-      </div>
-      <div className="cl-hm-flow" role="list">
-        {rows.map((r) => (
-          <div key={r.k} role="listitem" className={r.sub ? "cl-hm-flow-sub" : ""}>
-            <span className="cl-hm-flow-k">{r.k}</span>
-            <span className="cl-hm-track">
-              <i className={r.kind === "dep" ? `cl-hm-dep${r.v < 0 ? " cl-neg" : ""}` : `cl-${dir(r.v)}`} style={{ width: `${(Math.abs(r.v || 0) / M) * 100}%` }} />
-            </span>
-            {/* 입금은 성과가 아니라 잉크(DESIGN §1-4) */}
-            <b className={`cl-num${r.kind === "dep" ? "" : ` cl-${dir(r.v)}`}`}>{sKrw(r.v)}</b>
-          </div>
-        ))}
-      </div>
-      {(s.stale_days > 0 || s.event_dates?.length > 0) && (
-        <p className="cl-goal-note cl-num">
-          {s.stale_days > 0 && `누락 ${s.stale_days}일 · 직전 값`}
-          {s.stale_days > 0 && s.event_dates?.length > 0 && " · "}
-          {s.event_dates?.length > 0 && `재산정 ${s.event_dates.length}건 · 제외 시 ${pctP(s.twr_ex_events_pct, 2)}`}
-        </p>
-      )}
-    </div>
+    <section className={`hm-card hm-tot hm-c1-12${link ? " hm-link" : ""}`} aria-labelledby="hm-tot-lab">
+      <Cue link={link} />
+      <TotalLeft ser={ser} rg={rg} rq={rq} onLatest={onLatest} />
+      <TotalRight rg={rg} rq={rq} onRow={onRow} />
+    </section>
   );
 }
 
-const TOP = 5;
-/** 등락 TOP 5 — 보유 종목 원화 기간 등락률 상·하위 5 */
-function Movers({ rg }) {
+/* ───────────── H-05 등락 ───────────── */
+
+function MoversCard({ rg, onCell, link }) {
+  const open = useOpenItem();
   const q = useQuery({
     queryKey: ["movers", rg.qFrom, rg.to],
     queryFn: () => api.get(`/positions/movers?date_from=${rg.qFrom}&date_to=${rg.to}`),
@@ -282,163 +264,53 @@ function Movers({ rg }) {
     enabled: rg.qFrom < rg.to,
   });
   const d = q.data;
-  const rows = d?.rows || [];
-  const up = rows.filter((r) => r.change_pct > 0).sort((a, b) => b.change_pct - a.change_pct).slice(0, TOP);
-  const down = rows.filter((r) => r.change_pct < 0).sort((a, b) => a.change_pct - b.change_pct).slice(0, TOP);
-  const col = (label, list) => (
-    <div>
-      <span className="cl-label">{label}</span>
-      {list.length === 0 ? <p className="cl-goal-note">{label} 없음</p> : (
-        <ul className="cl-hm-mv">
-          {list.map((r) => (
-            <li key={r.product_code}>
-              <ItemLink code={r.product_code} title={r.start_date ? `${r.product_name} · ${md(r.start_date)}부터` : r.product_name}>{shortName(r.product_name)}{r.start_date ? <sup className="cl-hm-mv-late" aria-label={`${md(r.start_date)}부터`}>*</sup> : null}</ItemLink>
-              <span className={`cl-num cl-${dir(r.change_krw)}`}>{sKrw(r.change_krw)}</span>
-              <Delta v={r.change_pct} dec={1} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
+  let body;
+  if (rg.qFrom >= rg.to) body = <div className="hm-empty-c"><b>기간 데이터 없음</b></div>;
+  else if (q.isError) body = <CardError what="등락" q={q} h={260} />;
+  else if (!d) body = <Skeleton h={260} />;
+  else body = <SplitTreemap rows={d.rows || []} P={rangeP(rg.days)} onOpen={open} onActive={(info) => onCell(info?.kind === "cell" && info.row ? info : null)} />;
   return (
-    <div className="cl-panel" aria-busy={q.isFetching}>
-      <div className="cl-panel-head">
-        <h2>등락 TOP 5</h2>
-        <span className="cl-sub cl-num">{d?.clipped ? `${md(d.date_from)}부터` : rg.label} · 원화</span>
+    <section className={`hm-card hm-h320 hm-c8-12${link ? " hm-link" : ""}`} aria-labelledby="hm-tm-h" aria-busy={q.isFetching}>
+      <Cue link={link} />
+      <div className="hm-ch">
+        <h2 id="hm-tm-h">등락</h2>
+        <span className="hm-sub cl-num">{d?.clipped ? `${mmdd(d.date_from)}부터` : rg.label}</span>
+        <TreemapLegend className="hm-ch-r" />
       </div>
-      {rg.qFrom >= rg.to ? NO_PREV :
-        q.isError ? <Failed q={q} what="등락 TOP 5" /> : !d ? <Loading /> : !rows.length ? <p className="cl-goal-note">등락 없음</p> : (
-          <div className="cl-hm-mv2">{col("상승", up)}{col("하락", down)}</div>
-        )}
-      <div className="cl-hm-foot">
-        <span className="cl-num">비중 0.5% 미만 제외{d?.skipped ? ` · 시세 없음 ${d.skipped}` : ""}{rows.some((r) => r.start_date) ? " · 기간 중 편입은 첫 시세부터" : ""}</span>
-        <Link className="cl-btn-text" to="/portfolio">보유 ›</Link>
-      </div>
-    </div>
+      <div className="hm-tm">{body}</div>
+    </section>
   );
 }
 
-const OVERSEAS = new Set(["SPX", "COMP"]);
-const fmt2 = (v) => (v == null ? "—" : Math.abs(v).toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-/** 시장 스파크라인 72×20 — pts [{date, close}], end = 끝점 색(up·down·flat·fx). 보유 '3개월 추이'와 같은 그림 */
-function Spark({ pts, end }) {
-  const ok = (pts || []).filter((p) => p.close != null);
-  if (ok.length < 2) return <span className="cl-hm-spark-none" aria-hidden="true">—</span>;
-  const W = 72, H = 20;
-  const t0 = isoMs(ok[0].date), t1 = isoMs(ok[ok.length - 1].date);
-  const vs = ok.map((p) => p.close), lo = Math.min(...vs), hi = Math.max(...vs);
-  const x = (d) => ((isoMs(d) - t0) / (t1 - t0 || 1)) * (W - 4);
-  const y = (v) => 2 + (1 - (v - lo) / (hi - lo || 1)) * (H - 4);
-  const d = ok.map((p, i) => `${i ? "L" : "M"}${x(p.date).toFixed(1)},${y(p.close).toFixed(1)}`).join("");
-  const last = ok[ok.length - 1];
-  return (
-    <svg className="cl-hm-spark" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
-      <line className="cl-hm-spark-base" x1="0" x2={W - 4} y1={y(ok[0].close)} y2={y(ok[0].close)} />
-      <path className="cl-hm-spark-line" d={d} />
-      <circle className={`cl-hm-spark-end cl-hm-sp-${end}`} cx={x(last.date)} cy={y(last.close)} r="2.5" />
-    </svg>
-  );
-}
-/** 시장 — 지수 · 환율 종가와 기간 변동, 아래 내 운용 수익률 */
-function Market({ rg }) {
-  const q = useQuery({
-    queryKey: ["market", rg.qFrom, rg.to],
-    queryFn: () => api.get(`/market/overview?date_from=${rg.qFrom}&date_to=${rg.to}`),
-    placeholderData: (prev) => prev,
-    enabled: rg.qFrom < rg.to,
+/* ───────────── H-08 · H-09 · H-10 ───────────── */
+
+/** 같은 카드 다른 행 흐림(.45) + ↑/↓ 행 이동 · live. n = 행 수, say(i) */
+function useRows(n, say, onRow) {
+  const [cur, setCur] = useState(-1);
+  const [live, setLive] = useState("");
+  const go = (i, speak) => { setCur(i); onRow?.(i); if (speak && i >= 0) setLive(say(i)); };
+  const onKeyDown = (e) => {
+    if (!n) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") go(cur < 0 ? 0 : (cur + 1) % n, true);
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") go(cur < 0 ? 0 : (cur + n - 1) % n, true);
+    else if (e.key === "Home") go(0, true);
+    else if (e.key === "End") go(n - 1, true);
+    else if (e.key === "Escape") go(-1);
+    else return;
+    e.preventDefault();
+  };
+  const row = (i) => ({
+    className: cur >= 0 && cur !== i ? "hm-dim" : cur === i ? "hm-on" : "",
+    onPointerEnter: (e) => e.pointerType === "mouse" && go(i),
+    onPointerLeave: (e) => e.pointerType === "mouse" && go(-1),
   });
-  const sq = useRangeSummary(rg);
-  const d = q.data;
-  const idx = d?.indices_available ? d.indices || [] : [];
-  const items = [...idx.map((x) => ({ ...x, fx: false })), ...(d?.fx || []).map((x) => ({ ...x, fx: true }))];
-  const ovs = idx.filter((x) => OVERSEAS.has(x.key) && x.series?.length);
-  const ovDate = ovs.length ? ovs.map((x) => x.series[x.series.length - 1].date).sort()[0] : null;
-  const op = sq.data?.has_data ? opRet(sq.data) : null;
-  return (
-    <div className="cl-panel cl-hm-mkp" aria-busy={q.isFetching}>
-      <div className="cl-panel-head">
-        <h2>시장</h2>
-        <span className="cl-sub cl-num">{rg.label} · 종가</span>
-      </div>
-      {rg.qFrom >= rg.to ? NO_PREV :
-        q.isError ? <Failed q={q} what="시장" /> : !d ? <Loading /> : !items.length ? <p className="cl-goal-note">시장 데이터 없음</p> : (
-          <div className="cl-hm-mk" role="table" aria-label="시장 종가와 기간 변동">
-            <div role="row" className="cl-hm-mk-h">
-              <span role="columnheader">{idx.length ? "지수 · 환율" : "환율"}</span><span role="columnheader">종가</span><span role="columnheader">변동</span><span role="columnheader" aria-hidden="true" />
-            </div>
-            {items.map((x) => {
-              const dr = dir(x.change);
-              return (
-                <div role="row" key={x.key}>
-                  <span role="cell" className="cl-hm-mk-n">{x.name}</span>
-                  <span role="cell" className="cl-num">{fmt2(x.close)}</span>
-                  {/* 지수는 손익색, 환율은 잉크(▲▼·부호는 둘 다) */}
-                  <b role="cell" className={`cl-delta cl-${dr} cl-num${x.fx ? " cl-hm-ink" : ""}`}>
-                    {dr === "flat" ? "" : x.change > 0 ? "+" : "−"}{fmt2(x.change)} · {x.change_pct == null ? "—" : pctP(x.change_pct, 1)}
-                  </b>
-                  <span role="cell"><Spark pts={x.series} end={x.fx ? "fx" : dr} /></span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      <div className="cl-hm-mine">
-        <span className="cl-label">내 운용 수익률{op && !op.tot && <span className="cl-tag">가격</span>}</span>
-        <Delta v={op?.v} />
-      </div>
-      {ovDate && <div className="cl-hm-foot"><span className="cl-num">해외 {md(ovDate)} 현지 종가</span></div>}
-    </div>
-  );
+  return { cur, live, row, host: { tabIndex: 0, onKeyDown, onBlur: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) go(-1); } } };
 }
 
-const TREND_PER = [["1y", "1년"], ["all", "전체"]];
-/** 품질 등급 → 표시: partial = 일부 누락(◐), degraded = 이상(▲) */
-const QG = { partial: "part", degraded: "bad" };
-/** 자산 추이 — 평가금 · 입금액 두 선과 사이 면(이익·손실 구간). pts = 일별 계열, quality = 날짜별 품질 등급 */
-function TrendPanel({ pts, quality, divOn }) {
-  const [period, setPeriod] = useState("all");
-  const first = pts[0].date, last = pts[pts.length - 1].date;
-  const from = period === "1y" ? addMonths(last, -12) : first;
-  const data = useMemo(() => {
-    // 등급이 없는 날은 이월 여부로만 본다
-    const qOf = Object.fromEntries((quality || []).map((x) => [x.date, QG[x.grade] || "ok"]));
-    const sl = pts.filter((p) => p.date >= from);
-    return sl.map((p, i) => ({
-      date: p.date, v: p.market_value_krw, p: p.invested_krw, q: qOf[p.date] || (p.is_stale ? "part" : "ok"), ev: p.is_event,
-      flow: i ? p.invested_krw - sl[i - 1].invested_krw : 0, d: p.dividend_cum_krw ?? null, pd: p.dividend_paid_cum_krw || 0,
-    }));
-  }, [pts, quality, from]);
-  const on = divOn && data.some((o) => o.d != null);
-  const label = TREND_PER.find((p) => p[0] === period)[1];
-  const ref = useChart((host, W) => drawTrend2(host, W, data, { weekly: true, divOn: on, label }), [data, on, label]);
-  if (data.length < 2) return <div className="cl-panel"><p className="cl-goal-note">데이터 없음</p></div>;
-  const b = data[data.length - 1];
-  const nPart = data.filter((o) => o.q === "part").length, nBad = data.filter((o) => o.q === "bad").length;
-  return (
-    <div className="cl-panel">
-      <div className="cl-panel-head">
-        <div className="cl-trend-title">
-          <h2>자산 추이</h2>
-          <span className="cl-trend-fig cl-num">{krw(b.v)}</span>
-        </div>
-        <PeriodSeg items={TREND_PER} value={period} onChange={setPeriod} label="자산 추이 기간" />
-      </div>
-      <div className="cl-chart" ref={ref} />
-      <div className="cl-legend">
-        <span><i className="cl-lg-line" />평가금</span><span><i className="cl-lg-dash" />입금액</span>
-        <span><i className="cl-lg-wash-up" />이익 구간</span><span><i className="cl-lg-wash-down" />손실 구간</span>
-        {data.some((o) => o.ev) && <span><i className="cl-lg-ring" />기준가 재산정</span>}
-        {nPart > 0 && <span><span className="cl-q-part-t" aria-hidden="true">◐</span>일부 누락 {nPart}일</span>}
-        {nBad > 0 && <span><span className="cl-q-bad-t" aria-hidden="true">▲</span>이상 {nBad}일</span>}
-      </div>
-      {from < first && <p className="cl-goal-note cl-num" style={{ marginTop: 6 }}>데이터 {md(first)}부터</p>}
-    </div>
-  );
-}
+const NEXT = { "1w": "1m", "1m": "3m", "3m": "ytd", ytd: "6m", "6m": "1y", "1y": "all" };
 
-/** 기간 매매 — 매수 위 · 매도 아래, 각 금액 상위 5. 매수 = 낸 돈(원가 증가), 매도 = 판 수량 × 직전 평가액(추정) */
-function Trades({ rg }) {
+function TradesCard({ rg, onPick, wide }) {
+  const open = useOpenItem();
   const q = useQuery({
     queryKey: ["trades", rg.qFrom, rg.to],
     queryFn: () => api.get(`/positions/trades?date_from=${rg.qFrom}&date_to=${rg.to}`),
@@ -446,132 +318,185 @@ function Trades({ rg }) {
     enabled: rg.qFrom < rg.to,
   });
   const d = q.data;
-  const col = (side, label, total) => {
-    const list = (d.rows || []).filter((r) => r.side === side).slice(0, TOP);
-    return (
-      <div>
-        <div className="cl-hm-trd-h">
-          <Side s={side} />
-          <b className="cl-num">{side === "sell" && total ? `추정 ${krw(total)}` : krw(total)}</b>
-        </div>
-        {list.length === 0 ? <p className="cl-goal-note">{label} 없음</p> : (
-          <ul className="cl-hm-mv cl-hm-trd">
-            {list.map((r) => (
-              <li key={r.product_code}>
-                <span title={`${r.product_name} · ${r.count}회 · 마지막 ${md(r.last_date)}`}>{shortName(r.product_name)}</span>
-                <b className="cl-num">{krw(r.amount_krw)}</b>
-                <span className="cl-num cl-hm-trd-d">{tradeQty(r.qty, r.asset_type, true)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    );
-  };
+  const rows = useMemo(() => [...(d?.rows || [])].sort((a, b) => b.amount_krw - a.amount_krw).slice(0, 5), [d]);
+  const buyN = (d?.rows || []).filter((r) => r.side === "buy").length;
+  const mx = rows[0]?.amount_krw || 1;
+  const nav = useRows(rows.length, (i) => { const r = rows[i]; return `${r.product_name} ${r.side === "buy" ? "매수" : "매도"} ${wonU(r.amount_krw)} · ${r.count}회 · ${mmdd(r.last_date)}`; });
+  let body;
+  if (rg.qFrom >= rg.to) body = <div className="hm-empty-c"><b>기간 데이터 없음</b></div>;
+  else if (q.isError) body = <CardError what="기간 매매" q={q} h={166} />;
+  else if (!d) body = <Skeleton h={166} />;
+  else if (!d.rows?.length) body = <EmptyState h={166} title="기간 내 매매 없음" body="매수 0 · 매도 0" action={NEXT[rg.r] ? { label: "기간 넓히기", onClick: () => onPick(NEXT[rg.r]) } : undefined} />;
+  else body = (
+    <>
+      <div className="hm-sumline">매수 <b className="cl-num">{manU(d.buy_krw)}</b><span className="cl-num">{buyN}종목</span><span className="hm-dot" aria-hidden="true">·</span>매도 <b className={`cl-num${d.sell_krw ? "" : " hm-b-none"}`}>{d.sell_krw ? manU(d.sell_krw) : "없음"}</b></div>
+      <ul className="hm-trows" aria-label={`매매 상위 ${rows.length}`} {...nav.host}>
+        {rows.map((r, i) => (
+          <li key={`${r.side}-${r.product_code}`} {...nav.row(i)}>
+            <ItemLink code={r.product_code} tabIndex={-1}>{r.product_name}</ItemLink>
+            <span className="hm-dbar" aria-hidden="true"><i className={r.side === "sell" ? "sell" : ""} style={{ width: `${Math.max(4, (r.amount_krw / mx) * 100)}%` }} /></span>
+            <span className="cl-num hm-n">{manU(r.amount_krw)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="sr-only" aria-live="polite">{nav.live}</div>
+    </>
+  );
+  const onKey = (e) => { if (e.key === "Enter" && nav.cur >= 0) open(rows[nav.cur].product_code, e.currentTarget); };
   return (
-    <div className="cl-panel" aria-busy={q.isFetching}>
-      <div className="cl-panel-head">
-        <h2>기간 매매</h2>
-        <span className="cl-sub cl-num">{rg.label} · 원화</span>
-      </div>
-      {rg.qFrom >= rg.to ? NO_PREV :
-        q.isError ? <Failed q={q} what="기간 매매" /> : !d ? <Loading /> : (
-          <div className="cl-hm-mv2">{col("buy", "매수", d.buy_krw)}{col("sell", "매도", d.sell_krw)}</div>
-        )}
-      <div className="cl-hm-foot">
-        <span className="cl-num">매도는 직전 평가액 기준{d?.ignored ? ` · 수량만 바뀐 날 ${d.ignored}건 제외` : ""}</span>
-        <Link className="cl-btn-text" to="/trades">매매 ›</Link>
-      </div>
-    </div>
+    <section className={`hm-card hm-h216 ${wide ? "hm-c1-6" : "hm-c1-4"}`} aria-labelledby="hm-tr-h" aria-busy={q.isFetching} onKeyDown={onKey}>
+      <div className="hm-ch"><h2 id="hm-tr-h">기간 매매</h2><span className="hm-sub">{rg.label}</span><Go to="/trades">매매</Go></div>
+      {body}
+    </section>
   );
 }
 
-/** 이번 달 배당 — 받음 · 예정 · 다음 지급. 배당 데이터가 없으면 카드를 그리지 않는다 */
-function DividendCard() {
-  const q = useDividends("all", "pre");
-  const t = q.data?.available ? q.data.this_month : null;
-  if (q.data && !t) return null;
+function DividendCard({ q, link }) {
+  const t = q.data?.this_month;
+  const nav = useRows(1, () => `받음 ${wonU(t?.received_krw)} · 예정 ${wonU(t?.pending_krw)} · ${t?.pending_count || 0}건`);
+  const mon = t?.month ? `${+t.month.slice(5, 7)}월` : "이번 달";
+  let body;
+  if (q.isError) body = <CardError what="이번 달 배당" q={q} h={166} />;
+  else if (!q.data) body = <Skeleton h={166} />;
+  else {
+    const rec = t?.received_krw || 0, pend = t?.pending_krw || 0, tot = rec + pend;
+    const next = t?.next && (
+      <><dt>다음 지급</dt><dd><span className="cl-num">{mmdd(t.next.pay_date)}</span> <ItemLink code={t.next.product_code}>{t.next.product_name}</ItemLink> <span className="cl-num">{wonU(t.next.amount_krw)}</span></dd></>
+    );
+    body = !tot ? (
+      <>
+        <div className="hm-empty-c hm-empty-s"><b>이번 달 배당 없음</b></div>
+        {next && <dl className="hm-dl">{next}</dl>}
+      </>
+    ) : (
+      <>
+        <div className="hm-dvbig"><span className="hm-bn cl-num">{Math.round(rec).toLocaleString("ko-KR")}</span><span className="hm-u">원 받음</span></div>
+        <div className="hm-dvhit" role="img" aria-label={`받음 ${wonU(rec)}, 예정 ${wonU(pend)}`} {...nav.host}>
+          <div className="hm-dvbar" aria-hidden="true">
+            <i style={{ width: `${(rec / tot) * 100}%` }} />
+            {pend > 0 && <i className="exp" style={{ flex: 1 }} />}
+          </div>
+        </div>
+        <dl className="hm-dl">
+          <dt>받음</dt><dd className="cl-num">{wonU(rec)}</dd>
+          <dt>예정</dt><dd className="cl-num">{wonU(pend)} · {t.pending_count || 0}건{t.estimated_count ? ` · 추정 ${t.estimated_count}` : ""}</dd>
+          {next}
+        </dl>
+        <div className="sr-only" aria-live="polite">{nav.live}</div>
+      </>
+    );
+  }
   return (
-    <div className="cl-panel">
-      <div className="cl-panel-head">
-        <h2>이번 달 배당</h2>
-        <span className="cl-sub">세전</span>
-        <Link className="cl-btn-text" to="/dividend">배당 ›</Link>
-      </div>
-      {q.isError ? <Failed q={q} what="이번 달 배당" /> : !t ? <Loading /> : (
-        <>
-          <Big v={(t.received_krw || 0) + (t.pending_krw || 0)} className="cl-hm-big-sm" />
-          <dl className="cl-hm-dl">
-            <dt>받음</dt><dd className="cl-num">{krw(t.received_krw || 0)}</dd>
-            <dt>예정</dt><dd className="cl-num">{krw(t.pending_krw || 0)}{t.pending_count ? ` · ${t.pending_count}건${t.estimated_count ? ` · 추정 ${t.estimated_count}` : ""}` : ""}</dd>
-            {t.next && <><dt>다음 지급</dt><dd className="cl-num"><span title={t.next.product_name}>{md(t.next.pay_date)} · {shortName(t.next.product_name)}</span></dd></>}
-          </dl>
-        </>
-      )}
-    </div>
+    <section className={`hm-card hm-h216 hm-c5-8${link ? " hm-link" : ""}`} aria-labelledby="hm-dv-h">
+      <Cue link={link} />
+      <div className="hm-ch"><h2 id="hm-dv-h">이번 달 배당</h2><span className="hm-sub">{mon} · 세전</span><Go to="/dividend">배당</Go></div>
+      {body}
+    </section>
   );
 }
+
+function GoalsCard({ wide, onBehind }) {
+  const nav0 = useNavigate();
+  const q = useGoals();
+  const gs = q.data?.goals || [];
+  const nav = useRows(gs.length, (i) => { const g = gs[i]; return `${g.label} 실적 ${g.progress_pct}% · 목표 ${wonU(g.target_krw)} · 진행 눈금 ${g.pace_pct}%`; },
+    (i) => onBehind(i >= 0 && gs[i] && !gs[i].on_track && gs[i].remaining_krw > 0));
+  let body;
+  if (q.isError) body = <CardError what="납입 목표" q={q} h={166} />;
+  else if (!q.data) body = <Skeleton h={166} />;
+  else if (!gs.length) body = <EmptyState h={166} title="납입 목표 없음" action={{ label: "목표 설정", onClick: () => nav0("/allocation/settings") }} />;
+  else body = (
+    <>
+      <div className="hm-goals" aria-label={`납입 목표 ${gs.length} · 연 진행 ${q.data.pace_pct}%`} {...nav.host}>
+        {gs.map((g, i) => (
+          <div key={g.key} {...nav.row(i)}>
+            <div className="hm-gl-t"><span>{g.label}</span><span className="cl-num">{manU(g.actual_krw)} / {manU(g.target_krw)}</span></div>
+            <div className="hm-gbar" aria-hidden="true">
+              <i style={{ width: `${Math.min(100, g.progress_pct)}%` }} />
+              <span className="hm-pace" style={{ left: `calc(${Math.min(100, g.pace_pct ?? q.data.pace_pct)}% - 1px)` }} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="sr-only" aria-live="polite">{nav.live}</div>
+    </>
+  );
+  return (
+    <section className={`hm-card hm-h216 ${wide ? "hm-c7-12" : "hm-c9-12"}`} aria-labelledby="hm-gl-h">
+      <div className="hm-ch"><h2 id="hm-gl-h">납입 목표</h2>{q.data?.year && <span className="hm-sub">{q.data.year}년</span>}<Go to="/allocation/contrib">납입</Go></div>
+      {body}
+    </section>
+  );
+}
+
+/* ───────────── 화면 ───────────── */
 
 export default function Home() {
   const src = useSources();
   const [sp, setSp] = useSearchParams();
   const sum = useQuery({ queryKey: ["perf-sum", "all"], queryFn: () => api.get("/performance/summary?preset=all") });
   const ser = useQuery({ queryKey: ["series-value", "all"], queryFn: () => api.get("/performance/series?metric=value&preset=all") });
+  const dh = useDataHealth();
+  const divQ = useDividends("all", "pre", { enabled: src.dividend });
   const pts = ser.data?.points || [];
-  const ready = sum.data && pts.length > 0;
-  const rg = ready ? resolveRange(sp, sum.data.as_of, pts[0].date) : null;
-  const [draft, setDraft] = useState(null);
-  const editing = draft != null || rg?.r === "custom";
-  const pick = (k) => {
-    if (k === "custom") { setDraft({ from: rg.from, to: rg.to }); return; }
-    setDraft(null);
-    setSp(k === "1w" ? {} : { r: k }, { replace: true });
-  };
-  const dv = draft || (rg ? { from: rg.from, to: rg.to } : null);
-  const bad = dv && dv.from > dv.to;
-  const apply = (e) => {
-    e.preventDefault();
-    if (!bad) { setSp({ from: dv.from, to: dv.to }, { replace: true }); setDraft(null); }
-  };
+  const settled = (sum.data || sum.isError) && (ser.data || ser.isError);
+  const asOf = sum.data?.as_of || ser.data?.meta?.as_of || dh.data?.as_of;
+  const first = pts[0]?.date || (asOf ? `${+asOf.slice(0, 4) - 10}${asOf.slice(4)}` : null);
+  const rg = settled && asOf ? resolveRange(sp, asOf, first) : null;
+  const [link, setLink] = useState(null); // { to: 'chk'|'tot'|'tm'|'mkt'|'dv', cue, fx }
+  const pick = useCallback((k) => setSp(rangeQuery(k), { replace: true }), [setSp]);
+  const custom = useCallback((v) => setSp({ r: "custom", from: v.from, to: v.to }, { replace: true }), [setSp]);
+  const lk = (to) => (link?.to === to ? link : null);
+  const divOn = src.dividend && !(divQ.data && !divQ.data.available);
   return (
-    <section>
-      <div className="cl-page-head">
-        <div><h1>홈</h1>{sum.data?.as_of && <p className="cl-num">{md(sum.data.as_of)} 종가</p>}</div>
-        {rg && <PeriodSeg items={RANGES} value={editing ? "custom" : rg.r} onChange={pick} label="화면 기간" />}
-      </div>
-      {rg && editing && (
-        <form className="cl-range-form cl-hm-range" onSubmit={apply}>
-          <label className="cl-field" htmlFor="rg-from">시작일<input id="rg-from" type="date" min={addDays(pts[0].date, 1)} max={sum.data.as_of} value={dv.from} onChange={(e) => setDraft({ ...dv, from: e.target.value })} /></label>
-          <label className="cl-field" htmlFor="rg-to">끝일<input id="rg-to" type="date" min={addDays(pts[0].date, 1)} max={sum.data.as_of} value={dv.to} onChange={(e) => setDraft({ ...dv, to: e.target.value })} /></label>
-          <button className="cl-btn" type="submit" disabled={bad || !dv.from || !dv.to}>적용</button>
-          {bad && <span className="cl-mini-note" role="alert">시작일이 끝일보다 늦음</span>}
-        </form>
+    <section className="hm">
+      <HeadControls>
+        <HomePeriod rg={rg} first={first} asOf={asOf} onPick={pick} onCustom={custom} />
+      </HeadControls>
+      {!rg ? <HomeSkeleton /> : (
+        <div className="hm-grid">
+          <CheckBand sumAll={sum.data} link={lk("chk")} />
+          <TotalCard ser={ser} rg={rg} onLatest={() => pick("1m")} link={lk("tot")} onRow={setLink} />
+          {ser.isError ? <ErrCard cls="hm-h320 hm-c1-7" title="자산 추이" q={ser} h={260} /> : <TrendCard pts={pts} quality={ser.data?.meta?.quality} />}
+          <MoversCard rg={rg} link={lk("tm")} onCell={(info) => setLink(info ? { to: "tot", cue: "이 종목 몫이 들어간 요인" } : null)} />
+          <MarketCard rg={rg} asOf={asOf} link={lk("mkt")} />
+          <TradesCard rg={rg} onPick={pick} wide={!divOn} />
+          {divOn && <DividendCard q={divQ} link={lk("dv")} />}
+          <GoalsCard wide={!divOn} onBehind={(on) => setLink(on ? { to: "chk", cue: "점검 띠의 같은 항목" } : null)} />
+        </div>
       )}
-      {sum.isError ? <Failed q={sum} what="성과 요약" /> : ser.isError ? <Failed q={ser} what="자산 추이" /> :
-        !ready ? <Loading /> : (
-          <div className="cl-hm">
-            <CheckBand sumAll={sum.data} />
-            <div className="cl-hm-row21">
-              <Total sumAll={sum.data} rg={rg} divOn={src.dividend} onLatest={() => pick("1w")} />
-              <Movers rg={rg} />
-            </div>
-            <div className="cl-hm-row21">
-              <TrendPanel pts={pts} quality={ser.data?.meta?.quality} divOn={src.dividend} />
-              <Market rg={rg} />
-            </div>
-            <div className="cl-hm-row3">
-              <Trades rg={rg} />
-              {src.dividend && <DividendCard />}
-              <div className="cl-panel">
-                <div className="cl-panel-head">
-                  <h2>납입 목표</h2>
-                  <Link className="cl-btn-text" to="/allocation/contrib">납입 ›</Link>
-                </div>
-                <GoalBars />
-              </div>
-            </div>
-          </div>
-        )}
     </section>
   );
 }
+
+function ErrCard({ cls, title, q, h }) {
+  return (
+    <section className={`hm-card ${cls}`} aria-label={title}>
+      <div className="hm-ch"><h2>{title}</h2></div>
+      <CardError what={title} q={q} h={h} />
+    </section>
+  );
+}
+
+/** 첫 로딩 — 셸 · 카드 머리를 먼저 그리고 본문은 줄무늬(높이 = 최종) */
+function HomeSkeleton() {
+  const C = ({ cls, title, h }) => (
+    <section className={`hm-card ${cls}`} aria-busy="true">
+      {title && <div className="hm-ch"><h2>{title}</h2></div>}
+      <Skeleton h={h} />
+    </section>
+  );
+  return (
+    <div className="hm-grid">
+      <C cls="hm-chk hm-c1-12 hm-chk-skel" h={12} />
+      <C cls="hm-tot hm-tot-skel hm-c1-12" h={116} />
+      <C cls="hm-h320 hm-c1-7" title="자산 추이" h={260} />
+      <C cls="hm-h320 hm-c8-12" title="등락" h={260} />
+      <C cls="hm-mkt hm-mkt-skel hm-c1-12" title="시장" h={152} />
+      <C cls="hm-h216 hm-c1-4" title="기간 매매" h={156} />
+      <C cls="hm-h216 hm-c5-8" title="이번 달 배당" h={156} />
+      <C cls="hm-h216 hm-c9-12" title="납입 목표" h={156} />
+    </div>
+  );
+}
+
