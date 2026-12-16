@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>매매 · 자산 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<!-- 빌드: node docs/redesign/tools/build-trades.mjs (셸 = home 원본 표식 구간, 토큰 · hover = screen-kit 사본, 본문 = 이 파일 → docs/redesign/assets/trades.html). 규격 10-trades.md
+     URL 옵션: ?theme= · ?sign=global · ?rail · ?scope=<묶음> · ?p=1m|3m|ytd|6m|1y|all · ?view=product · ?side=buy|sell · ?all(접힌 행 펼침) · ?amt=bar(금액 막대 B안) · ?item=<코드> · ?qa
+     ?state= loading · error · empty · excl([시안] 제외 건 주석) -->
+<style>
+/*__CSS_SHELL__*/
+/*__CSS_TOK__*/
+/*__CSS_TIP__*/
+/*__CSS_KIT__*/
+/* ── 매매 본문 (10-trades.md §2 · §3) ── */
+.kv b.flat{color:var(--muted)}
+.bar1 .pills.sm{flex:none}
+.bar1 .right .n{color:var(--ink);font-weight:600}
+.tx .c-dt{width:88px}
+.tx .c-nm{min-width:200px}
+.tx td.c-nm{max-width:360px}
+.tx .c-nm .nmb{max-width:100%}
+.tx .c-ac{color:var(--body)}
+.tx .c-sd{width:56px}
+.tx tfoot td{height:36px}
+.tx tfoot tr + tr td{border-top:0}
+.tx .amtb{position:relative;display:inline-block;min-width:96px}
+.tx .amtb i{position:absolute;right:0;top:50%;height:16px;margin-top:-8px;background:var(--databar);border-radius:2px;z-index:0}
+.tx .amtb span{position:relative;z-index:1;padding-left:4px}
+.foldr td{border-bottom:0;height:36px}
+</style>
+</head>
+<body>
+<!--__BODY_TOP__-->
+    <main class="main"><div class="wrap"><div class="grid" id="grid">
+
+      <!-- r1 · 1.1–1.4 T-01 지표 4칸 h118 -->
+      <section class="card kpi c1-3" id="kB" aria-labelledby="kBL"></section>
+      <section class="card kpi c4-6" id="kS" aria-labelledby="kSL"></section>
+      <section class="card kpi c7-9" id="kN" aria-labelledby="kNL"></section>
+      <section class="card kpi c10-12" id="kR" aria-labelledby="kRL"></section>
+
+      <!-- r2 · 2.1 T-02 툴바(한 줄 막대 48) -->
+      <section class="card bar1 c1-12" id="tbar" aria-label="매매 보기와 방향">
+        <span class="grpk" id="vwL">보기</span><div class="pills sm" role="group" aria-labelledby="vwL" id="vw"></div>
+        <span class="grpk" id="sdL">방향</span><div class="pills sm" role="group" aria-labelledby="sdL" id="sd"></div>
+        <div class="right" id="tcount"></div>
+      </section>
+
+      <!-- r3 · 3.1 T-03 내역 표(가변) -->
+      <section class="card c1-12" id="txCard" aria-labelledby="txH">
+        <div class="ch"><h2 id="txH">매매 내역</h2><span class="sub" id="txSub"></span></div>
+        <div id="txBody"></div>
+      </section>
+
+    </div></div></main>
+<!--__BODY_BOT__-->
+<script>
+const DATA = /*__DATA__*/null;
+/*__JS_SHELL__*/
+/*__JS_HOVER__*/
+/*__JS_KIT__*/
+/* ══ 매매 본문 ══ */
+const SCOPES6 = [["all", "전체"], ["ISA", "ISA"], ["BROKERAGE", "위탁"], ["PENSION_SAVINGS", "연금저축"], ["RETIREMENT", "퇴직연금"], ["CRYPTO", "가상자산"]];
+const PER = [["1m", "1개월"], ["3m", "3개월"], ["ytd", "올해"], ["6m", "6개월"], ["1y", "1년"], ["all", "전체"]];
+const VIEWS = [["day", "날짜별"], ["product", "종목별"]], SIDES = [["all", "전체"], ["buy", "매수"], ["sell", "매도"]];
+const SCN = Object.fromEntries(SCOPES6), PN = Object.fromEntries(PER);
+const pick = (items, v, d) => (items.some(([k]) => k === v) ? v : d);
+let scope = pick(SCOPES6, Q.get("scope"), "all"), per = pick(PER, Q.get("p"), "3m"), view = pick(VIEWS, Q.get("view"), "day"), side = pick(SIDES, Q.get("side"), "all");
+let showAll = Q.has("all");
+const AMT = Q.get("amt") === "bar";
+const FOLD = 20;
+GL.sell = ["매도", "매도 금액은 그날 평가액에 판 수량을 곱한 추정값이다."];
+GL.real = ["실현손익", "매도 금액에서 판 수량의 매입 원가를 뺀 값이다. 매도 금액이 추정이라 실현손익도 추정이다."];
+GL.buy = ["매수", "매수 금액은 그날 원가 증가분이다. 수량은 원가 변화를 수량 변화로 나눠 맞춘다."];
+const nextDay = (d) => new Date(Date.parse(d + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
+// 내역 행: [0 날짜, 1 계좌, 2 코드, 3 이름, 4 자산유형, 5 방향 b|s, 6 수량, 7 금액, 8 실현손익]
+function model() {
+  const h = { ...DATA.head[`${scope}|${per}`] };
+  if (ST === "excl") { h.ign = 2; h.unp = 1; } // [시안] 제외 건 주석
+  const ev = DATA.ev[scope].filter((x) => x[0] > h.from && x[0] <= h.to).sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : a[3].localeCompare(b[3])));
+  const start = nextDay(h.from), cross = start.slice(0, 4) !== h.to.slice(0, 4);
+  return { h, ev, start, cross, fd: (d) => (cross ? ymd(d) : md(d)) };
+}
+
+/* ── r1 지표 4칸 ── */
+function drawKpis(D) {
+  const { h, ev } = D, nB = ev.filter((x) => x[5] === "b").length, nS = ev.length - nB, nP = new Set(ev.filter((x) => x[5] === "b").map((x) => x[2])).size, net = h.buy - h.sell;
+  const tagP = [PN[per]];
+  kpiCell($("#kB"), { label: "매수", tags: tagP, gl: "buy", val: big(h.buy), tail: nB ? `<span class="n">${nB}</span>건 · <span class="n">${nP}</span>종목` : "기간 내 매수 없음", aria: `매수 ${PN[per]} ${wonU(h.buy)}, ${nB}건` });
+  kpiCell($("#kS"), { label: "매도", tags: tagP, gl: "sell", val: big(h.sell), tail: nS ? `<span class="n">${nS}</span>건 · 추정` : "기간 내 매도 없음", aria: `매도 ${PN[per]} ${wonU(h.sell)}, ${nS}건, 추정` });
+  kpiCell($("#kN"), { label: "순매수", tags: tagP, val: `<b>${sgn(Math.round(net))}${won(net)}</b><span class="u">원</span>`, tail: `매수 <span class="n">${nB}</span>건 · 매도 <span class="n">${nS}</span>건`, aria: `순매수 ${PN[per]} ${wonD(net)}` });
+  const rv = h.real;
+  kpiCell($("#kR"), { label: "실현손익", tags: [...tagP, "추정"], gl: "real", val: rv ? big(rv, true) : `<b class="flat">0</b><span class="u">원</span>`, tail: nS ? `매도 <span class="n">${nS}</span>건 기준` : "기간 내 매도 없음", aria: `실현손익 ${PN[per]} 추정 ${wonD(rv)}` });
+}
+
+/* ── r2 툴바 · r3 내역 표 ── */
+function drawTable(D) {
+  const { h, ev, fd, start } = D;
+  const shown = side === "all" ? ev : ev.filter((x) => x[5] === (side === "buy" ? "b" : "s"));
+  const prods = new Set(shown.map((x) => x[2])).size;
+  $("#tcount").innerHTML = `<span>${view === "day" ? `<span class="n">${shown.length}</span>건 · <span class="n">${prods}</span>종목` : `<span class="n">${prods}</span>종목 · <span class="n">${shown.length}</span>건`}</span>`;
+  $("#txSub").textContent = `${PN[per]} · ${fd(start)}–${fd(h.to)} · ${SCN[scope]}`;
+  const body = $("#txBody");
+  if (!ev.length) {
+    body.innerHTML = `<div class="empty"><b>기간 내 매매 없음</b><span>${PN[per]} · ${SCN[scope]}</span><button type="button" class="btn-g" id="emptyAct">${per !== "all" ? "기간 넓히기" : "전체 묶음 보기"}</button></div>`;
+    $("#emptyAct").onclick = () => { if (per !== "all") { per = "all"; setQ({ p: "all" }); pills($("#period"), PER, per, onPer); } else { scope = "all"; setQ({ scope: null }); pills($("#scopeP"), SCOPES6, scope, onScope); } drawAll(); };
+    return;
+  }
+  if (!shown.length) { body.innerHTML = `<div class="empty"><b>기간 내 ${side === "buy" ? "매수" : "매도"} 없음</b><span>${PN[per]} · ${SCN[scope]}</span><button type="button" class="btn-g" id="emptyAct">방향 전체</button></div>`; $("#emptyAct").onclick = () => { side = "all"; setQ({ side: null }); pills($("#sd"), SIDES, side, onSide); drawAll(); }; return; }
+  const sideC = (s) => `<span class="sidec ${s}">${s === "b" ? "매수" : "매도"}</span>`;
+  const real = (v, s) => (s === "b" || v == null ? `<span class="mut">—</span>` : `${sgn(Math.round(v))}${won(v)}`);
+  const qtyT = (q, at) => (at === "CRYPTO" ? (+q).toFixed(4) : nf.format(Math.round(q))) + `<span class="u" style="font-size:11px;color:var(--muted)">${unitQ(at)}</span>`;
+  const mx = Math.max(...shown.map((x) => x[7]));
+  const amt = (v) => (AMT ? `<span class="amtb"><i style="width:${Math.max(2, (v / mx) * 100).toFixed(1)}%" aria-hidden="true"></i><span>${won(v)}</span></span>` : won(v));
+  const nm = (code, name) => `<button type="button" class="nmb" data-item="${code}" aria-haspopup="dialog" title="${esc(name)}">${esc(name)}</button>`;
+  let rows, cols, unit, n;
+  if (view === "day") {
+    n = shown.length; unit = "건"; cols = 7;
+    rows = (showAll ? shown : shown.slice(0, FOLD)).map((x) => `<tr><td class="c-dt r" style="text-align:left">${fd(x[0])}</td><td class="c-nm">${nm(x[2], x[3])}</td><td class="c-ac">${esc(x[1])}</td><td class="c-sd">${sideC(x[5])}</td><td class="r">${qtyT(x[6], x[4])}</td><td class="r">${amt(x[7])}</td><td class="r ${x[5] === "s" ? dir(x[8]) : ""}">${real(x[8], x[5])}</td></tr>`).join("");
+    var headR = `<th scope="col" class="c-dt">날짜</th><th scope="col" class="c-nm">종목</th><th scope="col">계좌</th><th scope="col" class="c-sd">구분</th><th scope="col" class="r">수량</th><th scope="col" class="r">금액</th><th scope="col" class="r">실현손익</th>`;
+  } else {
+    const g = {};
+    shown.forEach((x) => { const k = x[2] + x[5]; const r = (g[k] ||= { code: x[2], name: x[3], at: x[4], s: x[5], n: 0, q: 0, a: 0, real: 0, last: x[0] }); r.n++; r.q += x[6]; r.a += x[7]; r.real += x[8] || 0; if (x[0] > r.last) r.last = x[0]; });
+    const list = Object.values(g).sort((a, b) => b.a - a.a);
+    n = list.length; unit = "줄"; cols = 7;
+    rows = (showAll ? list : list.slice(0, FOLD)).map((r) => `<tr><td class="c-nm">${nm(r.code, r.name)}</td><td class="c-sd">${sideC(r.s)}</td><td class="r">${r.n}회</td><td class="r">${qtyT(r.q, r.at)}</td><td class="r">${amt(r.a)}</td><td class="r ${r.s === "s" ? dir(r.real) : ""}">${real(r.s === "s" ? r.real : null, r.s)}</td><td class="r">${fd(r.last)}</td></tr>`).join("");
+    var headR = `<th scope="col" class="c-nm">종목</th><th scope="col" class="c-sd">구분</th><th scope="col" class="r">횟수</th><th scope="col" class="r">수량</th><th scope="col" class="r">금액</th><th scope="col" class="r">실현손익</th><th scope="col" class="r">마지막</th>`;
+  }
+  const fold = n > FOLD ? `<tr class="foldr"><td colspan="${cols}"><button type="button" class="foldb" id="foldB" aria-expanded="${showAll}">${showAll ? `처음 ${FOLD}${unit}만 보기` : `나머지 ${n - FOLD}${unit} 펼치기`}</button></td></tr>` : "";
+  const sum = (s) => shown.filter((x) => x[5] === s), sB = sum("b"), sS = sum("s");
+  const tot = (lbl, arr, s) => { const a = arr.reduce((p, x) => p + x[7], 0), r = arr.reduce((p, x) => p + (x[8] || 0), 0);
+    return view === "day" ? `<tr><td class="c-dt">${lbl}</td><td class="c-nm">${arr.length}건</td><td></td><td class="c-sd">${sideC(s)}</td><td></td><td class="r">${won(a)}</td><td class="r ${s === "s" ? dir(r) : ""}">${s === "s" ? `${sgn(Math.round(r))}${won(r)}` : '<span class="mut">—</span>'}</td></tr>`
+      : `<tr><td class="c-nm">${lbl} · ${arr.length}건</td><td class="c-sd">${sideC(s)}</td><td></td><td></td><td class="r">${won(a)}</td><td class="r ${s === "s" ? dir(r) : ""}">${s === "s" ? `${sgn(Math.round(r))}${won(r)}` : '<span class="mut">—</span>'}</td><td></td></tr>`; };
+  const foot = (sB.length ? tot("합계", sB, "b") : "") + (sS.length ? tot(sB.length ? "" : "합계", sS, "s") : "");
+  const excl = [h.ign && `원가 변화 없이 수량만 바뀐 날 ${h.ign}건`, h.unp && `환율 없는 날 ${h.unp}건`].filter(Boolean);
+  body.innerHTML = `<table class="tbl tx"><caption class="sr">${view === "day" ? "날짜별" : "종목별"} 매매, 금액 단위 원. 종목 이름을 누르면 종목 드로어가 열린다</caption><thead><tr>${headR}</tr></thead><tbody>${rows}${fold}</tbody><tfoot>${foot}</tfoot></table>${excl.length ? `<p class="note">${excl.join(" · ")} 제외</p>` : ""}`;
+  if ($("#foldB")) $("#foldB").onclick = () => { showAll = !showAll; setQ({ all: showAll ? "" : null }); drawTable(model()); $("#foldB").focus(); };
+  body.querySelectorAll(".nmb").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); openItem(b.dataset.item, b); }));
+}
+
+/* ── 시작 ── */
+function drawAll() { const D = model(); drawKpis(D); drawTable(D); }
+const onScope = (k) => { scope = k; setQ({ scope: k === "all" ? null : k }); drawAll(); };
+const onPer = (k) => { per = k; setQ({ p: k === "3m" ? null : k }); drawAll(); };
+const onSide = (k) => { side = k; setQ({ side: k === "all" ? null : k }); drawAll(); };
+setTheme(Q.get("theme") || "system");
+if (Q.get("sign")) setSign(Q.get("sign"));
+drawNav(); applyRail(); drawFoot();
+$("#asof").textContent = `${md(DATA.asOf)} 종가`;
+pills($("#scopeP"), SCOPES6, scope, onScope);
+pills($("#period"), PER, per, onPer);
+pills($("#vw"), VIEWS, view, (k) => { view = k; setQ({ view: k === "day" ? null : k }); drawAll(); });
+pills($("#sd"), SIDES, side, onSide);
+pills($("#thP"), [["system", "기기"], ["light", "라이트"], ["dark", "다크"]], themePref, setTheme);
+pills($("#sgP"), [["kr", "▲ 빨강"], ["global", "▲ 초록"]], html.dataset.sign, setSign);
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { applyRail(); }, 120); });
+abToggle("금액 열", "amt", [["plain", "A"], ["bar", "B"]], AMT ? "bar" : "plain");
+QA_SAMPLES = [["KPI 값", "#kB .kv b", "color", 4.5], ["KPI 꼬리", "#kB .kt", "color", 4.5], ["표 숫자", ".tx tbody td.r", "color", 4.5], ["표 머리", ".tx th", "color", 4.5], ["계좌", ".tx .c-ac", "color", 4.5], ["매도 칩 테두리", ".sidec.s", "color", 4.5], ["접기 버튼", "#foldB", "color", 4.5], ["실현손익(상승)", ".tx td.up", "color", 4.5]];
+var QA_SAMPLES;
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  if (ST === "empty") { scope = "BROKERAGE"; per = "1m"; pills($("#scopeP"), SCOPES6, scope, onScope); pills($("#period"), PER, per, onPer); } // 샘플 실제 0건 조합(위탁 · 1개월)
+  drawAll();
+  if (ST === "loading") { $("#grid").classList.add("is-loading"); shellLoading(); $("#txBody").innerHTML = ""; $("#txCard").style.height = "216px"; } // 가변 카드 스켈레톤 = 머리 + 3행(02 §2.8)
+  if (ST === "error") { // /positions/trades 실패 → 지표 4칸 한 줄 오류 + 내역 카드 오류
+    ["#kB", "#kS", "#kN", "#kR"].forEach((s) => { const c = $(s); c.classList.add("is-err"); c.querySelectorAll(".kv,.kt").forEach((x) => (x.style.visibility = "hidden")); c.insertAdjacentHTML("beforeend", `<div class="err" role="alert" style="top:44px;bottom:12px;flex-direction:row;gap:10px"><b style="font-size:13px">매매 불러오기 실패</b></div>`); });
+    $("#txBody").innerHTML = ""; cardErr($("#txCard"), "매매", "b41c07"); $("#txCard").style.height = "216px"; $("#tcount").textContent = "";
+  }
+  const it = Q.get("item"); if (it) openItem(it, document.querySelector(`[data-item="${it}"]`));
+  if (Q.has("qa")) runQA();
+});
+
+/* ── 자기 검증(?qa) ── */
+function runQA() {
+  qaCommon((out, fail, Rc) => {
+    const t = $(".tx"); if (t) { if (t.scrollWidth > $("#txCard").clientWidth - 40 + 1) fail(`내역 표 넘침 ${t.scrollWidth}`); const nm = t.querySelector("th.c-nm"); if (nm && nm.getBoundingClientRect().width < 199.5) fail(`종목 열 200 미만 ${Math.round(nm.getBoundingClientRect().width)}`); out.push(`table w=${Math.round(Rc(t).width)} name=${nm ? Math.round(Rc(nm).width) : "-"} rows=${t.tBodies[0].rows.length} view=${view} side=${side}`); }
+    document.querySelectorAll(".kpi .kv").forEach((k) => { if (k.scrollWidth > k.clientWidth + 1) fail(`KPI 값 넘침 ${k.id}`); });
+    out.push("kpi value y/w: " + [...document.querySelectorAll(".kpi .kv")].map((k) => `${k.id}=${Math.round(Rc(k).top - Rc(k.closest(".card")).top)}/${Math.round(Rc(k).width)}`).join(" "));
+    const b = $("#tbar"); if (b.scrollWidth > b.clientWidth + 1) fail("툴바 넘침");
+  });
+}
+</script>
+</body>
+</html>

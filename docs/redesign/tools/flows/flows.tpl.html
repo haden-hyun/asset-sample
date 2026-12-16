@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>입출금 · 자산 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<!-- 빌드: node docs/redesign/tools/build-flows.mjs (셸 = home 원본 표식 구간, 토큰 · hover = screen-kit 사본, 본문 = 이 파일 → docs/redesign/assets/flows.html). 규격 09-flows.md
+     URL 옵션: ?theme= · ?sign=global · ?rail · ?scope=<묶음> · ?p=1m|3m|ytd|6m|1y|all · ?kind=dep,q,ev · ?open=YYYY-MM(그 달 펼침) · ?focus=mb&k=n · ?qa
+     ?state= loading · error · empty · gaps([시안] 누락 · 재산정 예시) -->
+<style>
+/*__CSS_SHELL__*/
+/*__CSS_TOK__*/
+/*__CSS_TIP__*/
+/*__CSS_KIT__*/
+/* ── 입출금 본문 (09-flows.md §2 · §3) ── */
+/* 1.1 한 줄 막대: 종류 필 · 기간 요약 · 전체 기준 태그 */
+.kinds{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--sunk);border:1px solid var(--hair)}
+.kinds button{height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.kinds button:hover{color:var(--ink)}
+.kinds button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--hair-strong);font-weight:600}
+.kinds .g{font-size:11px;color:var(--q-part)}
+.kinds i{width:8px;height:8px;border-radius:2px;background:var(--flow-in)}
+.bar1 .tagx{cursor:default}
+.bar1 .lnk{margin-left:0}
+/* 2.1 월별 입출금 h180 */
+.h180{height:180px}
+.mlg{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted)}
+.mlg span{display:inline-flex;align-items:center;gap:5px}
+.mlg i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.mb{height:116px;margin-top:8px}
+.mb svg{display:block;overflow:visible}
+.mb .col{cursor:pointer}
+.mb .col rect.hit{fill:transparent}
+.mb .col.on rect.hit{fill:var(--ink-wash)}
+.mb .col.hv-dim .bar{opacity:.45}
+.mb .ml{font:500 11px var(--f-num);fill:var(--muted)}
+.mb .mq{font:11px var(--f-ui);fill:var(--q-part)}
+.mb .col.cur .ml{fill:var(--ink);font-weight:600}
+/* 3.1 월별 타임라인(가변) */
+.tl{margin-top:8px}
+.tm + .tm{border-top:1px solid var(--hair)}
+.tmh{width:100%;height:40px;display:grid;grid-template-columns:20px 88px minmax(0,1fr) auto;column-gap:8px;align-items:center;text-align:left;font-size:13px;color:var(--body);border-radius:6px}
+.tmh[aria-expanded]:hover{background:var(--ink-wash)}
+.tmh.hl{background:var(--ink-wash)}
+.tmh svg{width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:2;transition:transform var(--dur)}
+.tmh[aria-expanded="true"] svg{transform:rotate(180deg)}
+.tmh .ym{font-weight:600;color:var(--ink);white-space:nowrap}
+.tmh .ds{display:flex;gap:12px;min-width:0;overflow:hidden;white-space:nowrap}
+.tmh .ds .n{color:var(--ink)}
+.tmh .ds .mut{color:var(--muted)}
+.tmh .net{font:600 13px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.trow{height:32px;display:grid;grid-template-columns:20px 88px 72px minmax(0,1fr) auto;column-gap:8px;align-items:center;font-size:12px;color:var(--body);white-space:nowrap}
+.trow .dt{grid-column:2;font:500 12px var(--f-num);color:var(--muted);font-variant-numeric:tabular-nums}
+.trow .ty{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:500}
+.trow .ty i{width:8px;height:8px;border-radius:2px;flex:none}
+.trow .ty .g{font-size:11px;color:var(--q-part)}
+.trow .ds{min-width:0;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
+.trow .am{font:500 12px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+.trow.q.hl,.trow.ev.hl{background:var(--ink-wash);border-radius:6px}
+.trow .lk{font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}
+.trow .lk:hover{text-decoration:underline;text-underline-offset:3px}
+</style>
+</head>
+<body>
+<!--__BODY_TOP__-->
+    <main class="main"><div class="wrap"><div class="grid" id="grid">
+
+      <!-- r1 · 1.1 종류 필터 · 기간 요약(한 줄 막대 48, 머리 없음) -->
+      <section class="card bar1 c1-12" id="fbar" aria-label="종류 필터와 기간 요약">
+        <div class="kinds" role="group" aria-label="종류" id="kinds"></div>
+        <div class="sum" id="fsum"></div>
+        <div class="right" id="fright"></div>
+      </section>
+
+      <!-- r2 · 2.1 월별 입출금 h180 -->
+      <section class="card h180 c1-12" id="mbCard" aria-labelledby="mbH">
+        <div class="ch"><h2 id="mbH">월별 입출금</h2><span class="sub" id="mbSub"></span>
+          <span class="mlg" aria-hidden="true"><span><i style="background:var(--flow-in)"></i>입금</span><span><i style="background:var(--flow-out)"></i>출금</span><span><svg width="10" height="10"><circle cx="5" cy="5" r="3.5" fill="var(--flow-net)" stroke="var(--flow-net-ring)" stroke-width="1.5"/></svg>순 금액</span><span><span style="color:var(--q-part)">◐</span>누락 · 재산정</span></span></div>
+        <div class="mb host" id="mb" role="img"></div>
+        <div class="sr"><table id="mbSr"></table></div>
+      </section>
+
+      <!-- r3 · 3.1 월별 타임라인(가변) -->
+      <section class="card c1-12" id="tlCard" aria-labelledby="tlH">
+        <div class="ch"><h2 id="tlH">월별 타임라인</h2><span class="sub" id="tlSub"></span></div>
+        <div class="tl" id="tl"></div>
+      </section>
+
+    </div></div></main>
+<!--__BODY_BOT__-->
+<script>
+const DATA = /*__DATA__*/null;
+/*__JS_SHELL__*/
+/*__JS_HOVER__*/
+/*__JS_KIT__*/
+/* ══ 입출금 본문 ══ */
+const SCOPES6 = [["all", "전체"], ["ISA", "ISA"], ["BROKERAGE", "위탁"], ["PENSION_SAVINGS", "연금저축"], ["RETIREMENT", "퇴직연금"], ["CRYPTO", "가상자산"]];
+const PER = [["1m", "1개월"], ["3m", "3개월"], ["ytd", "올해"], ["6m", "6개월"], ["1y", "1년"], ["all", "전체"]];
+const SCN = Object.fromEntries(SCOPES6), PN = Object.fromEntries(PER);
+const KINDS = [["dep", "입출금"], ["q", "누락"], ["ev", "재산정"]];
+let scope = SCN[Q.get("scope")] ? Q.get("scope") : "all";
+let per = PN[Q.get("p")] ? Q.get("p") : "ytd";
+let kinds = (Q.get("kind") || "dep,q,ev").split(",").filter((k) => KINDS.some(([x]) => x === k));
+if (!kinds.length) kinds = ["dep", "q", "ev"];
+const GAPS = ST === "gaps" ? DATA.gapDemo : DATA.gaps, EVS = ST === "gaps" ? DATA.evDemo : DATA.events; // [시안] 누락 · 재산정 예시
+const openM = new Set((Q.get("open") || "").split(",").filter(Boolean));
+const manS = (v) => (Math.round(v / 1e3) === 0 ? "0" : sgn(v) + manU(v)); // 만 단위 부호(손익 아님: 잉크 + 부호)
+let CROSS = false; // 기간이 해를 넘으면 날짜 YY.MM.DD · 월 'YY년 n월'
+const fd = (d) => (CROSS ? ymd(d) : md(d));
+const ymL = (ym) => (CROSS ? `${ym.slice(2, 4)}년 ${+ym.slice(5)}월` : `${+ym.slice(5)}월`);
+
+/** 화면 데이터 한 벌: 기간 · 묶음 · 종류 적용. 누락 · 재산정은 묶음과 무관한 전체 기준(02 §4.4) */
+function model() {
+  const s = DATA.starts[per], inR = (d) => !s || d >= s;
+  const fl = DATA.flows[scope].filter(([d, v]) => inR(d) && Math.abs(v) >= 1000);
+  const first = s || (DATA.flows.all[0] || [DATA.asOf])[0];
+  CROSS = first.slice(0, 4) !== DATA.asOf.slice(0, 4);
+  const months = [];
+  for (let y = +first.slice(0, 4), m = +first.slice(5, 7); `${y}-${String(m).padStart(2, "0")}` <= DATA.asOf.slice(0, 7); m === 12 ? (y++, (m = 1)) : m++) months.push(`${y}-${String(m).padStart(2, "0")}`);
+  const M = Object.fromEntries(months.map((ym) => [ym, { ym, flows: [], q: [], ev: [] }]));
+  fl.forEach(([d, v]) => M[d.slice(0, 7)]?.flows.push([d, v]));
+  GAPS.filter(([d]) => inR(d)).forEach(([d, n]) => M[d.slice(0, 7)]?.q.push([d, n]));
+  EVS.filter(([d]) => inR(d)).forEach(([d, mg]) => M[d.slice(0, 7)]?.ev.push([d, mg]));
+  for (const m of Object.values(M)) { m.in = m.flows.filter((x) => x[1] > 0).reduce((a, x) => a + x[1], 0); m.out = m.flows.filter((x) => x[1] < 0).reduce((a, x) => a + x[1], 0); m.nIn = m.flows.filter((x) => x[1] > 0).length; m.nOut = m.flows.length - m.nIn; m.net = m.in + m.out; }
+  return { s, fl, months: months.map((ym) => M[ym]) };
+}
+
+/* ── 1.1 종류 필터 · 기간 요약 ── */
+function drawBar(D) {
+  $("#kinds").innerHTML = KINDS.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${kinds.includes(k)}">${k === "dep" ? '<i aria-hidden="true"></i>' : '<span class="g" aria-hidden="true">◐</span>'}${l}</button>`).join("");
+  $("#kinds").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.k; kinds = kinds.includes(k) ? (kinds.length > 1 ? kinds.filter((x) => x !== k) : kinds) : [...kinds, k]; setQ({ kind: kinds.length === 3 ? null : kinds.join(",") }); drawAll(); $(`#kinds [data-k="${k}"]`).focus(); };
+  const ins = D.fl.filter((x) => x[1] > 0), outs = D.fl.filter((x) => x[1] < 0), tin = ins.reduce((a, x) => a + x[1], 0), tout = outs.reduce((a, x) => a + x[1], 0);
+  const dep = kinds.includes("dep");
+  $("#fsum").innerHTML = dep ? `<span>입금 <b>${ins.length}</b>일 · <b>${manS(tin)}</b></span><span class="sep">·</span><span>출금 <b>${outs.length}</b>일 · <b>${manS(tout)}</b></span><span class="sep">·</span><span>순 <b>${manS(tin + tout)}</b></span>`
+    : `<span>입출금 숨김</span>`;
+  $("#fbar").setAttribute("aria-label", `종류 필터와 기간 요약, ${PN[per]} ${SCN[scope]}, 입금 ${ins.length}일 ${wonD(tin)}, 출금 ${outs.length}일 ${wonD(tout)}, 순 ${wonD(tin + tout)}`);
+  $("#fright").innerHTML = (scope !== "all" ? `<span class="tagx" id="allTag" tabindex="0" role="note" aria-label="누락 · 재산정은 전체 기준">누락 · 재산정 전체 기준</span>` : "") + `<a class="lnk" href="#">수기 입력${chevR}</a>`;
+  if (scope !== "all") uiTip($("#allTag"), () => tH("전체 기준", SCN[scope]) + tN("누락 · 재산정은 계좌와 무관해 묶음으로 거르지 않는다. 입출금만 고른 묶음 기준이다."), "ui", "below");
+}
+
+/* ── 2.1 월별 입출금(틀 A, 데이터 마크 · 클릭 → 그 달 펼침) ── */
+function drawBars(D) {
+  const host = $("#mb"), W = host.clientWidth, H = 116, mo = D.months;
+  const first = mo[0].ym, last = mo.at(-1).ym;
+  $("#mbSub").textContent = `${PN[per]} · ${CROSS || first.slice(0, 4) !== last.slice(0, 4) ? `${first.slice(2, 4)}.${first.slice(5)}–${last.slice(2, 4)}.${last.slice(5)}` : `${+first.slice(5)}–${+last.slice(5)}월`} · ${SCN[scope]}`;
+  const dep = kinds.includes("dep");
+  const maxIn = Math.max(1, ...mo.map((m) => m.in)), maxOut = Math.max(0, ...mo.map((m) => -m.out));
+  const T = 4, LB = 16, QR = 12, plotH = H - T - LB - QR, z = T + plotH * (maxIn / (maxIn + maxOut || 1));
+  const sc = plotH / (maxIn + maxOut || 1), n = mo.length, slot = W / n, bw = Math.max(4, Math.min(40, slot * 0.56));
+  const qRow = T + plotH + 2, lRow = H - 3;
+  let out = `<line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="var(--hair-strong)"/>`;
+  mo.forEach((m, i) => {
+    const cx = slot * (i + 0.5), x = cx - bw / 2;
+    const hIn = dep ? Math.max(m.in > 0 ? 2 : 0, m.in * sc) : 0, hOut = dep ? Math.max(m.out < 0 ? 2 : 0, -m.out * sc) : 0;
+    const qs = (kinds.includes("q") ? m.q.length : 0) + (kinds.includes("ev") ? m.ev.length : 0);
+    const net = dep && m.flows.length ? `<circle cx="${cx}" cy="${z - m.net * sc}" r="3.5" fill="var(--flow-net)" stroke="var(--flow-net-ring)" stroke-width="2"/>` : "";
+    out += `<g class="col${m.ym === DATA.asOf.slice(0, 7) ? " cur" : ""}" data-i="${i}"><rect class="hit" x="${slot * i + 1}" y="0" width="${slot - 2}" height="${H}" rx="6"/>
+      ${hIn ? `<rect class="bar" x="${x}" y="${z - hIn}" width="${bw}" height="${hIn}" rx="2" fill="var(--flow-in)"/>` : ""}${hOut ? `<rect class="bar" x="${x}" y="${z}" width="${bw}" height="${hOut}" rx="2" fill="var(--flow-out)"/>` : ""}${net}
+      ${qs ? `<text class="mq" x="${cx}" y="${qRow + 9}" text-anchor="middle">◐${qs > 1 ? qs : ""}</text>` : ""}
+      <text class="ml" x="${cx}" y="${lRow}" text-anchor="middle">${n > 13 && i % 2 && i !== n - 1 ? "" : CROSS ? (m.ym.endsWith("-01") || i === 0 ? `${m.ym.slice(2, 4)}.${+m.ym.slice(5)}` : +m.ym.slice(5)) : `${+m.ym.slice(5)}월`}</text></g>`;
+  });
+  host.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true">${out}</svg>`;
+  host.setAttribute("aria-label", `월별 입출금 ${PN[per]} ${SCN[scope]}, ${mo.length}개월, ←/→ 달 이동, Enter 그 달 펼침`);
+  $("#mbSr").innerHTML = `<caption>월별 입출금(원)</caption><thead><tr><th>달</th><th>입금</th><th>출금</th><th>순</th><th>누락</th><th>재산정</th></tr></thead><tbody>${mo.map((m) => `<tr><th>${ymL(m.ym)}</th><td>${wonD(m.in)}</td><td>${wonD(m.out)}</td><td>${wonD(m.net)}</td><td>${m.q.length}</td><td>${m.ev.length}</td></tr>`).join("")}</tbody>`;
+  markHost(host, {
+    mode: "beside", dim: true,
+    anchor: (i) => host.querySelector(`[data-i="${i}"] rect.hit`),
+    html: (i) => { const m = mo[i], tot = m.in - m.out || 1;
+      return tH(m.ym.slice(0, 4) !== DATA.asOf.slice(0, 4) || CROSS ? `${m.ym.slice(2, 4)}년 ${+m.ym.slice(5)}월` : `${+m.ym.slice(5)}월`, PN[per]) + tV(`${manS(m.net)}원`, "순 금액")
+        + tR(`입금 ${m.nIn}일`, tM(m.in / tot, "var(--flow-in)"), manS(m.in)) + tR(`출금 ${m.nOut}일`, tM(-m.out / tot, "var(--flow-out)"), manS(m.out))
+        + (m.q.length + m.ev.length ? tR("주의 표식", "", `누락 ${m.q.length} · 재산정 ${m.ev.length}`) : "") + tN("<kbd>Enter</kbd> 그 달 펼침"); },
+    say: (i) => { const m = mo[i]; return `${ymL(m.ym)}, 입금 ${wonD(m.in)}, 출금 ${wonD(m.out)}, 순 ${wonD(m.net)}`; },
+    link: (i) => { const h = $(`#tl .tm[data-ym="${mo[i].ym}"] .tmh`); if (h) { h.classList.add("hl"); link($("#tlCard"), "같은 달 내역"); } },
+    click: (i) => { const ym = mo[i].ym; openM.add(ym); setQ({ open: [...openM].join(",") }); drawTimeline(model()); const t = $(`#tl .tm[data-ym="${ym}"]`); if (t) t.scrollIntoView({ block: "nearest" }); },
+  });
+}
+const _unlink = unlink; unlink = function () { _unlink(); document.querySelectorAll("#tl .hl").forEach((e) => e.classList.remove("hl")); }; // eslint-disable-line no-func-assign
+
+/* ── 3.1 월별 타임라인: 달마다 한 줄(누르면 펼침), 누락 · 재산정 행은 늘 보인다 ── */
+const chevD2 = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function drawTimeline(D) {
+  const dep = kinds.includes("dep");
+  const blocks = D.months.slice().reverse().map((m) => {
+    const items = [...(kinds.includes("q") ? m.q.map(([d, n]) => ({ d, k: "q", n })) : []), ...(kinds.includes("ev") ? m.ev.map(([d, mg]) => ({ d, k: "ev", mg })) : [])].sort((a, b) => (a.d < b.d ? 1 : -1));
+    const hasF = dep && m.flows.length > 0;
+    if (!hasF && !items.length) return "";
+    const isOpen = hasF && openM.has(m.ym);
+    const head = hasF
+      ? `<button type="button" class="tmh" aria-expanded="${isOpen}" data-ym="${m.ym}">${chevD2}<span class="ym">${ymL(m.ym)}</span><span class="ds"><span>입금 <span class="n">${m.nIn}</span>일 · 출금 <span class="n">${m.nOut}</span>일</span><span class="mut">입금 <span class="n">${manS(m.in)}</span> · 출금 <span class="n">${manS(m.out)}</span></span></span><span class="net">순 ${manS(m.net)}</span></button>`
+      : `<div class="tmh"><span></span><span class="ym">${ymL(m.ym)}</span><span class="ds"><span class="mut">입출금 ${dep ? "없음" : "숨김"}</span></span><span></span></div>`;
+    const days = isOpen ? m.flows.slice().reverse().map(([d, v]) => `<div class="trow"><span class="dt">${fd(d)}</span><span class="ty"><i style="background:var(--flow-${v > 0 ? "in" : "out"})"></i>${v > 0 ? "입금" : "출금"}</span><span class="ds">${scope === "all" ? "" : "계좌 사이 이체 포함"}</span><span class="am">${wonD(v)}</span></div>`).join("") : "";
+    const tag = scope !== "all" ? `<span class="tagx">전체 기준</span>` : "";
+    const its = items.map((e) => `<div class="trow ${e.k}" data-d="${e.d}"><span class="dt">${fd(e.d)}</span><span class="ty"><span class="g" aria-label="${e.k === "q" ? "누락" : "재산정"}">◐</span>${e.k === "q" ? "누락" : "재산정"}</span><span class="ds">${e.k === "q" ? `${e.n}건 직전 값으로 채움` : `일간 ${e.mg == null ? "—" : pct(e.mg)} · 성과에 포함`}${tag}</span><a class="lk" href="#">흐름 ›</a></div>`).join("");
+    return `<div class="tm" data-ym="${m.ym}">${head}${days}${its}</div>`;
+  }).filter(Boolean);
+  $("#tlSub").textContent = `${PN[per]} · ${blocks.length}개월 · 최근 순`;
+  const el = $("#tl");
+  if (!blocks.length) {
+    const kOnly = kinds.length < 3;
+    el.innerHTML = `<div class="empty"><b>${kOnly ? "고른 종류 기록 없음" : "기간 내 입출금 없음"}</b><span>${PN[per]} · ${SCN[scope]}</span><button type="button" class="btn-g" id="emptyAct">${kOnly ? "종류 모두 보기" : "기간 넓히기"}</button></div>`;
+    $("#emptyAct").onclick = () => { if (kOnly) { kinds = ["dep", "q", "ev"]; setQ({ kind: null }); } else { per = "all"; setQ({ p: null }); pills($("#period"), PER, per, onPer); } drawAll(); };
+    return;
+  }
+  el.innerHTML = blocks.join("");
+  el.querySelectorAll("button.tmh").forEach((b) => (b.onclick = () => { const ym = b.dataset.ym; openM.has(ym) ? openM.delete(ym) : openM.add(ym); setQ({ open: [...openM].join(",") || null }); drawTimeline(model()); $(`#tl button.tmh[data-ym="${ym}"]`).focus(); }));
+}
+
+/* ── footer 주의 예시(?state=gaps): F-L ◐ 주의 1(7일 안 누락) · F-C ◐ 재산정 n(맥락) · ◐ 누락 MM/DD ── */
+function footGaps() {
+  STATE_OK = false;
+  const d0 = new Date(DATA.asOf + "T00:00:00Z"), recent = GAPS.filter(([d]) => { const k = (d0 - new Date(d.slice(0, 10) + "T00:00:00Z")) / 864e5; return k >= 0 && k <= 6; }).sort().at(-1);
+  $("#fl").innerHTML = `<span class="g part" aria-hidden="true">◐</span>주의 ${recent ? 1 : 0}${chevU}`;
+  $("#fc").innerHTML = `${EVS.length ? `<button type="button" class="chip part" data-k="ev"><span class="g" aria-hidden="true">◐</span>재산정 ${EVS.length}</button>` : ""}${recent ? `<button type="button" class="chip part" data-k="q"><span class="g" aria-hidden="true">◐</span>누락 ${md(recent[0])}</button>` : ""}`;
+  $("#fc").querySelectorAll(".chip").forEach((c) => uiTip(c, () => {
+    const k = c.dataset.k, rows = document.querySelectorAll(`#tl .trow.${k}`);
+    rows.forEach((r) => r.classList.add("hl")); link($("#tlCard"), k === "q" ? "같은 누락 날짜" : "같은 재산정 날짜");
+    return k === "q" ? tH(`◐ 누락 ${md(recent[0])}`) + tR("직전 값으로 채움", "", `${recent[1]}건`) + tN("적재가 빠진 날은 직전 값으로 채운다. 데이터 상태 상세에 적재 행이 있다.")
+      : tH(`◐ 재산정 ${EVS.length}`) + EVS.map(([d, mg]) => tR(ymd(d), "", `일간 ${pct(mg)}`)).join("") + tN("성과 수익률 차트의 ○ 표식과 같은 날이다.");
+  }, "ui", "above"));
+}
+
+/* ── 시작 ── */
+function drawAll() { const D = model(); drawBar(D); drawBars(D); drawTimeline(D); }
+const onPer = (k) => { per = k; setQ({ p: k === "ytd" ? null : k }); tipOff(); unlink(); drawAll(); };
+setTheme(Q.get("theme") || "system");
+if (Q.get("sign")) setSign(Q.get("sign"));
+drawNav(); applyRail(); drawFoot();
+$("#asof").textContent = `${md(DATA.asOf)} 종가`;
+pills($("#scopeP"), SCOPES6, scope, (k) => { scope = k; setQ({ scope: k === "all" ? null : k }); tipOff(); unlink(); drawAll(); });
+pills($("#period"), PER, per, onPer);
+pills($("#thP"), [["system", "기기"], ["light", "라이트"], ["dark", "다크"]], themePref, setTheme);
+pills($("#sgP"), [["kr", "▲ 빨강"], ["global", "▲ 초록"]], html.dataset.sign, setSign);
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { applyRail(); drawAll(); }, 120); });
+QA_SAMPLES = [["요약 숫자", "#fsum b", "color", 4.5], ["요약 글자", "#fsum span", "color", 4.5], ["월 라벨", "#mb .ml", "fill", 4.5], ["입금 막대", "#mb rect.bar[fill='var(--flow-in)']", "fill", 3], ["출금 막대", "#mb rect.bar[fill='var(--flow-out)']", "fill", 3], ["0축", "#mb line", "stroke", 3], ["타임라인 보조", "#tl .tmh .mut", "color", 4.5], ["날짜", "#tl .trow .dt", "color", 4.5], ["◐", "#tl .trow .g", "color", 3]];
+var QA_SAMPLES;
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  if (ST === "empty") { scope = "RETIREMENT"; per = "1m"; DATA.flows.RETIREMENT = []; pills($("#scopeP"), SCOPES6, scope); pills($("#period"), PER, per, onPer); } // [시안] 기간 · 묶음에 0건
+  drawAll();
+  if (ST === "gaps") footGaps();
+  if (ST === "loading") { $("#grid").classList.add("is-loading"); shellLoading(); $("#tl").innerHTML = ""; $("#tlCard").style.height = "216px"; }
+  if (ST === "error") { // 입출금 요청 실패 → 월별 · 타임라인 카드 오류, 요약 숫자 —
+    $("#fsum").innerHTML = `<span>입금 <b>—</b></span><span class="sep">·</span><span>출금 <b>—</b></span>`;
+    cardErr($("#mbCard"), "입출금", "3f9a10"); $("#tl").innerHTML = ""; cardErr($("#tlCard"), "입출금", "3f9a10"); $("#tlCard").style.height = "216px";
+  }
+  if (Q.has("qa")) runQA();
+  if (Q.get("focus")) { const h = $("#" + Q.get("focus")); h.focus({ preventScroll: true }); if (h._show) { h._show(0); for (let i = 1; i < (+Q.get("k") || 1); i++) h.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" })); } }
+});
+
+/* ── 자기 검증(?qa) ── */
+function runQA() {
+  qaCommon((out, fail, Rc, inside) => {
+    const hr = Rc($("#mb")); $("#mb").querySelectorAll("text").forEach((t) => { if (t.textContent && !inside(Rc(t), hr, 1)) fail(`막대 글자 플롯 밖 '${t.textContent}'`); });
+    const ls = [...$("#mb").querySelectorAll(".ml")].filter((t) => t.textContent).map(Rc); ls.forEach((a, i) => { const b = ls[i + 1]; if (b && a.right > b.left - 2) fail("달 라벨 겹침"); });
+    const s = $("#fsum"); if (s.scrollWidth > s.clientWidth + 1) fail(`요약 줄 넘침 ${s.scrollWidth}>${s.clientWidth}`);
+    document.querySelectorAll("#tl .tmh .ds,#tl .trow .ds").forEach((d) => { if (d.scrollWidth > d.clientWidth + 1) out.push(`note 타임라인 잘림 '${d.textContent.slice(0, 24)}'`); });
+    out.push(`months=${$("#mb").querySelectorAll(".col").length} blocks=${$("#tl").querySelectorAll(".tm").length} rows=${$("#tl").querySelectorAll(".trow").length} cross=${CROSS}`);
+  });
+}
+</script>
+</body>
+</html>

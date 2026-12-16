@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>보유 · 자산 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<!-- 빌드: node docs/redesign/tools/build-portfolio.mjs (셸 = home 원본 표식 구간, 토큰 · hover = screen-kit 사본, 본문 = 이 파일 → docs/redesign/assets/portfolio.html). 규격 08-portfolio.md
+     URL 옵션: ?theme=system|light|dark · ?sign=global · ?rail · ?scope=<묶음> · ?o1=b(요약 B안) · ?item=<코드>(종목 드로어) · ?focus=<호스트 id>&k=n · ?qa
+     ?state= loading · error · empty · fx -->
+<style>
+/*__CSS_SHELL__*/
+/*__CSS_TOK__*/
+/*__CSS_TIP__*/
+/*__CSS_KIT__*/
+/* ── 보유 본문 (08-portfolio.md §2 · §3) ── */
+/* O-01 전체 요약 h118: A = 총평가 큰 값 + 소열 3행, B = 2×2 같은 위계 */
+.s1{display:flex;align-items:flex-start;gap:20px;margin-top:8px;height:54px}
+.s1l{flex:none}
+.s1l .kv{margin-top:0}
+.s1r{flex:1;min-width:0;margin:0;display:grid;grid-template-rows:repeat(3,18px)}
+.s1r div{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap;line-height:18px}
+.s1r dt{flex:none;width:52px;font-size:12px;color:var(--muted)}
+.s1r dd{margin:0;font:600 13px/18px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.s1r dd .g{font-size:11px;margin-right:3px}
+.s1r dd span.m{font-weight:500;color:var(--body)}
+.s2{margin:8px 0 0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:27px 27px;column-gap:24px;height:54px}
+.s2 div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0;white-space:nowrap;line-height:27px;border-bottom:1px solid var(--hair)}
+.s2 div:nth-child(n+3){border-bottom:0}
+.s2 dt{font-size:12px;color:var(--muted)}
+.s2 dd{margin:0;font:600 15px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.s2 dd .g{font-size:12px;margin-right:3px}
+/* O-02 계좌 · 유동성 100% 막대 2줄 (본문 54 = 22 + 10 + 22) */
+.vbs{margin-top:8px;display:grid;grid-template-rows:22px 22px;row-gap:10px}
+.vb{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:8px;align-items:center;outline:none;border-radius:6px}
+.vb:focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
+.vk{font-size:12px;color:var(--muted);white-space:nowrap}
+.vtrk{display:flex;gap:2px;height:22px;min-width:0}
+.vtrk > *{position:relative;height:100%;border-radius:4px;background:var(--c);color:var(--oc);display:flex;align-items:center;padding:0 6px;overflow:hidden;min-width:2px;font:600 11px/22px var(--f-ui);white-space:nowrap;cursor:pointer}
+.vtrk > * .vl{display:inline-block}
+.vtrk > *[data-fit="0"] .vl{visibility:hidden}
+.vtrk > *[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--surface),0 0 0 2px var(--ink)}
+.vtrk > *.on{filter:brightness(1.08)}
+.vtrk > *.hv-dim{opacity:.45}
+.vtrk .vl .n{font-weight:500}
+/* O-03 보유 종목 표(가변) — 열 생략은 카드 안쪽 폭 컨테이너 쿼리(02 §2.1) */
+.tblc{container-type:inline-size}
+.hd .c-nm{min-width:200px;max-width:320px}
+.hd .nmw{display:flex;align-items:center;gap:6px;min-width:0}
+.hd .nmw .nmb{flex:0 1 auto;min-width:0}
+.hd .sub2{display:none;font:400 12px/16px var(--f-num);color:var(--muted);white-space:nowrap}
+.mchip{flex:none;height:20px;padding:0 7px;border-radius:10px;font-size:11px;font-weight:600;color:var(--body);box-shadow:inset 0 0 0 1px var(--hair-strong);display:inline-flex;align-items:center;gap:2px}
+.mchip svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;transition:transform var(--dur)}
+.mchip[aria-expanded="true"] svg{transform:rotate(180deg)}
+.mchip:hover{background:var(--ink-wash)}
+.hd tr.acc td{height:32px;font-size:12px;color:var(--body)}
+.hd tr.acc td:first-child{padding-left:16px}
+.hd .u{font-size:11px;color:var(--muted);margin-left:1px}
+.spk{width:96px}
+.spk svg{display:block;margin-left:auto}
+@container (width < 1100px){.hd .spk{display:none}}
+@container (width < 1040px){.hd .c-avg,.hd .c-qty,.hd .c-px{display:none}.hd .sub2{display:block}.hd tbody tr:not(.acc) td{height:52px}}
+.cashl{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);border-radius:6px;padding:4px 0;outline:none}
+.cashl b{font:600 12px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.cashl.flash{background:var(--accent-wash)}
+.cashl:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.qm{font-size:12px;color:var(--q-part);display:inline-flex;align-items:center;gap:4px;margin-left:auto;cursor:default}
+/* O-04 계좌별 손익(가변) */
+.ac th,.ac td{padding:0 6px}
+.ac td:first-child,.ac th:first-child{padding-left:0}.ac td:last-child,.ac th:last-child{padding-right:0}
+.ac .an{display:flex;align-items:center;gap:8px;min-width:0}
+.ac .an i{flex:none;width:8px;height:8px;border-radius:2px;background:var(--c)}
+.ac .an b{font-weight:600;color:var(--ink)}
+.ac tbody tr{cursor:pointer}
+.ac tbody tr.sel td{background:var(--accent-wash)}
+.ac tbody tr.sel .an b{font-weight:700}
+.ac tbody tr.hl td{background:var(--ink-wash)}
+.shr{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
+.shr .t{width:40px;height:6px;border-radius:3px;background:var(--sunk);overflow:hidden;display:block}
+.shr .t i{display:block;height:100%;background:var(--databar);border-radius:3px}
+.lq{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;font:600 11px/18px var(--f-ui);background:var(--c);color:var(--oc)}
+/* O-05 자산 구성 h300: 도넛 2(자산 종류 · 통화) */
+.h300{height:300px}
+.dns{margin-top:8px;display:grid;grid-template-columns:1fr 1fr;column-gap:16px;height:236px}
+.dnut{min-width:0;display:flex;flex-direction:column;align-items:center;outline:none;border-radius:8px}
+.dnut:focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
+.dnut h3{margin:0;height:18px;font-size:12px;font-weight:600;color:var(--body);align-self:flex-start}
+.dnw{position:relative;width:112px;height:112px;margin-top:8px}
+.dnw svg{display:block;overflow:visible}
+.dnw circle.sg{transition:opacity .12s}
+.dnw circle.sg.hv-dim{opacity:.38}
+.dnc{position:absolute;inset:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;line-height:1.25}
+.dnc small{font-size:11px;color:var(--muted);white-space:nowrap;max-width:78px;overflow:hidden;text-overflow:ellipsis}
+.dnc b{font:600 15px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dnl{list-style:none;margin:10px 0 0;padding:0;width:100%;display:grid;grid-auto-rows:18px}
+.dnl li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;column-gap:6px;align-items:center;font-size:12px;color:var(--body);white-space:nowrap;border-radius:4px}
+.dnl li i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.dnl li span{overflow:hidden;text-overflow:ellipsis}
+.dnl li b{font:500 12px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.dnl li.on{background:var(--ink-wash)}
+.dn1{margin:44px 0 0;font:600 15px var(--f-num);color:var(--ink);align-self:flex-start}
+</style>
+</head>
+<body>
+<!--__BODY_TOP__-->
+    <main class="main"><div class="wrap"><div class="grid" id="grid">
+
+      <!-- r1 · 1.1 O-01 전체 요약(#summary) · 1.2 O-02 계좌 · 유동성 비중 -->
+      <section class="card kpi c1-5" id="summary" aria-labelledby="sumH"></section>
+      <section class="card kpi c6-12" id="mix" aria-labelledby="vbH">
+        <div class="ch"><h2 id="vbH">계좌 · 유동성 비중</h2><span class="sub" id="vbSub"></span></div>
+        <div class="vbs">
+          <div class="vb host" id="vbA" aria-label="계좌 비중"><span class="vk" aria-hidden="true">계좌</span><div class="vtrk" id="vbAT"></div></div>
+          <div class="vb host" id="vbL" aria-label="유동성 비중"><span class="vk" aria-hidden="true">유동성</span><div class="vtrk" id="vbLT"></div></div>
+        </div>
+        <div class="sr"><table id="vbSr"></table></div>
+      </section>
+
+      <!-- r2 · 2.1 O-03 보유 종목(#holdings, 가변) -->
+      <section class="card c1-12 tblc" id="holdings" aria-labelledby="hdH">
+        <div class="ch"><h2 id="hdH">보유 종목</h2><span class="sub" id="hdSub"></span><span class="qm" id="hdQ" hidden></span></div>
+        <div id="hdBody"></div>
+      </section>
+
+      <!-- r3 · 3.1 O-04 계좌별 손익(가변) · 3.2 O-05 자산 구성 h300 -->
+      <section class="card c1-8" id="acct" aria-labelledby="acH">
+        <div class="ch"><h2 id="acH">계좌별 손익</h2><span class="sub">계좌 6 · 묶음 선택</span></div>
+        <div id="acBody"></div>
+      </section>
+      <section class="card h300 c9-12" id="comp" aria-labelledby="cpH">
+        <div class="ch"><h2 id="cpH">자산 구성</h2><span class="sub" id="cpSub"></span></div>
+        <div class="dns" id="dns"></div>
+      </section>
+
+    </div></div></main>
+<!--__BODY_BOT__-->
+<script>
+const DATA = /*__DATA__*/null;
+/*__JS_SHELL__*/
+/*__JS_HOVER__*/
+/*__JS_KIT__*/
+/* ══ 보유 본문 ══ */
+const SCOPES6 = [["all", "전체"], ["ISA", "ISA"], ["BROKERAGE", "위탁"], ["PENSION_SAVINGS", "연금저축"], ["RETIREMENT", "퇴직연금"], ["CRYPTO", "가상자산"]];
+const SCN = Object.fromEntries(SCOPES6);
+// 계좌 묶음 6(현행 parts.jsx ACCOUNT_GROUPS) — 현금성은 묶음 칸에 없다(클릭하면 표의 현금성 줄로)
+const GROUPS = [
+  { id: "invest", scope: "BROKERAGE", liq: "free", name: "위탁", types: ["REGULAR"], tax: "과세", liqT: "즉시 현금화" },
+  { id: "crypto", scope: "CRYPTO", liq: "free", name: "가상자산", types: ["CRYPTO"], tax: "과세 시행 전", liqT: "24시간 거래" },
+  { id: "isa", scope: "ISA", liq: "cond", name: "ISA", types: ["ISA"], tax: "비과세 200만원", liqT: "의무보유 3년" },
+  { id: "cash", scope: null, liq: "cond", name: "현금성", types: ["HOUSING_SUBSCRIPTION", "INSTALLMENT_SAVINGS", "CMA", "GOLD"], tax: "이자 비과세 포함", liqT: "해지 시 혜택 소멸" },
+  { id: "pension", scope: "PENSION_SAVINGS", liq: "lock", name: "연금저축", types: ["PENSION_CREDIT", "PENSION_NON_CREDIT"], tax: "과세이연", liqT: "55세 이후 수령" },
+  { id: "retire", scope: "RETIREMENT", liq: "lock", name: "퇴직연금", types: ["IRP", "DC"], tax: "과세이연", liqT: "중도인출 제한" },
+];
+const LIQ = [["free", "유동", "매도 후 2영업일 안에 현금화한다."], ["cond", "준유동", "해지하면 세제 혜택이나 약정 이율을 잃는다."], ["lock", "장기", "연금 수령이나 퇴직 전까지 인출이 제한된다."]];
+const TL = { PENSION_CREDIT: "연금저축(세공)", PENSION_NON_CREDIT: "연금저축(안세공)", IRP: "IRP", DC: "DC", ISA: "ISA", REGULAR: "위탁", CRYPTO: "가상자산", GOLD: "금현물", HOUSING_SUBSCRIPTION: "주택청약", INSTALLMENT_SAVINGS: "적금", CMA: "CMA" };
+const AT = { STOCK: ["주식·ETF", "c1"], FUND: ["펀드", "c4"], CASH: ["현금성", "c6"], GOLD: ["현금성", "c6"], CRYPTO: ["가상자산", "c5"] };
+const CURN = { KRW: ["원화", "c3"], USD: ["달러", "c2"] };
+const gOf = (type) => GROUPS.find((g) => g.types.includes(type));
+// 계좌×상품 행: [0 코드, 1 이름, 2 자산유형, 3 통화, 4 계좌유형, 5 평가금, 6 매입금]
+const AP = DATA.ap;
+const T = DATA.total;
+let scope = SCN[Q.get("scope")] ? Q.get("scope") : "all";
+const O1B = Q.get("o1") === "b";
+GL.sum = ["전체 요약", "총평가는 현금성(예수금 · CMA · 청약 · 적금 · 금현물)까지 포함한 평가금 합계다. 유동 자산은 매도 후 2영업일 안에 현금화할 수 있는 위탁 · 가상자산 계좌의 평가금이다."];
+if (ST === "empty") { scope = "CRYPTO"; DATA.prod.CRYPTO = DATA.prod.CRYPTO.filter((r) => r[2] === "CASH"); } // [시안] 묶음에 종목 0
+const gv = (g) => AP.filter((r) => g.types.includes(r[4])).reduce((a, r) => a + r[5], 0);
+const gc = (g) => AP.filter((r) => g.types.includes(r[4])).reduce((a, r) => a + r[6], 0);
+const manE = (v) => (Math.abs(v) >= 1e8 && Math.abs(v) % 1e8 < 5e6 ? Math.round(Math.abs(v) / 1e8) + "억" : manU(v)); // 1억 · 1.2억 · 8,400만(03 §3-5 #8)
+const share = (v, t) => (t ? ((v / t) * 100).toFixed(1) + "%" : "—");
+const pickGroup = (g) => {
+  if (!g.scope) { setScope("all"); const c = $("#cashL"); if (c) { c.scrollIntoView({ block: "center" }); c.focus({ preventScroll: true }); c.classList.add("flash"); setTimeout(() => c.classList.remove("flash"), 1000); } return; }
+  setScope(scope === g.scope ? "all" : g.scope);
+};
+function setScope(s) { scope = s; setQ({ scope: s === "all" ? null : s }); $("#scopeP").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === s)); tipOff(); unlink(); drawScoped(); }
+
+/* ── 1.1 O-01 전체 요약 ── */
+function drawSummary() {
+  const el = $("#summary");
+  const cost = AP.reduce((a, r) => a + r[6], 0), pl = T - cost, r = (pl / cost) * 100;
+  const n = new Set(AP.filter((x) => x[2] !== "CASH").map((x) => x[0])).size;
+  const free = GROUPS.filter((g) => g.liq === "free").reduce((a, g) => a + gv(g), 0);
+  const nAcct = new Set(AP.map((x) => x[4])).size;
+  const plTxt = `<span class="g ${dir(pl)}" aria-hidden="true">${tri(pl)}</span><span class="${dir(pl)}">${man1(pl)}</span> <span class="m">· </span><span class="${dir(r)}">${pct(r)}</span>`;
+  const head = `<div class="ch"><h2 id="sumH">전체 요약</h2><span class="sub">현금성 포함</span>${infoBtn("sum")}</div>`;
+  el.innerHTML = head + (O1B
+    ? `<dl class="s2"><div><dt>총평가</dt><dd>${wonU(T)}</dd></div><div><dt>평가손익</dt><dd>${plTxt}</dd></div><div><dt>종목</dt><dd>${n}</dd></div><div><dt>유동 자산</dt><dd>${manU(free)} <span class="m">· ${share(free, T)}</span></dd></div></dl>`
+    : `<div class="s1"><div class="s1l"><div class="kv" id="sumV">${big(T)}</div><div class="kt">총평가 · 계좌 <span class="n">${nAcct}</span></div></div>
+       <dl class="s1r"><div><dt>평가손익</dt><dd>${plTxt}</dd></div><div><dt>종목</dt><dd>${n}</dd></div><div><dt>유동 자산</dt><dd>${manU(free)} <span class="m">· ${share(free, T)}</span></dd></div></dl></div>`);
+  el.setAttribute("aria-label", `전체 요약, 총평가 ${wonU(T)}, 평가손익 ${wonD(pl)} ${pct(r)}, 종목 ${n}, 유동 자산 ${wonU(free)} ${share(free, T)}`);
+  bindInfo(el);
+}
+
+/* ── 1.2 O-02 계좌 · 유동성 비중(틀 A, 데이터 마크) ── */
+function fitLabels(trk) { trk.querySelectorAll(":scope > *").forEach((s) => { const l = s.querySelector(".vl"); s.dataset.fit = l && l.offsetWidth <= s.clientWidth - 12 ? "1" : "0"; }); }
+function drawMix() {
+  $("#vbSub").textContent = "평가금 기준";
+  const A = GROUPS.map((g) => ({ g, v: gv(g) })).filter((x) => x.v > 0);
+  $("#vbAT").innerHTML = A.map((x, i) => `<button type="button" data-i="${i}" tabindex="-1" style="flex:${x.v} 1 0;--c:var(--a-${x.g.id});--oc:var(--on-a-${x.g.id})" aria-pressed="${!!x.g.scope && x.g.scope === scope}" aria-label="${x.g.name} ${wonU(x.v)} ${share(x.v, T)}"><span class="vl">${x.g.name} <span class="n">${share(x.v, T).replace(".0%", "%")}</span></span></button>`).join("");
+  const L = LIQ.map(([k, nm, sub]) => ({ k, nm, sub, gs: GROUPS.filter((g) => g.liq === k), v: GROUPS.filter((g) => g.liq === k).reduce((a, g) => a + gv(g), 0) }));
+  $("#vbLT").innerHTML = L.map((x, i) => `<span data-i="${i}" style="flex:${x.v} 1 0;--c:var(--l-${x.k});--oc:var(--on-l-${x.k})"><span class="vl">${x.nm} <span class="n">${share(x.v, T).replace(".0%", "%")}</span></span></span>`).join("");
+  $("#vbSr").innerHTML = `<caption>계좌 · 유동성 비중</caption><tbody>${A.map((x) => `<tr><th>${x.g.name}</th><td>${wonU(x.v)}</td><td>${share(x.v, T)}</td></tr>`).join("")}${L.map((x) => `<tr><th>${x.nm}</th><td>${wonU(x.v)}</td><td>${share(x.v, T)}</td></tr>`).join("")}</tbody>`;
+  fitLabels($("#vbAT")); fitLabels($("#vbLT"));
+  markHost($("#vbA"), {
+    anchor: (i) => $(`#vbAT [data-i="${i}"]`), mode: "below", dim: true,
+    html: (i) => { const { g, v } = A[i], n = new Set(AP.filter((r) => g.types.includes(r[4]) && r[2] !== "CASH").map((r) => r[0])).size, lq = LIQ.find((l) => l[0] === g.liq);
+      return tH(g.name, lq[1]) + tV(`${manU(v)}원`, share(v, T)) + tR("전체 중", tM(v / T, "var(--series-deposit)"), share(v, T)) + tR("종목", "", `${n}`) + tR("세제", "", g.tax) + tN(g.scope ? `<kbd>Enter</kbd> 이 묶음 보기` : `<kbd>Enter</kbd> 표의 현금성 줄`); },
+    say: (i) => `${A[i].g.name} ${wonU(A[i].v)}, ${share(A[i].v, T)}`,
+    link: (i) => { const row = $(`#acct tr[data-g="${A[i].g.id}"]`); if (row) { row.classList.add("hl"); link($("#acct"), "같은 계좌 묶음"); } },
+    click: (i) => pickGroup(A[i].g),
+  });
+  markHost($("#vbL"), {
+    anchor: (i) => $(`#vbLT [data-i="${i}"]`), mode: "below", dim: true,
+    html: (i) => { const x = L[i]; return tH(x.nm, "유동성") + tV(`${manU(x.v)}원`, share(x.v, T)) + x.gs.map((g) => tR(g.name, tM(gv(g) / (x.v || 1), "var(--series-deposit)"), manU(gv(g)))).join("") + tN(x.sub); },
+    say: (i) => `${L[i].nm} ${wonU(L[i].v)}, ${share(L[i].v, T)}`,
+  });
+}
+function unhl() { document.querySelectorAll("#acct tr.hl").forEach((r) => r.classList.remove("hl")); }
+const _unlink = unlink; unlink = function () { _unlink(); unhl(); }; // eslint-disable-line no-func-assign
+
+/* ── 2.1 O-03 보유 종목 표 ── */
+// 상품 행: [0 코드, 1 이름, 2 자산유형, 3 통화, 4 수량, 5 평단, 6 현재가, 7 평가금, 8 매입금, 9 배수, 10 계좌별, 11 추정]
+let sortK = "ev", sortD = -1;
+const open = new Set();
+const qtyN = (q, at) => (at === "CRYPTO" ? (+q).toFixed(4) : nf.format(Math.round(q)));
+const pxC = (v, cur, at) => (cur === "USD" ? "$" + nf2.format(v) : (at === "FUND" || (v < 1e4 && v % 1) ? nf2.format(v) : nf.format(Math.round(v))));
+const sortIc = (k) => `<svg viewBox="0 0 12 12" aria-hidden="true">${sortK === k ? (sortD < 0 ? '<path d="M3 4.5l3 3 3-3"/>' : '<path d="M3 7.5l3-3 3 3"/>') : ""}</svg>`;
+function spark(code, avg, up) {
+  const v = DATA.spark[code]; if (!v || v.filter((x) => x != null).length < 2) return `<span class="mut" aria-label="추이 없음">—</span>`;
+  const W = 72, H = 20, vs = v.filter((x) => x != null).concat(avg ? [avg] : []), lo = Math.min(...vs), hi = Math.max(...vs);
+  const x = (i) => (i / (v.length - 1)) * (W - 4), y = (p) => 2 + (1 - (p - lo) / (hi - lo || 1)) * (H - 4);
+  let d = "", pen = false, last = null, first = null;
+  v.forEach((p, i) => { if (p == null) { pen = false; return; } d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(p).toFixed(1)}`; pen = true; last = [i, p]; if (!first) first = p; });
+  const ch = ((last[1] - first) / first) * 100;
+  return `<svg width="${W}" height="${H}" role="img" aria-label="최근 3개월 ${pct(ch)}">${avg ? `<line x1="0" x2="${W - 4}" y1="${y(avg)}" y2="${y(avg)}" stroke="var(--faint)" stroke-dasharray="2 2"/>` : ""}<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.25" stroke-linejoin="round"/><circle cx="${x(last[0])}" cy="${y(last[1])}" r="2.5" fill="var(--${up ? "rise" : "fall"})"/></svg>`;
+}
+function drawHoldings() {
+  const all = DATA.prod[scope] || [];
+  const rows = all.filter((r) => r[2] !== "CASH");
+  const cash = AP.filter((r) => r[2] === "CASH" && (scope === "all" || (gOf(r[4]) || {}).scope === scope)).reduce((o, r) => { o[r[1]] = (o[r[1]] || 0) + r[5]; return o; }, {});
+  const val = (r) => (sortK === "cost" ? r[8] : sortK === "pl" ? r[7] - r[8] : sortK === "r" ? (r[8] ? (r[7] - r[8]) / r[8] : 0) : r[7]);
+  rows.sort((a, b) => sortD * (val(a) - val(b)));
+  $("#hdSub").textContent = `${SCN[scope]} · 현금성 제외 · ${rows.length}종목`;
+  const body = $("#hdBody");
+  if (!rows.length) {
+    body.innerHTML = `<div class="empty"><b>${SCN[scope]} 보유 종목 없음</b><span>현금성만 보유</span><button type="button" class="btn-g" id="toAll">전체 보기</button></div>${cashLine(cash)}`;
+    $("#toAll").onclick = () => setScope("all");
+    return;
+  }
+  const TC = rows.reduce((a, r) => a + r[8], 0), TV = rows.reduce((a, r) => a + r[7], 0), TPL = TV - TC;
+  const th = (k, l, cls = "") => `<th scope="col" class="r ${cls}" aria-sort="${sortK === k ? (sortD < 0 ? "descending" : "ascending") : "none"}"><button type="button" class="sortb" data-k="${k}">${l}${sortIc(k)}</button></th>`;
+  const tr = rows.map((r) => {
+    const [code, name, at, cur, q, avg, px, ev, cost, , parts] = r, pl = ev - cost, rr = cost ? (pl / cost) * 100 : 0, multi = parts.length > 1, isOpen = multi && open.has(code);
+    const fundU = at === "FUND" ? `<span class="u">/1,000좌</span>` : "";
+    const main = `<tr><td class="c-nm"><div class="nmw"><button type="button" class="nmb" data-item="${code}" aria-haspopup="dialog" title="${esc(name)}">${esc(name)}</button>${cur === "USD" ? '<span class="tagx">USD</span>' : ""}${at === "FUND" ? '<span class="tagx">펀드</span>' : ""}${multi ? `<button type="button" class="mchip" data-open="${code}" aria-expanded="${isOpen}" aria-label="${esc(name)} ${parts.length}계좌 ${isOpen ? "접기" : "펼치기"}">${parts.length}계좌<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg></button>` : ""}</div>
+      <div class="sub2">${qtyN(q, at)}${unitQ(at)} · 평단 ${pxC(avg, cur, at)} → ${pxC(px, cur, at)}</div></td>
+      <td class="r c-avg">${pxC(avg, cur, at)}${fundU}</td><td class="r c-qty">${qtyN(q, at)}<span class="u">${unitQ(at)}</span></td><td class="r">${won(cost)}</td>
+      <td class="r c-px">${pxC(px, cur, at)}${fundU}</td><td class="r">${won(ev)}</td><td class="r ${dir(rr)}">${pct(rr)}</td><td class="r ${dir(pl)}">${sgn(Math.round(pl))}${won(pl)}</td>
+      <td class="r spk">${spark(code, DATA.avgCost[code], pl >= 0)}</td></tr>`;
+    const subs = isOpen ? parts.map(([t, aq, aavg, aev, acost]) => { const apl = aev - acost, ar = acost ? (apl / acost) * 100 : 0; return `<tr class="acc"><td class="c-nm">${TL[t] || t}</td><td class="r c-avg">${pxC(aavg, cur, at)}</td><td class="r c-qty">${qtyN(aq, at)}<span class="u">${unitQ(at)}</span></td><td class="r">${won(acost)}</td><td class="r c-px"></td><td class="r">${won(aev)}</td><td class="r ${dir(ar)}">${pct(ar)}</td><td class="r ${dir(apl)}">${sgn(Math.round(apl))}${won(apl)}</td><td class="spk"></td></tr>`; }).join("") : "";
+    return main + subs;
+  }).join("");
+  const rT = TC ? (TPL / TC) * 100 : 0;
+  body.innerHTML = `<table class="tbl hd"><caption class="sr">${SCN[scope]} 보유 종목, 금액 단위 원. 종목 이름을 누르면 종목 드로어가 열린다</caption>
+    <thead><tr><th scope="col" class="c-nm">종목</th><th scope="col" class="r c-avg">평단</th><th scope="col" class="r c-qty">수량</th>${th("cost", "매입금")}<th scope="col" class="r c-px">현재가</th>${th("ev", "평가금")}${th("r", "수익률")}${th("pl", "평가손익")}<th scope="col" class="r spk">3개월 추이</th></tr></thead>
+    <tbody>${tr}</tbody>
+    <tfoot><tr><td class="c-nm">합계 · ${rows.length}종목</td><td class="c-avg"></td><td class="c-qty"></td><td class="r">${won(TC)}</td><td class="c-px"></td><td class="r">${won(TV)}</td><td class="r ${dir(rT)}">${pct(rT)}</td><td class="r ${dir(TPL)}">${sgn(Math.round(TPL))}${won(TPL)}</td><td class="spk"></td></tr></tfoot></table>${cashLine(cash)}`;
+  body.querySelectorAll(".sortb").forEach((b) => (b.onclick = () => { const k = b.dataset.k; sortD = sortK === k ? -sortD : -1; sortK = k; drawHoldings(); body.querySelector(`.sortb[data-k="${k}"]`).focus(); }));
+  body.querySelectorAll(".mchip").forEach((b) => (b.onclick = () => { const c = b.dataset.open; open.has(c) ? open.delete(c) : open.add(c); drawHoldings(); body.querySelector(`.mchip[data-open="${c}"]`).focus(); }));
+  body.querySelectorAll(".nmb").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); openItem(b.dataset.item, b); }));
+}
+const cashLine = (cash) => { const e = Object.entries(cash).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]); return e.length ? `<p class="cashl" id="cashL" tabindex="-1"><span>표에서 뺀 현금성</span>${e.map(([l, v]) => `<span>${esc(l)} <b>${manU(v)}</b></span>`).join("")}</p>` : ""; };
+
+/* ── 3.1 O-04 계좌별 손익 ── */
+function drawAcct() {
+  const rows = GROUPS.map((g) => {
+    const v = gv(g), c = gc(g), pl = v - c, n = new Set(AP.filter((r) => g.types.includes(r[4]) && r[2] !== "CASH").map((r) => r[0])).size;
+    const by = Object.entries(AP.filter((r) => g.types.includes(r[4])).reduce((o, r) => { const l = g.id === "cash" && r[2] === "CASH" ? r[1] : TL[r[4]]; o[l] = (o[l] || 0) + r[5]; return o; }, {})).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
+    const sub = by.length > 1 ? by.slice(0, 2).map(([t, x]) => `${t} ${manE(x)}`).join(" · ") + (by.length > 2 ? ` 외 ${by.length - 2}` : "") : g.liqT;
+    const flat = Math.abs(pl) < 1, lq = LIQ.find((l) => l[0] === g.liq);
+    return `<tr data-g="${g.id}" class="${g.scope && g.scope === scope ? "sel" : ""}"${g.scope && g.scope === scope ? ' aria-selected="true"' : ""}>
+      <td><div class="an" style="--c:var(--a-${g.id})"><i aria-hidden="true"></i><span><button type="button" class="nmb" data-g="${g.id}"><b>${g.name}</b></button><small title="${by.map(([t, x]) => `${t} ${manE(x)}`).join(" · ")}">${sub}</small></span></div></td>
+      <td class="r">${won(v)}</td><td class="r"><span class="shr"><span class="t" aria-hidden="true"><i style="width:${Math.min(100, (v / T) * 250).toFixed(1)}%"></i></span>${share(v, T)}</span></td>
+      <td class="r ${flat ? "mut" : dir(pl)}">${flat ? "0" : sgn(Math.round(pl)) + won(pl)}</td><td class="r ${flat ? "mut" : dir(pl)}">${flat ? "원금형" : pct((pl / c) * 100)}</td>
+      <td class="r">${n}</td><td><span class="lq" style="--c:var(--l-${g.liq});--oc:var(--on-l-${g.liq})">${lq[1]}</span><small>${g.tax}</small></td></tr>`;
+  }).join("");
+  $("#acBody").innerHTML = `<table class="tbl ac"><caption class="sr">계좌 묶음별 평가금과 손익, 금액 단위 원. 행을 누르면 그 묶음으로 바뀐다</caption>
+    <thead><tr><th scope="col">계좌</th><th scope="col" class="r">평가금</th><th scope="col" class="r">비중</th><th scope="col" class="r">평가손익</th><th scope="col" class="r">수익률</th><th scope="col" class="r">종목</th><th scope="col">유동성 · 세제</th></tr></thead><tbody>${rows}</tbody></table>`;
+  $("#acBody").querySelectorAll("tbody tr").forEach((tr) => { tr.onclick = (e) => { if (e.target.closest("button")) return; pickGroup(GROUPS.find((g) => g.id === tr.dataset.g)); }; });
+  $("#acBody").querySelectorAll("button.nmb").forEach((b) => (b.onclick = () => pickGroup(GROUPS.find((g) => g.id === b.dataset.g))));
+}
+
+/* ── 3.2 O-05 자산 구성 도넛 2(틀 A 변형: 가운데 값 교체) ── */
+function donut(id, title, items, tot, sub) {
+  if (items.length === 1) return `<div class="dnut"><h3>${title}</h3><p class="dn1">${items[0][0]} 100%</p></div>`;
+  const R = 49, C = 2 * Math.PI * R, gap = 2; let acc = 0;
+  const segs = items.map(([n, v, c], i) => { const L = (v / tot) * C, s = `<circle class="sg" data-i="${i}" cx="56" cy="56" r="${R}" fill="none" stroke="var(--${c})" stroke-width="14" stroke-dasharray="${Math.max(1, L - gap).toFixed(2)} ${(C - Math.max(1, L - gap)).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 56 56)"/>`; acc += L; return s; }).join("");
+  return `<div class="dnut host" id="${id}" aria-label="${title} 비중, ${items.map(([n, v]) => `${n} ${share(v, tot)}`).join(", ")}"><h3>${title}</h3>
+    <div class="dnw"><svg width="112" height="112" aria-hidden="true">${segs}</svg><div class="dnc" id="${id}C"><small>${sub}</small><b>${manE(tot)}</b></div></div>
+    <ul class="dnl">${items.map(([n, v, c], i) => `<li data-i="${i}" style="--c:var(--${c})"><i aria-hidden="true"></i><span>${n}</span><b>${share(v, tot)}</b></li>`).join("")}</ul></div>`;
+}
+function bindDonut(id, items, tot, sub) {
+  const host = $("#" + id); if (!host) return;
+  const cEl = $("#" + id + "C"), def = cEl.innerHTML;
+  const marks = () => host.querySelectorAll("[data-i]");
+  let cur = -1;
+  const show = (i) => { cur = +i; const [n, v] = items[i]; cEl.innerHTML = `<small>${n}</small><b>${share(v, tot)}</b><small>${manE(v)}</small>`; marks().forEach((m) => { m.classList.toggle("on", m.dataset.i === String(i)); if (m.tagName === "circle") m.classList.toggle("hv-dim", m.dataset.i !== String(i)); }); live.textContent = `${n} ${share(v, tot)}, ${wonU(v)}`; };
+  const clear = () => { cur = -1; cEl.innerHTML = def; marks().forEach((m) => m.classList.remove("on", "hv-dim")); };
+  const api = HVK.intent(host, "mark", { at: (x, y) => { const m = document.elementFromPoint(x, y)?.closest("[data-i]"); return m && host.contains(m) ? m.dataset.i : null; }, open: (i) => show(i), close: clear });
+  host.tabIndex = 0;
+  host.addEventListener("keydown", (e) => { const n = items.length; const k = ["ArrowRight", "ArrowDown"].includes(e.key) ? cur + 1 : ["ArrowLeft", "ArrowUp"].includes(e.key) ? cur - 1 : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : null; if (k != null) { e.preventDefault(); api.show(String(((k % n) + n) % n), "key"); } else if (e.key === "Escape") api.hide("esc"); });
+  host.addEventListener("focus", () => { if (host.matches(":focus-visible")) api.show(String(Math.max(cur, 0)), "key"); });
+  host.addEventListener("blur", () => api.hide("blur"));
+  host._show = (i) => api.show(String(i), "key");
+}
+function drawComp() {
+  const g0 = GROUPS.find((g) => g.scope && g.scope === scope);
+  const sel = g0 ? AP.filter((r) => g0.types.includes(r[4])) : AP;
+  const tot = sel.reduce((a, r) => a + r[5], 0);
+  const by = (f, map) => Object.entries(sel.reduce((o, r) => { const k = f(r); o[k] = (o[k] || 0) + r[5]; return o; }, {})).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => [map[k] ? map[k][0] : k, v, map[k] ? map[k][1] : "c3"]);
+  const merge = (list) => Object.values(list.reduce((o, [n, v, c]) => { (o[n] ||= [n, 0, c])[1] += v; return o; }, {})).sort((a, b) => b[1] - a[1]);
+  const A = merge(by((r) => r[2], AT)), C = merge(by((r) => r[3], CURN));
+  const sub = g0 ? g0.name : "평가금";
+  $("#cpSub").textContent = g0 ? `${g0.name} · ${manU(tot)}원 기준` : "평가금 기준";
+  $("#dns").innerHTML = donut("dnA", "자산 종류", A, tot, sub) + donut("dnC", "통화", C, tot, sub);
+  bindDonut("dnA", A, tot, sub); bindDonut("dnC", C, tot, sub);
+}
+
+/* ── footer 주의 예시(?state=fx) · 품질 표식 ── */
+function footFx() {
+  STATE_OK = false;
+  $("#fl").innerHTML = `<span class="g part" aria-hidden="true">◐</span>주의 1${chevU}`;
+  $("#fc").innerHTML = `<button type="button" class="chip part" data-row="환율"><span class="g" aria-hidden="true">◐</span>환율 지연 1일</button>`;
+  const usd = (DATA.prod[scope] || []).filter((r) => r[3] === "USD" && r[2] !== "CASH").length;
+  const q = $("#hdQ"); q.hidden = !usd; q.innerHTML = `<span class="g" aria-hidden="true">◐</span>환율 지연`; q.tabIndex = 0; q.setAttribute("role", "note"); q.setAttribute("aria-label", `환율 지연 1일, 해외 ${usd}종목`);
+  uiTip(q, () => tH("환율 지연 1일", "10/22 환율") + tR("해외 종목", "", `${usd}`) + tN("해외 종목 평가금은 전일 환율로 계산한다."), "ui", "below");
+  const chip = $("#fc .chip");
+  uiTip(chip, () => { link($("#holdings"), "전일 환율 기준 평가금"); return tH("◐ 환율 지연 1일") + tR("마지막 수집", "", "10/22") + tR("해외 종목", "", `${usd}`) + tN("데이터 상태 상세에 환율 행이 있다."); }, "ui", "above");
+}
+
+/* ── 시작 ── */
+function drawScoped() { drawHoldings(); drawAcct(); drawComp(); $("#vbAT").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", GROUPS.filter((g) => gv(g) > 0)[i].scope === scope)); }
+function drawAll() { fitLabels($("#vbAT")); fitLabels($("#vbLT")); }
+setTheme(Q.get("theme") || "system");
+if (Q.get("sign")) setSign(Q.get("sign"));
+drawNav(); applyRail(); drawFoot();
+$("#asof").textContent = `${md(DATA.asOf)} 종가`;
+pills($("#scopeP"), SCOPES6, scope, (k) => setScope(k));
+pills($("#thP"), [["system", "기기"], ["light", "라이트"], ["dark", "다크"]], themePref, setTheme);
+pills($("#sgP"), [["kr", "▲ 빨강"], ["global", "▲ 초록"]], html.dataset.sign, setSign);
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { applyRail(); drawAll(); }, 120); });
+abToggle("전체 요약", "o1", [["a", "A"], ["b", "B"]], O1B ? "b" : "a");
+QA_SAMPLES = [["표 숫자", ".hd tbody td.r", "color", 4.5], ["표 머리", ".hd th", "color", 4.5], ["표 손익(상승)", ".hd td.up", "color", 4.5], ["표 손익(하락)", ".hd td.dn", "color", 4.5], ["현금성 줄", ".cashl", "color", 4.5], ["요약 꼬리", "#summary .kt", "color", 4.5], ["도넛 범례", ".dnl li", "color", 4.5], ["표 머리선", ".hd th", "borderBottomColor", 3], ["계좌 보조", ".ac small", "color", 4.5]];
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  drawSummary(); drawMix(); drawScoped();
+  if (ST === "loading") { $("#grid").classList.add("is-loading"); shellLoading(); }
+  if (ST === "error") { $("#hdBody").innerHTML = ""; cardErr($("#holdings"), "보유 종목", "7d20a1"); $("#holdings").style.height = "216px"; }
+  if (ST === "fx") footFx();
+  if (ST === "loading") { $("#hdBody").innerHTML = ""; $("#acBody").innerHTML = ""; ["#holdings", "#acct"].forEach((s) => ($(s).style.height = "216px")); } // 가변 카드 스켈레톤 = 머리 + 3행(02 §2.8)
+  const it = Q.get("item"); if (it) openItem(it, document.querySelector(`[data-item="${it}"]`));
+  if (Q.has("qa")) runQA();
+  if (Q.get("focus")) { const h = $("#" + Q.get("focus")); h.focus({ preventScroll: true }); if (h._show) { h._show(0); for (let i = 1; i < (+Q.get("k") || 1); i++) h.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" })); } }
+});
+var QA_SAMPLES;
+
+/* ── 자기 검증(?qa) ── */
+function runQA() {
+  qaCommon((out, fail, Rc, inside) => {
+    // O-02 막대: 칸 안 라벨이 보이면 칸 안에 들어가야 하고, 칸 면 대비 4.5 이상(on-a-* · on-l-*)
+    const rgb = (c) => (c.match(/[\d.]+/g) || [0, 0, 0]).map(Number).slice(0, 3), lum = (c) => { const [r, g, b] = rgb(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const crr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    const segC = [...document.querySelectorAll(".vtrk > *")].filter((s) => s.dataset.fit === "1").map((s) => { const v = crr(getComputedStyle(s).color, getComputedStyle(s).backgroundColor); if (v < 4.5) fail(`막대 라벨 대비 ${s.textContent.trim()} ${v.toFixed(2)}`); return v; });
+    out.push(`vbar label contrast min ${Math.min(...segC).toFixed(2)}`);
+    document.querySelectorAll(".vtrk > *").forEach((s) => { const l = s.querySelector(".vl"); if (s.dataset.fit === "1" && l.offsetWidth > s.clientWidth - 12 + 0.5) fail(`막대 라벨 넘침 '${l.textContent}'`); });
+    out.push("vbar: " + [...document.querySelectorAll(".vtrk > *")].map((s) => `${s.querySelector(".vl").textContent.trim()}${s.dataset.fit === "1" ? "" : "(숨김)"}=${Math.round(s.getBoundingClientRect().width)}`).join(", "));
+    // O-03 표: 종목 열 ≥ 200, 표가 카드 안쪽 폭을 넘지 않는다, 추이 열 표시 여부
+    const t = $(".hd"); if (t) { const nm = t.querySelector("th.c-nm"); if (nm.getBoundingClientRect().width < 199.5) fail(`종목 열 200 미만 ${Math.round(nm.getBoundingClientRect().width)}`); if (t.scrollWidth > $("#holdings").clientWidth - 40 + 1) fail(`보유 표 넘침 ${t.scrollWidth}`); out.push(`holdings table w=${Math.round(t.getBoundingClientRect().width)} name=${Math.round(nm.getBoundingClientRect().width)} spark=${getComputedStyle(t.querySelector("th.spk")).display !== "none"} compact=${getComputedStyle(t.querySelector("th.c-avg")).display === "none"} rows=${t.tBodies[0].rows.length}`); }
+    const a = $(".ac"); if (a && a.scrollWidth > $("#acct").clientWidth - 40 + 1) fail(`계좌 표 넘침 ${a.scrollWidth}`);
+    // O-05 도넛 가운데 글자가 구멍(84) 안
+    document.querySelectorAll(".dnc").forEach((c) => [...c.children].forEach((x) => { if (x.scrollWidth > 84) fail(`도넛 가운데 넘침 '${x.textContent}'`); }));
+    const k = $("#sumV"); if (k) out.push(`summary value y=${Math.round(Rc(k).top - Rc($("#summary")).top)} w=${Math.round(Rc(k).width)}`);
+  });
+}
+</script>
+</body>
+</html>
