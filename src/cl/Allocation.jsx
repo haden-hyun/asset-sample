@@ -9,6 +9,7 @@ import { useChart } from "./charts.js";
 import { drawContrib } from "./contrib-chart.js";
 import { krw, monthsLeft, sKrw, sgn, shortName, won } from "./format.js";
 import { useLeaveGuard } from "./save.jsx";
+import { TipBand, TipHead, TipHero, TipRow, useDataTips } from "./tip.jsx";
 import "./holdings.css";
 import "./alloc.css";
 
@@ -30,9 +31,23 @@ function TargetRows({ rows }) {
   const mx = Math.max(40, Math.ceil(Math.max(...rows.map((r) => Math.max(r.cur, r.tgt + r.band))) / 10) * 10);
   const cl = (v) => Math.min(mx, Math.max(0, v));
   const pc = (v) => `${(cl(v) / mx) * 100}%`;
+  // 트랙 툴팁(틀 C 밴드 막대, 01 §3.6 A-01 — 네이티브 title 대신 tip.js 데이터 마크)
+  const dt = useDataTips("data-tg", (i) => {
+    const r = rows[i];
+    if (!r) return null;
+    const diff = r.cur - r.tgt, o = r.out ?? Math.abs(diff) > r.band;
+    return (
+      <>
+        <TipHead chip={o ? "◆ 범위 밖" : "● 범위 안"}>{r.name}</TipHead>
+        <TipHero side={`목표와 ${fmtPP(diff)}`}>{r.cur.toFixed(1)}%</TipHero>
+        <TipRow k="허용 범위" viz={<TipBand cur={r.cur} tg={r.tgt} bd={r.band} />}>목표 {fmtP(r.tgt)}±{fmtP(r.band)}</TipRow>
+      </>
+    );
+  }, { frame: "B" }); // 밴드 막대가 들어가 폭 300(틀 C 범위 208~300의 위 끝)
   return (
-    <div className="cl-tg">
-      {rows.map((r) => {
+    <div className="cl-tg" ref={dt.ref}>
+      {dt.tip}
+      {rows.map((r, ri) => {
         const diff = r.cur - r.tgt, o = r.out ?? Math.abs(diff) > r.band;
         const lo = r.tgt - r.band, hi = r.tgt + r.band;
         // 범위 밖: 점에서 가까운 범위 끝까지 점선
@@ -42,7 +57,7 @@ function TargetRows({ rows }) {
         return (
           <div className={`cl-tg-row${o ? " cl-out" : ""}`} key={r.name}>
             <span className="cl-tg-nm" title={r.name}>{shortName(r.name)}</span>
-            <div className="cl-tg-trk" role="img" aria-label={`${r.name} 현재 ${r.cur.toFixed(1)}%, 목표 ${fmtP(r.tgt)}, 허용 ±${fmtP(r.band)}${o ? `, 범위 밖 ${fmtPP(diff)}` : ""}`}>
+            <div className="cl-tg-trk" data-tg={ri} role="img" aria-label={`${r.name} 현재 ${r.cur.toFixed(1)}%, 목표 ${fmtP(r.tgt)}, 허용 ±${fmtP(r.band)}${o ? `, 범위 밖 ${fmtPP(diff)}` : ""}`}>
               <i className="cl-tg-groove" />
               <i className="cl-tg-band" style={{ left: pc(lo), width: `calc(${pc(hi)} - ${pc(lo)})` }} />
               {gap && <i className="cl-tg-gap" style={{ left: pc(gap[0]), width: `calc(${pc(gap[1])} - ${pc(gap[0])})` }} />}
@@ -50,7 +65,7 @@ function TargetRows({ rows }) {
               <i className="cl-tg-dot" style={{ left: pc(r.cur) }} />
               <span className={`cl-tg-lbl cl-num${left ? " cl-l" : ""}`} style={{ left: pc(r.cur) }} aria-hidden="true">{r.cur.toFixed(1)}%</span>
             </div>
-            <span className="cl-tg-v cl-num"><b>{r.cur.toFixed(1)}%</b> / {fmtP(r.tgt)}{o && <span className="cl-tg-tag" title={`목표와 ${fmtPP(diff)}`}>범위 밖</span>}</span>
+            <span className="cl-tg-v cl-num"><b>{r.cur.toFixed(1)}%</b> / {fmtP(r.tgt)}{o && <span className="cl-tg-tag">범위 밖</span>}</span>
           </div>
         );
       })}

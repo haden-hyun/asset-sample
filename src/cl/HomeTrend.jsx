@@ -3,10 +3,12 @@
  * 평가금 = ink 2px 선 + 면(03 §3-6 B: y축이 0이 아니라 --accent 세로 그라데이션, 평가금 최댓값 --series-area-op → 플롯 바닥 0%),
  * 넣은 원금 = --series-deposit 점선. y축 오른쪽 금액, x축 월.
  * hover = 틀 D 스크럽: 떠 있는 상자 없이 범례가 그 주 값으로 바뀌고, 플롯 안에 x · y 알약 · 간격 막대 · 두 점.
- * 키보드 ←/→ · Home/End · Esc, 이동마다 aria-live.
+ * 마우스 = tip.js intent("scrub")(0.5px/ms 이하 80ms 뒤 시작, 지나가기만 하면 켜지지 않는다), 터치 = 누른 채 끌기,
+ * 키보드 포커스 즉시(마지막 주) · ←/→ · Home/End · Esc, 이동마다 aria-live.
  */
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { areaGrad } from "./charts.js";
+import { useIntent } from "./tip.jsx";
 import { addMonths } from "./HomeRange.jsx";
 import { mF, mmdd, tri, wonS, wonU, ymdDot } from "./homeFmt.js";
 
@@ -57,6 +59,10 @@ export function TrendCard({ pts, quality }) {
   }, [quality, from]);
   useEffect(() => setCur(-1), [period]);
   const N = wk.length;
+  const idxAt = (el, cx) => { const r = el.getBoundingClientRect(); return Math.max(0, Math.min(N - 1, Math.round(((cx - r.left) / (r.width || 1)) * (N - 1)))); };
+  const hitEl = useRef(null);
+  const scrub = useIntent("scrub", { at: (x) => (hitEl.current ? idxAt(hitEl.current, x) : null), open: (i) => setCur(i), close: () => setCur(-1) });
+  const setHit = useCallback((el) => { hitEl.current = el; scrub(el); }, [scrub]);
   const ok = N >= 2 && W > 0 && H > 0;
   let body = null;
   if (ok) {
@@ -103,19 +109,16 @@ export function TrendCard({ pts, quality }) {
             <Pill gref={pillY} x={W + 2} y={Y(c.v) - 9} anchor="end" text={mF(c.v, false)} />
           </g>
         )}
-        <rect x={L} y={T} width={Math.max(0, W - L - R)} height={Math.max(0, H - T - B)} fill="transparent"
-          onPointerMove={(e) => {
-            if (e.pointerType !== "mouse") return;
-            const rx = e.clientX - e.currentTarget.ownerSVGElement.getBoundingClientRect().left;
-            setCur(Math.max(0, Math.min(N - 1, Math.round(((rx - L) / (W - L - R)) * (N - 1)))));
-          }}
-          onPointerLeave={(e) => e.pointerType === "mouse" && setCur(-1)} />
+        <rect ref={setHit} x={L} y={T} width={Math.max(0, W - L - R)} height={Math.max(0, H - T - B)} fill="transparent" style={{ touchAction: "pan-y" }}
+          onPointerDown={(e) => { if (e.pointerType === "mouse") return; e.currentTarget.setPointerCapture?.(e.pointerId); setCur(idxAt(e.currentTarget, e.clientX)); }}
+          onPointerMove={(e) => { if (e.pointerType !== "mouse" && e.buttons) setCur(idxAt(e.currentTarget, e.clientX)); }}
+          onPointerUp={(e) => e.pointerType !== "mouse" && setCur(-1)} />
       </svg>
     );
   }
   const shown = cur >= 0 ? wk[cur] : wk[N - 1];
   const say = (i) => { const o = wk[i]; return `${ymdDot(o.d)} 주 · 평가금 ${wonU(o.v)} · 넣은 원금 ${wonU(o.p)} · 손익 ${wonS(o.v - o.p)}`; };
-  const go = (i) => { setCur(i); if (i >= 0) setLive(say(i)); };
+  const go = (i) => { if (i < 0) { scrub.api.current?.hide("esc"); setCur(-1); return; } scrub.api.current?.show(i, "key"); setCur(i); setLive(say(i)); };
   const onKeyDown = (e) => {
     if (N < 2) return;
     if (e.key === "ArrowLeft" || e.key === "ArrowDown") go(cur < 0 ? N - 1 : Math.max(0, cur - 1));
@@ -142,7 +145,9 @@ export function TrendCard({ pts, quality }) {
         </span>
       </div>
       {N < 2 ? <div className="hm-empty-c"><b>기간 내 자산 기록 없음</b></div> : (
-        <div className="hm-plot" ref={ref} tabIndex={0} role="img" onKeyDown={onKeyDown} onBlur={() => setCur(-1)}
+        <div className="hm-plot" ref={ref} tabIndex={0} role="img" onKeyDown={onKeyDown}
+          onFocus={(e) => { if (e.target === e.currentTarget && e.currentTarget.matches(":focus-visible")) go(N - 1); }}
+          onBlur={() => { scrub.api.current?.hide(); setCur(-1); }}
           aria-label={`자산 추이 · ${perName} · 주 단위 ${N}점 · 처음 ${wonU(wk[0].v)} · 마지막 ${wonU(wk[N - 1].v)} · ←/→ 주별 값`}>
           <div className="hm-tr-lg">
             <span className="hm-tr-d cl-num">{cur >= 0 ? `${ymdDot(shown.d)} 주` : `최근 ${mmdd(shown.d)}`}</span>

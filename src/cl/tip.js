@@ -15,6 +15,8 @@
  * 한 번에 하나만 열린다(포인터가 하나라서). D · M 오버레이가 열리면('cl:overlay') 닫는다(06 §2.1).
  */
 
+import "./tip.css";
+
 export const HOVER = {
   mark: { dwell: 200, vmax: 0.2, grace: 100, link: 250 },
   scrub: { dwell: 80, vmax: 0.5, grace: 0, link: 250 },
@@ -172,10 +174,13 @@ function wire() {
   document.addEventListener("pointerdown", (e) => {
     if (e.target?.closest?.("[data-hv-tip]")) return;
     const tg = e.pointerType === "touch" ? resolve(e.target, e.clientX, e.clientY) : null;
-    if (tg && (tg.reg.kind === "mark" || tg.reg.kind === "term")) {
+    // 용어 툴팁(term)은 버튼 자신의 누름 토글이 맡는다. 마크: 첫 탭 = 고정(그 탭의 click 은 삼킨다 — 칸 · 행의 드로어가 바로 열리지 않게),
+    // 같은 마크를 다시 탭 = 해제하고 click 을 그대로 보낸다(행동은 두 번째 탭, 03 §4-7)
+    if (tg && tg.reg.kind === "mark") {
       ST.x = e.clientX; ST.y = e.clientY;
       if (ST.pinned && same(ST.cur, tg)) { ST.pinned = null; close("unpin"); return; }
       ST.pinned = null; close("switch"); ST.pinned = tg; open(tg, "pin");
+      ST.eatClick = performance.now();
       return;
     }
     if (ST.pinned && !(ST.pinned.reg.el.contains(e.target))) { ST.pinned = null; close("unpin"); }
@@ -183,6 +188,12 @@ function wire() {
     const c = ST.cur;
     if (c && c.kind === "ui" && c.reg.el.contains(e.target)) { ST.supp = c.reg.el; ST.cand = null; close("click"); }
     else if (ST.cand?.tg.reg.kind === "ui" && ST.cand.tg.reg.el.contains(e.target)) { ST.supp = ST.cand.tg.reg.el; ST.cand = null; }
+  }, true);
+  document.addEventListener("click", (e) => {
+    if (!ST.eatClick) return;
+    const fresh = performance.now() - ST.eatClick < 1000;
+    ST.eatClick = 0;
+    if (fresh) { e.preventDefault(); e.stopPropagation(); }
   }, true);
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || !ST.cur) return;

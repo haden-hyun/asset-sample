@@ -1,9 +1,10 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { useAccounts, usePositions } from "../lib/queries.js";
 import { Failed, Loading } from "./Shell.jsx";
+import { TipHead, TipHero, useDataTips } from "./tip.jsx";
 import { ACCOUNT_GROUPS as AGROUPS, EmptyState, SCOPES, TYPE_LABEL, Tabs, groupColor as gColor, useOpenItem, useQueryPatch } from "./parts.jsx";
 import { dir, isFund, krw, krwParts, manAbs, share, pct, px, pxShort, qtyNum, qtyShort, qtyUnit, sKrw, sMan, sWon, shortName, won } from "./format.js";
 import { Donut } from "./Donut.jsx";
@@ -55,19 +56,23 @@ function VBar({ k, items, T }) {
   }, [list.map((x) => `${x.key}:${x.value}`).join(), T]); // eslint-disable-line react-hooks/exhaustive-deps
   const tip = (x) => `${x.name} ${krw(x.value)} · ${share(x.value, T)}`;
   const clickable = list.some((x) => x.onClick);
+  // 조각 툴팁(틀 A, 01 §3.6 O-02 — 네이티브 title 대신 tip.js 데이터 마크)
+  const dt = useDataTips("data-seg", (i) => { const x = list[i]; return x && <><TipHead>{x.name}</TipHead><TipHero side={share(x.value, T)}>{krw(x.value)}원</TipHero></>; });
+  const setBar = useCallback((el) => { ref.current = el; dt.ref(el); }, [dt.ref]);
   return (
     <div className="cl-vrow">
       <span className="cl-k">{k}</span>
       <div className="hold-vcol">
-        <div className="cl-vbar hold-vbar" ref={ref} role={clickable ? "group" : "img"} aria-label={clickable ? `${k} 비중` : list.map(tip).join(", ")}>
-          {list.map((x) => {
+        <div className="cl-vbar hold-vbar" ref={setBar} role={clickable ? "group" : "img"} aria-label={clickable ? `${k} 비중` : list.map(tip).join(", ")}>
+          {list.map((x, si) => {
             const body = <span className="hold-vlab"><b>{x.name}</b> · {share(x.value, T, 0)}</span>;
             const style = { width: `${T ? (x.value / T) * 100 : 0}%`, "--c": x.color };
             return x.onClick
-              ? <button key={x.key} type="button" style={style} title={tip(x)} aria-label={tip(x)} aria-pressed={!!x.pressed} onClick={x.onClick}>{body}</button>
-              : <div key={x.key} style={style} title={tip(x)}>{body}</div>;
+              ? <button key={x.key} type="button" style={style} data-seg={si} aria-label={tip(x)} aria-pressed={!!x.pressed} onClick={x.onClick}>{body}</button>
+              : <div key={x.key} style={style} data-seg={si}>{body}</div>;
           })}
         </div>
+        {dt.tip}
         <ul className="hold-vleg">
           {list.map((x) => {
             const body = <><i style={{ background: x.color }} /><span className="hold-vleg-nm">{x.name}</span><b className="cl-num">{krw(x.value)}</b><span className="cl-num hold-vleg-p">{share(x.value, T)}</span></>;

@@ -1,12 +1,14 @@
 /**
  * 도넛·이중 링 + 아래 범례.
  * rings = [{ segments: [{ key, label, value, color, onColor?, selectable? }], width? }] 안쪽 → 바깥. 바깥 조각은 안쪽 부모 순서대로.
- * center = { top, sub } 가운데 글자(구멍에 맞춰 크기를 줄인다).
+ * center = { top, sub } 가운데 글자(구멍에 맞춰 크기를 줄인다). 조각 hover(tip.js 데이터 마크, 탭 = 고정)는 상자 대신 가운데 값을 그 조각의
+ * 비중 % · 이름 · 금액으로 바꾼다(03 §4-8 O-05, 01 §3.6 — 네이티브 <title> 대신).
  * legend = [{ key, label, value, pct, color, title?, selectable?, depth?(0 부모 굵게 · 1 들여쓰기) }]
  * hrefOf(key) 면 조각·범례가 링크, onSelect(key) 면 선택 버튼(selected = 선택 키).
  */
 import { Link } from "react-router-dom";
 import { share, krw } from "./format.js";
+import { useMarkHost } from "./tip.jsx";
 import "./donut.css";
 
 const TAU = Math.PI * 2;
@@ -18,6 +20,7 @@ function sector(r0, r1, a0, a1) {
 }
 
 export function Donut({ rings, center, legend, size = 200, label, onSelect, selected, hrefOf }) {
+  const mk = useMarkHost("data-seg");
   const PAD = 14; // 바깥 비율 라벨 자리
   const R = size / 2 - PAD;
   const widths = rings.map((g) => g.width ?? (rings.length > 1 ? 0.2 : 0.44));
@@ -66,20 +69,22 @@ export function Donut({ rings, center, legend, size = 200, label, onSelect, sele
     const w = [...String(txt || "")].reduce((a, c) => a + (/[가-힣]/.test(c) ? 1 : 0.58), 0) || 1;
     return Math.max(10, Math.min(max, (hole * 1.6) / w));
   };
-  const topFs = fit(center?.top, size * 0.13), subFs = fit(center?.sub, 12);
+  const flat = layers.flatMap((l) => l.segs);
+  const hs = mk.hov ? flat[mk.hov.i] : null;
+  const ctr = hs ? { top: hs.pctTxt, sub: `${hs.label} · ${krw(hs.v)}` } : center;
+  const topFs = fit(ctr?.top, size * 0.13), subFs = fit(ctr?.sub, 12);
   return (
     <div className="cl-donut">
-      <svg className="cl-donut-svg" viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`} width={size} height={size} role="img" aria-label={label}>
+      <svg className="cl-donut-svg" ref={mk.ref} viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`} width={size} height={size} role="img" aria-label={label}>
         {layers.map((l, i) => (
           <g key={i}>
             {l.segs.map((s) => {
+              const si = flat.indexOf(s);
               if (!s.d) return null;
               const act = s.selectable !== false && (onSelect || hrefOf);
               const path = (
                 <path key={s.key} d={s.d} fill={s.color} className={act ? "cl-donut-seg cl-donut-click" : "cl-donut-seg"}
-                  data-on={selected && selected === s.key ? "1" : undefined} onClick={act && onSelect ? () => onSelect(s.key) : undefined}>
-                  <title>{`${s.label} ${krw(s.v)} · ${s.pctTxt}`}</title>
-                </path>
+                  data-on={(selected && selected === s.key) || hs === s ? "1" : undefined} data-seg={si} onClick={act && onSelect ? () => onSelect(s.key) : undefined} />
               );
               // 조각 링크는 마우스용 — 키보드·낭독기는 범례 링크로
               return act && hrefOf ? <Link key={s.key} to={hrefOf(s.key)} tabIndex={-1} aria-hidden="true">{path}</Link> : path;
@@ -89,8 +94,8 @@ export function Donut({ rings, center, legend, size = 200, label, onSelect, sele
             ))}
           </g>
         ))}
-        {center?.top && <text className="cl-donut-c1" x="0" y={center.sub ? -topFs * 0.12 : topFs * 0.35} style={{ fontSize: topFs }}>{center.top}</text>}
-        {center?.sub && <text className="cl-donut-c2" x="0" y={topFs * 0.62 + subFs * 0.5} style={{ fontSize: subFs }}>{center.sub}</text>}
+        {ctr?.top && <text className="cl-donut-c1" x="0" y={ctr.sub ? -topFs * 0.12 : topFs * 0.35} style={{ fontSize: topFs }}>{ctr.top}</text>}
+        {ctr?.sub && <text className="cl-donut-c2" x="0" y={topFs * 0.62 + subFs * 0.5} style={{ fontSize: subFs }}>{ctr.sub}</text>}
       </svg>
       {legend?.length > 0 && (
         <ul className="cl-donut-leg">

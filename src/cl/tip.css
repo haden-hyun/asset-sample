@@ -1,0 +1,12 @@
+/* hover 2단계 전용(tip.js) — 데이터 마크 연동의 형제 흐림 · 행 베일 · 차트 표식. 툴팁 상자 자체는 cl.css .cl-tip(.cl-tip-f).
+   흐림은 툴팁이 250ms 머문 뒤 붙는다(03 §4-5 · §4-6). 전환 120ms, prefers-reduced-motion 이면 0 */
+.vz-tm-host .vz-tm-c{transition:opacity .12s}
+.vz-tm-host.hv-dim .vz-tm-c:not(.hv-me){opacity:.38}
+.vz-zr-row,.vz-dv-row{transition:opacity .12s}
+.vz-zr-host.hv-dim .vz-zr-row:not(.hv-me):not(.vz-blank),.vz-dv-host.hv-dim .vz-dv-row:not(.hv-me):not(.vz-dv-head){opacity:.4}
+.cl-tip .t-m{display:block;height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}
+.cl-tip .t-m i{display:block;height:100%;border-radius:3px}
+.cl-tip .t-comp{display:flex;gap:2px;height:8px;margin:2px 0 4px}
+.cl-tip .t-comp i{display:block;height:100%;border-radius:2px;background:var(--hair-strong);min-width:2px}
+.cl-tip .up,.cl-tip .t-hero .up{color:var(--rise)}.cl-tip .dn,.cl-tip .t-hero .dn{color:var(--fall)}
+@media (prefers-reduced-motion:reduce){.vz-tm-host .vz-tm-c,.vz-zr-row,.vz-dv-row{transition:none}}

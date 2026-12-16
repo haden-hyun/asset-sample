@@ -1,6 +1,7 @@
 /* SVG 차트 — host 요소 하나에 innerHTML 로 그린다. 색은 CSS 클래스·토큰으로만 지정한다(라이트/다크 자동). */
 import { useEffect, useRef } from "react";
 import { axWon, dLabel, dir, isoMs as T0, krw, md, monthOf, niceStep, sKrw, won } from "./format.js";
+import { floatTip, intent } from "./tip.js";
 
 /** draw(host, width) 를 마운트·deps 변경·폭 변경 때 호출한다. 반환 = host 에 달 ref. */
 export function useChart(draw, deps) {
@@ -25,6 +26,8 @@ export function useChart(draw, deps) {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      host.ft?.destroy(); // body 에 띄운 상자(floatTip)는 차트와 함께 치운다
+      host.ft = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
@@ -182,7 +185,7 @@ export function drawTrend2(host, W, pts, { weekly = false, divOn = false, label 
   const sum = `자산 추이 ${label}: ${dLabel(pts[0].date)}부터 ${dLabel(L.date)}까지. 끝 평가금 ${krw(L.v)}원, 입금액 ${krw(L.p)}원, ${earnLb} ${sKrw(eE)}원${divOn ? `(가격 ${sKrw(earnP[N - 1])} · 배당 ${sKrw(divC[N - 1])})` : ""}. 이 기간 평가금 ${sKrw(L.v - pts[0].v)}원 중 입금 ${sKrw(L.p - pts[0].p)}원. 좌우 화살표로 날짜를 옮깁니다.`;
   host.setAttribute("role", "group");
   host.setAttribute("aria-label", sum);
-  const readOf = (o, e) => `${md(o.date)} · 평가 <b>${krw(o.v)}</b> · ${earnLb} <b class="cl-${dir(e)}">${sKrw(e)}</b>`;
+  const readOf = (o, e) => `${md(o.date)} · 평가 <b>${krw(o.v)}</b> · ${earnLb} <b class="cl-${dir(e)}">${sKrw(e)}</b>${Math.abs(o.flow || 0) >= 1e4 ? ` · 그날 입금 ${sKrw(o.flow)}` : ""}${o.q === "part" ? " · ◐ 일부 누락" : o.q === "bad" ? " · ✖︎ 이상" : ""}${o.ev ? " · 재산정" : ""}`;
   const lastRead = readOf(L, eE);
   host.innerHTML = `<div class="cl-readout" aria-live="polite">${hintSeen() ? lastRead : "눌러서 날짜별 값 보기"}</div>
   <svg viewBox="0 0 ${W} ${H}" height="${H}" aria-hidden="true">
@@ -192,8 +195,9 @@ export function drawTrend2(host, W, pts, { weekly = false, divOn = false, label 
     <path class="cl-l-principal" d="${lp}"/><path class="cl-l-value" d="${lv}"/>
     ${qm}${ev}${ends}
     <g class="xh" style="display:none"><line class="cl-cross" y1="${m.t}" y2="${yT1}"/><circle class="cl-dot-p" r="4"/><circle class="cl-dot-v" r="4.5"/></g>
-  </svg><div class="cl-tip" hidden></div>`;
-  const svg = host.querySelector("svg"), xh = host.querySelector(".xh"), tip = host.querySelector(".cl-tip"), ro = host.querySelector(".cl-readout");
+  </svg>`;
+  // 시계열 = 틀 D 스크럽(03 §4-1 #3): 상자 없이 리드아웃 줄이 그 날짜 값으로 바뀐다
+  const svg = host.querySelector("svg"), xh = host.querySelector(".xh"), ro = host.querySelector(".cl-readout");
   const [ln, dp, dv] = xh.children;
   let pinned = -1, ki = N - 1;
   const show = (i) => {
@@ -202,29 +206,16 @@ export function drawTrend2(host, W, pts, { weekly = false, divOn = false, label 
     ln.setAttribute("x1", X); ln.setAttribute("x2", X);
     dv.setAttribute("cx", X); dv.setAttribute("cy", y(o.v));
     dp.setAttribute("cx", X); dp.setAttribute("cy", y(ps[i]));
-    tip.hidden = false;
-    tip.innerHTML = `<div class="cl-d">${dLabel(o.date)}</div>
-      <div class="cl-row"><span>평가금</span><span>${krw(o.v)}</span></div>
-      <div class="cl-row"><span>입금액</span><span>${krw(o.p)}</span></div>
-      <div class="cl-row"><span>${earnLb}</span><span class="cl-${dir(e)}">${sKrw(e)}</span></div>
-      ${divOn ? `<div class="cl-sub-row">가격 ${sKrw(earnP[i])} · 배당 ${sKrw(divC[i])}</div>` : ""}
-      ${Math.abs(o.flow || 0) >= 1e4 ? `<div class="cl-row"><span>그날 입금</span><span>${sKrw(o.flow)}</span></div>` : ""}
-      ${o.q === "part" ? `<div class="cl-row"><span>◐ 데이터</span><span class="cl-q-part-t">일부 누락 · 직전 값</span></div>` : o.q === "bad" ? `<div class="cl-row"><span>▲ 데이터</span><span class="cl-q-bad-t">이상</span></div>` : ""}
-      ${o.ev ? `<div class="cl-note">기준가 재산정 · 성과에 포함</div>` : ""}`;
-    const tw = tip.offsetWidth, upper = Math.min(y(o.v), y(ps[i])) < (m.t + yT1) / 2;
-    tip.style.left = (X + 14 + tw > W ? X - 14 - tw : X + 14) + "px";
-    tip.style.top = (upper ? Math.max(0, yT1 - tip.offsetHeight + 6) : m.t + 2) + ro.offsetHeight + "px";
     ro.innerHTML = readOf(o, e);
   };
-  const hide = () => { if (pinned >= 0) return; xh.style.display = "none"; tip.hidden = true; };
+  const hide = () => { if (pinned >= 0) return; xh.style.display = "none"; ro.innerHTML = lastRead; };
   const idxAt = (cx) => {
     const r = svg.getBoundingClientRect(), X = ((cx - r.left) / r.width) * W;
     let b = 0, bd = Infinity;
     xs.forEach((v, i) => { const dd = Math.abs(v - X); if (dd < bd) { bd = dd; b = i; } });
     return b;
   };
-  svg.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") show(idxAt(e.clientX)); });
-  svg.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
+  const hv = intent(svg, "scrub", { group: host, at: (x) => idxAt(x), open: (i) => { ki = i; show(i); }, close: hide });
   svg.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "mouse") return;
     markHint();
@@ -235,12 +226,15 @@ export function drawTrend2(host, W, pts, { weekly = false, divOn = false, label 
   host.onkeydown = (e) => {
     if (e.key === "ArrowLeft") ki = Math.max(0, ki - 1);
     else if (e.key === "ArrowRight") ki = Math.min(N - 1, ki + 1);
-    else if (e.key === "Escape") { pinned = -1; hide(); return; }
+    else if (e.key === "Home") ki = 0;
+    else if (e.key === "End") ki = N - 1;
+    else if (e.key === "Escape") { pinned = -1; hv.hide("esc"); hide(); return; }
     else return;
     e.preventDefault();
-    show(ki);
+    hv.show(ki, "key");
   };
-  host.onblur = () => { pinned = -1; hide(); };
+  host.onfocus = () => { if (host.matches(":focus-visible")) hv.show(ki, "key"); };
+  host.onblur = () => { pinned = -1; hv.hide(); hide(); };
 }
 
 /**
@@ -306,37 +300,38 @@ export function divBars(host, W, bars, { stack = null, nowMonth = "", taxLabel =
     <defs><linearGradient id="${id}v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent-hover)"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:.72"/></linearGradient><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:#fff;stop-opacity:.22"/><stop offset=".5" style="stop-color:#fff;stop-opacity:0"/></linearGradient>${defs}</defs>
     ${g}<line class="cl-mb-sep" x1="${sep}" x2="${sep}" y1="${m.t - 8}" y2="${pb}"/>
     <text class="cl-ax-ui" x="${sep - 6}" y="${m.t - 10}" text-anchor="end">받음</text><text class="cl-ax-ui" x="${sep + 6}" y="${m.t - 10}">예상</text>
-    ${bs}</svg><div class="cl-tip" hidden></div>`;
-  const svg = host.querySelector("svg"), tip = host.querySelector(".cl-tip"), ro = host.querySelector(".cl-readout");
-  const show = (i) => {
+    ${bs}</svg>`;
+  // 막대 = 데이터 마크(틀 A 상자, tip.js intent "mark": 머무름 200ms 뒤 · 이웃 막대 즉시 · 키보드 즉시 · 탭 고정). 상자는 body 에 뜬다(floatTip)
+  const svg = host.querySelector("svg"), ro = host.querySelector(".cl-readout");
+  const tip = host.ft || (host.ft = floatTip());
+  const show = (i, how) => {
     const b = B[i], X = m.l + i * bw + bw / 2, [yy, mm] = b.month.split("-");
     host.querySelectorAll(".cl-mb-on").forEach((r) => r.classList.remove("cl-mb-on"));
     host.querySelector(`[data-i="${i}"]`)?.classList.add("cl-mb-on");
     const kind = b.kind === "current" ? "이번 달" : b.kind === "received" ? "받음" : "예상";
-    tip.hidden = false;
-    tip.innerHTML = `<div class="cl-d">${yy}년 ${+mm}월 · ${kind}</div><div class="cl-row"><span>${taxLabel} ${b.kind === "current" ? "받음" : "합계"}</span><span>${won(b.total)}원</span></div>` +
+    const html = `<div class="cl-d">${yy}년 ${+mm}월 · ${kind}</div><div class="cl-row"><span>${taxLabel} ${b.kind === "current" ? "받음" : "합계"}</span><span>${won(b.total)}원</span></div>` +
       (b.pend ? `<div class="cl-row"><span>남은 예정</span><span>${won(b.pend)}원</span></div>` : "") +
       (stack ? stack.filter(([k]) => b.by?.[k] + (b.pby?.[k] || 0) > 0).map(([k, l, c]) => `<div class="cl-row"><span><i class="cl-sw" style="background:var(--${c})"></i>${esc(l)}</span><span>${won(b.by[k] + (b.pby?.[k] || 0))}원</span></div>`).join("") : "");
-    const tw = tip.offsetWidth;
-    tip.style.left = (X + 12 + tw > W ? X - 12 - tw : X + 12) + "px";
-    tip.style.top = ro.offsetHeight + 8 + "px";
+    const bar = host.querySelector(`[data-i="${i}"]`);
+    tip.show(html, bar ? bar.getBoundingClientRect() : svg.getBoundingClientRect(), "beside");
     ro.innerHTML = `${yy}년 ${+mm}월 · ${kind} <b>${won(b.total)}원</b>${b.pend ? ` + 예정 ${won(b.pend)}원` : ""}`;
   };
-  const hide = () => { tip.hidden = true; host.querySelectorAll(".cl-mb-on").forEach((r) => r.classList.remove("cl-mb-on")); };
-  const idxAt = (cx) => { const r = svg.getBoundingClientRect(); return Math.min(B.length - 1, Math.max(0, Math.floor((((cx - r.left) / r.width) * W - m.l) / bw))); };
-  svg.addEventListener("pointermove", (e) => show(idxAt(e.clientX)));
-  svg.addEventListener("pointerdown", (e) => show(idxAt(e.clientX)));
-  svg.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
+  const hide = () => { tip.hide(); host.querySelectorAll(".cl-mb-on").forEach((r) => r.classList.remove("cl-mb-on")); };
+  const idxAt = (cx) => { const r = svg.getBoundingClientRect(), k = Math.floor((((cx - r.left) / r.width) * W - m.l) / bw); return k < 0 || k >= B.length ? null : k; };
+  const hv = intent(svg, "mark", { group: host, at: (x) => idxAt(x), open: (i, how) => { ki = i; show(i, how); }, close: hide });
   let ki = Math.max(0, B.findIndex((b) => b.month === nowMonth));
   host.onkeydown = (e) => {
     if (e.key === "ArrowLeft") ki = Math.max(0, ki - 1);
     else if (e.key === "ArrowRight") ki = Math.min(B.length - 1, ki + 1);
-    else if (e.key === "Escape") { hide(); return; }
+    else if (e.key === "Home") ki = 0;
+    else if (e.key === "End") ki = B.length - 1;
+    else if (e.key === "Escape") { hv.hide("esc"); return; }
     else return;
     e.preventDefault();
-    show(ki);
+    hv.show(ki, "key");
   };
-  host.onblur = hide;
+  host.onfocus = () => { if (host.matches(":focus-visible")) hv.show(ki, "key"); };
+  host.onblur = () => hv.hide();
 }
 
 /**
@@ -357,7 +352,7 @@ export function areaGrad(yFar, yBase, color, op) {
 /**
  * 시간축 선 차트. series = [{v:[..], cls, color?, dy?,
  *   name?(계열 이름 — 리드아웃 · live), end?(false 면 끝 라벨 없음), dash?(stroke-dasharray), kind?('index' = 쉼/강조 지수 선)}]
- * opts: zero(기준선 값) · endFmt(선 끝 값 라벨) · band([a, b] 두 계열 사이 면) · hover(i → 툴팁 HTML) · label(낭독 요약)
+ * opts: zero(기준선 값) · endFmt(선 끝 값 라벨) · band([a, b] 두 계열 사이 면) · hover(i)(옛 상자 툴팁 — 시계열은 스크럽이라 더 그리지 않고 키보드 · 스크럽만 켠다, readout 을 쓴다) · label(낭독 요약)
  *   면 채움 없음(03 §3-6: 비교선 · 다계열은 E). 기준선 면이 필요한 차트는 areaGrad 로 직접 그린다
  *   mr(오른쪽 여백 — 끝 라벨 칸, H-07 비교선 112) · readout(i | null → 카드 안 리드아웃, 03 §4-4. 떠 있는 상자 대신 부르는 쪽이 그린다)
  *   say(i → live 문장) · onHighlight(k | null → 강조된 지수 선, 타일 연동용)
@@ -414,7 +409,7 @@ export function lineChart(host, W, { dates, series, H, yFmt, zero, evIndex = [],
     host.tabIndex = 0;
   }
   host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" ${live ? 'aria-hidden="true"' : `role="img"${label ? ` aria-label="${esc(label)}"` : ""}`}>${g}${paths}${evm}${ends}${monthTicks(dates, x, pb + 20)}
-    ${live ? `<g class="xh" style="display:none"><line class="cl-cross" y1="${m.t}" y2="${pb}"/>${dots}</g><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${pb - m.t}" fill="transparent" class="hit"/>` : ""}</svg>${hover ? '<div class="cl-tip" hidden></div>' : ""}${live ? '<div class="sr-only" aria-live="polite"></div>' : ""}`;
+    ${live ? `<g class="xh" style="display:none"><line class="cl-cross" y1="${m.t}" y2="${pb}"/>${dots}</g><rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${pb - m.t}" fill="transparent" class="hit"/>` : ""}</svg>${live ? '<div class="sr-only" aria-live="polite"></div>' : ""}`;
   // 지수 선 강조 — ext = 바깥에서 건 강조(타일), hov = 선 위 hover. hov 가 우선
   let ext = null, hov = null;
   const paint = () => {
@@ -425,47 +420,45 @@ export function lineChart(host, W, { dates, series, H, yFmt, zero, evIndex = [],
   const setHov = (k) => { if (k === hov) return; hov = k; paint(); onHighlight?.(k); };
   host.lc = { highlight: (k) => { ext = k ?? null; paint(); } };
   if (!live) return;
-  const xh = host.querySelector(".xh"), tip = host.querySelector(".cl-tip"), sr = host.querySelector(".sr-only");
+  // 시계열 = 틀 D 스크럽(03 §4-1 #3 · §4-4, tip.js intent "scrub"): 상자를 띄우지 않는다. 화면 값은 readout(i)(카드 안 리드아웃), 낭독은 say(i)
+  const xh = host.querySelector(".xh"), sr = host.querySelector(".sr-only");
   const [ln] = xh.children;
   const show = (i, speak) => {
     xh.style.display = "";
     ln.setAttribute("x1", x(i)); ln.setAttribute("x2", x(i));
     if (readout) xh.querySelectorAll(".cl-dot-s").forEach((c) => { const v = series[+c.dataset.d].v[i]; c.setAttribute("cx", x(i)); c.setAttribute("cy", y(v ?? 0)); c.style.display = v == null ? "none" : ""; });
     else { const d0 = xh.children[1]; d0.setAttribute("cx", x(i)); d0.setAttribute("cy", y(series[0].v[i] ?? 0)); }
-    if (hover) {
-      tip.hidden = false;
-      tip.innerHTML = hover(i);
-      const tx = x(i) + 14;
-      tip.style.left = (tx + 200 > W ? x(i) - 214 : tx) + "px";
-    }
     readout?.(i);
     if (speak && say) sr.textContent = say(i);
   };
-  const hide = () => { xh.style.display = "none"; if (tip) tip.hidden = true; readout?.(null); setHov(null); };
+  const hide = () => { xh.style.display = "none"; readout?.(null); setHov(null); };
   const hit = host.querySelector(".hit");
   const idxAt = (e) => {
     const r = host.getBoundingClientRect(), sx = W / (r.width || W);
     return { i: Math.min(N - 1, Math.max(0, Math.round((((e.clientX - r.left) * sx - m.l) / (W - m.l - m.r)) * (N - 1)))), py: (e.clientY - r.top) * sx };
   };
-  hit.addEventListener("pointermove", (e) => {
-    const { i, py } = idxAt(e);
-    show(i, false);
-    // 선 hover: 그 날짜에서 8px 안에 있는 가장 가까운 지수 선
+  let ki = N, py = -1;
+  const hv = intent(hit, "scrub", { group: host, at: (cx) => idxAt({ clientX: cx, clientY: 0 }).i, open: (i, how) => { ki = i; show(i, how === "key"); lineAt(i); }, close: () => { ki = N; hide(); } });
+  // 선 hover: 스크럽이 열려 있을 때 그 날짜에서 8px 안에 있는 가장 가까운 지수 선
+  const lineAt = (i) => {
+    if (py < 0) return;
     let best = null, bd = 8;
     series.forEach((s, k) => { if (s.kind === "index" && s.v[i] != null) { const d = Math.abs(y(s.v[i]) - py); if (d < bd) { bd = d; best = k; } } });
     setHov(best);
-  });
-  hit.addEventListener("pointerleave", hide);
-  let ki = N;
+  };
+  hit.addEventListener("pointermove", (e) => { const a = idxAt(e); py = a.py; if (xh.style.display !== "none") lineAt(a.i); });
+  hit.addEventListener("pointerleave", () => { py = -1; });
   host.onkeydown = (e) => {
-    if (e.key === "ArrowLeft") ki = Math.max(0, Math.min(N, ki) - 1);
-    else if (e.key === "ArrowRight") ki = Math.min(N - 1, ki + 1);
-    else if (e.key === "Home") ki = 0;
-    else if (e.key === "End") ki = N - 1;
-    else if (e.key === "Escape") { hide(); return; }
+    let k = ki;
+    if (e.key === "ArrowLeft") k = Math.max(0, Math.min(N, ki) - 1);
+    else if (e.key === "ArrowRight") k = Math.min(N - 1, ki + 1);
+    else if (e.key === "Home") k = 0;
+    else if (e.key === "End") k = N - 1;
+    else if (e.key === "Escape") { hv.hide("esc"); return; }
     else return;
     e.preventDefault();
-    show(ki, true);
+    hv.show(k, "key");
   };
-  host.onblur = () => { ki = N; hide(); };
+  host.onfocus = () => { if (host.matches(":focus-visible")) hv.show(N - 1, "key"); };
+  host.onblur = () => hv.hide();
 }

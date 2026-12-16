@@ -90,3 +90,43 @@ export function useHvLink(...tos) {
   }, [key]);
   return d;
 }
+
+/**
+ * 데이터 마크 호스트 하나(행 · 칸 여럿) — intent("mark")를 호스트에 한 번 걸고 포인터 아래 `[attr]` 요소의 번호를 키로 쓴다.
+ * 반환 { ref(호스트 ref 콜백), hov: { i, pt, how } | null(지금 열린 상자), linked: i | -1(연동 · 형제 흐림 — 툴팁 250ms 뒤) }.
+ * opts = { ok(i)(열 수 있는 마크인가), link(i), unlink() } — 연동은 부르는 쪽 onActive 로 넘긴다. 키보드는 부품의 행 이동이 따로 즉시 연다.
+ */
+export function useMarkHost(attr, opts = {}) {
+  const o = useRef(opts);
+  o.current = opts;
+  const host = useRef(null);
+  const [hov, setHov] = useState(null);
+  const [linked, setLinked] = useState(-1);
+  const hv = useIntent("mark", {
+    at: (x, y) => {
+      const el = document.elementFromPoint(x, y)?.closest?.(`[${attr}]`);
+      if (!el || !host.current?.contains(el)) return null;
+      const i = +el.getAttribute(attr);
+      return o.current.ok && !o.current.ok(i) ? null : i;
+    },
+    open: (i, how, pt) => setHov({ i, how, pt }),
+    move: (i, pt) => setHov((h) => (h && h.i === i ? { ...h, pt } : h)),
+    close: () => setHov(null),
+    link: (i) => { setLinked(i); o.current.link?.(i); },
+    unlink: () => { setLinked(-1); o.current.unlink?.(); },
+  });
+  const ref = useCallback((el) => { host.current = el; hv(el); }, [hv]);
+  return { ref, host, hov, linked };
+}
+
+/**
+ * 요소 툴팁 묶음(네이티브 title 대신, 01 §3.6) — 호스트 안 `[attr="n"]` 마크마다 content(n)(JSX)를 틀 A 상자로 띄운다.
+ * 시간은 데이터 마크(intent "mark"), 탭 = 고정. 반환 { ref(호스트), tip(그릴 요소), hov }
+ */
+export function useDataTips(attr, content, { place: mode = "below", frame = "A" } = {}) {
+  const mk = useMarkHost(attr);
+  const i = mk.hov?.i;
+  const body = i != null ? content(i) : null;
+  const tip = body ? <Tip anchor={() => mk.host.current?.querySelector(`[${attr}="${i}"]`)} place={mode} frame={frame}>{body}</Tip> : null;
+  return { ref: mk.ref, tip, hov: mk.hov };
+}

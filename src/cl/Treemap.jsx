@@ -4,11 +4,15 @@
  * 영향 상위 5(두 맵 합산)는 이중 테두리 + 세 줄. 글자 폭은 렌더 서체로 잰다(canvas measureText, 웹폰트 로드 뒤).
  *
  * 맵 영역 260 고정: 머리 16 + 4 + 맵 240 / 보조 줄 있으면 맵 224 + 2 + 줄 14 / 한쪽 0개면 맵 206 + 6 + 빈 띠 28(보조 줄도 있으면 맵 190).
- * hover 툴팁(공통 Tip)은 아직 없다 — onActive(info | null) 로 지금 칸 · 맵 머리를 알려 준다. info = { kind:'cell'|'head'|'foot', side, row, rank, el }.
+ * hover(tip.js D안): 칸 = 데이터 마크(머무름 200ms 뒤 틀 A 상자, 이웃 즉시, 큰 칸 > 200×120 은 커서 추종). 형제 흐림 .38 과
+ * onActive(info | null)(다른 카드 연동)는 툴팁이 250ms 머문 뒤. 맵 머리 · 보조 줄 = UI 카드(300ms · 150ms 유예). 키보드는 즉시.
+ * info = { kind:'cell', side, row, rank, el }.
  * 칸 클릭 · Enter → onOpen(code, el)(종목 드로어, ItemLink 와 같은 동작은 화면이 넘긴다).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { MINUS, md, sWon } from "./format.js";
+import { intent } from "./tip.js";
+import { Tip, TipHead, TipHero, TipNote, TipRow, useMarkHost } from "./tip.jsx";
 import "./vz.css";
 
 /** 영역 상수(04 §3.4) */
@@ -205,6 +209,20 @@ export function SplitTreemap({ rows = [], P = 10, onOpen, onActive, className = 
     if (c.other) return `${pre}그 외 ${c.other.length}종목 합계 ${sWon(c.other.reduce((s, r) => s + r.change_krw, 0))}원`;
     return `${pre}${c.row.product_name} ${sWon(c.row.change_krw)}원 ${pctS(c.row.change_pct, 2)}${c.row.start_date ? ` · ${md(c.row.start_date)} 편입` : ""}`;
   };
+  const mk = useMarkHost("data-cell", { link: (i) => cells[i] && onActive?.(info(i, cellEl(i))), unlink: () => onActive?.(null) });
+  const me = mk.linked >= 0 ? mk.linked : cur;
+  // 맵 머리 · 보조 줄 — UI 카드(같은 무리 "tm-ui")
+  const [ui, setUi] = useState(null); // { kind:'head'|'foot', side?, el }
+  const hostEl = mk.host;
+  useEffect(() => {
+    const els = hostEl.current ? [...hostEl.current.querySelectorAll(".vz-tm-h[data-side], .vz-tm-foot")] : [];
+    const apis = els.map((el) => intent(el, "ui", {
+      group: "tm-ui",
+      open: () => setUi(el.dataset.side ? { kind: "head", side: el.dataset.side, el } : { kind: "foot", el }),
+      close: () => setUi(null),
+    }));
+    return () => { apis.forEach((a) => a.destroy()); setUi(null); };
+  }, [L, hostEl]);
   const go = (i) => {
     const prev = cur;
     setCur(i);
@@ -224,6 +242,52 @@ export function SplitTreemap({ rows = [], P = 10, onOpen, onActive, className = 
     else return;
     e.preventDefault();
   };
+  const ti = mk.hov ? mk.hov.i : cur;
+  const tc = ti >= 0 ? cells[ti] : null;
+  const big = tc && tc.w > 200 && tc.h > 120;
+  const cellTip = tc && (
+    <Tip anchor={mk.hov && mk.hov.how === "hover" && big ? mk.hov.pt : () => cellEl(ti)} place={mk.hov && mk.hov.how === "hover" && big ? "cursor" : "beside"} frame="A">
+      {tc.other ? (
+        <>
+          <TipHead chip={tc.side === "up" ? "상승" : "하락"}>그 외 {tc.other.length}종목</TipHead>
+          <TipHero cls={tc.side === "up" ? "up" : "dn"}>{tc.side === "up" ? "▲" : "▼"} {amtShort(tc.other.reduce((t, r) => t + r.change_krw, 0))}원</TipHero>
+          {tc.other.slice(0, 3).map((r) => <TipRow key={r.product_code} k={r.product_name}>{amtShort(r.change_krw)} · {pctS(r.change_pct)}</TipRow>)}
+          <TipNote>작은 종목은 한 칸으로 묶었다.</TipNote>
+        </>
+      ) : (() => {
+        const r = tc.row, side = tc.side === "up" ? L.up : L.dn, k = side.indexOf(r) + 1, up = tc.side === "up";
+        return (
+          <>
+            <TipHead chip={`${up ? "상승" : "하락"} ${k}위 / ${side.length}`}>{r.product_name}</TipHead>
+            <TipHero cls={up ? "up" : "dn"} side={pctS(r.change_pct)}>{up ? "▲" : "▼"} {amtShort(r.change_krw)}원</TipHero>
+            {r.weight_pct != null && <TipRow k="포트폴리오 비중">{(+r.weight_pct).toFixed(1)}%{r.eval_krw != null ? ` · ${amtShort(r.eval_krw).replace(/^\+/, "")}` : ""}</TipRow>}
+            {L.rankOf.get(r.product_code) && <TipRow k="영향 순위">{L.rankOf.get(r.product_code)}위 / {L.total}</TipRow>}
+            <TipNote>넓이는 손익 금액, 색은 등락률이다.{r.start_date ? ` ${md(r.start_date)} 편입.` : ""} <kbd>Enter</kbd> 종목 상세</TipNote>
+          </>
+        );
+      })()}
+    </Tip>
+  );
+  const uiTip = ui && L && (
+    <Tip anchor={() => ui.el} place="below" frame="C" hoverable>
+      {ui.kind === "head" ? (() => {
+        const list = ui.side === "up" ? L.up : L.dn, h = L.heads.find((x) => x.side === ui.side);
+        return (
+          <>
+            <TipHead>{ui.side === "up" ? "상승" : "하락"} {list.length}</TipHead>
+            {list.slice(0, 3).map((r) => <TipRow key={r.product_code} k={r.product_name}>{amtShort(r.change_krw)}원</TipRow>)}
+            <TipNote>{h?.clamp ? "작은 쪽 맵은 최소 25% 폭으로 확대해 그린다." : "넓이는 손익 금액, 색은 등락률이다."}</TipNote>
+          </>
+        );
+      })() : (
+        <>
+          <TipHead chip={L.flat.length ? "등락률 ±0.05% 미만" : null}>{L.flat.length ? `변동 없음 ${L.flat.length}` : "영향 상위 · 칸이 작은 종목"}</TipHead>
+          {(L.foot?.missed || []).map((r) => <TipRow key={r.product_code} k={r.product_name}>{amtShort(r.change_krw)} · {pctS(r.change_pct)}</TipRow>)}
+          {L.flat.length > 0 && <TipNote>{L.flat.slice(0, 6).map((r) => r.product_name).join(", ")}{L.flat.length > 6 ? ` 외 ${L.flat.length - 6}` : ""}</TipNote>}
+        </>
+      )}
+    </Tip>
+  );
   const hostLabel = L ? `등락 트리맵 · 상승 ${L.up.length} · 하락 ${L.dn.length} · 넓이 손익 금액 · 색 등락률 · ←/→ 상승 맵 큰 순, 하락 맵 큰 순` : "등락 트리맵";
   const table = (list, cap) => (
     <table>
@@ -235,13 +299,11 @@ export function SplitTreemap({ rows = [], P = 10, onOpen, onActive, className = 
   return (
     <div className={`vz-tm ${className}`} ref={ref}>
       {L && L.empty === "both" ? <div className="vz-tm-empty vz-tm-none">기간 내 등락 없음</div> : L && (
-        <div className="vz-tm-host" role="group" aria-label={hostLabel} tabIndex={0} onKeyDown={onKeyDown}
+        <div className={`vz-tm-host${me >= 0 ? " hv-dim" : ""}`} ref={mk.ref} role="group" aria-label={hostLabel} tabIndex={0} onKeyDown={onKeyDown}
           onFocus={(e) => { if (cur < 0 && e.target === e.currentTarget && e.currentTarget.matches(":focus-visible")) go(0); }}
           onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) go(-1); }}>
           {L.heads.map((h) => (
-            <div key={h.side} className="vz-tm-h" style={{ left: h.x, width: h.w }} aria-hidden="true"
-              onPointerEnter={(e) => e.pointerType === "mouse" && onActive?.({ kind: "head", side: h.side, clamp: h.clamp, el: e.currentTarget })}
-              onPointerLeave={(e) => e.pointerType === "mouse" && onActive?.(null)}>
+            <div key={h.side} className="vz-tm-h" data-side={h.side} style={{ left: h.x, width: h.w }} aria-hidden="true">
               <span className={`vz-g cl-${h.side === "up" ? "up" : "down"}`}>{h.side === "up" ? "▲" : "▼"}</span>
               <span>{h.side === "up" ? "상승" : "하락"} <span className="cl-num">{h.n}</span></span>
               {h.clamp && <span className="vz-tm-tag" aria-label="확대 표시">{h.w < 140 ? "확대" : "확대 표시"}</span>}
@@ -254,10 +316,8 @@ export function SplitTreemap({ rows = [], P = 10, onOpen, onActive, className = 
           ))}
           {cells.map((c, i) => (
             <div key={c.row?.product_code || `o-${c.side}`} data-cell={i} data-mode={c.mode} aria-hidden="true"
-              className={`vz-tm-c ${c.other ? "vz-tm-other" : `vz-${c.side === "up" ? "r" : "f"}${c.step}`}${c.top ? " vz-top" : ""}${c.row?.start_date ? " vz-new" : ""}${c.mode === "p" || c.mode === "o" ? " vz-ctr" : ""}${cur === i ? " vz-hl" : ""}`}
+              className={`vz-tm-c ${c.other ? "vz-tm-other" : `vz-${c.side === "up" ? "r" : "f"}${c.step}`}${c.top ? " vz-top" : ""}${c.row?.start_date ? " vz-new" : ""}${c.mode === "p" || c.mode === "o" ? " vz-ctr" : ""}${cur === i ? " vz-hl" : ""}${me === i ? " hv-me" : ""}`}
               style={{ left: c.x, top: c.y, width: c.w, height: c.h }}
-              onPointerEnter={(e) => e.pointerType === "mouse" && onActive?.(info(i, e.currentTarget))}
-              onPointerLeave={(e) => e.pointerType === "mouse" && onActive?.(null)}
               onClick={c.row ? (e) => onOpen?.(c.row.product_code, e.currentTarget) : undefined}>
               {c.lines.map(([t, isName], k) => <span key={k} className={isName ? "vz-nm" : "vz-v cl-num"}>{t}</span>)}
             </div>
@@ -268,9 +328,7 @@ export function SplitTreemap({ rows = [], P = 10, onOpen, onActive, className = 
             </div>
           )}
           {L.foot && (
-            <div className="vz-tm-foot" style={{ top: L.foot.y }}
-              onPointerEnter={(e) => e.pointerType === "mouse" && onActive?.({ kind: "foot", flat: L.flat, missed: L.foot.missed, el: e.currentTarget })}
-              onPointerLeave={(e) => e.pointerType === "mouse" && onActive?.(null)}>{L.foot.text}</div>
+            <div className="vz-tm-foot" style={{ top: L.foot.y }}>{L.foot.text}</div>
           )}
         </div>
       )}
@@ -278,6 +336,8 @@ export function SplitTreemap({ rows = [], P = 10, onOpen, onActive, className = 
         {table([...(L?.up || []), ...(L?.flat || []).filter((r) => (r.change_krw ?? 0) >= 0)], "상승 종목(변동 없음 포함)")}
         {table([...(L?.dn || []), ...(L?.flat || []).filter((r) => (r.change_krw ?? 0) < 0)], "하락 종목(변동 없음 포함)")}
       </div>
+      {cellTip}
+      {uiTip}
       <div className="sr-only" aria-live="polite">{live}</div>
     </div>
   );

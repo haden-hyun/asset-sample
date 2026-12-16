@@ -10,6 +10,7 @@ import { PeriodSeg, PERIODS_DRAWER, TYPE_LABEL, takeItemOpener } from "./parts.j
 import { FREQ_NAME, dir, isFund, isoMs as T, md, pct, px, qtyNum, qtyUnit, shortName, won } from "./format.js";
 import { areaGrad, niceTicks, vGrid } from "./charts.js";
 import { useOverlay } from "./overlay.jsx";
+import { useIntent } from "./tip.jsx";
 import "./holdings.css"; // hd-* 드로어 모양 — 다른 화면에서 열려도 실리게
 
 const DAY = 864e5;
@@ -39,6 +40,9 @@ function PriceChart({ data, period, a, avgNow, name }) {
   const host = useRef(null);
   const [W, setW] = useState(0);
   const [hi, setHi] = useState(null);
+  // 시세 = 틀 D 스크럽(03 §4-1 #3): 상자 없이 리드아웃 줄이 그 날 값으로 바뀐다. 마우스 = tip.js intent("scrub"), 터치 = 누른 채 끌기
+  const idxRef = useRef(null);
+  const scrub = useIntent("scrub", { at: (x) => idxRef.current?.(x) ?? null, open: (i) => setHi(i), close: () => setHi(null) });
   const hid = useId().replace(/:/g, "");
   useLayoutEffect(() => {
     const el = host.current;
@@ -158,34 +162,38 @@ function PriceChart({ data, period, a, avgNow, name }) {
   const held = h && isHeld(h);
   const hpr = held && h.close != null && ref != null ? (h.close - ref) / ref : null;
   const hev = h ? (data.events || []).filter((e) => e.d === h.d) : [];
-  const pick = (clientX) => {
+  const idxOf = (clientX) => {
     const r = host.current.querySelector("svg").getBoundingClientRect();
     const x = ((clientX - r.left) / r.width) * W;
     let b = 0, bd = Infinity;
     pts.forEach((p, i) => { const dd = Math.abs(X(p.d) - x); if (dd < bd) { bd = dd; b = i; } });
-    setHi(b);
+    return b;
   };
+  idxRef.current = idxOf;
+  const pick = (clientX) => setHi(idxOf(clientX));
+  const key = (i) => scrub.api.current?.show(Math.max(0, Math.min(pts.length - 1, i)), "key");
   const onKey = (e) => {
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
-      setHi((i) => Math.max(0, Math.min(pts.length - 1, (i == null ? pts.length - 1 : i) + (e.key === "ArrowLeft" ? -1 : 1))));
-    } else if (e.key === "Home" || e.key === "End") { e.preventDefault(); setHi(e.key === "Home" ? 0 : pts.length - 1); }
+      key((hi == null ? pts.length - 1 : hi) + (e.key === "ArrowLeft" ? -1 : 1));
+    } else if (e.key === "Home" || e.key === "End") { e.preventDefault(); key(e.key === "Home" ? 0 : pts.length - 1); }
+    else if (e.key === "Escape" && hi != null) { scrub.api.current?.hide("esc"); setHi(null); }
   };
   const label = `${name} 일별 종가 ${md(pts[0].d)}부터 ${md(endIso)}까지. 마지막 ${px(last.close, a)}${ref != null ? `, 지금 내 평단 ${px(ref, a)}` : ""}. 좌우 화살표로 날짜를 옮깁니다.`;
   const flagX = h ? Math.min(Math.max(X(h.d) - 24, xL), xR - 48) : 0;
-  const tipLeft = h ? (X(h.d) + 14 + 190 > W ? X(h.d) - 14 - 190 : X(h.d) + 14) : 0;
-  const tipTop = h && h.close != null ? (Y(h.close) < (m.t + pb) / 2 ? Y(h.close) + 18 : Math.max(m.t, Y(h.close) - 108)) : m.t;
 
   return (
     <div className="hd-chart cl-chart" ref={host} tabIndex={0} role="img" aria-label={label} onKeyDown={onKey}
-      onBlur={() => setHi(null)}>
+      onFocus={(e) => { if (e.target === e.currentTarget && e.currentTarget.matches(":focus-visible")) key(hi ?? pts.length - 1); }}
+      onBlur={() => { scrub.api.current?.hide(); setHi(null); }}>
       <div className="hd-readout" aria-live="polite">
-        {h ? <>{md(h.d)} · 종가 <b>{h.close != null ? px(h.close, a) : "없음"}</b>{held ? <>{hpr != null && <> · 평단 대비 <span className={`cl-${dir(hpr)}`}>{pct(hpr)}</span></>} · 보유 <b>{qtyNum(h.qty, a)}{qtyUnit(a)}</b></> : " · 보유 전"}</>
+        {h ? <>{md(h.d)} · 종가 <b>{h.close != null ? px(h.close, a) : "없음"}</b>{held ? <>{hpr != null && <> · 평단 대비 <span className={`cl-${dir(hpr)}`}>{pct(hpr)}</span></>} · 보유 <b>{qtyNum(h.qty, a)}{qtyUnit(a)}</b></> : " · 보유 전"}
+          {hev.map((e, i) => <span key={i}> · {e.side === "sell" ? "매도" : "매수"} {qtyNum(Math.abs(e.qty), a)}{qtyUnit(a)}{e.px ? ` · ${px(e.px, a)}` : ""}</span>)}</>
           : <span className="hd-hint">눌러서 날짜별 값 보기</span>}
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} height={H} aria-hidden="true"
-        onPointerMove={(e) => pick(e.clientX)} onPointerDown={(e) => pick(e.clientX)}
-        onPointerLeave={(e) => e.pointerType === "mouse" && setHi(null)}>
+      <svg ref={scrub} viewBox={`0 0 ${W} ${H}`} height={H} aria-hidden="true"
+        onPointerDown={(e) => { if (e.pointerType !== "mouse") e.currentTarget.setPointerCapture?.(e.pointerId); pick(e.clientX); }}
+        onPointerMove={(e) => { if (e.pointerType !== "mouse" && e.buttons) pick(e.clientX); }}>
         <defs>
           <pattern id={`hd-h-${hid}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line className="hd-hatch-l" x1="0" y1="0" x2="0" y2="6" />
@@ -245,15 +253,6 @@ function PriceChart({ data, period, a, avgNow, name }) {
           </g>
         )}
       </svg>
-      {h && !narrow && h.close != null && (
-        <div className="hd-tip" style={{ left: tipLeft, top: tipTop + 26 }}>
-          <div className="hd-tip-d">{md(h.d)}</div>
-          <div><span>종가</span><b>{px(h.close, a)}</b></div>
-          {held && hpr != null && <div><span>평단 대비</span><b className={`cl-${dir(hpr)}`}>{pct(hpr)}</b></div>}
-          <div><span>보유</span><b>{held ? `${qtyNum(h.qty, a)}${qtyUnit(a)}` : "보유 전"}</b></div>
-          {hev.map((e, i) => <div key={i}><span>{e.side === "sell" ? "매도" : "매수"}</span><b>{qtyNum(Math.abs(e.qty), a)}{qtyUnit(a)}{e.px ? ` · ${px(e.px, a)}` : ""}</b></div>)}
-        </div>
-      )}
       {priced.length === 1 && <p className="hd-note">첫 매수일 · 내일부터 선 표시</p>}
     </div>
   );

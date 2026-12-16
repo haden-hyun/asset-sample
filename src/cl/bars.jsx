@@ -8,11 +8,13 @@
  *
  * 공통(G2 · G3): 호스트 tabindex=0, ↑/↓ · ←/→ 행 순환, Home/End 처음 · 끝, Enter = 행 동작(onOpen), Esc = 해제.
  * 이동마다 sr-only aria-live 문장을 바꾼다(원 단위 정밀값은 부르는 쪽 say() 가 만든다).
- * hover 툴팁(공통 Tip)은 아직 없다 — onActive(i, el) 로 지금 행을 알려 주기만 한다(i = -1 해제). 화면이 Tip · 연동을 붙인다.
+ * hover = tip.js intent("mark")(useMarkHost): 상자 툴팁은 머무름 200ms(0.2px/ms) 뒤, 이웃 행 즉시. onActive(i, el)(연동)와 형제 흐림은 툴팁이 250ms 머문 뒤,
+ * 키보드 이동은 즉시. 상자 내용은 tip(row, i)(JSX)로 바꿀 수 있고 없으면 기본(이름 · 값 · 변동 크기 중 몫).
  * 색: 손익 막대만 --bar-rise/--bar-fall. 범주색을 쓰지 않는다. 막대 면은 정본 값(단색, 반경 2) — 면 스타일 제안이 정해지면 vz.css 만 바꾼다.
  */
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { MINUS, dir } from "./format.js";
+import { Tip, TipHead, TipHero, TipRow, useMarkHost } from "./tip.jsx";
 import "./vz.css";
 
 const pc = (f) => `${(f * 100).toFixed(3)}%`;
@@ -55,6 +57,22 @@ function useRowNav(n, { say, onOpen, onActive, ok = () => true }) {
 
 /** sr-only live 영역 */
 const Live = ({ text }) => <div className="sr-only" aria-live="polite">{text}</div>;
+
+/** 행 호스트 hover 공통 — 마우스는 useMarkHost(연동 250ms 뒤), 키보드는 nav(즉시). 반환 = 호스트 ref · 행 클래스 · 툴팁 */
+function useRowTip(nav, { onActive, ok, content }) {
+  const rowEl = (i) => nav.host.current?.querySelector(`[data-row="${i}"]`) || null;
+  const mk = useMarkHost("data-row", { ok, link: (i) => onActive?.(i, rowEl(i)), unlink: () => onActive?.(-1, null) });
+  const ref = useCallback((el) => { nav.host.current = el; mk.ref(el); }, [nav.host, mk.ref]);
+  const me = mk.linked >= 0 ? mk.linked : nav.cur;
+  const ti = mk.hov ? mk.hov.i : nav.cur;
+  const body = ti >= 0 ? content(ti) : null;
+  const cursor = mk.hov && mk.hov.how === "hover" && mk.hov.pt;
+  const tip = body ? (
+    <Tip anchor={cursor ? mk.hov.pt : () => rowEl(ti)} place={cursor ? "cursor" : "below"} frame="C">{body}</Tip>
+  ) : null;
+  return { ref, me, tip, dimCls: me >= 0 ? " hv-dim" : "", rowCls: (i) => (me === i ? " hv-me" : "") };
+}
+const toneOf = (v) => (v > 0 ? "up" : v < 0 ? "dn" : "");
 
 /* ───────────────────────── 식 줄 ───────────────────────── */
 
@@ -107,7 +125,7 @@ export const ZERO_LAYOUT = {
  * 0축 위치 = 음 최대 |값| ÷ (음 최대 + 양 최대) — ref 행 값 포함, 빈 칸 없음. 0이 아닌 작은 값은 최소 2px, 0은 2px 눈금.
  * layout = ZERO_LAYOUT 키 또는 같은 모양 객체. say(row, i) = live 문장. onOpen(row, i, el) = 클릭 · Enter(행에 open !== false 일 때)
  */
-export function ZeroRows({ rows, layout = "factor", label, say, onOpen, onActive, role = "group", className = "" }) {
+export function ZeroRows({ rows, layout = "factor", label, say, onOpen, onActive, tip, role = "group", className = "" }) {
   const L = typeof layout === "string" ? ZERO_LAYOUT[layout] : layout;
   const vals = rows.filter((r) => r.kind !== "pending" && r.kind !== "blank" && r.v != null).map((r) => r.v);
   const neg = Math.max(0, ...vals.map((v) => -v)), pos = Math.max(0, ...vals);
@@ -117,13 +135,35 @@ export function ZeroRows({ rows, layout = "factor", label, say, onOpen, onActive
   const can = (i) => rows[i].kind !== "blank";
   const open = onOpen && ((i, el) => rows[i].open !== false && rows[i].kind !== "pending" && onOpen(rows[i], i, el));
   const nav = useRowNav(rows.length, { say: live, onOpen: open, onActive, ok: can });
+  const tipOk = (i) => rows[i] && rows[i].v != null && !["blank", "pending", "ref"].includes(rows[i].kind);
+  const mag = rows.filter((r, i) => tipOk(i) && r.kind !== "other").reduce((t, r) => t + Math.abs(r.v), 0) || 1;
+  const rt = useRowTip(nav, {
+    onActive, ok: tipOk,
+    content: (i) => {
+      if (!tipOk(i)) return null;
+      if (tip) return tip(rows[i], i);
+      const r = rows[i], tone = r.tone === "ink" ? "" : toneOf(r.v);
+      return (
+        <>
+          <TipHead>{r.label}</TipHead>
+          <TipHero cls={tone}>{r.text}</TipHero>
+          {r.kind !== "other" && rows.filter((x, k) => tipOk(k)).length > 1 && (
+            <TipRow k="변동 크기 중" viz={<span className="t-comp" aria-hidden="true">{rows.map((x, k) => (tipOk(k) && x.kind !== "other"
+              ? <i key={k} style={{ flex: Math.abs(x.v) || 0.001, background: k === i ? `var(--bar-${x.v >= 0 ? "rise" : "fall"})` : undefined }} /> : null))}</span>}>
+              {Math.round((Math.abs(r.v) / mag) * 100)}%
+            </TipRow>)}
+          {r.sub != null && <TipRow k="평가금">{r.sub}</TipRow>}
+        </>
+      );
+    },
+  });
   const lw = parseFloat(L.cols), vw = parseFloat(L.cols.split(" ").pop());
   const st = { "--vz-row": `${L.row}px`, "--vz-gap": `${L.gap}px`, "--vz-cols": L.cols, "--vz-cg": `${L.cg}px`, "--vz-track": `${L.track}px`, "--vz-bar": `${L.bar}px`, "--vz-axis": `${L.axis}px` };
   // 기준선 left = 라벨 + 열 간격 + 막대 영역 × 비율(05 §3.4). 라벨이 fr 이면 기준선은 행 안에 긋는다
   const refLeft = ref && /px$/.test(L.cols.split(" ")[0]) ? `calc(${lw + L.cg}px + (100% - ${lw + vw + 2 * L.cg}px) * ${((ref.v + neg) / span).toFixed(4)})` : null;
   return (
     <div className={`vz-zr ${className}`} style={st}>
-      <div className="vz-zr-host" role={role} aria-label={label} {...nav.hostProps}>
+      <div className={`vz-zr-host${rt.dimCls}`} role={role} aria-label={label} {...nav.hostProps} ref={rt.ref}>
         {rows.map((r, i) => {
           if (r.kind === "blank") return <div className="vz-zr-row vz-blank" key={r.key ?? `b${i}`} data-row={i} aria-hidden="true" />;
           const d = dir(r.v), w = r.v == null ? 0 : Math.abs(r.v) / span;
@@ -133,9 +173,7 @@ export function ZeroRows({ rows, layout = "factor", label, say, onOpen, onActive
           const clickable = open && r.open !== false && r.kind !== "pending";
           return (
             <div key={r.key ?? r.label} data-row={i} aria-current={r.current ? "true" : undefined}
-              className={`vz-zr-row${nav.cur === i ? " vz-on" : ""}${r.current ? " vz-cur" : ""}${clickable ? " vz-click" : ""}${r.kind ? ` vz-k-${r.kind}` : ""}`}
-              onPointerEnter={(e) => e.pointerType === "mouse" && onActive?.(i, e.currentTarget)}
-              onPointerLeave={(e) => e.pointerType === "mouse" && onActive?.(-1, null)}
+              className={`vz-zr-row${nav.cur === i ? " vz-on" : ""}${r.current ? " vz-cur" : ""}${clickable ? " vz-click" : ""}${r.kind ? ` vz-k-${r.kind}` : ""}${rt.rowCls(i)}`}
               onClick={clickable ? (e) => open(i, e.currentTarget) : undefined}>
               <span className={`vz-zr-lab ${L.lab}`}><span className="vz-zr-nm">{r.label}</span>{r.sub != null && <span className="vz-zr-sub cl-num">{r.sub}</span>}</span>
               {r.kind === "pending" ? <span className="vz-zr-pend">집계 준비 중</span> : (
@@ -149,6 +187,7 @@ export function ZeroRows({ rows, layout = "factor", label, say, onOpen, onActive
         })}
         {refLeft && <i className="vz-zr-ref" style={{ left: refLeft }} aria-hidden="true" />}
       </div>
+      {rt.tip}
       <Live text={nav.live} />
     </div>
   );
@@ -226,6 +265,7 @@ export function LimitBars({ rows, label = "쏠림 점검", sort = true, classNam
           );
         })}
       </div>
+      {rt.tip}
       <Live text={nav.live} />
     </div>
   );
@@ -262,9 +302,23 @@ export function DevRows({ rows, label = "리밸런싱 결과", onActive, classNa
     return `${x.name} ${t}, 편차 ${pp(x.b)}에서 ${pp(x.a)}, 허용 ±${x.band}%p, ${x.inAfter ? "범위 안" : "범위 밖"}`;
   };
   const nav = useRowNav(xs.length, { say, onActive });
+  const rt = useRowTip(nav, {
+    onActive,
+    content: (i) => {
+      const x = xs[i], t = x.trade || 0;
+      return (
+        <>
+          <TipHead chip={x.inAfter ? "● 범위 안" : "◆ 범위 밖"}>{x.name}</TipHead>
+          <TipHero>{Math.abs(t) < 1e4 ? "거래 없음" : `${t > 0 ? "매수" : "매도"} ${man(t)}원`}</TipHero>
+          <TipRow k="목표 편차">{pp(x.b)} → {pp(x.a)}</TipRow>
+          <TipRow k="허용 범위">±{x.band}%p</TipRow>
+        </>
+      );
+    },
+  });
   return (
     <div className={`vz-dv ${className}`}>
-      <div className="vz-dv-host" role="group" aria-label={`${label} · ${xs.length}행 · 금액과 목표 편차 · ↑/↓ 행 이동`} {...nav.hostProps}>
+      <div className={`vz-dv-host${rt.dimCls}`} role="group" aria-label={`${label} · ${xs.length}행 · 금액과 목표 편차 · ↑/↓ 행 이동`} {...nav.hostProps} ref={rt.ref}>
         <div className="vz-dv-row vz-dv-head" aria-hidden="true">
           <span>범주</span>
           <span className="vz-dv-amt"><span>← 매도</span><span>매수 →</span></span>
@@ -276,9 +330,7 @@ export function DevRows({ rows, label = "리밸런싱 결과", onActive, classNa
           // 이후가 띠 밖이면 이후 점 → 가까운 띠 끝까지 점선
           const gap = x.out ? (x.a > 0 ? [x.band, x.a] : [x.a, -x.band]) : null;
           return (
-            <div key={x.key ?? x.name} className={`vz-dv-row${nav.cur === i ? " vz-on" : ""}${x.out ? " vz-out" : ""}`} data-row={i}
-              onPointerEnter={(e) => e.pointerType === "mouse" && onActive?.(i, e.currentTarget)}
-              onPointerLeave={(e) => e.pointerType === "mouse" && onActive?.(-1, null)}>
+            <div key={x.key ?? x.name} className={`vz-dv-row${nav.cur === i ? " vz-on" : ""}${x.out ? " vz-out" : ""}${rt.rowCls(i)}`} data-row={i}>
               <span className="vz-dv-nm">{x.out && <span className="vz-g vz-warn" aria-hidden="true">◆ </span>}{x.name}</span>
               <span className="vz-dv-amt" aria-hidden="true">
                 <i className="vz-dv-ax" />

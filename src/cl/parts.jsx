@@ -5,7 +5,7 @@ import { useGoals } from "../lib/queries.js";
 import { Failed, Loading } from "./Shell.jsx";
 import { krw, manAbs, monthsLeft as leftMonths } from "./format.js";
 import { GLOSSARY } from "./glossary.js";
-import { Tip, useIntent } from "./tip.jsx";
+import { Tip, TipHead, TipHero, TipNote, TipRow, useDataTips, useIntent } from "./tip.jsx";
 import "./vz.css";
 
 /* 카드 상태 변형(로딩 · 오류 · 준비 중) — states.jsx. 빈 상태는 아래 EmptyState */
@@ -19,19 +19,35 @@ const PART_COLOR = { PENSION_CREDIT: "var(--a-pension-credit)", PENSION_NON_CRED
 /** 연간 납입 목표 카드 본문 — 목표 대비 막대 · 오늘까지 균등 납입선 · 남은 달 × 필요 월납입. /goals 를 스스로 부른다. */
 export function GoalBars() {
   const q = useGoals();
+  // 막대 툴팁(틀 C, 01 §3.6 — 균등 납입선의 네이티브 title 대신 tip.js 데이터 마크)
+  const dt = useDataTips("data-goal", (i) => {
+    const x = q.data?.goals?.[i];
+    if (!x) return null;
+    const r = x.target_krw ? (x.actual_krw / x.target_krw) * 100 : 0, gap = r - (q.data.pace_pct ?? 0);
+    return (
+      <>
+        <TipHead chip={q.data.as_of ? `${q.data.as_of.slice(0, 4)}년` : null}>{x.label}</TipHead>
+        <TipHero side={`진행 눈금 ${Math.round(q.data.pace_pct ?? 0)}%`}>실적 {r.toFixed(1)}%</TipHero>
+        <TipRow k="눈금과 차">{gap >= 0 ? "+" : "−"}{Math.abs(gap).toFixed(1)}%p</TipRow>
+        {x.remaining_krw > 0 && <TipRow k="남은 금액">{krw(x.remaining_krw)}원</TipRow>}
+        <TipNote>진행 눈금은 오늘까지 균등 납입 기준이다. {gap >= 0 ? "진행 눈금보다 앞선다." : "진행 눈금보다 뒤처진다."}</TipNote>
+      </>
+    );
+  }, { frame: "C" });
   if (q.isLoading) return <Loading />;
   if (q.isError) return <Failed q={q} what="납입 목표" />;
   const g = q.data;
   if (!g?.goals?.length) return <p className="cl-goal-note">납입 목표 없음</p>;
   const monthsLeft = leftMonths(g.as_of);
   return (
-    <div className="cl-goals">
-      {g.goals.map((x) => {
+    <div className="cl-goals" ref={dt.ref}>
+      {dt.tip}
+      {g.goals.map((x, gi) => {
         const r = x.target_krw ? x.actual_krw / x.target_krw : 0, full = r >= 1;
         return (
           <div key={x.key}>
             <div className="cl-goal-top"><b>{x.label}</b><span className="cl-num">{manAbs(x.actual_krw)} / {manAbs(x.target_krw, 0)}만원</span></div>
-            <div className={`cl-gbar${full ? " cl-full" : ""}${x.parts ? " cl-gbar-parts" : ""}`} role="img"
+            <div className={`cl-gbar${full ? " cl-full" : ""}${x.parts ? " cl-gbar-parts" : ""}`} data-goal={gi} role="img"
               aria-label={`${x.label} ${Math.round(r * 100)}%${x.parts ? ` (${x.parts.map((p) => `${p.label} ${manAbs(p.actual_krw)}만원`).join(", ")})` : ""}`}>
               {x.parts ? (() => {
                 // 합산 목표: 유형별로 이어 채우고, 합이 목표를 넘으면 목표 폭에 맞춰 줄인다
@@ -43,7 +59,7 @@ export function GoalBars() {
                   return <i key={p.account_type} style={{ left: `${l}%`, width: `${w}%`, background: PART_COLOR[p.account_type] || "var(--accent)" }} />;
                 });
               })() : <i style={{ width: `${Math.min(1, r) * 100}%` }} />}
-              {!full && <span className="cl-pace" style={{ left: `${g.pace_pct}%` }} title="오늘까지 균등 납입 기준" />}
+              {!full && <span className="cl-pace" style={{ left: `${g.pace_pct}%` }} />}
             </div>
             {x.parts && (
               <div className="cl-goal-parts">

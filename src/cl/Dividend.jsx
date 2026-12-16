@@ -9,6 +9,7 @@ import { Failed, Loading } from "./Shell.jsx";
 import { EmptyState, InfoTip, PeriodSeg, ScopeTabs, SCOPES as ALL_SCOPES, useOpenItem, useQueryPatch } from "./parts.jsx";
 import { divBars, useChart } from "./charts.js";
 import { FREQ_NAME, krw, krwParts, md, shortName, won } from "./format.js";
+import { TipHead, TipHero, TipRow, useDataTips } from "./tip.jsx";
 import "./div.css";
 
 /** 배당 범위 탭 — 가상자산은 배당이 없어 뺀다 */
@@ -188,20 +189,39 @@ function Heatmap({ rows, months, totals, grand }) {
   const max = Math.max(1, ...rows.flatMap((r) => r.cells.map((c) => (c.amt || 0) + c.exp)));
   const years = [];
   months.forEach((mo) => { const y = mo.slice(0, 4), l = years[years.length - 1]; if (l && l.y === y) l.n++; else years.push({ y, n: 1 }); });
-  const cell = (c, k, r) => {
-    const v = (c.amt || 0) + c.exp, exp = c.exp > 0 || c.expUnknown;
-    if (!v && !exp) return <td key={k}><span className="cl-dvh-c" title={`${r.product_name} · ${+c.month.slice(5, 7)}월 · ${c.held === false ? "보유 전" : "지급 없음"}`} /></td>;
-    const tip = [r.product_name, `${+c.month.slice(5, 7)}월`, c.amt ? `받음 ${won(c.amt)}원` : "", c.exp ? `예상 ${won(c.exp)}원` : "", c.expUnknown ? "금액 미정" : "",
-      c.rate != null ? `배당률(세전) ${c.rate.toFixed(2)}%` : ""].filter(Boolean).join(" · ");
+  // 칸 툴팁(틀 C, 01 §3.6 D-06 — 네이티브 title 대신 tip.js 데이터 마크). 키 = 행 × 1000 + 월
+  const dt = useDataTips("data-dvc", (key) => {
+    const r = rows[Math.floor(key / 1000)], c = r?.cells[key % 1000];
+    if (!c) return null;
+    const v = (c.amt || 0) + c.exp;
     return (
-      <td key={k}><span className={`cl-dvh-c${exp ? " cl-dvh-exp" : ""}`} style={exp ? undefined : heat(v, max)} title={tip}>
+      <>
+        <TipHead chip={`${+c.month.slice(5, 7)}월`}>{r.product_name}</TipHead>
+        {!v && !c.expUnknown ? <TipHero>{c.held === false ? "보유 전" : "지급 없음"}</TipHero> : (
+          <>
+            <TipHero side={c.exp && !c.amt ? "예상" : null}>{v ? `${won(v)}원` : "금액 미정"}</TipHero>
+            {c.amt > 0 && c.exp > 0 && <TipRow k="받음 · 예상">{won(c.amt)} · {won(c.exp)}원</TipRow>}
+            {c.rate != null && <TipRow k="배당률(세전)">{c.rate.toFixed(2)}%</TipRow>}
+            {c.up && <TipRow k="직전 지급 대비">↑ 인상</TipRow>}
+          </>
+        )}
+      </>
+    );
+  }, { place: "beside", frame: "C" });
+  const cell = (c, k, r, ri) => {
+    const v = (c.amt || 0) + c.exp, exp = c.exp > 0 || c.expUnknown;
+    if (!v && !exp) return <td key={k}><span className="cl-dvh-c" data-dvc={ri * 1000 + k} /></td>;
+    return (
+      <td key={k}><span className={`cl-dvh-c${exp ? " cl-dvh-exp" : ""}`} style={exp ? undefined : heat(v, max)} data-dvc={ri * 1000 + k}>
         <span className="cl-dvh-v cl-num">{c.up && <Up />}{v ? won(v) : "?"}{exp && <span className="sr-only"> 예상</span>}</span>
         <span className="cl-dvh-r cl-num">{c.rate != null && <span className="sr-only">배당률 </span>}{cellRate(c.rate)}</span>
       </span></td>
     );
   };
   return (
-    <table className="cl-dvh" style={{ minWidth: MIN_W(months.length) }}>
+    <>
+    {dt.tip}
+    <table className="cl-dvh" style={{ minWidth: MIN_W(months.length) }} ref={dt.ref}>
       <caption className="sr-only">종목별 월별 배당금(원)과 배당률(세전, 매입가 대비 연환산)</caption>
       <colgroup><col className="cl-dvh-nmcol" />{months.map((mo) => <col key={mo} />)}<col className="cl-dvh-totcol" /></colgroup>
       <thead>
@@ -209,16 +229,17 @@ function Heatmap({ rows, months, totals, grand }) {
         <tr><th scope="col" className="cl-dvh-nm">종목</th>{months.map((mo) => <th scope="col" key={mo} className={mo.endsWith("-01") ? "cl-dvh-jan" : ""}>{+mo.slice(5, 7)}월</th>)}<th scope="col" className="cl-dvh-tot">합계</th></tr>
       </thead>
       <tbody>
-        {rows.map((r) => (
+        {rows.map((r, ri) => (
           <tr key={r.product_code}>
             <th scope="row" className="cl-dvh-nm" title={r.product_name}>{shortName(r.product_name)}</th>
-            {r.cells.map((c, k) => cell(c, k, r))}
+            {r.cells.map((c, k) => cell(c, k, r, ri))}
             <td className="cl-dvh-tot cl-num">{r.sum ? won(r.sum) : "—"}</td>
           </tr>
         ))}
       </tbody>
       <tfoot><tr><th scope="row" className="cl-dvh-nm">월 합계</th>{totals.map((v, k) => <td key={months[k]} className="cl-num">{v ? won(v) : ""}</td>)}<td className="cl-dvh-tot cl-num">{won(grand)}</td></tr></tfoot>
     </table>
+    </>
   );
 }
 

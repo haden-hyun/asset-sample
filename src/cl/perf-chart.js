@@ -6,6 +6,7 @@
  */
 import { areaGrad } from "./charts.js";
 import { MINUS } from "./format.js";
+import { intent } from "./tip.js";
 
 const NS = "http://www.w3.org/2000/svg";
 function el(tag, attrs, parent) {
@@ -56,25 +57,30 @@ function pill(s, x, y, txt, anchor = "middle") {
   g.insertBefore(el("rect", { x: rx, y: y - 9, width: w, height: 18, rx: 4 }), t);
   return g;
 }
-/** 시간축 호스트 공통 — 마우스 · 키보드 → show(i) / clear() */
+/** 시간축 호스트 공통 — 틀 D 스크럽(상자 없음). 마우스 = tip.js intent("scrub")(0.5px/ms 이하 80ms 뒤 시작, 열린 뒤 끊김 없이 따라감),
+ *  터치 = 누른 채 끌기(떼면 최근 값), 키보드 = 포커스 즉시 · ←/→ · Home/End · Esc. show(i, speak) / clear() */
 function bindScrub(host, s, n, X0, W0, { show, clear }) {
-  const at = (e) => { const r = host.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left - X0) / W0) * (n - 1)))); };
-  s.addEventListener("pointermove", (e) => show(at(e), false));
-  s.addEventListener("pointerleave", () => clear());
+  const at = (cx) => { const r = host.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.round(((cx - r.left - X0) / W0) * (n - 1)))); };
   let i = -1;
-  const go = (k) => { i = Math.max(0, Math.min(n - 1, k)); show(i, true); };
+  const hv = intent(s, "scrub", { group: host, at: (x) => at(x), open: (k, how) => { i = k; show(k, how === "key"); }, close: () => { i = -1; clear(); } });
+  s.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") return; s.setPointerCapture?.(e.pointerId); show(at(e.clientX), false); });
+  s.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse" && e.buttons) show(at(e.clientX), false); });
+  const up = (e) => { if (e.pointerType !== "mouse") clear(); };
+  s.addEventListener("pointerup", up);
+  s.addEventListener("pointercancel", up);
+  const go = (k) => hv.show(Math.max(0, Math.min(n - 1, k)), "key");
   host.tabIndex = 0;
   host.onkeydown = (e) => {
     if (e.key === "ArrowRight" || e.key === "ArrowDown") go(i + 1);
     else if (e.key === "ArrowLeft" || e.key === "ArrowUp") go(i < 0 ? n - 1 : i - 1);
     else if (e.key === "Home") go(0);
     else if (e.key === "End") go(n - 1);
-    else if (e.key === "Escape") { i = -1; clear(); return; }
+    else if (e.key === "Escape") { hv.hide("esc"); return; }
     else return;
     e.preventDefault();
   };
   host.onfocus = () => { if (host.matches(":focus-visible")) go(Math.max(i, 0)); };
-  host.onblur = () => { i = -1; clear(); };
+  host.onblur = () => hv.hide();
 }
 
 /**
