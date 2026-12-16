@@ -45,8 +45,8 @@ export function ThemeProvider({ children }) {
     if (prefs.theme === "system") root.removeAttribute("data-theme");
     else root.setAttribute("data-theme", prefs.theme);
 
-    if (prefs.density === "default") root.removeAttribute("data-density");
-    else root.setAttribute("data-density", prefs.density);
+    // 밀도 설정은 숨김(02 §2.9) — 저장된 density 값은 무시한다
+    root.removeAttribute("data-density");
 
     root.setAttribute("data-sign", prefs.sign);
 

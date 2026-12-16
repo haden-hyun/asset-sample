@@ -1,255 +1,398 @@
-/* 셸 — 상단 헤더 · 신뢰 줄 · 모바일 하단 탭 · ⋯ 표시 설정 · 종목 드로어. 공통 Loading/Failed 도 여기 있다. */
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
-import { useDataHealth, useLineage, useManualEntry } from "../lib/queries.js";
+/* 셸 — 좌측 패널(240 · 레일 56) · 헤더 56 · footer 상태바 32 · 표시 설정(O3) · 데이터 상태(O4) · 모바일 하단 탭 · 종목 드로어. 공통 Loading/Failed 도 여기 있다. 규격 docs/redesign/02 §2 */
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { useAllocations, useDataHealth, useLineage, useManualEntry } from "../lib/queries.js";
 import { useAuth } from "../lib/auth.jsx";
 import { useTheme } from "../lib/theme.jsx";
 import { useFreshness } from "../lib/freshness.jsx";
-import { dLabel, md } from "./format.js";
-import { collectStats, failAt, refDay } from "./lineageFmt.js";
+import { md } from "./format.js";
+import { collectStats } from "./lineageFmt.js";
 import { Find } from "./Search.jsx";
 import { ItemDrawer } from "./PriceDrawer.jsx";
 
-/** 주 메뉴 [경로, 이름, 아이콘 SVG 내용] */
-const NAV = [
-  ["/", "홈", '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9"/>'],
-  ["/performance", "성과", '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'],
-  ["/portfolio", "보유", '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>'],
-  ["/trades", "매매", '<path d="M7 20V4M3 8l4-4 4 4"/><path d="M17 4v16M13 16l4 4 4-4"/>'],
-  ["/allocation", "배분", '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'],
-  ["/dividend", "배당", '<path d="M12 2.5v8M8.5 7 12 10.5 15.5 7"/><circle cx="12" cy="16.5" r="5"/><path d="M12 14.5v4"/>'],
+/** 화면 아이콘 — docs/redesign/assets/icons/*.svg 의 내용 그대로(24 뷰박스 선형) */
+const ICON = {
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9"/>',
+  portfolio: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
+  performance: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  flows: '<path d="M4 7.5h13a3 3 0 0 1 3 3V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7.5 15 4l1.5 3.5"/><path d="M16 14h1.5"/>',
+  trades: '<path d="M7 20V4M3 8l4-4 4 4"/><path d="M17 4v16M13 16l4 4 4-4"/>',
+  dividend: '<path d="M12 2.5v8M8.5 7 12 10.5 15.5 7"/><circle cx="12" cy="16.5" r="5"/><path d="M12 14.5v4"/>',
+  concentration: '<path d="M11 4.05A8 8 0 1 0 19.95 13H11z"/><path d="M14 2.6A7 7 0 0 1 21.4 10H14z"/>',
+  allocation: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  "allocation-settings": '<circle cx="11" cy="13" r="7.5"/><circle cx="11" cy="13" r="3.5"/><path d="M11 13 19 5M16 5h3v3"/>',
+  "allocation-contrib": '<ellipse cx="9" cy="6" rx="6" ry="2.5"/><path d="M3 6v4.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6"/><path d="M3 10.5V15c0 1.4 2.7 2.5 6 2.5"/><path d="M18 13.5v7M14.5 17h7"/>',
+  "allocation-rebal": '<path d="M12 4v16M8 20h8"/><path d="M5 7.5h14"/><path d="M5 7.5 2.5 13a2.5 2.5 0 0 0 5 0z"/><path d="M19 7.5 16.5 13a2.5 2.5 0 0 0 5 0z"/>',
+  data: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/><path d="M13 20h7"/>',
+  "data-lineage": '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h2.5a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3H17M7 18h2.5a3 3 0 0 0 3-3v0a3 3 0 0 1 3-3"/>',
+  settings: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" stroke="none"/>',
+  account: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+  "panel-collapse": '<path d="M4 4v16"/><path d="M20 12H9M13 8l-4 4 4 4"/>',
+  "panel-expand": '<path d="M20 4v16"/><path d="M4 12h11M11 8l4 4-4 4"/>',
+  chevD: '<path d="M6 9l6 6 6-6"/>',
+  chevU: '<path d="M6 15l6-6 6 6"/>',
+};
+const Ico = ({ k, className = "sh-i" }) => <svg className={className} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICON[k] }} />;
+
+/** 4그룹 13화면 — [그룹 키, 그룹 이름, [[경로, 이름, 아이콘, 배지 종류]]]. 헤더 경로·제목도 이 표로 정한다 */
+export const ROUTES = [
+  ["overview", "개요", [["/", "홈", "home"]]],
+  ["portfolio", "포트폴리오", [["/portfolio", "보유", "portfolio"], ["/performance", "성과", "performance"], ["/flows", "입출금", "flows"],
+    ["/trades", "매매", "trades"], ["/dividend", "배당", "dividend"], ["/concentration", "쏠림 점검", "concentration"]]],
+  ["plan", "계획", [["/allocation", "목표 대비", "allocation", "warn"], ["/allocation/settings", "목표 설정", "allocation-settings"],
+    ["/allocation/contrib", "납입", "allocation-contrib"], ["/allocation/rebal", "리밸런싱", "allocation-rebal"]]],
+  ["data", "데이터", [["/data", "수기 입력", "data"], ["/data/lineage", "흐름", "data-lineage", "bad"]]],
 ];
-const MK = { KR: "국내", US: "미국" };
-/** 원천 상태 { state, available, latest } → 사용자 문구 */
-const srcText = (x) => {
-  if (!x) return "확인 중";
-  if (x.state === "stale") return `멈춤 · ${x.latest ? md(x.latest) : "—"}부터`;
-  if (x.available) return `정상${x.latest ? ` · ${md(x.latest)}` : ""}`;
-  return "없음";
+const routeOf = (path) => {
+  for (const [g, gl, items] of ROUTES) for (const [to, name] of items) if (to === path) return { g, gl, name };
+  return null;
 };
 
-/** 읽는 화면 6개 뒤에 떼어 두는 '다루는 화면' — 데스크톱 주 메뉴 끝, 모바일은 ⋯ 시트 */
-const DATA_NAV = ["/data", "데이터"];
+/** 모바일(≤760) 하단 탭 — 모바일 설계 전 임시로 현행 6개 유지 */
+const TABS = [["/", "홈", "home"], ["/performance", "성과", "performance"], ["/portfolio", "보유", "portfolio"], ["/trades", "매매", "trades"], ["/allocation", "배분", "allocation"], ["/dividend", "배당", "dividend"]];
 
-function NavLinks() {
-  return NAV.map(([to, label, icon]) => (
-    <NavLink key={to} to={to} end={to === "/"}>
-      <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icon }} />
-      <span>{label}</span>
-    </NavLink>
-  ));
+const BAD = "✖︎";
+const WD = { Mon: "월", Tue: "화", Wed: "수", Thu: "목", Fri: "금", Sat: "토", Sun: "일" };
+const MK = { KR: "국내", US: "미국" };
+const hm = (iso) => String(iso || "").slice(11, 16);
+
+/* localStorage — 읽기 실패는 기본값 */
+const PANEL_KEY = "cl-panel.v1";
+const GROUPS_KEY = "cl-groups.v1";
+const readPanel = () => { try { return localStorage.getItem(PANEL_KEY) === "rail" ? "rail" : "open"; } catch { return "open"; } };
+const readGroups = () => {
+  try { const v = JSON.parse(localStorage.getItem(GROUPS_KEY) || "[]"); return Array.isArray(v) ? v.filter((k) => ROUTES.some(([g]) => g === k)) : []; } catch { return []; }
+};
+const write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* 저장 실패는 표시에 영향 없음 */ } };
+
+function useMedia(q) {
+  const [m, setM] = useState(() => typeof matchMedia !== "undefined" && matchMedia(q).matches);
+  useEffect(() => {
+    const mq = matchMedia(q);
+    const on = () => setM(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [q]);
+  return m;
 }
 
-/** /data-health → { h, recentGap(7일 안 적재 누락), issues(주의 문구 목록) }. 데이터 없으면 { h: null } */
-function useTrust() {
-  const q = useDataHealth();
-  const h = q.data;
-  if (!h?.has_data) return { h: null };
-  const gaps = h.recent_gaps || [];
-  const recentGap = gaps.find((g) => (new Date(h.as_of) - new Date(g.date)) / 864e5 <= 7);
-  const issues = [];
-  if (recentGap) issues.push(`적재 누락(최근 ${recentGap.date})`);
-  if (h.fx_stale_positions > 0) issues.push(`환율 지연 ${h.fx_worst_days_stale}일`);
-  if (h.sources?.dividend?.state === "stale") issues.push("배당 기록 지연");
-  return { h, recentGap, issues };
+/* ── 헤더 슬롯 계약: 화면은 부제(useHeadSub)와 H-R 컨트롤(HeadControls, createPortal)만 넘긴다. 화면을 떠나면 비운다 ── */
+const HeadCtx = createContext(null);
+export function useHeadSub(text) {
+  const c = useContext(HeadCtx);
+  const set = c?.setSub;
+  useEffect(() => {
+    if (!set) return undefined;
+    set(text || "");
+    return () => set("");
+  }, [set, text]);
+}
+/** 헤더 오른쪽(묶음 → 토글 → 기간 순서로 넣는다) */
+export function HeadControls({ children }) {
+  const slot = useContext(HeadCtx)?.slot;
+  return slot ? createPortal(children, slot) : null;
 }
 
-/** 헤더 신뢰 배지 — 기준일 · 주의 건수. 누르면 신뢰 상세를 펼친다. */
-function TrustBadge({ open, onToggle }) {
-  const { h, issues } = useTrust();
-  if (!h) return <span className="cl-badge cl-badge-wait"><span className="cl-badge-dot" aria-hidden="true" />확인 중</span>;
-  const n = issues.length;
+/* ── 상태 집계: /data-health + /lineage/graph → footer F-L · F-C · O4 (02 §2.6) ── */
+function useStatus() {
+  const fresh = useFreshness(); // 새 적재 감지 — 화면 전체 쿼리를 다시 받는다
+  const h = useDataHealth().data;
+  const lin = useLineage().data;
+  return useMemo(() => {
+    if (!h) return null;
+    if (!h.has_data) return { none: true };
+    const gaps = h.recent_gaps || [];
+    const recentGap = gaps.find((g) => (new Date(h.as_of) - new Date(g.date)) / 864e5 <= 7);
+    const fx = h.fx_stale_positions > 0;
+    const divStale = h.sources?.dividend?.state === "stale";
+    const delays = [recentGap, fx, divStale].filter(Boolean).length;
+    const dags = lin?.nodes ? collectStats(lin.nodes) : null;
+    const fails = dags ? dags.dags.filter((n) => n.state === "bad").length : 0;
+    const manual = lin?.nodes ? lin.nodes.filter((n) => n.state === "man").length : 0;
+    const day = h.markets?.as_of || {};
+    const closed = ["KR", "US"].filter((m) => day[m] && !day[m].open && day[m].reason !== "주말");
+    return { h, recentGap, fx, divStale, delays, fails, dags, manual, closed, events: h.price_events || [], refreshing: fresh.spineStale };
+  }, [h, lin, fresh.spineStale]);
+}
+
+/** 원천 상태 → [글리프 클래스, 글리프, 문구] */
+const srcRow = (x) => {
+  if (!x) return ["", "—", "확인 불가"];
+  if (x.state === "stale") return ["part", "◐", `지연 · ${x.latest ? md(x.latest) : "—"}부터`];
+  if (x.available === false) return ["", "—", "없음"];
+  return ["ok", "●", `정상${x.latest ? ` · ${md(x.latest)}` : ""}`];
+};
+const G = ({ c, g }) => <span className={`sh-g ${c}`} aria-hidden="true">{g}</span>;
+
+/** O4 수기 원장 행 — 수기 계좌가 있을 때만(열렸을 때만 부른다) */
+function ManualRow({ hit }) {
+  const accts = useManualEntry().data?.accounts || [];
+  if (!accts.length) return null;
+  const last = accts.map((a) => a.last_date).filter(Boolean).sort().pop();
   return (
-    <button type="button" className={`cl-badge${n ? " cl-warn" : ""}`} aria-expanded={open} aria-controls="cl-trust-detail"
-      aria-label={`${dLabel(h.as_of)} 종가 기준${n ? ` · 주의 ${n}건: ${issues.join(", ")}` : " · 이상 없음"} — 데이터 상태 ${open ? "접기" : "자세히"}`}
-      title={n ? issues.join(" · ") : "이상 없음"} onClick={onToggle}>
-      <span className="cl-badge-dot" aria-hidden="true" />
-      <span className="cl-num">{md(h.as_of)}</span><span className="cl-badge-unit">종가</span>
-      {n > 0 && <span className="cl-badge-n">주의 {n}</span>}
-      <svg className="cl-badge-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5l3-3" /></svg>
-    </button>
+    <div className={`sh-row${hit === "수기 원장" ? " sh-hit" : ""}`}><dt>수기 원장</dt>
+      <dd>{last ? md(last) : "없음"} · <Link to="/data">데이터 › 수기 입력</Link></dd></div>
   );
 }
 
-/** 신뢰 줄 — 기준일 · 휴장 · 재산정 · 환율 지연(최근 7일 적재 누락은 주의로만). 새 적재를 감지하면 화면 전체 쿼리를 다시 받는다(useFreshness). */
-function TrustLine({ open, onToggle }) {
-  const fresh = useFreshness();
-  const { h, recentGap, issues } = useTrust();
-  if (!h) return <div className="cl-trust"><div className="cl-trust-row">상태 확인 중…</div></div>;
-  const warn = issues.length > 0;
-  const day = h.markets?.as_of || {};
-  const today = h.markets?.today || {};
-  const notes = [];
-  if (day.KR && !day.KR.open)
-    notes.push(day.KR.reason === "주말" ? "주말 · 직전 거래일 가격" : `국내 휴장(${day.KR.reason}) · 직전 거래일 가격`);
-  else if (day.US && !day.US.open && day.US.reason !== "주말") notes.push(`미국 휴장(${day.US.reason}) · 해외 직전 가격`);
-  if (h.markets?.today_date && h.markets.today_date !== h.as_of)
-    for (const m of ["KR", "US"]) {
-      const s = today[m];
-      if (s && !s.open && s.reason !== "주말") notes.push(`오늘 ${MK[m]} 휴장(${s.reason})`);
-    }
-  const ev = h.price_events || [];
-  const src = h.sources || {};
-  // 주의·휴장·집계 대기가 없고 접혀 있으면 줄을 그리지 않는다(기준일은 배지가 보여 준다)
-  if (!open && !warn && !notes.length && !fresh.spineStale) return null;
+/** O4 데이터 상태 — F-L 위 6px, 왼쪽을 F-L 에 맞춤 */
+function StatusPop({ s, anchor, hit, onClose }) {
+  const ref = useOutside(onClose, anchor);
+  const r = anchor.current?.getBoundingClientRect();
+  const { h } = s;
+  const pr = srcRow(h.sources?.price);
+  const dv = srcRow(h.sources?.dividend);
+  const last = s.events[s.events.length - 1];
+  const rows = [
+    ["기준일", <>{md(h.as_of)} ({WD[h.weekday] || h.weekday}) 종가</>],
+    ["가격", <><G c={pr[0]} g={pr[1]} />{pr[2]}</>],
+    ["배당", <><G c={dv[0]} g={dv[1]} />{dv[2]}</>],
+    ["환율", s.fx ? <><G c="part" g="◐" />지연 {h.fx_worst_days_stale}일 · 해외 {h.fx_stale_positions}종목</> : <><G c="ok" g="●" />정상</>],
+    ["수집 흐름", !s.dags ? "확인 중"
+      : s.fails ? <><G c="bad" g={BAD} />실패 {s.fails} · <Link to="/data?tab=lineage">데이터 › 흐름</Link></>
+        : <><G c="ok" g="●" />{s.dags.ok} 정상 · ○ 수동 {s.manual}</>],
+    ["적재", <>{h.loaded_at ? `${md(String(h.loaded_at).slice(0, 10))} ${hm(h.loaded_at)}` : "—"} · {h.rows_today ?? 0}행</>],
+    s.events.length > 0 && ["재산정", <><G c="part" g="◐" />{s.events.length}건 · 최근 {md(last.date)}</>],
+    s.closed.length > 0 && ["휴장", s.closed.map((m) => `${MK[m]}(${h.markets.as_of[m].reason})`).join(" · ")],
+  ].filter(Boolean);
   return (
-    <div className="cl-trust" role="status">
-      <div className="cl-trust-row">
-        <div className="cl-trust-state">
-          <span className={`cl-ok-dot${warn ? " cl-warn" : ""}`} aria-hidden="true">
-            <svg viewBox="0 0 12 12">{warn ? <path d="M6 3v4M6 9v.01" /> : <path d="M2.5 6.2 5 8.5l4.5-5" />}</svg>
-          </span>
-          <span>
-            <b style={{ color: "var(--ink)", fontWeight: 600 }}>{dLabel(h.as_of)} 종가 기준</b>
-            {notes.map((n) => ` · ${n}`).join("")}
-          </span>
-        </div>
-        {ev.length > 0 && <span className="cl-chip"><span className="cl-ring" aria-hidden="true" />재산정 {ev.length}건</span>}
-        {fresh.spineStale && <span className="cl-chip" title="값은 정확합니다. 화면이 조금 느릴 수 있습니다."><span className="cl-ring" aria-hidden="true" />갱신 중</span>}
-        {h.fx_stale_positions > 0 && <span className="cl-chip"><span className="cl-ring" aria-hidden="true" />환율 지연 {h.fx_worst_days_stale}일</span>}
-        {src.dividend?.state === "stale" && <span className="cl-chip"><span className="cl-ring" aria-hidden="true" />배당 기록 지연</span>}
-        <button className="cl-btn-text" aria-expanded={open} aria-controls="cl-trust-detail" onClick={onToggle}>{open ? "접기" : "자세히"}</button>
-      </div>
-      <dl className="cl-trust-detail" id="cl-trust-detail" hidden={!open}>
-        <div><dt>기준일</dt><dd>{dLabel(h.as_of)} 종가{h.loaded_at ? ` · ${String(h.loaded_at).slice(11, 16)} 반영` : ""}</dd></div>
-        <div><dt>반영</dt><dd>{h.rows_today}건{recentGap ? ` · 적재 누락 ${md(recentGap.date)}` : ""}</dd></div>
-        <div><dt>휴장</dt><dd>{["KR", "US"].map((m) => `${MK[m]} ${day[m]?.open ? "개장" : `휴장(${day[m]?.reason || "-"})`}`).join(" · ")}</dd></div>
-        <div><dt>환율</dt><dd>{h.fx_stale_positions > 0 ? `${h.fx_stale_positions}건 최대 ${h.fx_worst_days_stale}일 지연` : "정상"}</dd></div>
-        <div><dt>재산정</dt><dd>{ev.length ? ev.map((e) => `${e.date} ${e.magnitude_pct ? `+${Math.round(e.magnitude_pct)}%` : ""} 재산정 · 성과에 포함`).join(" / ") : "없음"}</dd></div>
-        <div><dt>배당 기록</dt><dd>{srcText(src.dividend)}</dd></div>
-        <div><dt>시세</dt><dd>{src.price?.available ? srcText(src.price) : "없음 · 보유일 종가만"}</dd></div>
-        {open && <ManualRow />}
-        {open && <CollectRow />}
-        <div><dt>집계 시각</dt><dd>{h.spine?.refreshed_at ? String(h.spine.refreshed_at).slice(0, 16).replace("T", " ") : "—"}</dd></div>
+    <div className="sh-pop sh-o4" role="dialog" aria-label="데이터 상태 상세" ref={ref}
+      style={{ left: r ? r.left : 0, bottom: r ? innerHeight - r.top + 6 : 40 }}>
+      <h3>데이터 상태</h3>
+      <dl>
+        {rows.map(([k, v]) => <div key={k} className={`sh-row${hit === k ? " sh-hit" : ""}`}><dt>{k}</dt><dd>{v}</dd></div>)}
+        <ManualRow hit={hit} />
       </dl>
     </div>
   );
 }
 
-/** 신뢰 상세 '수기 원장' 줄 — 계좌별 최근 원장일 + 입력 링크 (펼쳤을 때만 부른다) */
-function ManualRow() {
-  const q = useManualEntry();
-  const accts = q.data?.accounts || [];
-  if (!accts.length) return null;
-  return (
-    <div><dt>수기 원장</dt><dd>
-      {accts.map((a, i) => <span key={a.account_id}>{i ? " · " : ""}<Link to={`/data?account=${a.account_id}`}>{a.type_label} {a.last_date ? md(a.last_date) : "없음"}</Link></span>)}
-    </dd></div>
-  );
-}
-
-/** 신뢰 상세 '수집' 줄 — 정기 수집 정상 수 · 실패 수집 + 흐름 탭 링크 (펼쳤을 때만 부른다) */
-function CollectRow() {
-  const d = useLineage().data;
-  if (!d?.nodes) return null;
-  const { dags, reg, known, ok } = collectStats(d.nodes);
-  const bad = dags.find((n) => n.state === "bad");
-  const air = d.sources?.airflow;
-  const t = bad && failAt(bad, refDay(d));
-  const [g, c] = bad ? ["▲", "var(--q-bad)"] : !known.length || air !== "ok" || dags.some((n) => n.state === "late") ? ["◐", "var(--q-part)"] : ["●", "var(--q-ok)"];
-  const text = air !== "ok" && !known.length ? "Airflow 확인 불가"
-    : [reg.length ? `정기 ${ok}/${reg.length} 정상` : "정기 수집 없음",
-      bad && `${(bad.role || bad.name).replace(/\s*수집$/, "")} 실패${t ? ` ${t}` : ""}`,
-      air !== "ok" && `확인 불가 ${reg.length - known.length}`].filter(Boolean).join(" · ");
-  return (
-    <div><dt>수집</dt><dd>
-      <span aria-hidden="true" className="cl-trust-g" style={{ color: c }}>{g}</span>{text} <Link to="/data?tab=lineage">데이터 › 흐름 →</Link>
-    </dd></div>
-  );
-}
-
-/** 표시 설정 — 다크 모드 · 기기 설정 따르기 · 상승 색 */
-function DisplaySettings() {
-  const t = useTheme();
-  const dark = t.resolvedTheme === "dark";
-  return (
-    <div className="cl-disp">
-      <div className="cl-disp-h">표시</div>
-      <button type="button" role="switch" aria-checked={dark} className="cl-switch-row" onClick={() => t.setTheme(dark ? "light" : "dark")}>
-        <svg className="cl-switch-ico" viewBox="0 0 24 24" aria-hidden="true">
-          {dark ? <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" /> : <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>}
-        </svg>
-        <span className="cl-switch-lbl">다크 모드</span>
-        <span className="cl-switch" aria-hidden="true"><i /></span>
-      </button>
-      {t.theme === "system"
-        ? <p className="cl-disp-note">기기 설정 따름</p>
-        : <button type="button" className="cl-disp-link" onClick={() => t.setTheme("system")}>기기 설정 따르기</button>}
-      <div className="cl-disp-h" id="cl-sign-h">상승 색</div>
-      <div className="cl-seg" role="radiogroup" aria-labelledby="cl-sign-h">
-        {[["kr", "빨강", "var(--red)"], ["global", "초록", "var(--green)"]].map(([k, l, c]) => (
-          <button key={k} type="button" role="radio" aria-checked={t.sign === k} onClick={() => t.setSign(k)}>
-            <span style={{ color: c }} aria-hidden="true">▲</span>{l}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** ⋯ 설정 대화상자(≤760 하단 시트 · 그 위 팝오버 — cl.css). 열리면 첫 버튼에 초점, Esc·바깥 누름으로 닫는다. */
-function Sheet({ open, onClose, children }) {
+/** 바깥 클릭 · Esc 로 닫기. 닫히면 초점을 트리거로 */
+function useOutside(onClose, anchor) {
   const ref = useRef(null);
   useEffect(() => {
-    if (!open) return undefined;
-    ref.current?.querySelector("button")?.focus();
-    const onKey = (e) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-  if (!open) return null;
+    const down = (e) => { if (!ref.current?.contains(e.target) && !anchor.current?.contains(e.target)) onClose(false); };
+    const key = (e) => { if (e.key === "Escape") onClose(true); };
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
+  }, [onClose, anchor]);
+  return ref;
+}
+
+function Footer() {
+  const s = useStatus();
+  const btn = useRef(null);
+  const [open, setOpen] = useState(false);
+  const [hit, setHit] = useState(null);
+  const close = useCallback((refocus) => { setOpen(false); setHit(null); if (refocus) btn.current?.focus(); }, []);
+  const chip = (row) => { setHit(row); setOpen(true); };
+  let fl;
+  if (!s) fl = <span className="sh-skel-t" style={{ width: 64 }} aria-label="확인 중" />;
+  else if (s.none) fl = "확인 중";
+  else {
+    const n = s.fails + s.delays;
+    fl = <><G c={s.fails ? "bad" : n ? "part" : "ok"} g={s.fails ? BAD : n ? "◐" : "●"} />{n ? `주의 ${n}` : "이상 없음"}</>;
+  }
+  const ready = s && !s.none;
+  const at = ready && s.h.spine?.refreshed_at;
   return (
-    <div className="cl-sheet-bg" onClick={onClose}>
-      <div className="cl-sheet" role="dialog" aria-modal="true" aria-label="표시 설정" ref={ref} onClick={(e) => e.stopPropagation()}>
-        {children}
-        <button type="button" className="cl-btn-ghost cl-sheet-close" onClick={onClose}>닫기</button>
+    <footer className="sh-foot"><div className="sh-wrap">
+      <button type="button" className="sh-fl" ref={btn} aria-expanded={open} aria-haspopup="dialog" disabled={!ready}
+        onClick={() => (open ? close(false) : chip(null))}>{fl}<Ico k="chevU" /></button>
+      {ready && (
+        <div className="sh-fc">
+          {s.events.length > 0 && <button type="button" className="sh-chip part" onClick={() => chip("재산정")}><G g="◐" />재산정 {s.events.length}</button>}
+          {s.fx && <button type="button" className="sh-chip part" onClick={() => chip("환율")}><G g="◐" />환율 지연 {s.h.fx_worst_days_stale}일</button>}
+          {s.divStale && <button type="button" className="sh-chip part" onClick={() => chip("배당")}><G g="◐" />배당 지연</button>}
+          {s.fails > 0 && <button type="button" className="sh-chip bad" onClick={() => chip("수집 흐름")}><G g={BAD} />실패 {s.fails}</button>}
+          {s.closed.length > 0 && <button type="button" className="sh-chip neu" onClick={() => chip("휴장")}>휴장</button>}
+          {s.refreshing && <span className="sh-chip neu">갱신 중</span>}
+        </div>
+      )}
+      <div className="sh-fr">
+        {at && <span>집계 {md(String(at).slice(0, 10))} {hm(at)}</span>}
+        {import.meta.env.VITE_SAMPLE && <span className="sh-tag">가상 데이터</span>}
       </div>
+      {open && ready && <StatusPop s={s} anchor={btn} hit={hit} onClose={close} />}
+    </div></footer>
+  );
+}
+
+/** 헤더 세그먼트(알약 그룹) */
+function Pills({ label, items, value, onPick, sm }) {
+  return (
+    <div className={`sh-pills${sm ? " sh-sm" : ""}`} role="group" aria-label={label}>
+      {items.map(([k, l]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onPick(k)}>{l}</button>)}
     </div>
+  );
+}
+
+/** O3 표시 설정 — 테마(기기·라이트·다크) · 상승색. 밀도 없음 */
+function DisplayPop({ anchor, onClose }) {
+  const t = useTheme();
+  const ref = useOutside(onClose, anchor);
+  const r = anchor.current?.getBoundingClientRect();
+  return (
+    <div className="sh-pop sh-o3" role="dialog" aria-label="표시 설정" ref={ref} style={{ left: r ? r.right + 8 : 248, bottom: r ? innerHeight - r.bottom : 8 }}>
+      <h3>표시 설정</h3>
+      <div className="sh-row"><span>테마</span><Pills sm label="테마" items={[["system", "기기"], ["light", "라이트"], ["dark", "다크"]]} value={t.theme} onPick={t.setTheme} /></div>
+      <div className="sh-row"><span>상승색</span><Pills sm label="상승색" items={[["kr", "▲ 빨강"], ["global", "▲ 초록"]]} value={t.sign} onPick={t.setSign} /></div>
+    </div>
+  );
+}
+
+function AccountPop({ anchor, onClose }) {
+  const { logout } = useAuth();
+  const ref = useOutside(onClose, anchor);
+  const r = anchor.current?.getBoundingClientRect();
+  return (
+    <div className="sh-pop sh-acct" role="dialog" aria-label="계정" ref={ref} style={{ left: r ? r.right + 8 : 248, bottom: r ? innerHeight - r.bottom : 8 }}>
+      <button type="button" className="sh-btn" onClick={logout}>로그아웃</button>
+    </div>
+  );
+}
+
+/** 패널 배지 수 — 목표 대비 ◆ 범위 밖 묶음 수 · 흐름 ✖ 실패 수집 수 */
+function useBadges() {
+  const { details } = useAllocations();
+  const lin = useLineage().data;
+  const warn = details.filter((d) => (d.data?.categories || []).some((c) => c.in_band === false)).length;
+  const bad = lin?.nodes ? lin.nodes.filter((n) => n.kind === "dag" && n.state === "bad").length : 0;
+  return { warn, bad };
+}
+
+function Panel({ rail, over, onToggle, path }) {
+  const badges = useBadges();
+  const [folded, setFolded] = useState(readGroups);
+  const [pop, setPop] = useState(null); // "disp" | "acct"
+  const [tip, setTip] = useState(null);
+  const tipT = useRef(0);
+  const setRef = useRef(null);
+  const acctRef = useRef(null);
+  const cur = routeOf(path)?.g;
+  const icon = rail && !over;
+  const fold = (g) => setFolded((f) => {
+    const n = f.includes(g) ? f.filter((x) => x !== g) : [...f, g];
+    write(GROUPS_KEY, JSON.stringify(n));
+    return n;
+  });
+  const closePop = useCallback((refocus) => {
+    setPop((p) => { if (refocus) (p === "disp" ? setRef : acctRef).current?.focus(); return null; });
+  }, []);
+  // 레일 이름 툴팁 — UI 아이콘이라 300ms 뒤
+  const tipOn = (e) => {
+    const el = e.target.closest?.("[data-tip]");
+    clearTimeout(tipT.current);
+    if (!el || !icon) { setTip(null); return; }
+    const show = () => { const r = el.getBoundingClientRect(); setTip({ text: el.dataset.tip, x: r.right + 8, y: r.top + r.height / 2 }); };
+    if (e.type === "focus") show(); else tipT.current = setTimeout(show, 300);
+  };
+  const tipOff = () => { clearTimeout(tipT.current); setTip(null); };
+  useEffect(() => () => clearTimeout(tipT.current), []);
+  useEffect(tipOff, [icon, path]);
+
+  return (
+    <aside className="sh-side" aria-label="주 메뉴" onMouseOver={tipOn} onFocus={tipOn} onMouseLeave={tipOff} onBlur={tipOff}>
+      <div className="sh-p1">
+        <Link to="/" className="sh-brand" aria-label="홈" data-tip="홈"><span className="sh-mark" aria-hidden="true" /><span className="sh-lbl">자산 대시보드</span>
+          {import.meta.env.VITE_SAMPLE && <span className="sh-tag">샘플</span>}</Link>
+        <button type="button" className="sh-ib" aria-expanded={!icon} aria-label={icon ? "패널 펼치기" : "패널 접기"} onClick={onToggle}><Ico k={icon ? "panel-expand" : "panel-collapse"} /></button>
+      </div>
+      <div className="sh-p2" data-tip="찾기"><Find className="sh-find" /></div>
+      <nav className="sh-p3" aria-label="화면">
+        {ROUTES.map(([g, gl, items]) => {
+          const closed = !icon && folded.includes(g) && g !== cur;
+          return (
+            <div key={g} className="sh-grp">
+              <button type="button" className="sh-grp-h" aria-expanded={!closed} onClick={() => !icon && g !== cur && fold(g)} tabIndex={icon ? -1 : 0}>
+                <span>{gl}</span><Ico k="chevD" className={`sh-i sh-chev${closed ? " sh-closed" : ""}`} />
+              </button>
+              {!closed && items.map(([to, name, ic, b]) => {
+                const n = b ? badges[b] : 0;
+                const bt = n ? `${b === "warn" ? "범위 밖" : "실패"} ${n}` : "";
+                const glyph = b === "warn" ? "◆" : BAD;
+                return (
+                  <NavLink key={to} to={to} end className="sh-nav" data-tip={`${name}${bt ? ` · ${glyph} ${bt}` : ""}`}>
+                    <Ico k={ic} /><span className="sh-lbl">{name}</span>
+                    {n > 0 && <span className={`sh-badge ${b}`}><span aria-hidden="true">{glyph}</span><span aria-hidden="true">{n}</span><span className="sh-sr">{bt}</span></span>}
+                    {n > 0 && <span className={`sh-dot ${b}`} aria-hidden="true">{glyph}</span>}
+                  </NavLink>
+                );
+              })}
+            </div>
+          );
+        })}
+      </nav>
+      <div className="sh-p45">
+        <button type="button" className="sh-nav" ref={setRef} data-tip="표시 설정" aria-haspopup="dialog" aria-expanded={pop === "disp"}
+          onClick={() => setPop((p) => (p === "disp" ? null : "disp"))}><Ico k="settings" /><span className="sh-lbl">표시 설정</span></button>
+        <button type="button" className="sh-nav" ref={acctRef} data-tip="계정" aria-haspopup="dialog" aria-expanded={pop === "acct"}
+          onClick={() => setPop((p) => (p === "acct" ? null : "acct"))}><Ico k="account" /><span className="sh-lbl">계정</span></button>
+      </div>
+      {pop === "disp" && <DisplayPop anchor={setRef} onClose={closePop} />}
+      {pop === "acct" && <AccountPop anchor={acctRef} onClose={closePop} />}
+      {tip && <div className="sh-tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>}
+    </aside>
+  );
+}
+
+function Header({ sub, setSlot }) {
+  const { pathname } = useLocation();
+  const r = routeOf(pathname);
+  const h = useDataHealth().data;
+  return (
+    <header className="sh-head"><div className="sh-wrap">
+      <div className="sh-hl">
+        {r && <><span className="sh-crumb">{r.gl}</span><span className="sh-crumb-sep" aria-hidden="true">/</span><h1>{r.name}</h1></>}
+        <span className="sh-asof">{h ? (h.has_data ? `${md(h.as_of)} 종가` : "—") : <span className="sh-skel-t" style={{ width: 56 }} aria-label="기준일 확인 중" />}</span>
+        {sub && <span className="sh-sub">· {sub}</span>}
+      </div>
+      <div className="sh-hr" ref={setSlot} />
+    </div></header>
   );
 }
 
 export function Shell({ children }) {
-  const { logout } = useAuth();
-  const [menu, setMenu] = useState(false);
-  const [trustOpen, setTrustOpen] = useState(false);
-  const moreRef = useRef(null);
-  // 닫으면 초점을 ⋯ 로. 참조 고정 — Sheet 의 effect 가 렌더마다 초점을 다시 옮기지 않게
-  const closeMenu = useCallback(() => { setMenu(false); moreRef.current?.focus(); }, []);
-  // 배지로 펼치면 신뢰 줄이 화면 밖일 수 있어 보이게 스크롤한다
-  const toggleFromBadge = () => {
-    const next = !trustOpen;
-    setTrustOpen(next);
-    if (next) requestAnimationFrame(() => document.getElementById("cl-trust-detail")?.closest(".cl-trust")?.scrollIntoView({ block: "nearest" }));
+  const { pathname } = useLocation();
+  const wide = useMedia("(min-width:1410px)");
+  const [pref, setPref] = useState(readPanel);
+  const [over, setOver] = useState(false);
+  const [sub, setSub] = useState("");
+  const [slot, setSlot] = useState(null);
+  const rail = !wide || pref === "rail";
+  const toggle = () => {
+    if (!wide) { setOver((o) => !o); return; }
+    const n = pref === "rail" ? "open" : "rail";
+    setPref(n);
+    write(PANEL_KEY, n);
   };
+  useEffect(() => setOver(false), [pathname, wide]);
+  useEffect(() => {
+    if (!over) return undefined;
+    const key = (e) => e.key === "Escape" && setOver(false);
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [over]);
+  const ctx = useMemo(() => ({ slot, setSub }), [slot]);
   return (
-    <div className="cl-app">
-      <div className="cl-viewport">
-        <header className="cl-top">
-          <div className="cl-top-in">
-            <Link to="/" className="cl-brand" aria-label="내 자산 — 홈으로"><span className="cl-brand-mark" aria-hidden="true" /><span className="cl-brand-txt">내 자산</span>{import.meta.env.VITE_SAMPLE && <span className="cl-tag">샘플</span>}</Link>
-            <nav className="cl-nav" aria-label="주 메뉴"><NavLinks /><span className="cl-nav-sep" aria-hidden="true" /><NavLink to={DATA_NAV[0]}>{DATA_NAV[1]}</NavLink></nav>
-            <div className="cl-top-end">
-              <div className="cl-top-find"><Find /></div>
-              <TrustBadge open={trustOpen} onToggle={toggleFromBadge} />
-              <button type="button" className="cl-more" ref={moreRef} aria-label="표시 설정과 로그아웃" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
-              </button>
-            </div>
-          </div>
-        </header>
-        <TrustLine open={trustOpen} onToggle={() => setTrustOpen((o) => !o)} />
-        <main>
-          {children}
-        </main>
+    <HeadCtx.Provider value={ctx}>
+      <div className={`cl-app sh-app${rail ? " sh-rail" : ""}${over ? " sh-over" : ""}`}>
+        <Panel rail={rail} over={over} onToggle={toggle} path={pathname} />
+        {over && <div className="sh-scrim" onClick={() => setOver(false)} />}
+        <div className="sh-col">
+          <Header sub={sub} setSlot={setSlot} />
+          <main className="sh-main"><div className="sh-wrap">{children}</div></main>
+          <Footer />
+        </div>
+        <nav className="cl-tabbar" aria-label="주 메뉴">
+          {TABS.map(([to, label, ic]) => <NavLink key={to} to={to} end={to === "/"}><Ico k={ic} className="" /><span>{label}</span></NavLink>)}
+        </nav>
+        <ItemDrawer />
       </div>
-      <nav className="cl-tabbar" aria-label="주 메뉴"><NavLinks /></nav>
-      <ItemDrawer />
-      <Sheet open={menu} onClose={closeMenu}>
-        <Link to={DATA_NAV[0]} className="cl-sheet-nav" onClick={() => setMenu(false)}>{DATA_NAV[1]}<span>수기 입력</span></Link>
-        <DisplaySettings />
-        <button type="button" className="cl-btn-ghost cl-sheet-logout" onClick={logout}>로그아웃</button>
-      </Sheet>
-    </div>
+    </HeadCtx.Provider>
   );
 }
 

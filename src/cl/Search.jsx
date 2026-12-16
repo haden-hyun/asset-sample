@@ -317,7 +317,7 @@ function Palette({ onClose, onGo }) {
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 /** 헤더 찾기 버튼 + 전역 단축키(Ctrl/⌘+K · /) + 팔레트 */
-export function Find() {
+export function Find({ className = "cl-find-btn" }) {
   const [open, setOpen] = useState(false);
   const btn = useRef(null);
   const opener = useRef(null);
@@ -369,7 +369,7 @@ export function Find() {
 
   return (
     <>
-      <button type="button" ref={btn} className="cl-find-btn" aria-haspopup="dialog" aria-expanded={open}
+      <button type="button" ref={btn} className={className} aria-haspopup="dialog" aria-expanded={open}
         aria-label="찾기 — 종목·계좌 유형·화면·용어" aria-keyshortcuts={isMac ? "Meta+K /" : "Control+K /"} onClick={show}>
         <svg className="cl-find-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
         <span className="cl-find-lbl" aria-hidden="true">찾기</span>
