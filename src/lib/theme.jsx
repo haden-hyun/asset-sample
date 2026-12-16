@@ -1,13 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 /**
- * 표시 설정 — html[data-theme · data-density · data-sign] 을 바꾸고 localStorage 에 둔다.
- * theme "light" | "dark" | "system"(data-theme 을 지워 OS 설정을 따른다) · density "default" | "ledger" · sign "kr"(상승 적) | "global"(상승 녹)
+ * 표시 설정 — html[data-theme · data-sign] 을 바꾸고 localStorage 에 둔다.
+ * theme "light" | "dark" | "system"(data-theme 을 지워 OS 설정을 따른다) · sign "kr"(상승 적) | "global"(상승 녹)
  * useTheme() → { ...설정, resolvedTheme, setTheme, setSign }
  */
 
 const STORAGE_KEY = "hja.display";
-const DEFAULTS = { theme: "light", density: "default", sign: "kr" };
+const DEFAULTS = { theme: "light", sign: "kr" };
 
 const ThemeContext = createContext(null);
 
@@ -16,7 +16,8 @@ function readStored() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULTS;
-    return { ...DEFAULTS, ...JSON.parse(raw) };
+    const { theme, sign } = JSON.parse(raw); // 옛 density 키는 버린다
+    return { theme: theme ?? DEFAULTS.theme, sign: sign ?? DEFAULTS.sign };
   } catch {
     return DEFAULTS;
   }
@@ -44,9 +45,6 @@ export function ThemeProvider({ children }) {
     const root = document.documentElement;
     if (prefs.theme === "system") root.removeAttribute("data-theme");
     else root.setAttribute("data-theme", prefs.theme);
-
-    // 밀도 설정은 숨김(02 §2.9) — 저장된 density 값은 무시한다
-    root.removeAttribute("data-density");
 
     root.setAttribute("data-sign", prefs.sign);
 

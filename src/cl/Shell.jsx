@@ -1,5 +1,5 @@
 /* 셸 — 좌측 패널(240 · 레일 56) · 헤더 56 · footer 상태바 32 · 표시 설정(O3) · 데이터 상태(O4) · 모바일 하단 탭 · 종목 드로어. 공통 Loading/Failed 도 여기 있다. 규격 docs/redesign/02 §2 */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAllocations, useDataHealth, useLineage, useManualEntry } from "../lib/queries.js";
@@ -129,7 +129,7 @@ function ManualRow({ hit }) {
 /** O4 데이터 상태 — F-L 위 6px, 왼쪽을 F-L 에 맞춤 */
 function StatusPop({ s, anchor, hit, onClose }) {
   const ref = usePop(onClose, anchor, null); // O4 = 팝오버 자체에 초점(06 §3.4)
-  const r = anchor.current?.getBoundingClientRect();
+  const pos = useAnchorPos(anchor, "above");
   const { h } = s;
   const pr = srcRow(h.sources?.price);
   const dv = srcRow(h.sources?.dividend);
@@ -149,7 +149,7 @@ function StatusPop({ s, anchor, hit, onClose }) {
   ].filter(Boolean);
   return (
     <div className="sh-pop sh-o4" role="dialog" aria-label="데이터 상태 상세" ref={ref} tabIndex={-1}
-      style={{ left: r ? r.left : 0, bottom: r ? innerHeight - r.top + 6 : 40 }}>
+      style={pos}>
       <h3>데이터 상태</h3>
       <dl>
         {rows.map(([k, v]) => <div key={k} className={`sh-row${hit === k ? " sh-hit" : ""}`}><dt>{k}</dt><dd>{v}</dd></div>)}
@@ -203,6 +203,27 @@ function usePop(onClose, anchor, first) {
     return () => { document.removeEventListener("mousedown", down); el?.removeEventListener("focusout", out); };
   }, [onClose, anchor]);
   return ref;
+}
+
+/** 팝오버 위치 — 트리거 기준(side: 오른쪽 + 8, 아래 맞춤 / above: 위 + 6, 왼쪽 맞춤).
+    창 크기 · 레일 ↔ 펼침 전환으로 트리거가 움직이면(ResizeObserver 가 패널 · 본문 열 폭을 본다) 다시 잰다 */
+function useAnchorPos(anchor, mode) {
+  const measure = useCallback(() => {
+    const r = anchor.current?.getBoundingClientRect();
+    if (!r) return mode === "side" ? { left: 248, bottom: 8 } : { left: 0, bottom: 40 };
+    return mode === "side" ? { left: r.right + 8, bottom: innerHeight - r.bottom } : { left: r.left, bottom: innerHeight - r.top + 6 };
+  }, [anchor, mode]);
+  const [pos, setPos] = useState(measure);
+  useLayoutEffect(() => {
+    const upd = () => setPos((p) => { const n = measure(); return n.left === p.left && n.bottom === p.bottom ? p : n; });
+    upd();
+    addEventListener("resize", upd);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(upd);
+    const a = anchor.current;
+    if (ro && a) { ro.observe(a); const box = a.closest(".sh-side, .sh-col"); if (box) ro.observe(box); }
+    return () => { removeEventListener("resize", upd); ro?.disconnect(); };
+  }, [anchor, measure]);
+  return pos;
 }
 
 function Footer() {
@@ -261,9 +282,9 @@ function Pills({ label, items, value, onPick, sm }) {
 function DisplayPop({ anchor, onClose }) {
   const t = useTheme();
   const ref = usePop(onClose, anchor, '[aria-label="테마"] [aria-pressed="true"]'); // O3 = 선택된 테마
-  const r = anchor.current?.getBoundingClientRect();
+  const pos = useAnchorPos(anchor, "side");
   return (
-    <div className="sh-pop sh-o3" role="dialog" aria-label="표시 설정" tabIndex={-1} ref={ref} style={{ left: r ? r.right + 8 : 248, bottom: r ? innerHeight - r.bottom : 8 }}>
+    <div className="sh-pop sh-o3" role="dialog" aria-label="표시 설정" tabIndex={-1} ref={ref} style={pos}>
       <h3>표시 설정</h3>
       <div className="sh-row"><span>테마</span><Pills sm label="테마" items={[["system", "기기"], ["light", "라이트"], ["dark", "다크"]]} value={t.theme} onPick={t.setTheme} /></div>
       <div className="sh-row"><span>상승색</span><Pills sm label="상승색" items={[["kr", "▲ 빨강"], ["global", "▲ 초록"]]} value={t.sign} onPick={t.setSign} /></div>
@@ -274,9 +295,9 @@ function DisplayPop({ anchor, onClose }) {
 function AccountPop({ anchor, onClose }) {
   const { logout } = useAuth();
   const ref = usePop(onClose, anchor, "button");
-  const r = anchor.current?.getBoundingClientRect();
+  const pos = useAnchorPos(anchor, "side");
   return (
-    <div className="sh-pop sh-acct" role="dialog" aria-label="계정" tabIndex={-1} ref={ref} style={{ left: r ? r.right + 8 : 248, bottom: r ? innerHeight - r.bottom : 8 }}>
+    <div className="sh-pop sh-acct" role="dialog" aria-label="계정" tabIndex={-1} ref={ref} style={pos}>
       <button type="button" className="sh-btn" onClick={logout}>로그아웃</button>
     </div>
   );
@@ -362,11 +383,11 @@ function Panel({ rail, over, onToggle, toggleRef, path }) {
       <div className="sh-p45">
         <button type="button" className="sh-nav" ref={setRef} data-tip="표시 설정" aria-haspopup="dialog" aria-expanded={pop === "disp"}
           onClick={() => setPop((p) => (p === "disp" ? null : "disp"))}><Ico k="settings" /><span className="sh-lbl">표시 설정</span></button>
+        {pop === "disp" && <DisplayPop anchor={setRef} onClose={closePop} />}
         <button type="button" className="sh-nav" ref={acctRef} data-tip="계정" aria-haspopup="dialog" aria-expanded={pop === "acct"}
           onClick={() => setPop((p) => (p === "acct" ? null : "acct"))}><Ico k="account" /><span className="sh-lbl">계정</span></button>
+        {pop === "acct" && <AccountPop anchor={acctRef} onClose={closePop} />}
       </div>
-      {pop === "disp" && <DisplayPop anchor={setRef} onClose={closePop} />}
-      {pop === "acct" && <AccountPop anchor={acctRef} onClose={closePop} />}
       {tip && <div className="sh-tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>{tip.text}</div>}
     </aside>
   );

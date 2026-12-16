@@ -153,13 +153,6 @@
   --fall: var(--red); --fall-wash: var(--red-wash);
 }
 
-/* 밀도 스킨 ledger — 모서리·간격을 줄인다 */
-:root[data-density="ledger"] {
-  --radius-xs: 0; --radius-sm: 0;
-  --sp-4: 12px;
-  --fs-sm: 12px; --lh-sm: 1.45;
-}
-
 @media (prefers-reduced-motion: reduce) {
   :root { --dur-fast: 0ms; --dur: 0ms; }
 }
