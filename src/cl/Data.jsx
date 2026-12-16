@@ -1,9 +1,9 @@
-/* 데이터 화면 — 하위 탭 수기 입력(기본) · 흐름(?tab=lineage, Lineage.jsx).
+/* 데이터 화면 — 하위 탭 수기 입력(기본) · 흐름(/data/lineage, Lineage.jsx).
    수기 입력: 수기 계좌(IRP·DC 펀드, 적금·청약) 원장 입력 → 확인 창 → Airflow DAG 실행 → 단계별 진행 · 입력 내역. 원천은 /manual-entry.
    덮어쓰기·과거 날짜·이후 기록 조정은 계좌 원장 목록(ledger)으로 Airflow 와 같은 규칙을 미리 적용해 보여 준다.
    ?account=<id> 로 오면 그 계좌를 고른 채 연다(납입 목표·입출금 내역·신뢰 상세에서 오는 링크). */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { Failed, Loading } from "./Shell.jsx";
@@ -365,9 +365,9 @@ function Manual() {
   );
 }
 
-export default function Data() {
-  const [sp, setSp] = useSearchParams();
-  const tab = sp.get("tab") === "lineage" ? "lineage" : "manual";
+/** 데이터 2화면 — tab = "manual"(/data) | "lineage"(/data/lineage) */
+export default function Data({ tab = "manual" }) {
+  const navigate = useNavigate();
   const me = useManualEntry({ enabled: tab === "manual" });
   const n = me.data?.accounts?.length;
   return (
@@ -377,7 +377,7 @@ export default function Data() {
         {tab === "lineage" && <LineageStamp />}
       </div>
       <Tabs className="cl-subtabs" items={[["manual", "수기 입력"], ["lineage", "흐름"]]} value={tab} label="데이터"
-        onChange={(t) => setSp(() => (t === "lineage" ? new URLSearchParams({ tab: t }) : new URLSearchParams()), { replace: true })} />
+        onChange={(t) => navigate(t === "lineage" ? "/data/lineage" : "/data")} />
       {tab === "lineage" ? <Lineage /> : <Manual />}
       {import.meta.env.VITE_SAMPLE && <p className="cl-goal-note" style={{ marginTop: 24 }}>모든 금액·시세는 합성한 가상 데이터입니다 · 투자 권유 아님</p>}
     </section>

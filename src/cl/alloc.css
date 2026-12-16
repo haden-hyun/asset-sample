@@ -2,7 +2,6 @@
 .cl-app .cl-alloc-pair{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px;align-items:start}
 @media (max-width:1180px){.cl-app .cl-alloc-pair{grid-template-columns:minmax(0,1fr)}}
 .cl-app .cl-alloc-pair > .cl-panel{min-width:0}
-.cl-app #concentration{scroll-margin-top:72px}
 
 .cl-app .cl-rebal-cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:16px;padding:12px 16px;background:var(--sunk);border-radius:var(--r-control)}
 .cl-app .cl-rebal-sum{flex:1 1 220px;min-width:0;font-size:14px;color:var(--body)}
@@ -115,4 +114,3 @@
 .cl-app .cl-ctb-leg i.cl-ctb-k-pace{border-top:1.5px dashed var(--faint)}
 .cl-app .cl-ctb-leg i.cl-ctb-k-cap{border-top:1px dashed var(--ink)}
 
-.cl-app #ledger{scroll-margin-top:72px}

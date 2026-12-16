@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { useAllocations, useGoals, useXray } from "../lib/queries.js";
@@ -7,7 +7,6 @@ import { Failed, Loading } from "./Shell.jsx";
 import { GoalBars, ScopeTabs as Underline, Tabs, scopeName as nameOf } from "./parts.jsx";
 import { useChart } from "./charts.js";
 import { drawContrib } from "./contrib-chart.js";
-import Ledger from "./Ledger.jsx";
 import { krw, monthsLeft, sKrw, sgn, shortName, won } from "./format.js";
 import "./holdings.css";
 import "./alloc.css";
@@ -129,17 +128,13 @@ const RULE_TEXT = {
 /** 판정 → [글자, 상태 클래스] */
 const VERDICT = { pass: ["정상", " cl-ok"], caution: ["주의", " cl-cau"], warn: ["경고", " cl-out"], unknown: ["—", ""] };
 /** 쏠림 점검 — /risk/xray 규칙 표(전체 자산). 행을 펼치면 이유 한 줄(터치에서도 읽히게 툴팁에 두지 않는다) */
-function Concentration() {
+export function Concentration() {
   const q = useXray();
-  const loc = useLocation();
   const [open, setOpen] = useState(() => new Set());
-  useEffect(() => {
-    if (q.data && loc.hash === "#concentration") document.getElementById("concentration")?.scrollIntoView({ block: "start" });
-  }, [q.data, loc.hash, loc.key]);
   const fmt = (r, v) => `${Number(v).toLocaleString("ko-KR", { maximumFractionDigits: 1 })}${r.unit || (r.id === "EFFECTIVE_N" ? "개" : "")}`;
   const toggle = (id) => setOpen((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   return (
-    <div className="cl-panel" id="concentration">
+    <div className="cl-panel">
       <div className="cl-panel-head"><h2>쏠림 점검</h2><span className="cl-sub">전체 자산 · 기준 일반값</span></div>
       {q.isLoading ? <Loading /> : q.isError ? <Failed q={q} what="쏠림 점검" /> : !(q.data?.rules || []).length ? <p className="cl-goal-note">쏠림 점검 없음</p> : (
         <table className="cl-xr">
@@ -234,7 +229,6 @@ function Status({ all, managed, scope, setScope, nav }) {
           {d.unmapped_krw > 0.5 && <p className="cl-goal-note cl-num" style={{ marginTop: 10 }}>미분류 종목 {krw(d.unmapped_krw)} · 분모에 포함, 비중 합 100% 미만</p>}
         </div>
       ) : <div className="cl-panel"><div className="cl-panel-head"><h2>목표 대비</h2></div><p className="cl-goal-note">목표 관리 묶음 없음</p></div>}
-      <Concentration />
     </div>
   );
 }
@@ -419,11 +413,10 @@ function Planner({ managed, mode, scope: sel, setScope }) {
   );
 }
 
-export default function Allocation() {
-  const [sp, setSp] = useSearchParams();
-  const { hash } = useLocation();
-  // #concentration → 목표 대비 탭(쏠림 점검), #ledger → 납입 탭(입출금 내역)
-  const tab = hash === "#ledger" ? "contrib" : hash !== "#concentration" && ["status", "settings", "contrib", "rebal"].includes(sp.get("tab")) ? sp.get("tab") : "status";
+/** 계획 4화면 — tab = 하위 화면("status" | "settings" | "contrib" | "rebal", 경로 /allocation · /allocation/<tab>) */
+export default function Allocation({ tab = "status" }) {
+  const [sp] = useSearchParams();
+  const navigate = useNavigate();
   const { scopes, details } = useAllocations();
   const loading = scopes.isLoading || details.some((d) => d.isLoading);
   const failed = scopes.isError ? scopes : details.find((d) => d.isError);
@@ -431,7 +424,8 @@ export default function Allocation() {
   const managed = all.filter((d) => d.mode === "categories" && d.categories?.length);
   // 선택 묶음 = ?scope= → 범위 밖이 있는 첫 묶음 → 첫 묶음. 모든 탭이 이 값 하나를 쓴다
   const scope = (managed.some((d) => d.scope_code === sp.get("scope")) && sp.get("scope")) || managed.find((d) => outCount(d))?.scope_code || managed[0]?.scope_code;
-  const nav = (t, s) => setSp(() => { const n = new URLSearchParams(); if (t !== "status") n.set("tab", t); if (s) n.set("scope", s); return n; }, { replace: true });
+  // 하위 화면 전환 = 경로 이동, 같은 화면 안 묶음 바꾸기 = 기록을 늘리지 않음
+  const nav = (t, s) => navigate(`/allocation${t === "status" ? "" : `/${t}`}${s ? `?scope=${s}` : ""}`, { replace: t === tab });
   const setScope = (s) => nav(tab, s);
   const outN = managed.reduce((a, d) => a + outCount(d), 0);
   const sc = { managed, scope, setScope };
@@ -442,7 +436,7 @@ export default function Allocation() {
       {loading ? <Loading /> : failed ? <Failed q={failed} what="배분 정보" /> :
         tab === "status" ? <Status all={all} {...sc} nav={nav} /> :
         tab === "settings" ? <Settings {...sc} /> :
-        tab === "contrib" ? <div className="cl-stack"><Deposits /><Planner key={tab} {...sc} mode="CONTRIBUTE" /><div className="cl-panel" id="ledger"><Ledger /></div></div> :
+        tab === "contrib" ? <div className="cl-stack"><Deposits /><Planner key={tab} {...sc} mode="CONTRIBUTE" /></div> :
         <Planner key={tab} {...sc} mode="REBALANCE" />}
     </section>
   );

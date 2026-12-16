@@ -7,9 +7,11 @@ import Home from "./cl/Home.jsx";
 import Performance from "./cl/Performance.jsx";
 import Holdings from "./cl/Holdings.jsx";
 import Trades from "./cl/Trades.jsx";
-import Allocation from "./cl/Allocation.jsx";
+import Allocation, { Concentration } from "./cl/Allocation.jsx";
 import { DividendPage } from "./cl/Dividend.jsx";
 import Data from "./cl/Data.jsx";
+import { FlowsPage } from "./cl/Ledger.jsx";
+import { legacyRedirect } from "./cl/routes.js";
 
 /** 로그인 확인 후 셸 안에 화면을 그린다 */
 function RequireAuth({ children }) {
@@ -23,35 +25,34 @@ function RequireAuth({ children }) {
   );
 }
 
-/** 옛 주소 → 새 주소. 쿼리·#은 유지하고 patch 만 덮어쓴다 */
-function Moved({ to, patch = {} }) {
-  const { search, hash } = useLocation();
-  const n = new URLSearchParams(search);
-  Object.entries(patch).forEach(([k, v]) => n.set(k, v));
-  const q = n.toString();
-  return <Navigate to={`${to}${q ? `?${q}` : ""}${hash}`} replace />;
-}
-
+/** 13경로(02 §1.1). 구현 전 화면은 기존 화면을 그대로 그리고 하위 화면은 prop 으로 고른다(01 §3.5) */
 const PAGES = [
   ["/", <Home />],
-  ["/performance", <Performance />],
   ["/portfolio", <Holdings />],
+  ["/performance", <Performance />],
+  ["/flows", <FlowsPage />],
   ["/trades", <Trades />],
-  ["/allocation", <Allocation />],
   ["/dividend", <DividendPage />],
-  ["/data", <Data />],
+  ["/concentration", <Concentration />],
+  ["/allocation", <Allocation tab="status" />],
+  ["/allocation/settings", <Allocation tab="settings" />],
+  ["/allocation/contrib", <Allocation tab="contrib" />],
+  ["/allocation/rebal", <Allocation tab="rebal" />],
+  ["/data", <Data tab="manual" />],
+  ["/data/lineage", <Data tab="lineage" />],
 ];
 
 export default function App() {
+  const { pathname, search, hash } = useLocation();
+  // 옛 주소(?tab= · #concentration · #ledger · /ledger · /timeseries) → 최종 주소 한 번에
+  const moved = legacyRedirect(pathname, search, hash);
+  if (moved) return <Navigate to={moved} replace />;
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
       {PAGES.map(([path, element]) => (
         <Route key={path} path={path} element={<RequireAuth>{element}</RequireAuth>} />
       ))}
-      {/* 옛 북마크 */}
-      <Route path="/timeseries" element={<Moved to="/performance" />} />
-      <Route path="/ledger" element={<Moved to="/performance" patch={{ tab: "log" }} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

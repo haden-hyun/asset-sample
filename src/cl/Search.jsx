@@ -7,6 +7,7 @@ import { useAccounts, usePositions } from "../lib/queries.js";
 import { GLOSSARY } from "./glossary.js";
 import { SCOPES, useOpenItem } from "./parts.jsx";
 import { dLabel, manAbs, shortName } from "./format.js";
+import { ROUTES, migrateUrl } from "./routes.js";
 
 /* 찾기(Ctrl+K) — 보유 종목 · 계좌 유형 · 화면 · 용어 · 판 종목을 한 입력칸에서. 대상이 백 건 안팎이라 브라우저에서 거른다. */
 
@@ -84,23 +85,28 @@ const PER_GROUP = 5;
 // 용어는 단어 앞부분 일치 이상만
 const MIN_SCORE = { term: 3 };
 
-/** 화면·하위 탭. top = 빈 질의일 때 바로가기 */
+/** 13화면(패널과 같은 표) + 화면 안 섹션(해시 주소). id = s:<url>. top = 빈 질의일 때 바로가기, keys = 다른 이름 */
+const SCREEN_KEYS = {
+  "/": { top: true, keys: ["총자산", "요약", "점검", "기간 증감", "월간 변화", "납입 목표"] },
+  "/portfolio": { top: true, keys: ["잔고", "보유 종목", "종목", "계좌"] },
+  "/performance": { top: true, keys: ["수익률", "운용 수익률", "총수익률", "내 돈 수익률", "twr", "mwr"] },
+  "/flows": { keys: ["입출금 내역", "기록", "입금", "출금", "누락", "재산정"] },
+  "/trades": { top: true, keys: ["매수", "매도", "거래", "실현손익"] },
+  "/dividend": { top: true, keys: ["분배금"] },
+  "/concentration": { keys: ["집중", "상위 5종목", "외화 비중"] },
+  "/allocation": { top: true, keys: ["배분", "자산배분", "비중", "현황", "범위 밖", "묶음 비중"] },
+  "/allocation/settings": { keys: ["목표 비중"] },
+  "/allocation/contrib": { keys: ["납입 한도", "세액공제"] },
+  "/allocation/rebal": { keys: ["매수 매도 계획"] },
+  "/data": { keys: ["데이터", "원장", "수기"] },
+  "/data/lineage": { keys: ["데이터 흐름", "수집", "적재"] },
+};
+/** 섹션 항목 — 해시 대상이 화면에 있는 것만(02 §4 '찾기 섹션' 중 해시 주소가 정해진 것) */
+const SECTIONS = [["/performance#causes", "성과", "원인", ["왜", "변화 요인", "종목별 기여"]]];
 const SCREENS = [
-  { id: "s:/", label: "홈", url: "/", top: true, keys: ["총자산", "요약", "점검", "기간 증감", "월간 변화", "납입 목표"] },
-  { id: "s:/performance", label: "성과", url: "/performance", top: true, keys: ["수익률", "운용 수익률", "총수익률"] },
-  { id: "s:/portfolio", label: "보유", url: "/portfolio", top: true, keys: ["잔고", "보유 종목", "종목", "계좌"] },
-  { id: "s:/trades", label: "매매", url: "/trades", top: true, keys: ["매수", "매도", "거래", "실현손익"] },
-  { id: "s:/allocation", label: "배분", url: "/allocation", top: true, keys: ["자산배분", "비중"] },
-  { id: "s:/dividend", label: "배당", url: "/dividend", top: true, keys: ["분배금"] },
-  { id: "s:/performance?tab=ret", label: "수익률", parent: "성과", url: "/performance", keys: ["내 돈 수익률", "twr", "mwr"] },
-  { id: "s:/allocation?tab=contrib#ledger", label: "입출금 내역", parent: "배분", url: "/allocation?tab=contrib#ledger", keys: ["입출금", "기록", "입금", "출금", "누락", "재산정"] },
-  { id: "s:/performance#causes", label: "원인", parent: "성과", url: "/performance#causes", keys: ["왜", "변화 요인", "종목별 기여"] },
-  { id: "s:/allocation#concentration", label: "쏠림 점검", parent: "배분", url: "/allocation#concentration", keys: ["집중", "상위 5종목", "외화 비중"] },
-  { id: "s:/allocation?tab=status", label: "목표 대비", parent: "배분", url: "/allocation", keys: ["현황", "범위 밖", "묶음 비중"] },
-  { id: "s:/allocation?tab=settings", label: "목표 설정", parent: "배분", url: "/allocation?tab=settings", keys: ["목표 비중"] },
-  { id: "s:/allocation?tab=contrib", label: "납입", parent: "배분", url: "/allocation?tab=contrib", keys: ["납입 한도", "세액공제"] },
-  { id: "s:/allocation?tab=rebal", label: "리밸런싱", parent: "배분", url: "/allocation?tab=rebal", keys: ["매수 매도 계획"] },
-].map((s) => ({ ...s, g: "screen", sub: s.parent ? `${s.parent} › ${s.label}` : "화면" }));
+  ...ROUTES.flatMap(([, gl, items]) => items.map(([url, label]) => ({ url, label, sub: `${gl} › ${label}`, ...SCREEN_KEYS[url] }))),
+  ...SECTIONS.map(([url, parent, label, keys]) => ({ url, label, sub: `${parent} › ${label}`, keys })),
+].map((s) => ({ ...s, id: `s:${s.url}`, g: "screen" }));
 
 const SCOPE_NAME = Object.fromEntries(SCOPES);
 
@@ -128,7 +134,7 @@ function buildIndex({ positions = [], accounts = [], closed = [] } = {}) {
     acct.push({
       id: `a:${a.account_type}`, g: "acct", label: a.account_type_label || a.account_type, code: a.account_type, ev,
       keys: scope ? [SCOPE_NAME[scope]] : ["현금성"],
-      sub: scope ? `보유 › ${SCOPE_NAME[scope]} 묶음` : "보유 › 전체(현금성)", url: scope ? `/portfolio?tab=${scope}` : "/portfolio",
+      sub: scope ? `보유 › ${SCOPE_NAME[scope]} 묶음` : "보유 › 전체(현금성)", url: scope ? `/portfolio?scope=${scope}` : "/portfolio",
     });
   });
   const term = Object.entries(GLOSSARY).map(([k, [t, d, f, ex]]) => ({ id: `t:${k}`, g: "term", label: t, keys: TERM_KEYS[k] || [], sub: "용어", def: d, formula: f, ex }));
@@ -211,7 +217,12 @@ function Palette({ onClose, onGo }) {
   const groups = useMemo(() => {
     if (norm(q)) return search(index, q);
     const byId = Object.fromEntries(index.map((e) => [e.id, e]));
-    const recent = readRecent().map((r) => byId[r.id] || r).filter((r) => r.url);
+    // 저장된 옛 주소는 리다이렉트 표로 바꾸고, 화면 항목은 지금 색인에 없으면 버린다
+    const recent = readRecent().map((r) => {
+      const url = migrateUrl(r.url);
+      if (r.g === "screen") return byId[`s:${url}`] || null;
+      return byId[r.id] || { ...r, url };
+    }).filter((r) => r?.url);
     const out = [];
     if (recent.length) out.push({ g: "recent", name: "최근 연 항목", items: recent });
     out.push({ g: "screen", name: "화면 바로가기", items: SCREENS.filter((s) => s.top) });

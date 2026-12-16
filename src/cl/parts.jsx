@@ -135,6 +135,26 @@ export function useQueryPatch() {
     setSp(n, { replace: true });
   }, [setSp]);
 }
+/**
+ * 해시 진입 스크롤 공통 훅(02 §3.3) — ready 가 되면 #id 요소로 스크롤한다. 위 카드가 늦게 그려져 밀리면
+ * 2.5초 동안 따라가고, 사용자가 먼저 스크롤·키 입력을 하면 그만둔다. 이동(loc.key)마다 한 번
+ */
+export function useHashScroll(ready) {
+  const { hash, key } = useLocation();
+  useEffect(() => {
+    if (!ready || !hash) return undefined;
+    const el = document.getElementById(decodeURIComponent(hash.slice(1)));
+    if (!el) return undefined;
+    const go = () => el.scrollIntoView({ block: "start" });
+    const ro = new ResizeObserver(go);
+    const stop = () => { ro.disconnect(); clearTimeout(t); ["wheel", "touchstart", "keydown"].forEach((e) => window.removeEventListener(e, stop)); };
+    const t = setTimeout(stop, 2500);
+    ["wheel", "touchstart", "keydown"].forEach((e) => window.addEventListener(e, stop, { passive: true }));
+    ro.observe(el.closest("main") || document.body); // body 는 높이가 고정이라 본문 열을 본다
+    requestAnimationFrame(go);
+    return stop;
+  }, [ready, hash, key]);
+}
 /** 종목 이름 링크 — 누르면 지금 화면 위에 시세 드로어. 보조 키를 누르면 브라우저 기본 동작(새 탭 등). */
 export function ItemLink({ code, children, ...rest }) {
   const loc = useLocation();

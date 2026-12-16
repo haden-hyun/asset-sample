@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { useAccounts, usePositions } from "../lib/queries.js";
@@ -279,20 +279,14 @@ export default function Holdings() {
   const pq = usePositions("account_product");
   const aq = useAccounts();
   const [sp] = useSearchParams();
-  const navigate = useNavigate();
-  const location = useLocation();
-  // 계좌 비중 막대·계좌별 표·잔고 요약 탭이 같은 ?tab= 을 읽고 쓴다
-  const tab = SCOPES.some(([k]) => k === sp.get("tab")) ? sp.get("tab") : "all";
+  // 계좌 비중 막대·계좌별 표·잔고 요약 탭이 같은 ?scope= 를 읽고 쓴다
+  const tab = SCOPES.some(([k]) => k === sp.get("scope")) ? sp.get("scope") : "all";
   const cashRef = useRef(null);
   const [cashFlash, setCashFlash] = useState(false);
 
   const setParams = useQueryPatch();
-  const setTab = (t) => setParams({ tab: t === "all" ? null : t });
+  const setTab = (t) => setParams({ scope: t === "all" ? null : t });
   const openItem = useOpenItem();
-  // 옛 주소 /portfolio#concentration → 배분의 쏠림 점검
-  useEffect(() => {
-    if (location.hash === "#concentration") navigate("/allocation#concentration", { replace: true });
-  }, [location.hash, navigate]);
 
   // 계좌×상품 행의 계좌 유형 — API 값이 없으면 계좌 이름으로 찾는다
   const typeOf = useMemo(() => {
@@ -320,7 +314,7 @@ export default function Holdings() {
   const sel = g0 ? inG(g0) : POS;
   const ST = sel.reduce((a, p) => a + p[4], 0);
   const nTypes = new Set(POS.map((p) => p[6]).filter(Boolean)).size;
-  // 묶음 선택 — 탭이 있는 묶음은 ?tab= 토글, 현금성은 전체 탭의 '표에서 뺀 현금성' 줄로 가서 1초 강조
+  // 묶음 선택 — 탭이 있는 묶음은 ?scope= 토글, 현금성은 전체 탭의 '표에서 뺀 현금성' 줄로 가서 1초 강조
   const pick = (g) => {
     if (!g) return setTab("all");
     if (!g.scope) {

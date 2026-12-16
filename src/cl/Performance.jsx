@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { usePositions } from "../lib/queries.js";
 import { useSources } from "../lib/sources.jsx";
 import { Failed, Loading } from "./Shell.jsx";
-import { InfoTip, ItemLink, PERIODS_PERF, PeriodSeg, SCOPES, ScopeTabs, useQueryPatch } from "./parts.jsx";
+import { InfoTip, ItemLink, PERIODS_PERF, PeriodSeg, SCOPES, ScopeTabs, useHashScroll, useQueryPatch } from "./parts.jsx";
 import { lineChart, useChart } from "./charts.js";
 import { returnsChart } from "./perf-chart.js";
 import { MINUS, dLabel, dir, isoMs, krw, md, pctP, sKrw, shortName } from "./format.js";
@@ -273,48 +273,21 @@ function Causes({ preset, scope, sum, total, span }) {
   );
 }
 
-/** 옛 주소(?tab=div·dep·why·log) → 새 주소. 쓸모 있는 쿼리(scope·p)만 넘긴다 */
-function moved(sp, raw) {
-  const n = new URLSearchParams(sp);
-  n.delete("tab");
-  if (raw === "log") return "/allocation?tab=contrib#ledger";
-  if (raw === "div") { n.delete("p"); const q = n.toString(); return `/dividend${q ? `?${q}` : ""}`; }
-  if (raw === "dep") return "/allocation?tab=contrib";
-  const q = n.toString();
-  return `/performance${q ? `?${q}` : ""}#causes`;
-}
-
 export default function Performance() {
   const [sp] = useSearchParams();
-  const { hash } = useLocation();
   const src = useSources();
-  const raw = sp.get("tab");
   const preset = PERIODS_PERF.some(([k]) => k === sp.get("p")) ? sp.get("p") : "all";
   const scope = SCOPES.some(([k]) => k === sp.get("scope")) ? sp.get("scope") : "all";
   const setQ = useQueryPatch(); // 상태는 URL 하나에
   const setScope = (k) => setQ({ scope: k === "all" ? null : k });
-  const old = ["div", "dep", "why", "log"].includes(raw);
   const sum = useQuery({
-    queryKey: ["perf-sum", preset, scope], enabled: !old,
+    queryKey: ["perf-sum", preset, scope],
     queryFn: () => api.get(`/performance/summary?preset=${preset}${scopeQ(scope)}`),
   });
   const s = sum.data;
-  // #causes 로 오면 원인 카드로 스크롤. 위 카드들이 늦게 그려져 높이가 바뀌므로 2.5초 동안
-  // 높이 변화를 따라 다시 맞추고, 사용자가 먼저 스크롤하면 그만둔다
+  // #causes 로 오면 원인 카드로(해시 공통 훅)
   const ready = !!s?.has_data;
-  const root = useRef(null);
-  useEffect(() => {
-    if (hash !== "#causes" || !ready) return;
-    const go = () => document.getElementById("causes")?.scrollIntoView({ block: "start" });
-    const ro = new ResizeObserver(go);
-    const stop = () => { ro.disconnect(); ["wheel", "touchstart", "keydown"].forEach((e) => window.removeEventListener(e, stop)); clearTimeout(t); };
-    const t = setTimeout(stop, 2500);
-    ["wheel", "touchstart", "keydown"].forEach((e) => window.addEventListener(e, stop, { passive: true }));
-    if (root.current) ro.observe(root.current);
-    requestAnimationFrame(go);
-    return stop;
-  }, [hash, ready]);
-  if (old) return <Navigate to={moved(sp, raw)} replace />;
+  useHashScroll(ready);
   const body = () => {
     if (sum.isLoading) return <div className="cl-panel"><Loading /></div>;
     if (sum.isError) return <div className="cl-panel"><Failed q={sum} what="성과 요약" /></div>;
@@ -322,7 +295,7 @@ export default function Performance() {
     return <Returns preset={preset} sum={s} scope={scope} setScope={setScope} divSrc={src.dividend} />;
   };
   return (
-    <section ref={root}>
+    <section>
       <div className="cl-page-head">
         <div><h1>성과</h1>{s?.has_data && <p className="cl-num">운용 {pctP(s.return_basis === "total" ? s.twr_total_pct : s.twr_pct, 2)} · {periodLabel(preset)}</p>}</div>
       </div>

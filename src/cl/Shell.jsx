@@ -10,6 +10,7 @@ import { md } from "./format.js";
 import { collectStats } from "./lineageFmt.js";
 import { Find } from "./Search.jsx";
 import { ItemDrawer } from "./PriceDrawer.jsx";
+import { ROUTES, routeOf } from "./routes.js";
 
 /** 화면 아이콘 — docs/redesign/assets/icons/*.svg 의 내용 그대로(24 뷰박스 선형) */
 const ICON = {
@@ -34,20 +35,6 @@ const ICON = {
   chevU: '<path d="M6 15l6-6 6 6"/>',
 };
 const Ico = ({ k, className = "sh-i" }) => <svg className={className} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICON[k] }} />;
-
-/** 4그룹 13화면 — [그룹 키, 그룹 이름, [[경로, 이름, 아이콘, 배지 종류]]]. 헤더 경로·제목도 이 표로 정한다 */
-export const ROUTES = [
-  ["overview", "개요", [["/", "홈", "home"]]],
-  ["portfolio", "포트폴리오", [["/portfolio", "보유", "portfolio"], ["/performance", "성과", "performance"], ["/flows", "입출금", "flows"],
-    ["/trades", "매매", "trades"], ["/dividend", "배당", "dividend"], ["/concentration", "쏠림 점검", "concentration"]]],
-  ["plan", "계획", [["/allocation", "목표 대비", "allocation", "warn"], ["/allocation/settings", "목표 설정", "allocation-settings"],
-    ["/allocation/contrib", "납입", "allocation-contrib"], ["/allocation/rebal", "리밸런싱", "allocation-rebal"]]],
-  ["data", "데이터", [["/data", "수기 입력", "data"], ["/data/lineage", "흐름", "data-lineage", "bad"]]],
-];
-const routeOf = (path) => {
-  for (const [g, gl, items] of ROUTES) for (const [to, name] of items) if (to === path) return { g, gl, name };
-  return null;
-};
 
 /** 모바일(≤760) 하단 탭 — 모바일 설계 전 임시로 현행 6개 유지 */
 const TABS = [["/", "홈", "home"], ["/performance", "성과", "performance"], ["/portfolio", "보유", "portfolio"], ["/trades", "매매", "trades"], ["/allocation", "배분", "allocation"], ["/dividend", "배당", "dividend"]];
@@ -151,7 +138,7 @@ function StatusPop({ s, anchor, hit, onClose }) {
     ["배당", <><G c={dv[0]} g={dv[1]} />{dv[2]}</>],
     ["환율", s.fx ? <><G c="part" g="◐" />지연 {h.fx_worst_days_stale}일 · 해외 {h.fx_stale_positions}종목</> : <><G c="ok" g="●" />정상</>],
     ["수집 흐름", !s.dags ? "확인 중"
-      : s.fails ? <><G c="bad" g={BAD} />실패 {s.fails} · <Link to="/data?tab=lineage">데이터 › 흐름</Link></>
+      : s.fails ? <><G c="bad" g={BAD} />실패 {s.fails} · <Link to="/data/lineage">데이터 › 흐름</Link></>
         : <><G c="ok" g="●" />{s.dags.ok} 정상 · ○ 수동 {s.manual}</>],
     ["적재", <>{h.loaded_at ? `${md(String(h.loaded_at).slice(0, 10))} ${hm(h.loaded_at)}` : "—"} · {h.rows_today ?? 0}행</>],
     s.events.length > 0 && ["재산정", <><G c="part" g="◐" />{s.events.length}건 · 최근 {md(last.date)}</>],

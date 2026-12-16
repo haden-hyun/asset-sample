@@ -81,7 +81,7 @@ function useCheckItems(sumAll) {
           title: `${scopeName(d.data)} ${shortName(c.category_name)}`, tag: "범위 밖",
           why: "목표 비중에서 멀어질수록 처음 정한 위험 수준과 달라집니다.",
           measure: `${c.current_ratio_pct.toFixed(1)}% / ${c.target_ratio_pct}±${c.band_pp}`,
-          go: "리밸런싱 계산", to: `/allocation?tab=rebal&scope=${d.data.scope_code}`,
+          go: "리밸런싱 계산", to: `/allocation/rebal?scope=${d.data.scope_code}`,
         });
     });
   });
@@ -89,7 +89,7 @@ function useCheckItems(sumAll) {
     items.push({
       title: r.label, tag: "주의", why: r.detail,
       measure: `${Number(r.value).toLocaleString("ko-KR")}${r.unit || ""} / 기준 ${Number(r.threshold?.warn).toLocaleString("ko-KR")}${r.unit || ""}`,
-      go: "쏠림 점검", to: "/allocation#concentration",
+      go: "쏠림 점검", to: "/concentration",
     }));
   const g = goals.data?.goals?.find((x) => x.remaining_krw > 0);
   if (g) {
@@ -98,7 +98,7 @@ function useCheckItems(sumAll) {
       title: g.label, tag: "남음",
       why: "연말까지 채우지 못하면 남은 금액만큼 목표(세액공제 한도)에 못 미칩니다.",
       measure: `${krw(g.remaining_krw)} · 월 ${krw(g.remaining_krw / left)} × ${left}개월`,
-      go: "납입 계획", to: "/allocation?tab=contrib",
+      go: "납입 계획", to: "/allocation/contrib",
     });
   }
   if (sumAll.event_dates?.length)
@@ -565,7 +565,7 @@ export default function Home() {
               <div className="cl-panel">
                 <div className="cl-panel-head">
                   <h2>납입 목표</h2>
-                  <Link className="cl-btn-text" to="/allocation?tab=contrib">납입 ›</Link>
+                  <Link className="cl-btn-text" to="/allocation/contrib">납입 ›</Link>
                 </div>
                 <GoalBars />
               </div>

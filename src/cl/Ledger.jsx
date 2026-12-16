@@ -1,6 +1,6 @@
 /* 입출금 내역 카드 — 입출금 · 적재 누락 · 기준가 재산정을 월별 타임라인으로. */
-import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { useDataHealth } from "../lib/queries.js";
@@ -29,30 +29,11 @@ function startOf(preset, asOf) {
  */
 export default function Ledger({ preset: preset0 = "ytd", scope = "all" }) {
   const [preset, setPreset] = useState(preset0);
-  const loc = useLocation();
   const [kinds, setKinds] = useState(ALL);
   const [open, setOpen] = useState({});
   const sq = scope === "all" ? "" : `&scope_code=${scope}`;
   const flow = useQuery({ queryKey: ["series-flow", preset, scope], queryFn: () => api.get(`/performance/series?metric=flow&preset=${preset}${sq}`), placeholderData: (p) => p });
   const health = useDataHealth();
-  const ready = flow.isSuccess && health.isSuccess;
-  // #ledger 로 오면 이 카드로 스크롤 — 이동(loc.key)마다 한 번. 위 카드가 늦게 그려져 밀리면
-  // 2.5초 동안 따라가고, 사용자가 스크롤·키 입력을 하면 멈춘다
-  const scrolled = useRef(null);
-  useEffect(() => {
-    if (!ready || loc.hash !== "#ledger" || scrolled.current === loc.key) return;
-    scrolled.current = loc.key;
-    const el = document.getElementById("ledger");
-    if (!el) return;
-    el.scrollIntoView({ block: "start" });
-    let stop = false;
-    const quit = () => { stop = true; };
-    const ro = new ResizeObserver(() => { if (!stop) el.scrollIntoView({ block: "start" }); });
-    ro.observe(document.body);
-    ["wheel", "touchstart", "keydown"].forEach((t) => window.addEventListener(t, quit, { once: true, passive: true }));
-    const tm = setTimeout(() => ro.disconnect(), 2500);
-    return () => { ro.disconnect(); clearTimeout(tm); ["wheel", "touchstart", "keydown"].forEach((t) => window.removeEventListener(t, quit)); };
-  }, [ready, loc.hash, loc.key]);
   const pLabel = PERIODS_PERF.find(([k]) => k === preset)?.[1] || "전체";
   const head = (sub) => (
     <div className="cl-panel-head">
@@ -147,4 +128,12 @@ export default function Ledger({ preset: preset0 = "ytd", scope = "all" }) {
       {shown === 0 && <p className="cl-goal-note">기록 없음</p>}
     </>
   );
+}
+
+/** 포트폴리오 › 입출금 `/flows` — ⑥ 시안 전까지 입출금 내역 카드 하나. 기간 = URL p(기본 올해), 묶음 = URL scope */
+export function FlowsPage() {
+  const [sp] = useSearchParams();
+  const p = PERIODS_PERF.some(([k]) => k === sp.get("p")) ? sp.get("p") : "ytd";
+  const scope = SCOPES.some(([k]) => k === sp.get("scope")) ? sp.get("scope") : "all";
+  return <section><div className="cl-panel"><Ledger key={p} preset={p} scope={scope} /></div></section>;
 }
