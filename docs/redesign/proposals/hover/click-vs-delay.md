@@ -1,7 +1,7 @@
 # 제안 · hover를 '클릭'과 '시간 지연'으로 나눈다 (E 혼합)
 
-상태: **제안(사용자 결정 대기)**. 2026-12-16 사용자 요청: "hover는 그냥 클릭으로 하는 건 어때? 클릭과 시간 지연을 구분하자. 항목별로 클릭 대상과 시간 지연 대상을 근거와 함께 분리해."
-정본(00~07)과 `src`는 고치지 않았다. 정본 문안 초안은 §6, 코드 변경 목록은 §7이다.
+상태: **채택(2026-12-16, E 혼합, U-1~U-6 모두 A)** · 정본 · `src` 반영 완료(§10). 사용자 요청: "hover는 그냥 클릭으로 하는 건 어때? 클릭과 시간 지연을 구분하자. 항목별로 클릭 대상과 시간 지연 대상을 근거와 함께 분리해."
+정본 문안 초안은 §6(03 · 06 · 02 · 04 · 05에 옮겼다), 코드 변경 목록은 §7, 결정 기록 · 구현 상태는 §10이다. 시안(`tools/home` · `tools/performance` · `tools/overlays`) 반영은 남았다.
 
 | 파일 | 내용 |
 |---|---|
@@ -384,3 +384,44 @@ E 추가 확인(같은 실행): 닫기 규칙 다시 클릭 ✓ · Esc ✓ · �
 # 일부만: ...hover.html?bench&only=D,E
 # QA: BROWSER=<chrome> node docs/redesign/tools/page.mjs docs/redesign/proposals/hover/hover.html --qa
 ```
+
+## 10. 결정 기록 · 구현 상태
+
+**결정**(2026-12-16, 사용자): E 혼합 채택. U-1 A(배지 카드 링크 제거 → 주석 `누르면 … 화면으로 간다.`), U-2 A(용어 `?` = 클릭 토글팁만, hover로 열지 않음), U-3 A(H-02 요약줄 hover 카드 제거, 연동은 펼쳤을 때), U-4 A(모든 시계열 hover 스크럽 + 클릭 고정, `고정` 칩), U-5 A(토글팁 = 06 P의 하위 'P-tip'), U-6 A(클릭 동작 없는 데이터 마크에 마우스 클릭 고정 없음, 터치 탭 고정 유지). 나머지는 §3 판정 그대로.
+
+**정본 반영**: 03 §4-1 #5 · §4-5(용어 토글팁 · 시계열 고정 행, 클릭/지연 구분 덧붙임) · §4-6 · §4-7(진입 지연 · 무효 조건 · 키보드 · 터치 · 2.5.2) · §4-8(H-02 · H-05 · H-06 · H-07 · H-08 · 배지 2 · P-02f · P-04f · P-05f · A-02 · L-03 · X-01/A-04, 상시 표시 목록) · 결정 기록. 06 §2.1(토글팁 행 · 판정 6 · 7 · 링크 금지) · §3.1(P-tip, T 쓰는 곳) · §4.1 X-03 · §4.3 · §8 X-03 · §10. 02 §1.3 X-03 · §2.4 배지 표 · §6. 01 §6 한 줄. 04 H-02 · H-05 · H-06 · H-07 · H-08 행. 05 용어 툴팁 · P-02f · 종목 기여 · P-04f 행.
+
+**구현**(`src`, 미커밋)
+
+| 곳 | 한 일 |
+|---|---|
+| `tip.js` | `HOVER.term` 삭제. 고정 중 포인터 이동 무시(예전엔 고정된 스크럽이 포인터를 따라갔다). `intent(el, kind, { clickPin })` — 마우스 `click`(뗄 때) = 고정 `pin(key)`, 고정 중 다시 클릭 = 해제 후 그 자리 스크럽, Esc · 바깥 누름 · blur 해제, ←/→(`show`) = 고정을 풀고 이동. 고정된 스크럽은 스크롤로 풀지 않는다. 고정 해제 Esc는 `preventDefault`로 아래 드로어를 닫지 않는다 |
+| `tip.jsx` | `useIntent` opts `clickPin` 전달. `Tip`에 `role` · `boxRef` |
+| `parts.jsx` `InfoTip` | `useIntent("term")` 제거 → 버튼 `click` 토글(클릭 · 탭 · Enter · Space, 0ms). 닫기 = 다시 누름 · Esc(캡처, 아래 층보다 먼저) · 바깥 `pointerdown` · `blur`로 버튼 밖 이동 · `cl:overlay`. 스크롤 · 리사이즈 = 자리 다시 계산. 상시 `role="status"` 라이브 영역에 열 때 내용. 상자 `role="note"`, `aria-controls` |
+| `parts.jsx` `WrapText` | 신규. 길이 가변 문장 2줄 + 넘치면 `펼침`/`접기`(행 클릭으로 올라가지 않음) |
+| `cl.css` | `button.cl-info` `cursor:pointer`, 토글팁 상자 `pointer-events:auto` |
+| `tip.css` · `vz.css` | `.cl-pin`(`고정` 칩) · `.cl-pin-t`(SVG 글자) · `.cl-wrap2*` · `.cl-me-why` |
+| `HomeTrend.jsx` · `charts.js` `lineChart`(H-07) · `HomeMarket.jsx` · `perf-chart.js`(P-02f · P-04f) · `Performance.jsx` · `contrib-chart.js`(A-04) · `PriceDrawer.jsx`(X-01) | `clickPin`, open `how === "pin"` → 범례 · 주석 · 리드아웃에 `고정` 칩. 드로어 시세는 마우스 `pointerdown`이 값을 바꾸던 것을 터치만으로. 드로어 차트 Esc는 스크럽 먼저 |
+| `Shell.jsx` `BadgeCard` | `리밸런싱 계산 ›` · `흐름 ›` 링크 → `TipNote` `누르면 목표 대비 화면으로 간다.` · `누르면 흐름 화면으로 간다.` |
+| `Home.jsx` `CheckBand` | `CheckSummaryTip` · `useIntent("ui")` 제거. 펼친 동안(범위 밖 항목이 있으면) `hvLink({ to: "badge-warn" })` |
+| 키 힌트 | `Treemap.jsx` · `Home.jsx` H-08 · `Performance.jsx` 종목 기여: `클릭 · Enter 종목 상세` |
+| `Lineage.jsx` | 노드 `onPointerEnter` 0ms → `useIntent("mark", { link, unlink })`(머무름 200ms + 강조 250ms 뒤), 키보드 포커스 즉시(현행). 노드 `title` 삭제. 사유 셀 `title` → `WrapText`(`lineage.css` `td.ln-why` 말줄임 → 줄바꿈) |
+| `Data.jsx` | 상태 셀 `title={error_text}` → `Tag` 아래 `WrapText`(데스크톱 · ≤760 셀 둘 다) |
+| `Ledger.jsx` · `Dividend.jsx` | '전체 기준' · '참고치' 태그 `title` 삭제 → 카드 주석(묶음 선택 시 `전체 기준 = …`, 참고치 행이 있을 때 표 아래 `참고치 = …`) |
+| `Holdings.jsx` | 보이는 글자와 같은 `small title={sub}` 삭제 |
+
+A-02 경고 기준 막대(`LimitBars`)에는 src에 툴팁이 없어(행 펼침만) 코드 변경은 없다 — 정본 03 §4-8 ④만 고쳤다. `charts.js` `drawTrend2`(쓰는 곳 없음)는 손대지 않았다.
+
+**검증**(2026-12-17, `npm run build && npm run build:sample && npm run test:redirects` 통과, `vite --mode sample` + headless Chromium 1223 1440×900, CDP `Input.dispatchMouseEvent` · `dispatchKeyEvent`)
+
+- `/` 지나가기 6구간(약 450ms 가로지름) 상자 0. `/performance` 5구간 상자 0.
+- H-02 요약줄 1초 머묾 = 상자 0. 트리맵 칸 머무름 = 상자(④ `클릭 · Enter 종목 상세`) → 클릭 = 툴팁 닫고 드로어 → Esc 닫힘.
+- H-06 클릭 = `고정` 칩, 150px 이동해도 날짜 유지, 다시 클릭 = 해제하고 그 자리 스크럽, Esc 해제, 바깥 누름 해제. H-07 비교선 · P-02f · P-04f · A-04 · 드로어 시세 같은 확인. P-02f 고정 중 → = 고정 해제 · 날짜 이동. 드로어 시세 고정 중 Esc 1 = 고정만 풀림(드로어 남음), Esc 2 = 드로어 닫힘.
+- 용어 `?`: 마우스 1초 머묾 = 안 열림, 클릭 = 열림(라이브 영역 155자) · 포인터가 떠나도 유지, 다시 클릭 · Esc · 바깥 누름 = 닫힘. 실제 Tab으로 도달 = 안 열림, Enter 열림 → Enter 닫힘 → Space 열림 → Esc 닫힘(초점 유지) → Enter 뒤 Tab 이탈 = 닫힘.
+- 배지 카드(목표 대비): 링크 · 버튼 0, `누르면 목표 대비 화면으로 간다.`
+- L-03 노드: 6노드 빠르게 가로지름 = 흐림 0, 멈춘 뒤 515ms에 경로 강조, 떠나면 해제.
+- 샘플 데이터에 실패 사유 · 입력 오류가 없어 CDP `Fetch`로 긴 문장을 넣어 확인: 흐름 사유 셀 2줄 + `펼침` → 누르면 전문 · 드로어 안 열림, 수기 입력 긴 오류 = `펼침`, 짧은 오류 = 버튼 없음. 입출금 `?scope=ISA` 주석 `전체 기준 = …` 상시, `title` 0.
+- 13경로 콘솔 오류 0. `page.mjs --qa` 1440 라이트 · 다크: `/` · `/performance` · `/flows` · `/dividend` · `/data` · `/allocation/contrib` fail=0, `/data/lineage` fail=17(HEAD와 같다 — 그래프 5단계 열 · `탭 경로`가 카드 밖으로 넘치는 기존 문제. 이 작업에서 사유 셀 `min-width`로 1건 늘었던 것은 되돌렸다).
+
+**남은 것**: 시안 원본(`tools/home` · `tools/performance` · `tools/overlays`)과 `hover.html` 반영(코디네이터 별도 진행). 흐름 노드 이름이 말줄임될 때 전체 이름은 `aria-label` · L-05 드로어에만 남는다(§1.4 K45 판정대로 `title` 삭제 — 잘린 이름 `.cl-tip`은 K42와 함께 다음 단계). K42 잘린 이름 · K46 14일 칸 · K47 유동성 설명의 `title`은 이번 범위 밖이라 그대로다. 실제 마우스 · 트랙패드 · 스크린리더 체감은 미확인(합성 CDP만).
+

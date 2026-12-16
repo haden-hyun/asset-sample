@@ -4,7 +4,7 @@
 
 ## 1. 현재 상태
 
-정본 01~06과 시안 3종(홈 · 성과 · 오버레이), 13화면 와이어가 확정됐다. 코드는 `redesign` 브랜치에서 01 §3의 ① 토큰 · ② 셸 · ③ 라우트 · ④ 공통 부품 · ⑤ 홈까지 끝났고, ⑥은 성과가 끝났다. 2026-12-16에 사용자 결정 3건(hover D안 · 꺾은선 면 채움 · 입체감 R + DK5)을 코드와 정본에 반영했다. 근거 · 측정은 `proposals/`에 있다. 홈 · 성과 외 11화면(보유 · 입출금 · 매매 · 배당 · 쏠림 점검 · 계획 4 · 수기 입력 · 흐름)은 시안을 만드는 중이다(별도 작업자, 01 §5.1 '시안 선행'). ⑦ 문구 · ⑧ 운영 이관이 남았다. push는 하지 않았다(`origin/redesign` = `ede95f8`).
+정본 01~06과 시안 3종(홈 · 성과 · 오버레이), 13화면 와이어가 확정됐다. 코드는 `redesign` 브랜치에서 01 §3의 ① 토큰 · ② 셸 · ③ 라우트 · ④ 공통 부품 · ⑤ 홈까지 끝났고, ⑥은 성과가 끝났다. 2026-12-16에 사용자 결정 3건(hover D안 · 꺾은선 면 채움 · 입체감 R + DK5)을 코드와 정본에 반영했고, 이어서 hover E 혼합(클릭 · 시간 지연 분리, U-1~U-6 A)을 반영했다(미커밋, §2.2). 근거 · 측정은 `proposals/`에 있다. 홈 · 성과 외 11화면(보유 · 입출금 · 매매 · 배당 · 쏠림 점검 · 계획 4 · 수기 입력 · 흐름)은 시안을 만드는 중이다(별도 작업자, 01 §5.1 '시안 선행'). ⑦ 문구 · ⑧ 운영 이관이 남았다. push는 하지 않았다(`origin/redesign` = `ede95f8`).
 
 ## 2. 커밋
 
@@ -54,8 +54,14 @@
 | `docs/redesign/03` | 입체감 결정(R + DK5) 반영: §1-1 #2 · #7, §1-2 레벨 0 다크 #060B0D + 본문 줄, §1-3 `--canvas`, §1-5 `--card-shadow` · `--elev-ground` · `--drop-*` 비고 · `--trough`, §1-6 `--series-gloss` 비고, §1-12 다크 값 목록 · 신규 토큰, §6-2 V1, 결정 기록 한 줄 |
 | `docs/redesign/01 · 04 · 05 · 06` | hover D 문구 잔여(proposals/hover §8): 01 §2 hover 행 · §3.6 `.cl-tip` 사용 계약(`intent` · `HOVER` · `place`), 04 H-02 펼친 행 · H-05 연동 · H-07 비교선, 05 ① 칸 · 용어 툴팁 450/200 · P-03f, 06 X-03 |
 | `docs/redesign/00-README.md` | `proposals/` 한 줄 소개 |
+| `src/cl/tip.js` · `tip.jsx` · `parts.jsx` · `cl.css` · `tip.css` · `vz.css` (E 혼합) | `HOVER.term` 삭제, `intent` `clickPin`(시계열 마우스 클릭 고정 · 고정 중 이동 무시 · Esc · 바깥 · ←/→ 해제), `InfoTip` = 클릭 토글팁(06 P-tip, hover · 포커스로 열지 않음, 라이브 영역), `WrapText`(2줄 + 펼침), `.cl-pin` `고정` 칩 |
+| `src/cl/HomeTrend.jsx` · `charts.js` · `HomeMarket.jsx` · `perf-chart.js` · `Performance.jsx` · `contrib-chart.js` · `PriceDrawer.jsx` (E 혼합) | H-06 · H-07 비교선 · P-02f · P-04f · A-04 · 드로어 시세 클릭 고정 + `고정` 칩 |
+| `src/cl/Shell.jsx` · `Home.jsx` · `Treemap.jsx` · `Lineage.jsx` · `lineage.css` · `Data.jsx` · `Ledger.jsx` · `Dividend.jsx` · `div.css` · `Holdings.jsx` (E 혼합) | 배지 카드 링크 → 주석, H-02 요약줄 카드 제거(연동은 펼친 동안), 키 힌트 `클릭 · Enter 종목 상세`, 흐름 노드 경로 미리보기 mark + 250ms, 사유 · 오류 셀 상시 표시, 태그 뜻 카드 주석, 중복 `title` 삭제 |
+| `docs/redesign/01 · 02 · 03 · 04 · 05 · 06`, `proposals/hover/click-vs-delay.md` · `README.md` (E 혼합) | 03 §4 · 결정 기록, 06 §2.1 · §3.1 P-tip · §4 · §8 · §10, 02 §1.3 · §2.4 · §6, 01 §6 한 줄, 04 · 05 hover 행, 제안 문서 §10 결정 · 구현 · 검증 |
 
 검증(이 정리): `npm run build && npm run build:sample && npm run test:redirects` 통과. `npm run dev:sample` + headless Chromium 1223 1440×900 CDP 실제 마우스(`Input.dispatchMouseEvent`, 최소 저크 궤적): H-10 세로 · 대각 × 빠름 · 느긋, H-08 세로, H-07 타일 가로 · 대각 × 빠름 · 느긋, 성과 KPI 가로 — 지나가기 상자 0 · 흐림 0 · 선 강조 0 · 연동 0. 읽기: H-10 상자 + 흐림 · H-02 연동, H-08 상자, H-07 멈춘 뒤 472ms에 선 강조(머무름 200 + 연동 250), 떠나면 해제, ① 칸 223ms + 요인 링, P-03f 일반 · 전체 · 준비 중 행, 종목 기여 상승 · 하락 · 그 외 행 상자 내용 확인. `/allocation/contrib` 실제 Tab으로 차트 도달 → 마지막 달 읽기, ← · Home 이동, live 문장, Esc 해제, 마우스 느린 스크럽. 콘솔 오류 0. `page.mjs --qa` `/` · `/performance` 1440 라이트 · 다크 4/4 `RESULT fail=0`(다크는 `hja.display`를 새 문서 전에 넣은 scratchpad 사본).
+
+검증(E 혼합, 2026-12-17): 빌드 3종 통과. `vite --mode sample` + Chromium 1223 1440×900 CDP 실제 마우스 · 키보드 — `/` · `/performance` 지나가기 상자 0, H-02 요약줄 머묾 상자 0, 용어 `?` hover 미열림 · 클릭 열림/다시 클릭 · Esc · 바깥 닫힘 · Tab 도달 미열림 · Enter/Space 토글 · Tab 이탈 닫힘, 시계열 6종 클릭 고정 · 이동 무시 · 해제(다시 클릭 · Esc · 바깥 · ←/→), 트리맵 칸 클릭 = 드로어, 배지 카드 링크 0, 흐름 노드 지나가기 흐림 0 · 머묾 515ms 강조, 13경로 콘솔 오류 0, `page.mjs --qa` 1440 라이트 · 다크 7경로 중 6경로 fail=0 · `/data/lineage` 17(HEAD와 같음). 상세 proposals/hover/click-vs-delay §10.
 
 ### 2.3 그 전 (`git log main..ede95f8`)
 
@@ -76,7 +82,7 @@
 | ① 토큰 | **완료** `820375a` · `53108c0` · 면 채움 `d5cf567` · 입체감 `51f74b9` | 대비 감사 수치가 01 §3.3 · 03 §1-12 기대값과 같다. 입체감 뒤 다크 `--canvas` #060B0D(바탕 위 글자 대비 모두 오름, proposals/depth §11-3). `index.html` `theme-color` 다크 #0A1214는 아직 옛 값(아래 §5) |
 | ② 셸 | **완료** `83d6c83` · `249abde` · `f82965b` · `1163f88` | 760 이하 `더보기` 시트(D1), F-C 누락 칩(D2), '7일 안'(D3). 칩 목록은 `chipsOf` 한 곳. 운영 `recent_gaps[].date` 형식 대조는 ⑧. 계정 팝오버 160(정본 O5 220, 01 §4.2 #31). O4 물가 행 · F-R 폴링 실패는 그리지 않는다. 테마 기본값 라이트 |
 | ③ 라우트 | **완료** `602a27d` | 리다이렉트는 `tab`만 버린다. 찾기 섹션 항목은 `성과 › 원인(#causes)` 하나 → 02 §3.5 해시 표대로 늘린다. `/flows` 카드 안 기간은 URL `p`를 처음만 읽는다(⑥ 입출금 때 헤더 기간으로) |
-| ④ 공통 부품 | **완료** A `8466655` · `30145cf`, B `56e31c8` · `c0789e1` · `352109a`, O6 `9102cf9`, hover `b3ff505` · `a266cd3` · 이 정리(미커밋) | `overlay.jsx` `useOverlay` · `Modal` · `ConfirmModal`, `session.jsx`(O6 모달 안 로그인, D4), `save.jsx`(X-09), `Treemap.jsx`, `bars.jsx`(`EqLine` · `ZeroRows` · `LimitBars` · `DevRows`), `tip.js` · `tip.jsx` · `tip.css`(hover D: `HOVER` 표 · `intent` · `place` · `floatTip` · `Tip` · `useIntent` · `useMarkHost` · `useDataTips` · `hvLink`). **남은 것**: 이탈 가드가 뒤로 가기(popstate)와 찾기 결과 `navigate()`는 막지 못한다(BrowserRouter라 `useBlocker` 불가). 찾기 폭 640 · 15vh 등 O1 규격 · 문구는 ⑦. hover 실제 마우스 · 트랙패드 · Windows 고배율 체감은 미확인(합성 궤적 CDP만) |
+| ④ 공통 부품 | **완료** A `8466655` · `30145cf`, B `56e31c8` · `c0789e1` · `352109a`, O6 `9102cf9`, hover `b3ff505` · `a266cd3` · 이 정리 · E 혼합(미커밋) | `overlay.jsx` `useOverlay` · `Modal` · `ConfirmModal`, `session.jsx`(O6 모달 안 로그인, D4), `save.jsx`(X-09), `Treemap.jsx`, `bars.jsx`(`EqLine` · `ZeroRows` · `LimitBars` · `DevRows`), `tip.js` · `tip.jsx` · `tip.css`(hover D: `HOVER` 표 · `intent` · `place` · `floatTip` · `Tip` · `useIntent` · `useMarkHost` · `useDataTips` · `hvLink`). **남은 것**: 이탈 가드가 뒤로 가기(popstate)와 찾기 결과 `navigate()`는 막지 못한다(BrowserRouter라 `useBlocker` 불가). 찾기 폭 640 · 15vh 등 O1 규격 · 문구는 ⑦. hover 실제 마우스 · 트랙패드 · Windows 고배율 체감은 미확인(합성 궤적 CDP만) |
 | ⑤ 홈 | **완료** `6e635e0` · hover 후속(미커밋) | 04 §6 대응표 전 행. H-02 · H-04 · H-05 · H-06 · H-07 · H-08 · H-10 hover가 03 §4-5 시간 규칙을 따른다. 올해 픽스처 키 4개는 원 저장소 작업(01 §3.7, §4.2 #25). 연동 중 아직 없는 것: H-07 타일 틀 B 상자(범위 막대 · 내 투자 대비, 투자 수익률 집계 전이라 미구현) · H-09 배당 막대 상자 |
 | ⑥ 나머지 화면 | **성과 완료** `28eb3dd` · hover 후속(미커밋). **11화면 시안 진행 중** | 성과 연동 중 아직 없는 것: P-02f 플롯 ↔ P-03f 행 링, P-03f 선택 행 → P-02f, 종목 기여 행 → 요인 '가격' 행, 요인 '가격' → 종목 기여 카드, ② 하락 폭 칸 상자(틀 A) · ③ 칸 덤벨(틀 B). 나머지 11화면은 시안 확정 뒤 구현(01 §5.1). 시안 작업자가 `tools/<화면>/` · `assets/<화면>.html` · 08~18 규격 문서를 만든다 |
 | ⑦ 문구 | 남음 | 03 §5, glossary, 기호 교체(01 §3.9). O1 찾기 규격 · 문구 |
@@ -92,6 +98,7 @@
 | D1~D3(760 이하 `더보기` 시트, F-C 적재 누락 칩, '7일 안' = 기준일 포함 7일) | [01 §6](01-direction.md#6-결정-기록), [02 §6](02-ia-frame.md#6-결정-기록) | — |
 | D4(O6 모달 안 로그인, 자동 재전송 없음) | [01 §6](01-direction.md#6-결정-기록), [06 §5.5 · §10](06-overlays.md#10-결정-기록) | — |
 | hover D안(머무름 판정 · 스크럽 80ms · 용어 450/200 · 연동 250ms 뒤 · 키보드 0ms · 터치 고정) | [03 결정 기록](03-visual-text.md#결정-기록), 03 §4-5 · §4-7 | [proposals/hover](proposals/hover/README.md) §6~§8 · §10 |
+| hover E 혼합(용어 `?` 클릭 토글팁 = 06 P-tip · 시계열 클릭 고정 · hover 미리보기에 링크 없음 · H-02 요약줄 카드 제거 · 필수 문장 상시 표시) | [03 결정 기록](03-visual-text.md#결정-기록), [06 §10](06-overlays.md#10-결정-기록), [02 §6](02-ia-frame.md#6-결정-기록), [01 §6](01-direction.md#6-결정-기록) | [proposals/hover/click-vs-delay.md](proposals/hover/click-vs-delay.md) §3 · §5 · §10 |
 | 꺾은선 면 채움(H-06 B · P-02f/P-04f/O2a D · 스파크 · 비교선 없음, 숫자 토큰 `--*-area-op`) | [03 결정 기록](03-visual-text.md#결정-기록), 03 §1-6 · §3-6 | [proposals/line-fill](proposals/line-fill/README.md) §10 |
 | 입체감(라이트 R 접지 그림자 + 다크 DK5 바탕 #060B0D · 윗변 빛, 데이터 마크 · 컨트롤 평면) | [03 결정 기록](03-visual-text.md#결정-기록), 03 §1-1 #7 · §1-2 · §1-5 | [proposals/depth](proposals/depth/README.md) §11 |
 | 재설계 방향 · 이관 순서 | [01 §6](01-direction.md#6-결정-기록) | — |
@@ -110,15 +117,17 @@
 | 높이 미정 카드 27개 | 와이어 대조 66카드 중 확정 32 · 근사 5 · 식 2 · 미정 27. 11화면 시안에서 실측으로 교체 | 01 §4.2 #28 · #29 · #30 |
 | hover 실제 입력 체감 | 측정은 모두 합성 궤적(CDP). 실제 마우스 · 트랙패드 · 손떨림 · Windows 고배율 미확인 | proposals/hover §9 #3, 04 §7 #8 |
 | 스크럽 거르기 강도 | D는 느린 배회 · 150ms 멈칫에 스크럽 1회가 켜진다(상자 없음). 더 엄하게 할지 | proposals/hover §9 #2 (사용자) |
-| 시안에 hover D · 면 채움 · 입체감 반영 | 홈 · 성과 · 오버레이 시안은 옛 규칙(0ms · 단색 면 · 카드 그림자 없음 · 다크 #0A1214)이다. `tools/home/` · `tools/performance/` · `tools/overlays/` 원본을 고쳐 다시 빌드해야 한다(결과 HTML 손수정 금지) | proposals/hover §9 #5, line-fill §10 남은 것, depth §11-5 |
+| 시안에 hover D · E · 면 채움 · 입체감 반영 | 홈 · 성과 · 오버레이 시안은 옛 규칙(0ms · 단색 면 · 카드 그림자 없음 · 다크 #0A1214, 용어 `?` hover · 배지 카드 링크 · H-02 요약줄 카드)이다. `tools/home/` · `tools/performance/` · `tools/overlays/` 원본을 고쳐 다시 빌드해야 한다(결과 HTML 손수정 금지) | proposals/hover §9 #5, line-fill §10 남은 것, depth §11-5 |
 | 입체감 남은 곳 | `--shadow-card` 사용처(`lineage.css` 카드 4종 · `standalone.css` 카드 · `cl.css` `.cl-pseg` 선택 칸), `index.html` `theme-color` 다크 #0A1214 → #060B0D 여부 | proposals/depth §11-5 |
 | 실제 Tab 순서 · 스크린리더 | 홈 · 성과 · 오버레이 낭독은 합성 이벤트로만 확인. NVDA · VoiceOver 미실행 | 01 §4.2 #24 · #32 |
 | 이탈 가드 범위 | 뒤로 가기 · 찾기 결과 `navigate()`는 막지 못한다 | 01 §3.6 저장 슬롯 · 이탈 확인 |
 | Safari · Firefox | ✖ · `color-mix(in oklab)` · `stop-opacity:var()` 렌더, 면 채움 · 다크 #060B0D 실제 모니터 지각 | 01 §4.2 #17, line-fill §9, depth §10-9 |
 | 유채색 3% 재측정 | 면 채움 · 입체감 적용 뒤 홈 · 성과 재측정 안 함(`tools/chroma-area.mjs`) | 01 §4.2 #18, line-fill §9 |
 | 시안 O3 문구 · `--hair-strong` 캡처 | 시안 원본이 정본 문구와 다르고, 캡처는 옛 토큰 값이다 | 04 §7 #13 · #14 |
+| 흐름 그래프 QA | `page.mjs --qa` `/data/lineage` fail=17(HEAD와 같음): 5단계 열 · `탭 경로`가 카드 밖으로 넘친다 | 이번 작업 전부터 |
+| `title` 남은 곳 | 잘린 이름(K42) · 14일 칸(K46) · 유동성 설명(K47)은 아직 네이티브 `title`. 흐름 노드 이름은 말줄임될 때 `aria-label` · L-05에만 전체 이름 | proposals/hover/click-vs-delay §1.4 · §10 |
 
-종결: 760 이하 표시 설정 · 계정(D1), 적재 누락 칩 · '7일 안'(D2 · D3), 저장 중 401(D4), hover 방식(D안), 면 채움, 입체감.
+종결: 760 이하 표시 설정 · 계정(D1), 적재 누락 칩 · '7일 안'(D2 · D3), 저장 중 401(D4), hover 방식(D안 → E 혼합), 면 채움, 입체감.
 
 ## 6. 다음 세션 시작 절차
 
