@@ -1,6 +1,6 @@
 # 제안 · 꺾은선 면 채움 그라데이션
 
-상태: **제안(미확정)**. 정본(01~06)을 바꾸지 않았다. 확정되면 §7 초안대로 03을 먼저 고치고 결정 기록에 한 줄 남긴다(00 '작업 방식').
+상태: **확정(2026-12-16, 사용자 결정) · 구현함**. §7 초안을 03 §1-6 · §3-6 · 결정 기록에 반영했다. 결정 내용은 §10. 아래 §0~§9는 제안 당시 그대로 둔다(근거 보존).
 
 사용자 요청: "꺾은선 그래프에서 아래 면을 채울 때 단색보다 기존 sample처럼 그라데이션을 검토. 모든 꺾은선 그래프 대상."
 
@@ -256,3 +256,36 @@ const areaGrad = (id, yFar, yBase, color, op) =>
 - Safari · Firefox 렌더, `stop-opacity:var()` 지원, 다크 밴딩의 실제 모니터 지각(측정은 8비트 sRGB 계산값).
 - 제안 적용 후 홈 · 성과 시안 화면 전체 유채색 3% 재측정(`tools/chroma-area.mjs`).
 - Stephen Few의 면 그래프 기준선 서술 원문, 금융 앱(Google · Apple · Yahoo · Robinhood) 처리의 공식 근거.
+
+## 10. 결정 기록 (2026-12-16)
+
+사용자 결정: '차트별 권장 조합' 채택, 대상에 개별 상품 팝업(종목 · 항목 드로어의 가격 차트 등)을 더한다. §8의 나머지(#3 O2a 면 신설, #4 토큰 형태)는 권장값으로 진행했다.
+
+| # | 질문(§8) | 결정 |
+|---|---|---|
+| 1 | H-06 면 | **B** accent 18% / 24% → 플롯 바닥 0%. D′(원금 기준 손익 띠)는 기각 |
+| 2 | P-04f | **D** 0선 0% → 최대 저점 ink 12% / 14% |
+| 3 | O2a 종목 드로어에 면 신설 | **D 신설**(권장값). 보유 구간만, 평단 기준 위 `--rise` · 아래 `--fall`, 극값 16% / 20% → 평단 0%. 평단이 없거나 보유 전 구간은 면 없음 |
+| 4 | 토큰 형태 | **숫자 불투명도** `--series-area-op` · `--pl-area-op` · `--dd-area-op` · `--price-area-op`(권장값). `--accent-area` · `--dd-area`는 단색 폴백으로 남긴다 |
+
+**드로어 · 팝업 꺾은선 전수(2026-12-16 `src`)**
+
+| 오버레이 | 파일 | 꺾은선 | y축 0 | 기준선 | 안 |
+|---|---|---|---|---|---|
+| O2a 종목 · 항목 드로어(가격 드로어, 셸 `ItemDrawer`가 `?item=`으로 띄움) | `src/cl/PriceDrawer.jsx` `PriceChart` | 보유 구간 종가(평단 위 rise · 아래 fall 1.75) | 아니오(가격 범위 ± 여유) | 지금 평단 | **D** |
+| 〃 | 〃 | 보유 전 종가 `hd-line-pre`(faint 1.5) | 아니오 | 없음(평단 전) | **E** |
+| 노드 드로어(흐름 L-03) | `src/cl/Lineage.jsx` | 없음(노드 · 간선 그래프) | — | — | 해당 없음 |
+| 찾기 O1 · 표시 설정 · 확인 모달 | `Search.jsx` · `Shell.jsx` · `overlay.jsx` | 없음 | — | — | 해당 없음 |
+
+**구현 위치**
+
+- 공통: `src/cl/charts.js` `areaGrad(yFar, yBase, color, op)` — 기하 · 정지점 · 1px 규칙. `lineChart`의 `fill` 계열 면(C 방식 30% → 2%, 호출처 없음)은 지웠다.
+- H-06 `HomeTrend.jsx`(`useId` id), P-02f · P-04f `perf-chart.js`(무작위 id), O2a `PriceDrawer.jsx`(`useId` id). 모두 `gradientUnits="userSpaceOnUse"`.
+- 면 CSS(`home.css` `.hm-tr-area`, `perf.css` `.pf-area-*` · `.pf-dd-area`, `holdings.css` `.hd-area`)는 fill을 두지 않고 `forced-colors`에서 `fill:none`만 둔다. 드로어 선 그림자는 `holdings.css` `.hd-chart .cl-l-value{filter:none}`로 껐다.
+- 토큰: `src/styles/tokens.css`(라이트 차트 블록 끝 + 두 다크 블록), `assets/tokens.diff`.
+
+**남은 것**
+
+- `cl.css:282` `.cl-l-value, .cl-l-accent, .hd-spark-line{filter:drop-shadow…}`와 `alloc.css:104` `.cl-ctb-line` drop-shadow — 꺾은선 그림자 금지(§5 규칙 5)에 걸리지만 이번 작업의 수정 범위 밖이라 두었다. 드로어 안만 끈 상태다.
+- 시안(`tools/home/home.tpl.html` · `tools/performance/perf.tpl.html` · `tools/overlays/overlays.frag.html`) 재생성, 04 §3.5 · 05 §3 · 06 O2a 문구, `notes/viz-decisions.md` 요약(§7 '함께 고칠 곳').
+- Safari · Firefox `stop-opacity:var()` 확인, 적용 후 홈 · 성과 유채색 3% 재측정(`tools/chroma-area.mjs`).

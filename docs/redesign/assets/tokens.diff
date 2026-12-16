@@ -1,6 +1,7 @@
 운영 적용 diff 원문 (대상: src/styles/tokens.css). 원천: .omc/design/03-color.md §9, 2026-12-16.
 적용 규칙·검증 절차: docs/redesign/03-visual-text.md §1-12. color-mix 표기는 원문 그대로다. 손으로 적용하는 diff(hunk 머리 없음)다.
 2026-12-16 추가(F2): --hair-strong 라이트·다크 상향(대 surface 3:1 이상), 다크 --div-zero 값 고정. 03 §1-12 '후속 변경'.
+2026-12-16 추가(꺾은선 면): --series-area-op · --pl-area-op · --dd-area-op · --price-area-op 숫자 토큰. 라이트는 차트 블록 끝, 다크는 두 다크 블록. 03 §3-6.
 
 --- a/src/styles/tokens.css
 +++ b/src/styles/tokens.css
@@ -50,6 +51,7 @@
 +    --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); --drop-md:drop-shadow(0 2px 4px rgba(0,0,0,.5));
 +    --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
 +    --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
++    --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
 @@ 파일 끝(손익 색 블록 다음)에 추가 — component 별칭, 테마 공통
 +/* 셸·카드·차트 component 토큰 — 값은 위 semantic 별칭뿐. 근거 .omc/design/03-color.md §5-3, §6 */
 +:root{
@@ -99,4 +101,9 @@
 +  --trade-buy:var(--accent); --trade-sell:var(--faint);
 +  --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
 +  --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
++  /* 꺾은선 면 세로 그라데이션 진한 끝 불투명도(숫자, stop-opacity:var()). 기준 쪽 끝은 0. 03 §3-6 · 다크 값은 다크 블록 */
++  --series-area-op:.18;   /* H-06 평가금 면 B: --accent, 평가금 최댓값 → 플롯 바닥 0 */
++  --pl-area-op:.18;       /* P-02f 누적선 면 D: --rise/--fall, 극값 → 0선 0 */
++  --dd-area-op:.12;       /* P-04f 하락 폭 면 D: --ink, 0선 0 → 최대 저점 */
++  --price-area-op:.16;    /* O2a 가격 드로어 면 D: --rise/--fall, 극값 → 평단 0 */
 +}
