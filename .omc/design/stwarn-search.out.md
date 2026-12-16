@@ -1,0 +1,13 @@
+L 상위: #000028 31.0 accent/deutan | #000030 30.8 blue/deutan | #080028 30.6 accent/deutan | #080030 30.5 blue/deutan | #100030 30.2 blue/deutan | #100028 30.1 accent/deutan
+D 상위: #F8F8C0 16.6 qpart/deutan | #F0F8C0 16.4 accent/protan | #E8F8C0 16.2 accent/protan | #E0F8C0 16.0 accent/protan | #F8F8B8 15.6 qpart/deutan | #808800 15.5 red/deutan
+L #B04430 bg 5.65/5.19/4.85 on 5.65 | min 1.7 (red/deutan) | red 9.3/6.4/1.7 · qpart 21.8/8.1/4.7 · qbad 11.0/10.5/4.2 · accent 49.2/18.1/27.6 · blue 42.7/47.3/54.6 · a-pension 36.3/43.4/47.1
+L #B4530F bg 5.02/4.61/4.31 on 5.02 | min 1.5 (qpart/protan) | red 20.7/15.0/6.0 · qpart 13.3/1.5/5.7 · qbad 22.9/18.8/10.0 · accent 45.7/23.3/31.9 · blue 48.8/55.3/60.0 · a-pension 44.1/51.0/51.8
+D #EE8857 bg 6.92/7.48/7.59 on 7.48 | min 6.8 (qpart/deutan) | red 18.8/14.3/7.1 · qpart 19.4/11.1/6.8 · qbad 22.0/19.6/11.9 · accent 52.3/21.9/28.9 · blue 45.2/48.2/53.2 · a-pension 41.1/47.5/50.0
+L 난색 상위: #440000 18.3 qbad/protan L11 h29 | #480000 17.9 qbad/protan L12 h30 | #480004 17.8 qbad/protan L12 h28 | #480008 17.8 qbad/protan L12 h25 | #4C0000 17.5 qbad/protan L13 h31 | #480400 17.4 qbad/protan L12 h32 | #4C0004 17.4 qbad/protan L13 h29 | #480404 17.3 qbad/protan L12 h30
+D 난색 상위: #B47400 15.1 red/deutan L54 h74 | #BC7000 15.0 red/deutan L54 h69 | #B47404 14.9 red/deutan L54 h73 | #C86800 14.9 red/deutan L54 h62 | #BC7004 14.8 red/deutan L54 h69 | #C46C00 14.8 red/deutan L55 h65 | #C86804 14.8 red/deutan L54 h62 | #B47408 14.8 red/deutan L54 h73
+L 난색 L28–40: #782804 11.9 qpart/deutan L28 C51 h49 | #782800 11.9 qpart/deutan L28 C52 h50 | #742C00 11.9 red/protan L28 C49 h53 | #742C04 11.9 red/protan L28 C48 h52 | #703000 11.8 red/protan L28 C47 h57 | #703004 11.8 red/protan L28 C46 h55
+L #B04430 bg 5.65/5.19/4.85 on 5.65 | min 1.7 (red/deutan) | red 9.3/6.4/1.7 · qpart 21.8/8.1/4.7 · qbad 11.0/10.5/4.2 · accent 49.2/18.1/27.6 · blue 42.7/47.3/54.6 · a-pension 36.3/43.4/47.1
+L #B4530F bg 5.02/4.61/4.31 on 5.02 | min 1.5 (qpart/protan) | red 20.7/15.0/6.0 · qpart 13.3/1.5/5.7 · qbad 22.9/18.8/10.0 · accent 45.7/23.3/31.9 · blue 48.8/55.3/60.0 · a-pension 44.1/51.0/51.8
+L #8A3208 bg 8.27/7.59/7.10 on 8.27 | min 7.4 (qpart/deutan) | red 18.3/11.4/11.5 · qpart 17.4/10.1/7.4 · qbad 18.5/14.3/9.7 · accent 46.8/25.4/29.2 · blue 46.1/53.5/56.2 · a-pension 41.8/49.7/49.6
+L #782804 bg 9.98/9.17/8.57 on 9.98 | min 11.9 (qpart/deutan) | red 20.2/12.0/15.5 · qpart 19.5/14.1/11.9 · qbad 19.7/14.0/13.0 · accent 47.1/26.6/29.4 · blue 46.0/52.7/55.3 · a-pension 42.1/49.1/49.3
+D #EE8857 bg 6.92/7.48/7.59 on 7.48 | min 6.8 (qpart/deutan) | red 18.8/14.3/7.1 · qpart 19.4/11.1/6.8 · qbad 22.0/19.6/11.9 · accent 52.3/21.9/28.9 · blue 45.2/48.2/53.2 · a-pension 41.1/47.5/50.0

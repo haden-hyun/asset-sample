@@ -5,3 +5,15 @@ scripts/sample/out/
 __pycache__/
 *.py[oc]
 .DS_Store
+
+# .omc 작업 상태 · 산출물(작업 기록 텍스트만 커밋한다)
+.omc/state/
+.omc/sessions/
+.omc/tmp/
+.omc/project-memory.json
+.omc/design/visual/
+.omc/design/shots/
+.omc/design/_art/
+.omc/design/w21/
+.omc/design/**/*.png
+.omc/design/visual/**/node_modules/

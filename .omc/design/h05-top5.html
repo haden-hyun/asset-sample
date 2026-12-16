@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><title>H-05 상위 5 라벨 수용 실측(이중 테두리 안쪽 기준) — 06 §3.5.1a</title>
+<!-- 분리 트리맵 B′(409×260, 머리 16, 맵 사이 8, 25~75%)에서 |기여금액| 상위 5 칸이 3줄(이름·금액·%)을 담는지 6기간 movers 픽스처로 잰다 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<script src="movers-periods.js"></script>
+<body style="font:12px 'Pretendard Variable'"><span style="font:600 11px 'Pretendard Variable'">가</span><span style="font:11px 'IBM Plex Sans'">1</span><pre id="out"></pre>
+<script>
+function squarify(values,W,H){const total=values.reduce((a,b)=>a+b,0),scale=W*H/total,items=values.map((v,i)=>({i,a:v*scale})).sort((p,q)=>q.a-p.a),out=new Array(values.length);let x=0,y=0,w=W,h=H,row=[];
+  const worst=(r,len)=>{if(!r.length)return Infinity;const s=r.reduce((a,o)=>a+o.a,0),mx=Math.max(...r.map((o)=>o.a)),mn=Math.min(...r.map((o)=>o.a));return Math.max(len*len*mx/(s*s),s*s/(len*len*mn));};
+  const place=(r)=>{const s=r.reduce((a,o)=>a+o.a,0);if(w>=h){const cw=s/h;let yy=y;r.forEach((o)=>{const hh=o.a/cw;out[o.i]={x,y:yy,w:cw,h:hh};yy+=hh;});x+=cw;w-=cw;}else{const rh=s/w;let xx=x;r.forEach((o)=>{const ww=o.a/rh;out[o.i]={x:xx,y,w:ww,h:rh};xx+=ww;});y+=rh;h-=rh;}};
+  let k=0;while(k<items.length){const len=Math.min(w,h),o=items[k];if(worst(row.concat(o),len)<=worst(row,len)){row.push(o);k++;}else{place(row);row=[];}}if(row.length)place(row);return out;}
+const ctx=document.createElement("canvas").getContext("2d"),tw=(t,f)=>{ctx.font=f;return ctx.measureText(t).width;};
+const FN="600 11px 'Pretendard Variable'",FV="11px 'IBM Plex Sans','Pretendard Variable'",LH=13,PAD=3,GAP=2,RING=3; // 상위 5는 테두리가 경계 역할을 하므로 테두리 안쪽 여백 3(일반 칸 5) // 03 §11-1 이중 테두리: 바깥 2px ink + 안쪽 1px surface (inset)
+const man=(v)=>(v>0?"+":"−")+Math.round(Math.abs(v)/1e4).toLocaleString("ko-KR")+"만", pct=(v)=>(v>0?"+":"−")+Math.abs(v).toFixed(1)+"%";
+const short=(n)=>n.replace(/\(샘플\)/,"").replace("VANGUARD S&P 500 ETF","VOO").trim();
+// 이름은 다 들어가면 그대로, 아니면 '…' 말줄임. 최소 3글자 + … 까지 허용
+function nameFit(n,w){if(tw(n,FN)<=w)return {t:n,ok:true};for(let k=n.length-1;k>=3;k--){const t=n.slice(0,k)+"…";if(tw(t,FN)<=w)return {t,ok:true,cut:true};}return {t:n.slice(0,3)+"…",ok:false};}
+function level(cell,m){const w=cell.w-GAP-RING*2-PAD*2,h=cell.h-GAP-RING*2-PAD,nm=short(m[0]),A=man(m[3]),P=pct(m[2]);
+  const n3=nameFit(nm,w),aw=tw(A,FV),pw=tw(P,FV),ap=tw(A+" · "+P,FV);
+  if(h>=LH*3&&n3.ok&&aw<=w&&pw<=w)return ["3줄",n3.cut?"이름 말줄임":""];
+  if(h>=LH*2&&n3.ok&&ap<=w)return ["2줄(이름 / 금액·%)",n3.cut?"이름 말줄임":""];
+  if(h>=LH*2&&aw<=w&&pw<=w)return ["2줄(금액 / %), 이름 없음",""];
+  if(h>=LH&&aw<=w)return ["1줄(금액)",""];
+  return ["라벨 불가",""];}
+document.fonts.ready.then(()=>{
+  const lines=["| 기간 | 픽스처 | 상승:하락 | 상승 몫 | 순위 | 종목 | 맵 | 기여 | 칸(간격 제외) W×H | 테두리 안쪽 W×H | 3줄 필요 W×H(테두리 포함) | 결과 |","|---|---|---|---|---|---|---|---|---|---|---|---|"],sum=[];
+  for(const [per,{file,rows}] of Object.entries(MOVERS_P)){
+    const idx=rows.map((r,i)=>i).filter((i)=>Math.abs(rows[i][2])>=0.05&&Math.abs(rows[i][3])>=1);
+    const up=idx.filter((i)=>rows[i][3]>0).sort((a,b)=>rows[b][3]-rows[a][3]),dn=idx.filter((i)=>rows[i][3]<0).sort((a,b)=>rows[a][3]-rows[b][3]);
+    const su=up.reduce((a,i)=>a+rows[i][3],0),sd=-dn.reduce((a,i)=>a+rows[i][3],0),L=409-8,MH=260-16;
+    let f=!up.length?28/L:!dn.length?1-28/L:Math.min(.75,Math.max(.25,su/(su+sd)));const wu=L*f,wd=L-wu,cell={};
+    if(up.length)squarify(up.map((i)=>rows[i][3]),wu,MH).forEach((r,k)=>cell[up[k]]=r);
+    if(dn.length)squarify(dn.map((i)=>-rows[i][3]),wd,MH).forEach((r,k)=>cell[dn[k]]=r);
+    const top=idx.slice().sort((a,b)=>Math.abs(rows[b][3])-Math.abs(rows[a][3])).slice(0,5);let n3=0,n2=0,n1=0,n0=0;
+    top.forEach((i,k)=>{const m=rows[i],c=cell[i],[lv,note]=level(c,m),nm=short(m[0]),need=`${Math.ceil(Math.max(tw(nm,FN),tw(man(m[3]),FV),tw(pct(m[2]),FV))+PAD*2+GAP+RING*2)}×${LH*3+PAD+GAP+RING*2}`;
+      if(lv==="3줄")n3++;else if(lv.startsWith("2줄"))n2++;else if(lv.startsWith("1줄"))n1++;else n0++;
+      lines.push(`| ${per} | ${file} | ${up.length}:${dn.length} | ${(f*100).toFixed(0)}% | ${k+1} | ${nm} | ${m[3]>0?"상승":"하락"} | ${man(m[3])} · ${pct(m[2])} | ${c.w.toFixed(0)-GAP}×${c.h.toFixed(0)-GAP} | ${(c.w-GAP-RING*2).toFixed(0)}×${(c.h-GAP-RING*2).toFixed(0)} | ${need} | ${lv}${note?" · "+note:""} |`);});
+    sum.push(`| ${per} | ${n3} | ${n2} | ${n1} | ${n0} |`);}
+  document.getElementById("out").textContent=lines.join("\n")+"\n\n| 기간 | 3줄 | 2줄 | 1줄 | 불가 |\n|---|---|---|---|---|\n"+sum.join("\n")+`\n\n기준: 이름 600 11px Pretendard, 금액·% 11px IBM Plex Sans, 줄높이 ${LH}, 안쪽 여백 ${PAD}, 칸 간격 ${GAP}. 상위 5 칸은 이중 테두리 ${RING}px(바깥 2 ink + 안쪽 1 surface) 안쪽 기준. 3줄 = 칸 높이 ≥ ${LH*3+PAD+GAP+RING*2} · 칸 폭 ≥ 가장 긴 줄 + ${PAD*2+GAP+RING*2}(이름은 3글자+… 까지 말줄임 허용).`;});
+</script>

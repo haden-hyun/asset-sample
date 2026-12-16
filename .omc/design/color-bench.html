@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>컬러 벤치마크 — 우리 팔레트 vs 레퍼런스 (07)</title>
+<meta name="viewport" content="width=1440">
+<style>
+/* 문서 크롬(벤치 페이지 자체) — 목업 색과 무관 */
+*{box-sizing:border-box;margin:0}
+body{font:14px/1.55 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;background:#ECEDEE;color:#1d2124;padding:32px 40px 64px;word-break:keep-all}
+h1{font-size:22px;margin-bottom:4px}
+h2{font-size:17px;margin:36px 0 10px}
+.note{color:#5a6066;font-size:12.5px}
+.src{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:4px;background:#dfe2e5;color:#40464c;margin-left:6px;vertical-align:1px}
+
+/* 1. 스와치 표 */
+.sw{display:grid;grid-template-columns:210px repeat(7,1fr);gap:0;background:#fff;border:1px solid #d5d8db;border-radius:10px;overflow:hidden}
+.sw>div{padding:8px 10px;border-bottom:1px solid #eceef0}
+.sw .hd{font-size:11.5px;color:#5a6066;background:#f6f7f8;font-weight:600}
+.sw .nm{font-weight:600;font-size:13px}
+.sw .nm small{display:block;font-weight:400;color:#6a7076;font-size:11px}
+.chip{display:flex;align-items:center;gap:8px;font:11.5px/1.2 ui-monospace,Consolas,monospace;color:#3a3f44}
+.chip i{flex:none;width:30px;height:30px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sw .sep{grid-column:1/-1;padding:4px 10px;background:#f6f7f8;font-size:11px;color:#6a7076;font-weight:600}
+
+/* 2. 목업 — 우리 토큰(03 §9 diff 적용 후 값). 라이트/다크를 클래스 범위로 나란히 렌더 */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.t-light{
+  --canvas:#F2F6F6;--surface:#FFFFFF;--sunk:#E8EFEF;--surface-2:#FFFFFF;--hair:#DCE5E4;--hair-strong:#C1CFCD;
+  --ink:#0F2328;--body:#2F4449;--muted:#56696E;--faint:#7A8D90;
+  --accent:#0F766E;--accent-wash:#E3F3F0;--accent-area:rgba(15,118,110,.14);--on-accent:#FFFFFF;
+  --rise:#C8213A;--fall:#1F5FCC;--rise-wash:rgba(200,33,58,.14);--fall-wash:rgba(31,95,204,.14);
+  --q-ok:#2A7330;--q-part:#8C5A00;--q-part-wash:rgba(140,90,0,.09);--q-bad:#B8243F;--q-bad-wash:rgba(184,36,63,.09);
+  --st-warn:#8A3208;--on-st-warn:#FFFFFF;--on-q-bad:#FFFFFF;--series-deposit:#4C9E91;
+  --c1:#5E4DB2;--c2:#96620F;--c3:#5A6B78;--c4:#94457F;--c5:#5F7020;--c6:#7A6A58;
+  --shadow-card:0 1px 2px rgba(15,35,40,.04),0 8px 18px -10px rgba(15,35,40,.14);
+}
+.t-dark{
+  --canvas:#0A1214;--surface:#111B1E;--sunk:#081012;--surface-2:#18262A;--hair:#1F2E31;--hair-strong:#2E4245;
+  --ink:#E6F0EF;--body:#BFD0CE;--muted:#8EA3A3;--faint:#64787B;
+  --accent:#2DD4BF;--accent-wash:#0F2A28;--accent-area:rgba(45,212,191,.20);--on-accent:#04201D;
+  --rise:#FF6B79;--fall:#6CA5FF;--rise-wash:rgba(255,107,121,.20);--fall-wash:rgba(108,165,255,.20);
+  --q-ok:#6CD27A;--q-part:#EBB04A;--q-part-wash:rgba(235,176,74,.10);--q-bad:#FF7A92;--q-bad-wash:rgba(255,122,146,.10);
+  --st-warn:#EE8857;--on-st-warn:#0A1214;--on-q-bad:#0A1214;--series-deposit:#2A7A70;
+  --c1:#A497F0;--c2:#E3A84A;--c3:#9AABB8;--c4:#D98BC4;--c5:#B5C66A;--c6:#C4B5A2;
+  --shadow-card:0 1px 2px rgba(0,0,0,.4),0 0 0 1px #1F2E31;
+}
+.app{background:var(--canvas);color:var(--body);border-radius:12px;overflow:hidden;display:grid;grid-template-columns:168px 1fr;grid-template-rows:44px 1fr 28px;border:1px solid var(--hair);font-size:12.5px}
+.side{grid-row:1/4;background:var(--surface);border-right:1px solid var(--hair);padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+.brand{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:650;margin:2px 4px 10px}
+.brand b{width:18px;height:18px;border-radius:5px;background:var(--accent)}
+.find{background:var(--sunk);border:1px solid var(--hair-strong);border-radius:7px;color:var(--muted);padding:5px 8px;font-size:11.5px;margin-bottom:10px;display:flex;justify-content:space-between}
+.grp{font-size:10.5px;color:var(--muted);font-weight:600;margin:8px 6px 2px}
+.nav{display:flex;align-items:center;justify-content:space-between;color:var(--muted);padding:5px 8px;border-radius:7px;border-left:3px solid transparent}
+.nav.on{color:var(--accent);background:var(--accent-wash);border-left-color:var(--accent);font-weight:600}
+.badge{font-size:10.5px;font-weight:700;border-radius:999px;padding:0 6px;line-height:17px}
+.badge.warn{background:var(--st-warn);color:var(--on-st-warn)}
+.badge.bad{background:var(--q-bad);color:var(--on-q-bad)}
+.head{background:var(--surface);border-bottom:1px solid var(--hair);display:flex;align-items:center;gap:10px;padding:0 16px}
+.head .t{color:var(--ink);font-weight:650;font-size:14px}
+.head .asof{color:var(--body);font-size:11.5px}
+.head .sp{flex:1}
+.btn{background:var(--accent);color:var(--on-accent);border-radius:7px;padding:4px 10px;font-weight:600;font-size:11.5px}
+main{padding:14px 16px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:auto auto auto;gap:10px;min-height:0;align-content:start}
+.card{background:var(--surface);border:1px solid var(--hair);border-radius:10px;box-shadow:var(--shadow-card);padding:10px 12px;min-width:0}
+.k-l{color:var(--muted);font-size:11px}
+.k-v{color:var(--ink);font:650 18px/1.3 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.up{color:var(--rise)} .dn{color:var(--fall)}
+.num{font-variant-numeric:tabular-nums;font-family:"IBM Plex Sans",system-ui,sans-serif}
+.chart{grid-column:1/4}
+.chart h4,.side4 h4,.tbl h4{font-size:12px;color:var(--ink);margin-bottom:4px;display:flex;justify-content:space-between;font-weight:650}
+.lg{display:flex;gap:12px;font-size:10.5px;color:var(--muted)}
+.lg i{display:inline-block;width:12px;height:0;border-top:2px solid var(--accent);vertical-align:3px;margin-right:4px}
+.lg i.ix{border-top:2px dashed var(--faint)}
+svg{display:block;width:100%}
+.side4{display:flex;flex-direction:column;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.st{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:600}
+.st.ok{color:var(--q-ok);background:transparent;border:1px solid var(--hair-strong)}
+.st.part{color:var(--q-part);background:var(--q-part-wash)}
+.st.bad{color:var(--q-bad);background:var(--q-bad-wash)}
+.st.warn{color:var(--st-warn);background:color-mix(in srgb,var(--st-warn) 10%,transparent)}
+.st.neu{color:var(--body);background:var(--sunk)}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}
+.tbl{grid-column:1/5}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th{color:var(--muted);font-weight:600;text-align:right;padding:3px 6px;border-bottom:1px solid var(--hair-strong)}
+th:first-child,td:first-child{text-align:left}
+td{padding:4px 6px;text-align:right;color:var(--ink);border-bottom:1px solid var(--hair)}
+.foot{background:var(--surface);border-top:1px solid var(--hair);display:flex;align-items:center;gap:10px;padding:0 14px;font-size:11px;color:var(--muted)}
+.foot b{color:var(--ink);font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--q-ok);display:inline-block}
+.wash-up{background:var(--rise-wash);border-radius:4px;padding:0 4px}
+
+/* 3. 지표 표 */
+table.m{background:#fff;border:1px solid #d5d8db;border-radius:10px;border-collapse:separate;border-spacing:0;overflow:hidden;font-size:12.5px;width:100%}
+table.m th,table.m td{padding:6px 10px;border-bottom:1px solid #eceef0;text-align:left;color:#1d2124}
+table.m th{background:#f6f7f8;color:#5a6066;font-size:11.5px}
+</style>
+</head>
+<body>
+
+<h1>컬러 벤치마크: 우리 팔레트 vs 레퍼런스</h1>
+<p class="note">근거와 판정은 <code>.omc/design/07-color-bench.md</code>를 본다. 출처 태그: <b>CSS 실측</b>(공개 CSS에서 추출) · <b>문서</b>(벤더 문서) · <b>제3자</b>(브랜드 색 수집 사이트, 미검증) · <b>픽셀 추정</b>(awwwards 목업 이미지를 16단계로 양자화한 근사값). 목업(§2)은 03 §9 diff를 적용한 뒤의 값으로 렌더했다(faint·st-warn·다크 sunk·surface-2 포함).</p>
+
+<h2>1. 팔레트 나란히 (바탕 · 표면 · 본문 · 보조 · 강조 · 상승 · 하락)</h2>
+<div class="sw">
+  <div class="hd">서비스 / 모드</div><div class="hd">바탕(canvas)</div><div class="hd">표면(surface)</div><div class="hd">본문(ink)</div><div class="hd">보조(muted)</div><div class="hd">강조(accent)</div><div class="hd">상승</div><div class="hd">하락</div>
+
+  <div class="sep">우리 (tokens.css + 03 §9)</div>
+  <div class="nm">우리 · 라이트<small>기본 테마 · 손익 kr</small></div>
+  <div class="chip"><i style="background:#F2F6F6"></i>#F2F6F6</div><div class="chip"><i style="background:#FFFFFF"></i>#FFFFFF</div><div class="chip"><i style="background:#0F2328"></i>#0F2328</div><div class="chip"><i style="background:#56696E"></i>#56696E</div><div class="chip"><i style="background:#0F766E"></i>#0F766E</div><div class="chip"><i style="background:#C8213A"></i>#C8213A</div><div class="chip"><i style="background:#1F5FCC"></i>#1F5FCC</div>
+  <div class="nm">우리 · 다크</div>
+  <div class="chip"><i style="background:#0A1214"></i>#0A1214</div><div class="chip"><i style="background:#111B1E"></i>#111B1E</div><div class="chip"><i style="background:#E6F0EF"></i>#E6F0EF</div><div class="chip"><i style="background:#8EA3A3"></i>#8EA3A3</div><div class="chip"><i style="background:#2DD4BF"></i>#2DD4BF</div><div class="chip"><i style="background:#FF6B79"></i>#FF6B79</div><div class="chip"><i style="background:#6CA5FF"></i>#6CA5FF</div>
+
+  <div class="sep">실사용 금융 서비스</div>
+  <div class="nm">토스증권 웹 · 라이트<span class="src">CSS 실측</span><small>backgroundLevelB01 · grey900 · grey600 · blue700 · red700</small></div>
+  <div class="chip"><i style="background:#F2F4F6"></i>#F2F4F6</div><div class="chip"><i style="background:#FFFFFF"></i>#FFFFFF</div><div class="chip"><i style="background:#1C1F25"></i>#1C1F25</div><div class="chip"><i style="background:#727780"></i>#727780</div><div class="chip"><i style="background:#2272EB"></i>#2272EB</div><div class="chip"><i style="background:#DE2B39"></i>#DE2B39</div><div class="chip"><i style="background:#2272EB"></i>#2272EB = 강조</div>
+  <div class="nm">토스증권 웹 · 다크<span class="src">CSS 실측</span></div>
+  <div class="chip"><i style="background:#101013"></i>#101013</div><div class="chip"><i style="background:#17171C"></i>#17171C</div><div class="chip"><i style="background:#FFFFFF"></i>#FFFFFF</div><div class="chip"><i style="background:#888D97"></i>#888D97</div><div class="chip"><i style="background:#4391FF"></i>#4391FF</div><div class="chip"><i style="background:#F5445A"></i>#F5445A</div><div class="chip"><i style="background:#4391FF"></i>#4391FF = 강조</div>
+  <div class="nm">Wealthsimple · 라이트<span class="src">CSS 실측</span><small>상승/하락 위치는 추정</small></div>
+  <div class="chip"><i style="background:#F1F0F0"></i>#F1F0F0</div><div class="chip"><i style="background:#FCFCFC"></i>#FCFCFC</div><div class="chip"><i style="background:#32302F"></i>#32302F</div><div class="chip"><i style="background:#686664"></i>#686664</div><div class="chip"><i style="background:#32302F"></i>무채(잉크)</div><div class="chip"><i style="background:#486635"></i>#486635?</div><div class="chip"><i style="background:#A43D12"></i>#A43D12?</div>
+  <div class="nm">TradingView 차트<span class="src">문서</span><small>상승·하락만 문서 확인. 나머지는 미확인</small></div>
+  <div class="chip"><i style="background:#131722"></i>#131722?</div><div class="chip"><i style="background:#131722"></i>(같음)?</div><div class="chip"><i style="background:#D1D4DC"></i>#D1D4DC?</div><div class="chip"><i style="background:#787B86"></i>#787B86?</div><div class="chip"><i style="background:#2962FF"></i>#2962FF?</div><div class="chip"><i style="background:#089981"></i>#089981</div><div class="chip"><i style="background:#F23645"></i>#F23645</div>
+  <div class="nm">Robinhood · 다크<span class="src">제3자</span></div>
+  <div class="chip"><i style="background:#000000"></i>#000000</div><div class="chip"><i style="background:#000000"></i>#000000</div><div class="chip"><i style="background:#FFFFFF"></i>#FFFFFF</div><div class="chip"><i style="background:#8E8E93"></i>(미확인)</div><div class="chip"><i style="background:#CCFF00"></i>#CCFF00</div><div class="chip"><i style="background:#00C805"></i>#00C805</div><div class="chip"><i style="background:#FF5000"></i>#FF5000</div>
+  <div class="nm">Bloomberg Terminal<span class="src">제3자</span><small>앰버 글자, 검정 바탕</small></div>
+  <div class="chip"><i style="background:#000000"></i>#000000</div><div class="chip"><i style="background:#0B0B0B"></i>#0B0B0B</div><div class="chip"><i style="background:#FFA028"></i>#FFA028</div><div class="chip"><i style="background:#FFA028"></i>(같음)</div><div class="chip"><i style="background:#FFA028"></i>#FFA028</div><div class="chip">미확인</div><div class="chip">미확인</div>
+
+  <div class="sep">awwwards 사례 (픽셀 추정)</div>
+  <div class="nm">OnlyGenius 트레이딩<span class="src">픽셀 추정</span><small>강조·표면은 제작사 팔레트 표기값</small></div>
+  <div class="chip"><i style="background:#080808"></i>≈#080808</div><div class="chip"><i style="background:#18181A"></i>#18181A</div><div class="chip"><i style="background:#F0F0F0"></i>≈#F0F0F0</div><div class="chip"><i style="background:#8A8A8F"></i>≈#8A8A8F</div><div class="chip"><i style="background:#2563EB"></i>#2563EB</div><div class="chip"><i style="background:#10A040"></i>≈#10A040</div><div class="chip"><i style="background:#D02020"></i>≈#D02020</div>
+  <div class="nm">Mathical 개인 재무<span class="src">픽셀 추정</span><small>카드별 원색(크림·인디고·핑크·라임)</small></div>
+  <div class="chip"><i style="background:#000000"></i>≈#000000</div><div class="chip"><i style="background:#F8F0C0"></i>≈#F8F0C0</div><div class="chip"><i style="background:#000000"></i>≈#000000</div><div class="chip"><i style="background:#181818"></i>≈#181818</div><div class="chip"><i style="background:#5048E8"></i>≈#5048E8</div><div class="chip"><i style="background:#F8B048"></i>≈#F8B048</div><div class="chip"><i style="background:#F078D8"></i>≈#F078D8</div>
+  <div class="nm">Phöpet 사이드바<span class="src">픽셀 추정</span><small>웜 베이지 + 오렌지 1색</small></div>
+  <div class="chip"><i style="background:#E8E0D8"></i>≈#E8E0D8</div><div class="chip"><i style="background:#F8F0E8"></i>≈#F8F0E8</div><div class="chip"><i style="background:#F86820"></i>≈#F86820</div><div class="chip"><i style="background:#F8A820"></i>≈#F8A820</div><div class="chip"><i style="background:#F86820"></i>≈#F86820</div><div class="chip">—</div><div class="chip">—</div>
+</div>
+
+<h2>2. 같은 미니 대시보드: 우리 색 (라이트 / 다크)</h2>
+<p class="note">KPI · 선 차트(내 수익률 accent 실선 + 지수 faint 대시) · 손익 숫자(▲▼ + 부호) · 상태 칩(● 정상 ◐ 주의 ✖ 실패 ◆ 범위 밖) · 패널 배지 · footer 상태바. 손익색은 kr(상승 빨강, 하락 파랑).</p>
+<div class="pair">
+  <div class="t-light" id="mk-light"></div>
+  <div class="t-dark" id="mk-dark"></div>
+</div>
+<template id="mock">
+  <div class="app">
+    <aside class="side">
+      <div class="brand"><b></b>내 자산</div>
+      <div class="find"><span>찾기</span><span>⌘K</span></div>
+      <div class="grp">개요</div>
+      <div class="nav on">홈</div>
+      <div class="nav">성과</div>
+      <div class="grp">포트폴리오</div>
+      <div class="nav">보유</div>
+      <div class="nav">매매</div>
+      <div class="nav">목표 대비<span class="badge warn">◆ 2</span></div>
+      <div class="grp">데이터</div>
+      <div class="nav">흐름<span class="badge bad">✖ 1</span></div>
+    </aside>
+    <header class="head"><span class="t">홈</span><span class="asof num">10/23 종가</span><span class="sp"></span><span class="btn">리밸런싱</span></header>
+    <main>
+      <div class="card"><div class="k-l">순자산</div><div class="k-v">100,000,000</div><div class="num up">▲ +1,240,500 (+1.26%)</div></div>
+      <div class="card"><div class="k-l">평가손익</div><div class="k-v up">+8,412,300</div><div class="num up">▲ +9.18%</div></div>
+      <div class="card"><div class="k-l">오늘</div><div class="k-v dn">−312,900</div><div class="num dn">▼ −0.31%</div></div>
+      <div class="card"><div class="k-l">현금</div><div class="k-v">6,820,000</div><div class="num" style="color:var(--muted)">비중 6.8%</div></div>
+      <div class="card chart">
+        <h4>기간 수익률 <span class="lg"><span><i></i>내 수익률</span><span><i class="ix"></i>지수</span></span></h4>
+        <svg viewBox="0 0 600 190" preserveAspectRatio="none" height="150">
+          <g stroke="var(--hair)" stroke-width="1"><line x1="0" y1="20" x2="600" y2="20"/><line x1="0" y1="70" x2="600" y2="70"/><line x1="0" y1="170" x2="600" y2="170"/></g>
+          <line x1="0" y1="120" x2="600" y2="120" stroke="var(--hair-strong)" stroke-width="1"/>
+          <path d="M0 120 L40 112 L80 118 L120 98 L160 104 L200 86 L240 92 L280 74 L320 80 L360 62 L400 70 L440 52 L480 58 L520 40 L560 46 L600 34 L600 120 Z" fill="var(--accent-area)"/>
+          <polyline fill="none" stroke="var(--faint)" stroke-width="1.5" stroke-dasharray="5 4" points="0,120 40,118 80,124 120,110 160,116 200,104 240,112 280,100 320,106 360,94 400,102 440,90 480,98 520,86 560,92 600,82"/>
+          <polyline fill="none" stroke="var(--accent)" stroke-width="2.25" points="0,120 40,112 80,118 120,98 160,104 200,86 240,92 280,74 320,80 360,62 400,70 440,52 480,58 520,40 560,46 600,34"/>
+          <circle cx="600" cy="34" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="card side4">
+        <h4>데이터 상태</h4>
+        <div class="chips"><span class="st ok">● 정상</span><span class="st part">◐ 재산정 1</span><span class="st bad">✖ 실패</span><span class="st warn">◆ 범위 밖</span><span class="st neu">휴장</span></div>
+        <h4 style="margin-top:6px">자산 종류</h4>
+        <div class="bar"><i style="flex:46;background:var(--c1)"></i><i style="flex:24;background:var(--c4)"></i><i style="flex:18;background:var(--c6)"></i><i style="flex:12;background:var(--c5)"></i></div>
+        <h4 style="margin-top:6px">통화</h4>
+        <div class="bar"><i style="flex:62;background:var(--c3)"></i><i style="flex:38;background:var(--c2)"></i></div>
+        <div class="lg"><span>KRW c3</span><span>USD c2</span><span style="color:var(--q-part)">◐ q-part</span></div>
+      </div>
+      <div class="card tbl">
+        <h4>보유 상위</h4>
+        <table><thead><tr><th>종목</th><th>평가액</th><th>손익</th><th>등락</th></tr></thead><tbody>
+          <tr><td>종목 A</td><td class="num">18,420,000</td><td class="num up">▲ +2,104,000</td><td class="num"><span class="up wash-up">+12.9%</span></td></tr>
+          <tr><td>종목 B</td><td class="num">12,050,000</td><td class="num dn">▼ −410,200</td><td class="num dn">−3.3%</td></tr>
+          <tr><td>종목 C</td><td class="num">9,880,000</td><td class="num up">▲ +96,300</td><td class="num up">+1.0%</td></tr>
+        </tbody></table>
+      </div>
+    </main>
+    <footer class="foot"><span class="dot"></span><b>정상</b><span>10/23 종가 · 18:40 반영</span><span class="st part" style="height:18px">◐ 환율 지연</span><span class="sp" style="flex:1"></span><span>집계 18:42</span></footer>
+  </div>
+</template>
+
+<h2>3. 핵심 수치</h2>
+<table class="m">
+  <tr><th>지표</th><th>우리 L</th><th>우리 D</th><th>토스증권 L</th><th>토스증권 D</th><th>TradingView</th><th>OnlyGenius D(추정)</th></tr>
+  <tr><td>상승 글자 대비(표면 위)</td><td>5.62</td><td>6.36</td><td>4.66</td><td>4.98</td><td>3.57 (초록, 흰 바탕)</td><td>≈5.4 (초록, 추정)</td></tr>
+  <tr><td>하락 글자 대비(표면 위)</td><td>5.89</td><td>7.06</td><td>4.49</td><td>5.73</td><td>3.90 (빨강, 흰 바탕)</td><td>≈3.7 (빨강, 추정)</td></tr>
+  <tr><td>강조 글자 대비(표면 위)</td><td>5.47</td><td><b>9.41</b></td><td>4.49</td><td>5.73</td><td>4.90?</td><td>3.43</td></tr>
+  <tr><td>강조 ↔ 하락 ΔE00 정상/녹색맹</td><td>33.1 / 21.0</td><td>34.5 / 21.3</td><td><b>0 / 0</b> (같은 색)</td><td><b>0 / 0</b></td><td>44.0 / 62.2</td><td>45.8 / 61.8</td></tr>
+  <tr><td>강조 ↔ 상승 ΔE00 정상/적색맹</td><td>57.0 / 15.3</td><td>66.5 / 18.7</td><td>44.8 / 47.8</td><td>45.0 / 41.1</td><td>42.9 / 38.2</td><td>57.0 / 59.0</td></tr>
+  <tr><td>중립 색조 (muted OKLCH C·h)</td><td>0.024 · 215° 청록 회색</td><td>0.024 · 197°</td><td>0.015 · 262° 청회색</td><td>0.016 · 264°</td><td>0.017 · 274°</td><td>≈0 무채</td></tr>
+  <tr><td>화면 내 유채색 면적(픽셀)</td><td colspan="2">측정은 07 §2-3 (목업 스크린샷)</td><td colspan="2">—</td><td>—</td><td>3.4% (파랑 1.8%)</td></tr>
+</table>
+
+<script>
+// 같은 마크업을 두 테마 범위에 복제 — 데이터·구조 동일, 색만 토큰으로 바뀐다
+const t = document.getElementById('mock');
+for (const id of ['mk-light','mk-dark']) document.getElementById(id).appendChild(t.content.cloneNode(true));
+</script>
+</body>
+</html>

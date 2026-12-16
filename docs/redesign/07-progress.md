@@ -22,7 +22,8 @@
 | `302d99c` | 05 하락 폭 A 확정 + 낙폭 기간, 저점 라벨 위치 규칙 |
 | `82a0575` | 13화면 + 오버레이 3 와이어(`tools/wireframe/wireframe.html`, `assets/wireframe/wf-*.png` 16장) |
 | `41e8181` | 문서 수정 일괄 반영(F1~F4, 구현 ①②③ · 팝업 · 성과 · 와이어 요청 → 00~04, `tokens.diff`) |
-| (이 문서 커밋) | 인수인계: 07 진행, `notes/` 요약 3편, 00 색인 갱신 |
+| `df8a1a3` | 인수인계: 07 진행, `notes/` 요약 3편, 00 색인 갱신 |
+| (그다음 커밋) | `.omc/design` 작업 기록 텍스트 커밋, `.gitignore` · `.gitattributes`, 이 절차의 mac 항목 |
 
 ## 3. 코드 이관 진행 (01 §3 기준)
 
@@ -88,5 +89,16 @@ node docs/redesign/tools/textcheck.mjs <dom 파일>  # 화면 문자열 글자 �
 ```
 
 - 시안 다시 만들기: `node docs/redesign/tools/build-home.mjs`, `build-performance.mjs`, `build-overlays.mjs`(홈 다음). 결과 HTML은 손으로 고치지 않는다.
+
+**작업 기록 `.omc/design/`**
+
+- `.omc/design/`은 작업 기록이다(정본 아님). 텍스트(md · html · mjs · js)만 커밋하고 스크린샷(`*.png`, `shots/` · `visual/` · `_art/` · `w21/`)과 `.omc/state` · `sessions` · `tmp`는 커밋하지 않는다(`.gitignore`). 캡처가 필요하면 `docs/redesign/tools/`(`page.mjs --shot`, 시안 빌드)로 다시 만든다.
+
+**다른 컴퓨터(mac)에서 이어갈 때**
+
+- Node: `.nvmrc`의 24를 쓴다(`nvm use`). 도구는 표준 라이브러리만 쓴다.
+- 브라우저: `page.mjs` · `qa.sh`는 기본값이 Windows Edge 경로다. mac에서는 `BROWSER` 환경 변수를 준다. 예 `BROWSER="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node docs/redesign/tools/page.mjs …` 또는 Edge `/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge`. 글꼴 · 렌더 차이로 `?qa` 수치가 1~2px 다를 수 있다.
+- 줄바꿈: 저장소 안은 전부 LF다(`.gitattributes` `* text=auto`, 2026-12-16 재정규화 변경 0건). mac은 그대로 LF로 받는다. 윈도는 `core.autocrlf=true`라 작업 폴더만 CRLF다.
+- ✖ · `color-mix(in oklab)` 렌더와 Safari 확인(01 §4.2 #17)은 mac에서 하기 좋다.
 
 **첫 할 일 후보**: ① 후속(F2 토큰을 `src`와 시안 사본에 반영) → ④ 공통 부품. 사용자 결정이 필요한 것은 01 §4.2 #27.

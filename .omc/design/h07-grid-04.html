@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><title>04 W8 H-07 타일 가로 격자선 실측</title><style>
+body{font-family:Pretendard,"IBM Plex Sans","Malgun Gothic",system-ui,sans-serif;margin:0}
+.t{width:233px;height:77px;box-sizing:border-box;padding:8px 12px;border:1px solid #DCE5E4;display:flex;gap:8px;margin:8px;font-variant-numeric:tabular-nums;background:#fff}
+.l{flex:none;width:112px;display:flex;flex-direction:column;align-items:flex-start}
+.n{font-size:12px;line-height:14px;color:#56696E}.c{font-size:20px;line-height:24px;font-weight:650;color:#0F2328}.d{font-size:12px;line-height:14px;color:#2F4449;white-space:nowrap}
+.s{flex:1;position:relative}
+.g{position:absolute;left:0;right:30px;border-top:1px dashed #788B8E}
+.gl{position:absolute;right:0;width:28px;text-align:right;font-size:9px;line-height:10px;color:#56696E;transform:translateY(-50%)}
+svg{position:absolute;left:0;top:0}
+</style></head><body><script type="application/json" id="data">{"코스피":[3563.52,3600.01,3669.7,3645.77,3628.23,3612.36,3606.09,3640.91,3646.13,3626.57,3594.42,3455.94,3431.91,3405.73,3428.49,3399.62,3429.6,3455.16,3412.58],"코스닥":[970.57,976.21,992.38,983.89,982.69,984.8,977.77,987.21,989.39,974.56,958.49,915.84,902.89,891.04,899.7,885.54,891.87,893.69,868.4],"S&P 500":[6606.57,6644.31,6605.81,6765.12,6721.26,6770.26,6741.49,6745.24,6699.48,6713.2,6715.94,6604.61,6637.37,6621.14,6685.91,6663.8,6625.52,6654.07,6691.01,6602.42,6652.51,6652.35],"나스닥 종합":[23542.02,23781.58,23585.46,24101.55,23850.13,23921.77,23602.61,23747.07,23385.8,23263.67,23308.96,22863.41,22848.26,22823.85,22940.83,22798.14,22416.97,22467.41,22692.22,22397.91,22369.77,22418.9],"원/달러":[1338.49,1338.49,1338.49,1338.49,1338.49,1343.31,1345.63,1351.36,1360.88,1370.43,1370.43,1370.43,1370.43,1370.53,1374.06,1371.24,1371.24,1371.24,1371.24,1364.54,1359.58,1365,1357.71,1358.73,1358.73,1358.73,1354.53,1351.23,1360.34,1370.42,1380],"원/100엔":[975.99,975.99,975.99,975.99,975.99,974.18,967.03,967.33,966.4,967.37,967.37,967.37,967.37,969.39,967.98,974.17,974.17,974.17,974.17,967.81,968.96,956.03,946.42,951.71,951.71,951.71,951.8,944.77,933.04,933.24,932.15]}</script><div id="root"></div><pre id="RES"></pre><script>
+// 1440 펼침 · 카드 h230 고정 기준 타일 233×77(패딩 8/12). 오른쪽 열 = 스파크 + 가로선 + 라벨(오른쪽 28px)
+const NICE=[1,2,2.5,5];
+function ticks(lo,hi,H,minGap){const ss=[];for(let e=-1;e<=5;e++)for(const n of NICE)ss.push(n*10**e);ss.sort((a,b)=>a-b);
+ for(const s of ss){const a=Math.ceil(lo/s)*s,n=Math.floor(hi/s)-Math.ceil(lo/s)+1;if(n<2||n>3)continue;if(s/(hi-lo)*H<minGap)continue;return Array.from({length:n},(_,i)=>a+i*s)}
+ for(const s of ss){const a=Math.floor(lo/s)*s,b=Math.ceil(hi/s)*s,n=Math.round((b-a)/s)+1;if(n>=2&&n<=3&&s/(b-a)*H>=minGap)return Array.from({length:n},(_,i)=>a+i*s)}}
+const T=[["코스피","3,639.47","−154.83 · −4.2%"],["코스닥","868.40","−101.75 · −10.5%"],["원/달러","1,380.00","+41.51 · +3.1%"],["S&P 500","6,770.26","+47.31 · +0.7%"],["나스닥 종합","22,369.77","−1,128.11 · −4.8%"],["원/100엔","932.15","−21.4 · −2.2%"]];
+const SER=JSON.parse(document.getElementById('data').textContent);const R=[],root=document.getElementById('root');
+T.forEach(([n,c,d],i)=>{const v=SER[n],lo0=Math.min(...v),hi0=Math.max(...v);const el=document.createElement('div');el.className='t';
+ el.innerHTML=`<div class="l"><span class="n">${n}</span><span class="c">${c}</span><span class="d">${d}</span></div><div class="s"></div>`;root.appendChild(el);
+ const s=el.querySelector('.s'),H=s.clientHeight,pad=5,plotH=H-2*pad,tk=ticks(lo0,hi0,plotH,13);const lo=Math.min(lo0,...tk),hi=Math.max(hi0,...tk),y=x=>pad+(hi-x)/(hi-lo)*plotH;
+ tk.forEach(x=>{const g=document.createElement('div');g.className='g';g.style.top=y(x)+'px';s.appendChild(g);const l=document.createElement('span');l.className='gl';l.style.top=y(x)+'px';l.textContent=x.toLocaleString('en-US');s.appendChild(l)});
+ const W=s.clientWidth-30;s.insertAdjacentHTML('beforeend',`<svg width="${W}" height="${H}"><polyline fill="none" stroke="#2F4449" stroke-width="1.5" points="${v.map((p,k)=>`${k/(v.length-1)*W},${y(p)}`).join(' ')}"/></svg>`);
+ const rc=e=>e.getBoundingClientRect(),L=[...s.querySelectorAll('.gl')].map(rc).sort((a,b)=>a.top-b.top),C=rc(el.querySelector('.c')),D=rc(el.querySelector('.d')),N=rc(el.querySelector('.n')),E=rc(el);
+ const ov=(a,b)=>!(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top);
+ R.push({tile:n,range:`${lo0}–${hi0}`,ticks:tk.join(' / '),plot:`${W}×${H}`,lineGapPx:tk.length>1?+(Math.abs(y(tk[1])-y(tk[0]))).toFixed(1):null,labelGapMin:L.length>1?Math.min(...L.slice(1).map((r,k)=>Math.round(r.top-L[k].bottom))):null,overlapLeftBlock:L.some(r=>ov(r,C)||ov(r,D)||ov(r,N)),changeOverflow:D.right>rc(el.querySelector('.l')).right+0.5,insideTile:L.every(r=>r.top>=E.top&&r.bottom<=E.bottom)})});
+document.getElementById('RES').textContent=JSON.stringify(R);
+</script></body></html>

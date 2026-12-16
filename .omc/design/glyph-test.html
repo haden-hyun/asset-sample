@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>glyph test — 03 §7</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400&display=swap">
+<style>
+body{margin:12px;background:#fff;font:12px "Pretendard Variable",sans-serif;color:#0F2328}
+table{border-collapse:collapse}td,th{padding:3px 8px;border-bottom:1px solid #DCE5E4;text-align:left;white-space:nowrap}
+.d{background:#111B1E;color:#E6F0EF}.d td,.d th{border-color:#1F2E31}
+.ui{font-family:"Pretendard Variable",sans-serif}.num{font-family:"IBM Plex Sans","Pretendard Variable",sans-serif}
+.rise{color:#C8213A}.fall{color:#1F5FCC}.bad{color:#B8243F}.warn{color:#8A3208}.part{color:#8C5A00}.ok{color:#2A7330}.mu{color:#56696E}
+.d .rise{color:#FF6B79}.d .fall{color:#6CA5FF}.d .bad{color:#FF7A92}.d .warn{color:#EE8857}.d .part{color:#EBB04A}.d .ok{color:#6CD27A}.d .mu{color:#8EA3A3}
+.g{font-variant-emoji:text}
+</style>
+<script>
+const S=[["손익 상승","rise","▲"],["손익 하락","fall","▼"],["실패 ✕(2715)","bad","✕"],["실패 ✖(2716)","bad","✖&#xFE0E;"],["실패 ×(D7)","bad","×"],["범위 밖 ◆","warn","◆"],["주의 ◐","part","◐"],["정상 ●","ok","●"],["수동 ○","mu","○"],["확인 불가 —","mu","—"],["분배금 인상 ↑","","↑"],["분배금 인상 +","","+"]];
+document.addEventListener("DOMContentLoaded",()=>{for(const [cls,fam] of [["","ui"],["d","ui"],["","num"]]){const t=document.createElement("table");t.className=cls;
+ t.innerHTML=`<tr><th>${fam}${cls?" dark":""}</th>${[9,10,11,13].map(s=>`<th>${s}px</th>`).join("")}</tr>`+S.map(([n,c,g])=>`<tr><td>${n}</td>${[9,10,11,13].map(s=>`<td class="${fam}"><span class="g ${c}" style="font-size:${s}px">${g}</span><span style="font-size:${s}px"> 3</span></td>`).join("")}</tr>`).join("");document.body.append(t,document.createElement("br"))}});
+</script>

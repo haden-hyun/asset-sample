@@ -1,0 +1,14 @@
+<!doctype html><body><pre id="out">pending</pre><script>
+const Ws=[1440,1280,1216,1100,1000,900];const res=[];let i=0;
+function next(){ if(i>=Ws.length){document.getElementById('out').textContent=JSON.stringify(res,null,1);return;}
+ const W=Ws[i++];const f=document.createElement('iframe');f.style.cssText=`width:${W}px;height:900px;border:0`;f.src='/portfolio';document.body.appendChild(f);
+ let t=0;const iv=setInterval(()=>{const d=f.contentDocument;const tb=d&&d.querySelector('table.hd-bal');t++;
+  if(tb&&tb.rows.length>3||t>60){clearInterval(iv);setTimeout(()=>{ if(!tb){res.push({W,err:'no table'});f.remove();return next();}
+   const sc=tb.closest('.cl-tscroll');const main=d.querySelector('main');const cs=getComputedStyle(main);
+   const natural=tb.scrollWidth, cw=sc.clientWidth;
+   const old=tb.style.width;tb.style.width='min-content';const minW=tb.getBoundingClientRect().width;tb.style.width=old;
+   res.push({W,mainW:main.clientWidth,mainPad:cs.paddingLeft+'/'+cs.paddingRight,scrollClient:cw,tableScroll:natural,overflow:sc.scrollWidth>sc.clientWidth,tableMinContent:Math.round(minW),cols:tb.rows[0].cells.length,
+     hdr:[...tb.rows[0].cells].map(c=>c.textContent.trim().slice(0,10)+':'+Math.round(c.getBoundingClientRect().width))});
+   f.remove();next();},1500);} },250);}
+next();
+</script></body>

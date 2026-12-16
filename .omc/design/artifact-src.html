@@ -1,0 +1,436 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>
+body{margin:0;font-family:var(--font-sans,system-ui,sans-serif);color:var(--foreground,#171717);font-size:13px;line-height:1.55}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border,#ddd);margin-bottom:16px;flex-wrap:wrap}
+.tabs button{border:0;background:transparent;color:var(--muted-foreground,#666);padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;font-family:inherit}
+.tabs button.on{color:var(--foreground,#111);border-bottom-color:var(--primary,#0F766E)}
+.tabs button:hover{background:var(--accent,#f1f1f1);color:var(--accent-foreground,#111)}
+.pane{display:none}.pane.on{display:block}
+h2{font-size:16px;margin:0 0 4px}h3{font-size:13.5px;margin:18px 0 8px}
+.lead{color:var(--muted-foreground,#666);margin:0 0 14px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--card,#fff);border:1px solid var(--border,#ddd);border-radius:var(--radius,8px);padding:10px 12px}
+.stat b{display:block;font-size:20px;line-height:1.2}.stat span{color:var(--muted-foreground,#666);font-size:11.5px}
+.box{background:var(--card,#fff);border:1px solid var(--border,#ddd);border-radius:var(--radius,8px);padding:14px 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border,#e5e5e5);vertical-align:top}
+th{color:var(--muted-foreground,#666);font-weight:600;font-size:11.5px}
+.id{font-family:var(--font-mono,monospace);font-size:11px;white-space:nowrap}
+.pill{display:inline-block;font-size:10.5px;border-radius:4px;padding:0 6px;line-height:18px;white-space:nowrap}
+.P0{background:var(--primary,#0F766E);color:var(--primary-foreground,#fff)}
+.P1{background:var(--secondary,#e8eeee);color:var(--secondary-foreground,#111)}
+.P2{border:1px solid var(--border,#ccc);color:var(--muted-foreground,#666)}
+.del{border:1px dashed var(--border,#bbb);color:var(--muted-foreground,#888)}
+.hold{border:1px solid var(--border,#bbb);color:var(--muted-foreground,#888)}
+.new{color:var(--chart-2,#0d9488);font-size:10.5px;font-weight:600}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.filters button{border:1px solid var(--border,#ddd);background:var(--card,#fff);color:var(--foreground,#111);border-radius:999px;padding:3px 10px;font-size:11.5px;cursor:pointer;font-family:inherit}
+.filters button.on{background:var(--primary,#0F766E);color:var(--primary-foreground,#fff);border-color:transparent}
+.tree{font-family:var(--font-mono,monospace);font-size:11.5px;line-height:1.7;white-space:pre;overflow:auto;background:var(--muted,#f6f7f7);color:var(--foreground,#111);border-radius:var(--radius,8px);padding:12px 14px;margin:0}
+ul.k{margin:6px 0 0;padding-left:18px}ul.k li{margin:2px 0}
+.frame-wrap{border:1px solid var(--border,#ddd);border-radius:var(--radius,8px);overflow:hidden;position:relative;background:#F2F6F6}
+.frame-wrap iframe{border:0;transform-origin:0 0;position:absolute;left:0;top:0;display:block}
+.note{color:var(--muted-foreground,#666);font-size:11.5px;margin-top:6px}
+.why{font-size:12px;color:var(--muted-foreground,#555)}
+/* 컬러 목업 — 고정 팔레트, 이 영역에만 적용 */
+.sw{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.chip{border-radius:8px;overflow:hidden;border:1px solid rgba(0,0,0,.08);font-size:11px}
+.chip .c{height:44px;display:flex;align-items:flex-end;justify-content:space-between;padding:4px 6px;font-family:var(--font-mono,monospace);font-size:10px}
+.chip .c span{background:rgba(255,255,255,.85);color:#111;border-radius:3px;padding:0 3px}
+.chip .t{padding:5px 7px;background:var(--card,#fff);color:var(--foreground,#111)}
+.chip .t b{display:block;font-size:11px}.chip .t small{color:var(--muted-foreground,#777)}
+.mock{border-radius:10px;padding:16px;display:grid;grid-template-columns:120px 1fr;gap:0;overflow:hidden;font-size:11px}
+.mock.l{--cv:#F2F6F6;--sf:#FFFFFF;--sk:#E8EFEF;--hr:#DCE5E4;--ink:#0F2328;--body:#2F4449;--mu:#56696E;--fa:#7A8D90;--ac:#0F766E;--acw:#E3F3F0;--acf:#0F766E;--rise:#C8213A;--fall:#1F5FCC;--ok:#2A7330;--part:#8C5A00;--bad:#B8243F;--warn:#8A3208;--dep:#4C9E91;background:var(--cv);color:var(--ink);border:1px solid #DCE5E4}
+.mock.d{--cv:#0A1214;--sf:#111B1E;--sk:#081012;--hr:#1F2E31;--ink:#E6F0EF;--body:#BFD0CE;--mu:#8EA3A3;--fa:#64787B;--ac:#2DD4BF;--acw:#0F2A28;--acf:#1FB5A3;--rise:#FF6B79;--fall:#6CA5FF;--ok:#6CD27A;--part:#EBB04A;--bad:#FF7A92;--warn:#EE8857;--dep:#2A7A70;background:var(--cv);color:var(--ink);border:1px solid #1F2E31}
+.mock .side{background:var(--sf);border-right:1px solid var(--hr);padding:10px 0;border-radius:8px 0 0 8px}
+.mock .side .g{color:var(--mu);font-size:9px;padding:6px 10px 2px}
+.mock .side .i{padding:4px 10px;color:var(--mu);display:flex;justify-content:space-between}
+.mock .side .i.on{color:var(--ac);background:var(--acw);box-shadow:inset 3px 0 var(--ac);font-weight:600}
+.mock .side .bd{font-size:9px;border-radius:7px;padding:0 5px;color:#fff}
+.mock .main{display:flex;flex-direction:column}
+.mock .hd{background:var(--sf);border-bottom:1px solid var(--hr);padding:8px 12px;display:flex;gap:8px;align-items:center;border-radius:0 8px 0 0}
+.mock .hd .ti{font-weight:700}.mock .hd .as{color:var(--body);font-size:10px}
+.mock .hd .seg{margin-left:auto;display:flex;gap:2px;background:var(--sk);border-radius:6px;padding:2px}
+.mock .hd .seg span{padding:1px 6px;border-radius:4px;color:var(--mu);font-size:10px}.mock .hd .seg span.on{background:var(--sf);color:var(--ink);font-weight:600}
+.mock .bd2{padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mock .cd{background:var(--sf);border:1px solid var(--hr);border-radius:8px;padding:9px 10px}
+.mock .cd .lb{color:var(--mu);font-size:10px}.mock .cd .v{font-size:17px;font-weight:700;margin-top:2px}
+.mock .up{color:var(--rise)}.mock .dn{color:var(--fall)}
+.mock .ft{background:var(--sf);border-top:1px solid var(--hr);padding:5px 12px;display:flex;gap:6px;align-items:center;font-size:10px;color:var(--mu);border-radius:0 0 8px 0}
+.mock .ft b{color:var(--ink)}
+.mock .cp{border-radius:9px;padding:0 6px;line-height:16px;background:var(--sk);color:var(--body)}
+.mock .cp.p{border:1px solid var(--part);background:transparent;color:var(--part)}
+.mock .tm{display:grid;grid-template-columns:1.4fr 1fr;gap:4px;height:92px;margin-top:6px}
+.mock .tm .m{display:grid;gap:2px}
+.mock .btn{background:var(--acf);color:#fff;border-radius:6px;padding:3px 9px;font-size:10px;display:inline-block;margin-top:6px}
+.mock.d .btn{color:#04201D}
+.diff td.o{color:var(--muted-foreground,#888);text-decoration:line-through}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid rgba(0,0,0,.12)}
+.score{display:inline-block;min-width:22px;text-align:center;border-radius:4px;font-weight:700;font-size:11px}
+.s5,.s4{background:var(--chart-2,#0d9488);color:#fff}.s3{background:var(--secondary,#e5e7eb);color:var(--secondary-foreground,#111)}.s2{background:var(--destructive,#dc2626);color:#fff}
+</style></head><body>
+<div class="tabs" id="tabs">
+ <button class="on" data-t="t1">① 기능 정의</button>
+ <button data-t="t2">② 와이어프레임</button>
+ <button data-t="t3">③ 그래프 전환</button>
+ <button data-t="t4">④ 컬러맵</button>
+ <button data-t="t5">⑤ 수익률 분류</button>
+</div>
+
+<!-- ① 기능 정의 -->
+<section class="pane on" id="t1">
+ <h2>기능 정의 · IA 트리</h2>
+ <p class="lead">현 대시보드 7개 라우트와 셸을 전수 조사해 기능 84개를 정의하고, 좌측 패널 4그룹 13화면으로 재배치했습니다. 빈도는 "하루 1회 확인, 월 1회 계획" 가정의 추정입니다.</p>
+ <div class="stats">
+  <div class="stat"><b>84</b><span>기능 정의 (74 + 리뷰 누락 6 + 수익률 4)</span></div>
+  <div class="stat"><b>77</b><span>화면에 배치</span></div>
+  <div class="stat"><b>1</b><span>숨김 (밀도 설정 — 효과 없음)</span></div>
+  <div class="stat"><b>6</b><span>삭제 (모바일 잔재 5 · 중복 1)</span></div>
+  <div class="stat"><b>4 / 13</b><span>패널 그룹 / 화면</span></div>
+ </div>
+ <div class="grid2">
+  <div>
+   <h3>IA 트리 (좌측 패널 기준)</h3>
+<pre class="tree">앱
+├─ 좌측 패널 · 상단 ── 브랜드(G-02) · 찾기 Ctrl+K(G-03)
+├─ 좌측 패널 · 메뉴
+│  ├─ 개요
+│  │  └─ 홈 /                    H-01~H-10
+│  ├─ 포트폴리오                  (읽기 · 분석)
+│  │  ├─ 보유 /portfolio         O-01~O-05
+│  │  ├─ 성과 /performance       P-01f~P-08f
+│  │  ├─ 입출금 /flows           A-09
+│  │  ├─ 매매 /trades            T-01~T-03
+│  │  ├─ 배당 /dividend          D-01~D-06
+│  │  └─ 쏠림 점검 /concentration A-02
+│  ├─ 계획                        (판단 · 쓰기)
+│  │  ├─ 목표 대비 /allocation  ◆n A-01·A-10~A-12
+│  │  ├─ 목표 설정 …/settings    A-03
+│  │  ├─ 납입 …/contrib          A-04·A-05·A-07
+│  │  └─ 리밸런싱 …/rebal        A-06·A-07
+│  └─ 데이터                      (운영 · 입력)
+│     ├─ 수기 입력 /data         M-01~M-05
+│     └─ 흐름 /data/lineage   ✖n L-01~L-07
+├─ 좌측 패널 · 하단 ── 표시 설정(G-08·09) · 계정(G-11)
+├─ 헤더 ── 경로·제목·기준일(G-17·G-04) | 묶음(G-18) · 토글(D-01) · 기간(G-19)
+├─ footer ── 상태·주의(G-04) · 칩(G-05·07) · 상세(G-06) · 집계 시각
+└─ 오버레이 ── 종목 드로어(X-01) · 노드 상세(L-05) · 찾기(X-05·X-07)</pre>
+  </div>
+  <div>
+   <h3>현황에서 고친 핵심 문제</h3>
+   <table>
+    <tr><th>문제</th><th>재설계</th></tr>
+    <tr><td>탭·해시(<span class="id">?tab=</span>, <span class="id">#concentration</span>)에 숨은 깊이</td><td>좌측 패널 2depth로 드러냄. 배분 4탭 → 경로 분리</td></tr>
+    <tr><td>묶음 필터가 5곳, URL 키 제각각</td><td>헤더 같은 자리 한 곳, 키는 <span class="id">scope</span>로 통일</td></tr>
+    <tr><td>기간 선택 7종, 기본값 모두 다름</td><td>공통 세트 1주·1개월·3개월·올해·6개월·1년·전체·직접 (홈 기본 1개월)</td></tr>
+    <tr><td>신뢰 정보가 헤더에 3층(배지·전폭 줄·상세)</td><td>헤더 부제 기준일 + footer 상태바 한 줄</td></tr>
+    <tr><td>입출금이 배분›납입 맨 아래</td><td>포트폴리오 › 입출금 독립 화면</td></tr>
+    <tr><td>쏠림 점검이 해시·찾기에만 존재</td><td>포트폴리오 › 쏠림 점검 독립 메뉴</td></tr>
+    <tr><td>중복 위젯(납입 목표·기간 매매·점검 띠)</td><td>홈은 요약 + 원본 화면 링크로 강등</td></tr>
+   </table>
+   <h3>판정 기준</h3>
+   <ul class="k">
+    <li><b>P0</b> 첫 화면·패널 골격에 반드시 필요 · <b>P1</b> 메뉴 화면으로 노출 · <b>P2</b> 화면 안쪽·설정 안</li>
+    <li><b>전역</b> 모든 화면 공통 · <b>화면</b> 특정 화면 본문 · <b>보조</b> 오버레이·툴팁·빈 상태</li>
+    <li>샘플 전용(샘플 태그·고지·'저장되지 않음')은 운영 고정 슬롯이 아닌 조건부 변형</li>
+   </ul>
+  </div>
+ </div>
+ <h3>기능 정의서 (84개)</h3>
+ <div class="filters" id="ff"></div>
+ <div class="box" style="padding:4px 8px"><table id="ft"><thead><tr><th>ID</th><th>기능</th><th>분류</th><th>우선</th><th>위치(확정)</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<!-- ② 와이어프레임 -->
+<section class="pane" id="t2">
+ <h2>와이어프레임 설계안 (Web 데스크톱 · 좌측 패널형)</h2>
+ <p class="lead">1440×900 기준 회색조 와이어입니다. 아래 화면의 좌측 메뉴를 누르면 13개 화면이 전환되고, 패널 접기(⇤)와 12컬럼 격자 보기가 동작합니다.</p>
+ <div class="frame-wrap" id="wfwrap"><iframe id="wf" width="1440" height="900" title="와이어프레임" srcdoc="__WF__"></iframe></div>
+ <div class="note">축소 표시 중입니다. 원본: <span class="id">.omc/design/wireframe.html</span> · 문서: <span class="id">04-wireframe.md</span></div>
+ <h3>전역 프레임과 기능 매칭</h3>
+ <div class="grid4">
+  <div class="box"><b>좌측 패널 240 / 레일 56</b><ul class="k">
+   <li>P1 브랜드 · 접기 (G-02)</li><li>P2 찾기 Ctrl+K (G-03)</li><li>P3 메뉴 4그룹 13화면, 하위 섹션 없음 (G-01)</li><li>배지: 목표 대비 ◆n, 흐름 ✖n</li><li>P4 표시 설정 · P5 계정 (G-08·09·11)</li><li>1410px 미만 자동 레일, 펼치면 본문 위 오버레이</li></ul></div>
+  <div class="box"><b>헤더 56 (컨텍스트 바)</b><ul class="k">
+   <li>H-L 경로 · 제목 · 기준일 <i>MM/DD 종가</i>(클릭 없음) · 화면 부제</li><li>H-R1 묶음 (G-18) — 없는 화면은 접힘</li><li>H-R2 화면 토글 (배당 세전/세후)</li><li>H-R3 기간 (G-19) 공통 세트</li><li>조정 표시: 사용자가 고른 묶음이 버려질 때만</li></ul></div>
+  <div class="box"><b>본문 12col</b><ul class="k">
+   <li>거터 24 · 여백 32 · 최대 폭 1520</li><li>로딩·오류·빈 상태는 카드 단위, 스켈레톤 높이 = 최종 높이</li><li>그래프 카드는 툴팁·키보드·대체 표 필수</li><li>종목 클릭 → 오른쪽 드로어 480</li></ul></div>
+  <div class="box"><b>footer 상태바 32</b><ul class="k">
+   <li>F-L 상태 점 · 기준일 · 주의 n (상세 열기 트리거 1개, 셰브런)</li><li>F-C 칩: 휴장 · ◐재산정 · ◐지연 · 갱신 중 (있을 때만)</li><li>F-R 집계 시각</li><li>[샘플] 고지 태그는 샘플 빌드에서만</li></ul></div>
+ </div>
+ <h3>확정 결정</h3>
+ <table>
+  <tr><th style="width:24%">쟁점</th><th>결정</th><th style="width:34%">근거</th></tr>
+  <tr><td>내비게이션 형태</td><td>그룹형 좌측 패널 (대안: 평면 7메뉴 + 전역 필터)</td><td class="why">숨은 깊이 해소, 읽기/쓰기 분리. 레퍼런스도 240/56 패널로 수렴</td></tr>
+  <tr><td>패널 하위 항목</td><td>표시 안 함. 섹션 이동은 홈 카드 링크 · 찾기 · URL 해시</td><td class="why">그래프 중심으로 화면이 짧아짐. 노트북 높이에서 패널 스크롤 제거(높이 840→658)</td></tr>
+  <tr><td>자동 레일 기준</td><td>1410px 미만</td><td class="why">보유 표 실측: 240 패널 펼침 시 전 열 표시에 본문 1090px 필요</td></tr>
+  <tr><td>기준일 위치</td><td>헤더 부제(짧게) + footer 상세</td><td class="why">총자산과 같은 시야. footer 단독은 레퍼런스에 없는 미검증 패턴</td></tr>
+  <tr><td>기간</td><td>우측 상단 · 공통 세트 · 홈 기본 1개월 + 총자산 '전일 대비' 상시</td><td class="why">1주는 장기 포트폴리오에 잡음이 큼. 일일 확인은 전일 대비로</td></tr>
+  <tr><td>계획 그룹</td><td>/allocation 4경로 분리, 쏠림 점검은 포트폴리오로</td><td class="why">계획 = 관리 묶음 컨텍스트 규칙 일관. 쏠림은 전체 자산 고정 읽기 화면</td></tr>
+  <tr><td>목표 설정 저장</td><td>되돌리기 · 저장 · 변경 상태를 한 묶음 (sticky)</td><td class="why">짝 버튼 분리 방지. 운영은 중복 제출 잠금 · 성공/실패 슬롯</td></tr>
+ </table>
+</section>
+
+<!-- ③ 그래프 전환 -->
+<section class="pane" id="t3">
+ <h2>그래프 전환 예시와 근거</h2>
+ <p class="lead">원칙: "포트폴리오는 한눈에 직관적인 게 최고. 그래프가 적절하면 그래프로, 값은 마우스 오버 툴팁으로." 13화면 56카드를 전수 점검했습니다.</p>
+ <div class="stats">
+  <div class="stat"><b>56</b><span>점검 카드</span></div>
+  <div class="stat"><b>2</b><span>그래프로 대체</span></div>
+  <div class="stat"><b>9</b><span>그래프 + 보조 표</span></div>
+  <div class="stat"><b>45</b><span>현행 유지 (13개는 이미 그래프)</span></div>
+  <div class="stat"><b>2종</b><span>신규 차트 부품 (분리 트리맵 · 경고 기준 대비 % 막대). 나머지는 기존 부품 확장</span></div>
+ </div>
+ <div class="grid2">
+  <div class="box"><b>그래프로 바꾸는 데이터</b><ul class="k">
+   <li><b>비교</b> 항목 간 크기 → 막대·발산형 막대</li><li><b>구성</b> 전체 중 몫 → 100% 막대·도넛·트리맵</li><li><b>분포</b> 많은 항목 × 상태 → 트리맵·히트맵</li><li><b>추이</b> 시간 → 선·월별 막대</li><li><b>편차</b> 기준 대비 거리 → 기준 대비 % 막대·덤벨</li><li><b>분해</b> 합이 되는 부분 → 식 줄 + 0 기준 발산 막대 (큰 몫은 숫자로 분리)</li></ul></div>
+  <div class="box"><b>표로 남기는 데이터 · 정보 보존 규칙</b><ul class="k">
+   <li>정확한 값 대조·입력·이력·감사: 매매 내역, 보유 종목 표, 수기 입력, 흐름 단계 표</li>
+   <li>모든 값은 라벨·툴팁·대체 표 중 하나에 남긴다</li><li>키보드 ←/→ 이동, Esc 닫기, 스크린리더 대체 표</li>
+   <li>색만으로 구분 금지: +/− 부호, ▲▼는 손익 전용</li><li>0·음수·극소값·1개/50개 이상 처리 규칙, 카드 높이 고정</li></ul></div>
+ </div>
+ <h3>전환 목록 (우선순위 = 효과 × 비용)</h3>
+ <table>
+  <tr><th>우선</th><th>카드</th><th>현재 → 전환</th><th>근거</th></tr>
+  <tr><td><span class="pill P0">P0</span></td><td>홈 · 등락 TOP 5 <span class="id">H-05</span></td><td>상·하위 목록 → <b>상승·하락 분리 트리맵</b> (좌우, 넓이 = |기여금액|). 정렬은 혼합(이름 칸은 좌상단에 이름·금액·% 쌓기, 숫자만 칸은 중앙). 상위 5는 세 줄 + 이중 테두리, 작은 칸 ▲▼ 제거, 나머지 값은 툴팁</td><td class="why">전체 27종목을 한눈에. 방향은 맵 위치·머리(▲ 상승 n · ▼ 하락 n)가 전달하므로 칸마다 화살표는 중복(피드백). 상위 5 세 줄은 6기간 모두 수용(실측, 6개월 VOO는 여유 0px). 수치 중앙 정렬(B안)은 이름–금액 거리 32px로 벌어져 기각</td></tr>
+  <tr><td><span class="pill P0">P0</span></td><td>홈 · 기간 증감 분해 <span class="id">H-04</span></td><td>숫자 나열 → <b>식 줄 + 항목별 4행 발산 막대</b> (<i>증감 = 입금 + 시장</i>, 입금은 숫자만 / 가격·환·배당·기타 각 16px 행, 공통 0축). 총자산 카드 안 오른쪽</td><td class="why">워터폴은 면적 과다, 한 줄 막대는 빨강·파랑뿐이라 항목 구분 불가(피드백) → 항목은 행 라벨, 방향은 손익색·0축 좌우. 입금은 변동의 61~80%라 숫자로 분리. 4행 66px로 카드 h150 안에 들어감</td></tr>
+  <tr><td><span class="pill P0">P0</span></td><td>성과 · 묶음별 수익률 <span class="id">P-03f</span></td><td>표 → <b>발산형 막대</b> (전체 수익률 기준선) + 표로 보기</td><td class="why">묶음 비교 즉시. 기존 ZeroBar 재사용으로 비용 낮음</td></tr>
+  <tr><td><span class="pill P1">P1</span></td><td>쏠림 점검 <span class="id">A-02</span></td><td>행별 불릿 → <b>경고 기준 대비 % 단일 눈금 막대</b> (정상·주의·경고 띠, 경고선 점선) + 현재/기준 숫자 열 유지, 경고 근접순 정렬</td><td class="why">6개 규칙은 단위·기준이 달라 표로는 "경고까지 얼마 남았나"를 매번 계산해야 함. 행별 불릿은 눈금이 달라 길이 비교가 오독됨 → 하나의 눈금으로 통일</td></tr>
+  <tr><td><span class="pill P1">P1</span></td><td>입출금 <span class="id">A-09</span></td><td>타임라인 위에 <b>월별 입출금 막대</b>, 클릭 → 그 달 펼침</td><td class="why">월 흐름 탐색. 기존 divBars 재사용</td></tr>
+  <tr><td><span class="pill P1">P1</span></td><td>납입·리밸런싱 결과 <span class="id">A-05·06</span></td><td>결과 표 위에 <b>매수/매도 금액 발산 막대</b> + <b>목표 편차 덤벨</b> (0 = 목표, 허용 띠, 현재 ● → 이후 ○)</td><td class="why">"얼마 사고팔면 목표 편차가 얼마로 줄어드나"를 한 행에서 읽음. 편차 축이라 목표가 다른 행끼리도 비교 가능. 두 화면 공용</td></tr>
+  <tr><td><span class="pill P1">P1</span></td><td>홈 · 시장 <span class="id">H-07</span></td><td><b>값 타일 3×2</b>(종가 · 변동 pt·% · 날짜축 스파크 + y값 가늠용 가로 격자선 2~3개와 오른쪽 값 라벨) + 소형 0% <b>비교선</b>(끝 라벨은 내 투자만, 지수 4는 연하게 + 호버 시 강조, 타일 이름 옆 선 견본이 범례, 환율 제외)</td><td class="why">값이 사라지는 비교선만 안과 끝 라벨 5개 겹침을 해소(피드백). 가로 격자선(1·2·2.5·5 간격, faint 점선)과 값 라벨로 y값 가늠(피드백). 타일 배치는 3안 통합 실측으로 D안(왼쪽 112 + 스파크 93×56) 확정, 카드 h 210. 환율은 의미 반대·단위·날짜축이 달라 타일로만, 잉크+부호</td></tr>
+  <tr><td><span class="pill P1">유지</span></td><td>성과 · 원인 요인 <span class="id">P-05f</span></td><td>현행 막대 목록 유지 (워터폴 안 함)</td><td class="why">옆 열 종목 기여와 같은 형태여야 비교 쉬움</td></tr>
+  <tr><td><span class="pill P1">P1</span></td><td>공통 툴팁</td><td>브라우저 title 툴팁 6곳 → 공통 <span class="id">.cl-tip</span></td><td class="why">키보드로도 열려야 함</td></tr>
+  <tr><td><span class="pill P2">P2</span></td><td>기간 매매 · 이번 달 배당 · 종목별 배당</td><td>막대 목록 · 받음/예정 1줄 · 표 안 데이터 막대</td><td class="why">작은 보강</td></tr>
+  <tr><td><span class="pill hold">보류</span></td><td>보유 종목 표 <span class="id">O-03</span></td><td>[표 | 지도] 토글</td><td class="why">정확한 값 대조가 카드 목적이라 기본은 표</td></tr>
+ </table>
+ <h3>스케치 (샘플 데이터 실제 숫자 · 마우스 오버/Tab 툴팁)</h3>
+ <div class="frame-wrap" id="vzwrap"><iframe id="vz" width="1440" height="7200" title="그래프 스케치" srcdoc="__VIZ__"></iframe></div>
+ <div class="note">원본: <span class="id">.omc/design/viz-proposals.html</span> · 문서: <span class="id">06-viz.md</span>. 운영 전 확인: 등락 종목 손익 합(−22만)과 홈 증감 가격+환(+18만)의 부호 불일치 — API 정의 확인 전까지 트리맵 머리는 종목 수만 표시.</div>
+</section>
+
+<!-- ④ 컬러맵 -->
+<section class="pane" id="t4">
+ <h2>컬러맵 최종 설계안</h2>
+ <p class="lead">현 아이덴티티(청록 강조 · 청록 틴트 쿨 중립 · 상승 빨강/하락 파랑 · 라이트 기본)를 유지하고, 값은 9개만 바꿉니다. 토스증권·Wealthsimple·Robinhood·TradingView·Bloomberg와 awwwards 5개 사례 비교 결과 유지가 적합하다고 판단했습니다.</p>
+ <div class="grid2">
+  <div><div class="mock l" id="mk1"></div><div class="note">라이트</div></div>
+  <div><div class="mock d" id="mk2"></div><div class="note">다크</div></div>
+ </div>
+ <h3>핵심 팔레트 (semantic)</h3>
+ <div class="sw" id="sw"></div>
+ <h3>바뀌는 값 9개 (운영 tokens.css 적용 diff)</h3>
+ <table class="diff"><thead><tr><th>토큰</th><th>모드</th><th>현재</th><th>확정</th><th>이유</th></tr></thead><tbody id="df"></tbody></table>
+ <div class="note">신규 추가: 표면층 surface-0/1/2·sunk, 셸(side·head·foot·chip), 큰 면 전용 <span class="id">--accent-fill</span>, 입금 시리즈, 트리맵·발산 막대·구간 띠·덤벨·스파크 격자 차트 토큰, 툴팁 한 벌. 기존 토큰 이름은 하나도 지우지 않습니다.</div>
+ <div class="grid2">
+  <div>
+   <h3>표면층 (elevation)</h3>
+   <table><tr><th>레벨</th><th>라이트</th><th>다크</th><th>쓰임</th></tr>
+    <tr><td>sunk</td><td><i class="dot" style="background:#E8EFEF"></i>#E8EFEF</td><td><i class="dot" style="background:#081012"></i><b>#081012</b></td><td>트랙·입력·칩·스켈레톤</td></tr>
+    <tr><td>0 canvas</td><td><i class="dot" style="background:#F2F6F6"></i>#F2F6F6</td><td><i class="dot" style="background:#0A1214"></i>#0A1214</td><td>본문 바탕</td></tr>
+    <tr><td>1 surface</td><td><i class="dot" style="background:#FFFFFF"></i>#FFFFFF</td><td><i class="dot" style="background:#111B1E"></i>#111B1E</td><td>카드·패널·헤더·footer (ㄷ자 크롬)</td></tr>
+    <tr><td>2 떠 있는 면</td><td>#FFFFFF + 그림자</td><td><i class="dot" style="background:#18262A"></i><b>#18262A</b></td><td>드로어·모달·팝오버·툴팁</td></tr>
+   </table>
+   <h3>글리프 규칙 — 색만으로 구분하지 않기</h3>
+   <table><tr><th>의미</th><th>글리프</th><th>색</th></tr>
+    <tr><td>손익 상승 / 하락</td><td>▲ / ▼ + 부호</td><td>rise / fall</td></tr>
+    <tr><td>실패·이상</td><td>✖ (텍스트 표현)</td><td>q-bad</td></tr>
+    <tr><td>범위 밖(목표)</td><td>◆</td><td>st-warn</td></tr>
+    <tr><td>주의·지연·재산정</td><td>◐ (10px 이상)</td><td>q-part — 링·글리프로만, 면 채움 금지</td></tr>
+    <tr><td>정상</td><td>●</td><td>q-ok</td></tr>
+    <tr><td>분배금 인상</td><td>↑</td><td>ink (손익색 아님)</td></tr>
+   </table>
+  </div>
+  <div>
+   <h3>적절성 평가 (14항목, 현재 → 확정 후)</h3>
+   <table id="ev"><tr><th>항목</th><th>현재</th><th>확정 후 조치</th></tr></table>
+   <h3>차트 색 (트리맵 분리 맵 · 한 방향 4단계)</h3>
+   <div id="tmap" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div>
+   <div class="note">단계 = |등락률| ÷ 기간 범위 P의 1/4씩 (1개월 ±10%, 1년 ±30% 등). 상승색을 초록으로 바꾸면 자동으로 따라갑니다.</div>
+  </div>
+ </div>
+ <h3>벤치마크 결론</h3>
+ <table>
+  <tr><th>항목</th><th>우리</th><th>레퍼런스 경향</th><th>평가</th></tr>
+  <tr><td>구성</td><td>중립 배경 + 강조색 1 + 손익색 2</td><td>실사용 금융 앱의 공통 공식</td><td>적합</td></tr>
+  <tr><td>손익 글자 대비</td><td>라이트 5.62 / 5.89</td><td>토스증권 4.66 / 4.49</td><td>우리가 높음</td></tr>
+  <tr><td>강조색 ↔ 손익색</td><td>청록이 빨강·파랑 모두와 ΔE 33+</td><td>토스증권은 브랜드 파랑 = 하락색(ΔE 0)</td><td>우리가 명확</td></tr>
+  <tr><td>유채색 면적</td><td>라이트 2.0% · 다크 2.7%</td><td>실사용 앱 비슷 · awwwards 트렌드 최대 36%</td><td>적합 (3% 이하 원칙화)</td></tr>
+  <tr><td>다크 강조색</td><td>라이트보다 대비 +3.9로 과함</td><td>—</td><td>보완: 큰 면은 <span class="id">--accent-fill</span> #1FB5A3</td></tr>
+ </table>
+ <div class="note">문서: <span class="id">03-color.md</span>(§9 운영 diff) · <span class="id">07-color-bench.md</span>. 미확인: 운영 tokens.css 대조, color-mix 브라우저 지원, ✖ macOS 렌더.</div>
+</section>
+
+<!-- ⑤ 수익률 분류 -->
+<section class="pane" id="t5">
+ <h2>수익률 분류 — 최소 지표 3개 + 분해 1개</h2>
+ <p class="lead">"내 재산이 물가를 이겼나, 내 투자가 시장을 이겼나, 내 돈이 실제로 얼마나 불었나"를 빠짐없이 답하는 가장 적은 조합입니다. 소비자물가지수(CPI)는 향후 수집하고, 예적금 약정·발생 이자는 고려하지 않습니다.</p>
+ <div class="grid4">
+  <div class="box"><span class="pill P0">R1</span> <b>총자산 수익률</b><ul class="k"><li>현금·예적금 포함 전체, 총수익(배당 포함), 시간가중(TWR)</li><li>비교: CPI → 실질 = (1+명목)/(1+물가)−1</li><li>질문: 내 재산이 물가를 이겼나</li></ul></div>
+  <div class="box"><span class="pill P0">R2</span> <b>투자 수익률</b><ul class="k"><li>현금성 두 묶음(CMA·금현물, 청약·적금) 제외, 관리 묶음 5개 합, TWR</li><li>비교: 코스피·S&amp;P 등 지수</li><li>질문: 내 투자 실력이 시장을 이겼나</li></ul></div>
+  <div class="box"><span class="pill P1">R3</span> <b>내 돈 수익률</b> (현행 유지)<ul class="k"><li>입금 시점까지 반영하는 금액가중(MWR, XIRR)</li><li>질문: 내가 넣은 돈이 실제로 몇 % 불었나</li></ul></div>
+  <div class="box"><span class="pill P2">D</span> <b>수익 분해</b> (지표 아님)<ul class="k"><li>가격 · 환율 · 배당 · 기타</li><li>질문: 배당·환율이 얼마나 기여했나</li><li>"총수익 9.33% = 가격 8.55 + 배당 0.78"처럼 한 숫자와 구성</li></ul></div>
+ </div>
+ <h3>왜 최소인가 — 하나씩 빼 보기</h3>
+ <table><tr><th>빼면</th><th>잃는 질문</th><th>대신할 수 없는 이유</th></tr>
+  <tr><td>R1</td><td>물가 대비</td><td class="why">R2는 예적금이 빠져 '재산 전체'가 아님. R3는 연쇄 지수가 아니라 CPI와 같은 성격으로 비교 불가</td></tr>
+  <tr><td>R2</td><td>시장 대비</td><td class="why">R1을 지수와 비교하면 현금 비중이 실력처럼 읽힘 (현행 홈 비교가 1~1.5%p 불리하게 보이는 원인)</td></tr>
+  <tr><td>R3</td><td>내 돈 체감</td><td class="why">TWR은 입금 타이밍을 지움. 적립식이면 R1과 1%p 넘게 갈릴 수 있음</td></tr>
+  <tr><td>D</td><td>배당·환율 기여</td><td class="why">지표로 대신하려면 '배당 포함/제외', '원화/현지' 등 4개가 더 필요</td></tr>
+ </table>
+ <div class="grid2">
+  <div><h3>대안 비교</h3><table><tr><th>안</th><th>구성</th><th>판정</th></tr>
+   <tr><td><b>A (채택)</b></td><td>R1(+실질) · R2 · R3 + D</td><td>질문 6개 모두 답함</td></tr>
+   <tr><td>B 2지표</td><td>총자산 TWR · MWR + D</td><td class="why">시장 대비에서 현금 비중 오독, 현금 효과 확인 불가 → 기각</td></tr>
+   <tr><td>C 나열형</td><td>총자산/예적금 제외/배당 포함/가격만/실질/MWR 6개</td><td class="why">같은 숫자 변형이 나란히 놓여 위계 상실 → 기각</td></tr></table></div>
+  <div><h3>화면 반영</h3><table><tr><th>위치</th><th>변경</th></tr>
+   <tr><td>성과 › 지표 3칸 (전체)</td><td>① 총자산(가격·배당 분해, 실질 줄) ② 투자(현금성 n% 제외) ③ 내 돈</td></tr>
+   <tr><td>성과 › 수익률 차트</td><td>물가 점선 (3개월 이상, CPI 후)</td></tr>
+   <tr><td>성과 › 묶음별</td><td>8행: 전체 · 투자자산 · 현금성 · 계좌 5 (카드 h 320 → 368)</td></tr>
+   <tr><td>홈 › 총자산 카드</td><td>라벨 '총자산 수익률', 배당락일 기준, 내 돈 수익률 실질 꼬리(CPI 후)</td></tr>
+   <tr><td>홈 › 시장 비교선</td><td>'내 운용' → '내 투자'(R2) — 지수와 같은 조건</td></tr>
+   <tr><td>footer › 신뢰 상세</td><td>CPI 발표월 행, 1개월 넘게 지연 시 ◐ 칩 (CPI 후)</td></tr></table></div>
+ </div>
+ <h3>CPI 상태별 처리 · 알려진 한계</h3>
+ <ul class="k">
+  <li><b>수집 전:</b> 실질 줄 · 물가 점선 · 홈 실질 꼬리 · CPI 행 모두 숨김(빈 자리 없음). '물가 데이터 준비 중'은 총자산 수익률 툴팁에만</li>
+  <li><b>수집 후:</b> 월 단위 CPI를 기간 양끝 기준월로 정렬. 3개월 미만 기간은 실질 숨김. 1개월 넘게 지연되면 ◐ 칩</li>
+  <li><b>한계:</b> 청약·적금 이자를 0%로 집계해 그 비중(약 8%)만큼 총자산 수익률이 과소 — 툴팁 한 줄 고지</li>
+  <li><b>신규 기능:</b> P-06f 실질 수익률 · P-07f 투자 수익률 · P-08f 물가 기준선 · G-20 CPI 적재·신선도 (80 → 84)</li>
+  <li><b>운영 확인:</b> 운영 '전체' 수익률에 현금성 묶음 포함 여부, CPI 통계표·API·적재 시각</li>
+ </ul>
+ <div class="note">문서: <span class="id">09-returns.md</span> · 반영: <span class="id">04-wireframe.md §3.R</span>, <span class="id">01-ia.md</span></div>
+</section>
+
+<script>
+// 탭
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.t));
+  fit();
+});
+// iframe 축소 표시
+function fitOne(wrapId,frId,w,h){const wr=document.getElementById(wrapId),f=document.getElementById(frId);if(!wr.offsetWidth)return;const s=wr.offsetWidth/w;f.style.transform='scale('+s+')';wr.style.height=Math.ceil(h*s)+'px';}
+function fit(){fitOne('wfwrap','wf',1440,900);fitOne("vzwrap","vz",1440,7200);}
+window.addEventListener('resize',fit);fit();
+
+// ① 기능 데이터 [id, 이름, 분류, 우선, 위치, 상태(n=신규,d=삭제,h=숨김), 그룹]
+const F=[
+["G-01","주 메뉴 내비","전역","P0","좌측 패널 4그룹 13화면","","셸"],
+["G-02","브랜드·홈 링크·샘플 태그","전역","P0","패널 상단 (샘플 태그는 샘플 빌드만)","","셸"],
+["G-03","찾기 Ctrl+K","전역","P0","패널 상단 한 곳","","셸"],
+["G-04","기준일·주의 n","전역","P0","헤더 부제 기준일 + footer 왼쪽","","셸"],
+["G-05","상태 칩(휴장·재산정·지연)","전역","P1","footer 가운데","","셸"],
+["G-06","신뢰 상세","전역","P2","footer에서 위로 여는 팝오버","","셸"],
+["G-07","새 적재 감지·갱신 중","전역","P0","footer '갱신 중' 칩","","셸"],
+["G-08","다크 모드","전역","P1","패널 하단 표시 설정","","셸"],
+["G-09","상승 색 빨강/초록","전역","P1","패널 하단 표시 설정","","셸"],
+["G-10","밀도 설정","전역","P2","숨김 — 대시보드에서 효과 없음","h","셸"],
+["G-11","로그아웃","전역","P1","패널 하단 계정","","셸"],
+["G-12","⋯ 안 데이터 링크","전역","—","패널 데이터 그룹과 중복","d","셸"],
+["G-13","하단 탭바","전역","—","모바일 범위 밖","d","셸"],
+["G-14","하단 시트","전역","—","팝오버로 일원화","d","셸"],
+["G-15","샘플 고지","전역","P1","샘플 빌드에서만 footer 오른쪽","","셸"],
+["G-16","로딩·오류·다시 시도","보조","P0","카드 단위 + 운영 상태(401·저장)","","셸"],
+["G-17","페이지 제목·부제","화면","P0","헤더 왼쪽","","셸"],
+["G-18","묶음 필터","화면","P0","헤더 같은 자리, 화면별 목록","","셸"],
+["G-19","기간 필터","화면","P0","헤더 오른쪽, 공통 세트","","셸"],
+["G-20","CPI 적재·신선도","전역","P1","데이터 › 흐름 노드 · footer 신뢰 상세 (CPI 수집 후)","n","셸"],
+["H-01","홈 기간","화면","P0","헤더 기간, 기본 1개월 + 올해","","홈"],
+["H-02","점검 띠","화면","P0","홈 상단 (항목 있을 때만)","","홈"],
+["H-03","총자산 + 전일 대비","화면","P0","홈 c1–5, 전일 대비 상시","","홈"],
+["H-04","기간 증감 분해","화면","P0","홈 총자산 카드 오른쪽, 식 줄 + 4행 막대 (배당락일 기준)","","홈"],
+["H-05","등락 종목","화면","P1","홈 c8–12 분리 트리맵, 상위 5 세 줄","","홈"],
+["H-06","자산 추이","화면","P1","홈 c1–7 (카드 기간 1년/전체)","","홈"],
+["H-07","시장","화면","P1","홈 전폭: 값 타일 6 + 비교선(내 투자)","","홈"],
+["H-08","기간 매매 요약","화면","P2","홈 요약 → 매매","","홈"],
+["H-09","이번 달 배당","화면","P1","홈 요약 → 배당","","홈"],
+["H-10","납입 목표 요약","화면","P2","홈 요약 → 납입","","홈"],
+["O-01","전체 요약 카드","화면","P0","보유 요약","","포트폴리오"],
+["O-02","계좌·유동성 비중","화면","P1","보유 요약 오른쪽","","포트폴리오"],
+["O-03","보유 종목 표","화면","P0","보유 본체 (열 생략 순서 규칙)","","포트폴리오"],
+["O-04","계좌별 손익","화면","P1","보유 하단","","포트폴리오"],
+["O-05","자산 구성 도넛","화면","P1","보유 하단 오른쪽","","포트폴리오"],
+["P-01f","성과 지표 3칸","화면","P0","성과 상단: 총자산 · 투자 · 내 돈 수익률","","포트폴리오"],
+["P-02f","수익률 차트","화면","P0","성과 c1–8","","포트폴리오"],
+["P-03f","묶음별 수익률","화면","P1","성과 c9–12 발산 막대 8행 (투자자산·현금성 추가)","","포트폴리오"],
+["P-04f","하락 폭","화면","P1","성과 하단","","포트폴리오"],
+["P-05f","원인(요인·종목 기여)","화면","P1","성과 #causes 막대 목록(현행)","","포트폴리오"],
+["P-06f","실질 수익률(물가 대비)","화면","P0","성과 ① 아래 줄 · 홈 총자산 (CPI 수집 후)","n","포트폴리오"],
+["P-07f","투자 수익률(현금성 제외)","화면","P0","성과 ② · 홈 시장 '내 투자' 선","n","포트폴리오"],
+["P-08f","물가 기준선","화면","P1","성과 수익률 차트 점선 (CPI 수집 후)","n","포트폴리오"],
+["A-09","입출금 내역","화면","P1","포트폴리오 › 입출금 /flows","","포트폴리오"],
+["T-01","매매 지표 4칸","화면","P1","매매 상단","","포트폴리오"],
+["T-02","보기·방향 툴바","화면","P1","매매 내역 툴바","","포트폴리오"],
+["T-03","매매 내역 표","화면","P1","매매 본체","","포트폴리오"],
+["D-01","세전/세후","화면","P1","헤더 화면 토글","","포트폴리오"],
+["D-02","배당 지표 4칸","화면","P0","배당 상단","","포트폴리오"],
+["D-03","배당 추이","화면","P1","배당 c1–8","","포트폴리오"],
+["D-04","지급 예정","화면","P1","배당 c9–12","","포트폴리오"],
+["D-05","종목별 배당","화면","P1","배당 전폭","","포트폴리오"],
+["D-06","지급 내역 히트맵","화면","P2","배당 하단","","포트폴리오"],
+["D-07","좁은 폭 월 목록","화면","—","모바일 범위 밖","d","포트폴리오"],
+["A-02","쏠림 점검","화면","P1","포트폴리오 › 쏠림 점검 (경고 기준 대비 % 막대)","","포트폴리오"],
+["A-01","목표 대비","화면","P0","계획 › 목표 대비, 관리 묶음 카드 5장","","계획"],
+["A-10","목표 없는 묶음 한 줄","화면","P1","목표 대비 카드 아래","n","계획"],
+["A-11","대기 현금·미분류 주석","보조","P2","목표 대비 트랙 아래","n","계획"],
+["A-12","배분 요약 부제","화면","P1","헤더 부제 + 패널 ◆n 배지","n","계획"],
+["A-03","목표 설정","화면","P1","계획 › 목표 설정, 되돌리기·저장 묶음","","계획"],
+["A-04","납입 현황·목표","화면","P1","계획 › 납입","","계획"],
+["A-05","납입 배분 계산","화면","P1","납입 (결과 금액 발산 + 편차 덤벨)","","계획"],
+["A-06","리밸런싱 계산","화면","P1","계획 › 리밸런싱 (결과 금액 발산 + 편차 덤벨)","","계획"],
+["A-07","지난 계획","화면","P2","납입·리밸런싱 하단","","계획"],
+["A-08","관리 묶음 선택","화면","P0","헤더 묶음 + 목표 대비 카드","","계획"],
+["A-13","입출금 좁은 폭 select","화면","—","모바일 범위 밖","d","계획"],
+["M-01","수기 입력 폼","화면","P1","데이터 › 수기 입력","","데이터"],
+["M-02","실행 진행","보조","P1","수기 입력 폼 옆","","데이터"],
+["M-03","입력 내역","화면","P2","수기 입력 하단","","데이터"],
+["M-05","수기 계좌 n 부제","화면","P2","헤더 부제","n","데이터"],
+["L-01","흐름 점검 띠","화면","P1","흐름 상단","","데이터"],
+["L-02","흐름 지표 4칸","화면","P1","흐름","","데이터"],
+["L-03","전체 흐름 그래프","화면","P1","흐름","","데이터"],
+["L-04","단계별 상태 표","화면","P2","흐름 하단","","데이터"],
+["L-05","노드 상세","보조","P2","오른쪽 오버레이","","데이터"],
+["L-06","흐름 모바일 목록","화면","—","모바일 범위 밖","d","데이터"],
+["L-07","흐름 확인 시각","화면","P2","헤더 부제","","데이터"],
+["X-01","종목 시세 드로어","보조","P0","오른쪽 오버레이 480","","공통 보조"],
+["X-02","종목 링크","보조","P0","유지","","공통 보조"],
+["X-03","용어 툴팁","보조","P1","유지","","공통 보조"],
+["X-04","빈 상태","보조","P1","카드 단위","","공통 보조"],
+["X-05","최근 찾기","보조","P2","찾기 팔레트","","공통 보조"],
+["X-06","옛 주소 리다이렉트","보조","P2","대응표 13행 + 내부 링크 9곳","","공통 보조"],
+["X-07","찾기 색인 재구성","보조","P1","13화면 + 섹션 항목","n","공통 보조"]];
+const groups=["전체","셸","홈","포트폴리오","계획","데이터","공통 보조","P0","신규","삭제·숨김"];
+let gsel="전체";
+function rF(){
+  const rows=F.filter(r=>gsel==="전체"||r[6]===gsel||(gsel==="P0"&&r[3]==="P0")||(gsel==="신규"&&r[5]==="n")||(gsel==="삭제·숨김"&&(r[5]==="d"||r[5]==="h")));
+  document.querySelector('#ft tbody').innerHTML=rows.map(r=>{
+    const p=r[5]==="d"?'<span class="pill del">삭제</span>':r[5]==="h"?'<span class="pill hold">숨김</span>':'<span class="pill '+r[3]+'">'+r[3]+'</span>';
+    return '<tr><td class="id">'+r[0]+'</td><td>'+r[1]+(r[5]==="n"?' <span class="new">신규</span>':'')+'</td><td>'+r[2]+'</td><td>'+p+'</td><td>'+r[4]+'</td></tr>';}).join('');
+  document.getElementById('ff').innerHTML=groups.map(g=>'<button class="'+(g===gsel?'on':'')+'">'+g+(g==="전체"?' '+F.length:'')+'</button>').join('');
+  document.querySelectorAll('#ff button').forEach((b,i)=>b.onclick=()=>{gsel=groups[i];rF();});
+}
+rF();
+
+// ④ 컬러
+const SW=[["canvas","#F2F6F6","#0A1214","본문 바탕"],["surface","#FFFFFF","#111B1E","카드·셸"],["ink","#0F2328","#E6F0EF","제목·숫자"],["muted","#56696E","#8EA3A3","보조 글자"],["faint","#7A8D90","#64787B","흐린 선·장식 (변경)"],["accent","#0F766E","#2DD4BF","강조·활성"],
+["accent-fill","#0F766E","#1FB5A3","큰 면 채움 (신규)"],["rise","#C8213A","#FF6B79","상승 (kr)"],["fall","#1F5FCC","#6CA5FF","하락 (kr)"],["q-ok","#2A7330","#6CD27A","정상 ●"],["q-part","#8C5A00","#EBB04A","주의 ◐"],["q-bad","#B8243F","#FF7A92","실패 ✖"],
+["st-warn","#8A3208","#EE8857","범위 밖 ◆ (변경)"],["series-deposit","#4C9E91","#2A7A70","입금 시리즈 (신규)"],["a-pension","#7B5FB5","#A88AE6","연금 계좌 (변경)"],["l-lock","#649AA8","#3F7582","잠긴 유동성 (라이트 변경)"],["sunk","#E8EFEF","#081012","트랙·칩 (다크 변경)"],["surface-2","#FFFFFF","#18262A","떠 있는 면 (신규)"]];
+document.getElementById('sw').innerHTML=SW.map(s=>'<div class="chip"><div class="c" style="background:linear-gradient(90deg,'+s[1]+' 50%,'+s[2]+' 50%)"><span>L</span><span>D</span></div><div class="t"><b>--'+s[0]+'</b><small>'+s[1]+' · '+s[2]+'<br>'+s[3]+'</small></div></div>').join('');
+const DF=[["--faint","라이트","#8FA1A3","#7A8D90","대비 2.69 → 3.48"],["--faint","다크","#56696B","#64787B","대비 3.03 → 3.76"],["--st-warn","라이트","#B04430","#8A3208","상승 빨강·주의색과 색각이상 최소 ΔE 1.7 → 7.4, sunk 위 7.10"],["--a-pension","라이트","#9D82CC","#7B5FB5","계좌 6색 녹색맹 최소 ΔE 0.48 → 9.6"],["--a-pension","다크","#CCB1FE","#A88AE6","녹색맹 최소 ΔE 0.40 → 9.4"],["--on-a-pension","라이트","#0F2328","#FFFFFF","새 연금색 위 글자 대비"],["--l-lock","라이트","#72A8B6","#649AA8","대비 2.63 → 3.12"],["--sunk","다크","#0D1619","#081012","다크에서 sunk/surface 구분 ΔE 1.80 → 3.70"],["--st-warn-wash","라이트","rgba(176,68,48,.07)","rgba(138,50,8,.08)","st-warn 변경에 맞춤"]];
+document.getElementById('df').innerHTML=DF.map(d=>{const sw=v=>v.startsWith('#')?'<i class="dot" style="background:'+v+'"></i>':'';return '<tr><td class="id">'+d[0]+'</td><td>'+d[1]+'</td><td class="o">'+sw(d[2])+d[2]+'</td><td>'+sw(d[3])+'<b>'+d[3]+'</b></td><td class="why">'+d[4]+'</td></tr>';}).join('');
+const EV=[["본문·제목 대비",5,"유지"],["보조·약한 글자(faint)",2,"faint 값 변경, 글자는 muted 이상"],["손익색 관례(상승 빨강)",5,"유지, ▲▼ 손익 전용"],["손익 vs 상태색 충돌",2,"st-warn 변경 + 글리프 병기"],["범주색 색각이상 구분",2,"a-pension 변경"],["시리즈 비텍스트 대비",2,"series-deposit 신설, l-lock 변경"],["다크모드 동등성",3,"다크 sunk·surface-2·accent-fill"],["표면층 체계",3,"surface-0/1/2·sunk + 셸 토큰"],["토큰 계층",3,"primitive/semantic/component 3층"],["하드코딩 누수",3,"scrim·drop·row-alt 토큰화"],["강조색 절제",3,"유채색 3% 이하 원칙"],["장시간 열람 피로",4,"유지"],["정보 밀도 대응",4,"유지"],["색 외 단서 병행",4,"글리프 규칙 최종화"]];
+document.getElementById('ev').innerHTML+=EV.map(e=>'<tr><td>'+e[0]+'</td><td><span class="score s'+e[1]+'">'+e[1]+'</span></td><td class="why">'+e[2]+'</td></tr>').join('');
+// 트리맵 단계 스와치 (라이트 20·40·70·100%)
+function steps(c,z,lab){return '<div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2px;border-radius:6px;overflow:hidden">'+[20,40,70,100].map((p,i)=>'<div style="height:34px;background:color-mix(in oklab,'+c+' '+p+'%,'+z+');color:'+(i===3?'#fff':'#0F2328')+';font-size:10px;display:flex;align-items:center;justify-content:center">'+(i+1)+'단계</div>').join('')+'</div><div class="note">'+lab+'</div></div>';}
+document.getElementById('tmap').innerHTML=steps('#C8213A','#E8EFEF','상승 맵 (div-rise-1~4)')+steps('#1F5FCC','#E8EFEF','하락 맵 (div-fall-1~4)');
+// 미니 목업
+function mock(){return '<div class="side"><div class="g">개요</div><div class="i on">홈</div><div class="g">포트폴리오</div><div class="i">보유</div><div class="i">성과</div><div class="g">계획</div><div class="i">목표 대비 <span class="bd" style="background:var(--warn)">◆ 2</span></div><div class="g">데이터</div><div class="i">흐름 <span class="bd" style="background:var(--bad)">✖ 1</span></div></div>'+
+'<div class="main"><div class="hd"><span style="color:var(--mu)">개요 /</span><span class="ti">홈</span><span class="as">10/23 종가</span><div class="seg"><span>1주</span><span class="on">1개월</span><span>올해</span><span>1년</span></div></div>'+
+'<div class="bd2"><div class="cd"><div class="lb">총자산</div><div class="v">100,000,000</div><div class="up">▲ +1,240,000 (+1.26%)</div><div style="color:var(--mu);font-size:10px">전일 대비 <span class="dn">▼ −82,000</span></div><span class="btn">리밸런싱 계산</span></div>'+
+'<div class="cd"><div class="lb">등락 (상승 | 하락)</div><div class="tm"><div class="m" style="grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr"><div style="grid-row:span 2;background:color-mix(in oklab,var(--rise) 70%,var(--sk))"></div><div style="background:color-mix(in oklab,var(--rise) 40%,var(--sk))"></div><div style="background:color-mix(in oklab,var(--rise) 100%,var(--sk))"></div></div><div class="m" style="grid-template-rows:1.5fr 1fr"><div style="background:color-mix(in oklab,var(--fall) 70%,var(--sk))"></div><div style="background:color-mix(in oklab,var(--fall) 20%,var(--sk))"></div></div></div></div></div>'+
+'<div class="ft"><span style="color:var(--ok)">●</span><b>기준일 10/23 · 주의 1</b><span class="cp">휴장</span><span class="cp p">◐ 재산정 2</span><span style="margin-left:auto">집계 07:42</span></div></div>';}
+document.getElementById('mk1').innerHTML=mock();document.getElementById('mk2').innerHTML=mock();
+</script>
+</body></html>

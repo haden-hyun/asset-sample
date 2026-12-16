@@ -1,0 +1,41 @@
+<!-- ⑤ 수익률 분류 -->
+<section class="pane" id="t5">
+ <h2>수익률 분류 — 최소 지표 3개 + 분해 1개</h2>
+ <p class="lead">"내 재산이 물가를 이겼나, 내 투자가 시장을 이겼나, 내 돈이 실제로 얼마나 불었나"를 빠짐없이 답하는 가장 적은 조합입니다. 소비자물가지수(CPI)는 향후 수집하고, 예적금 약정·발생 이자는 고려하지 않습니다.</p>
+ <div class="grid4">
+  <div class="box"><span class="pill P0">R1</span> <b>총자산 수익률</b><ul class="k"><li>현금·예적금 포함 전체, 총수익(배당 포함), 시간가중(TWR)</li><li>비교: CPI → 실질 = (1+명목)/(1+물가)−1</li><li>질문: 내 재산이 물가를 이겼나</li></ul></div>
+  <div class="box"><span class="pill P0">R2</span> <b>투자 수익률</b><ul class="k"><li>현금성 두 묶음(CMA·금현물, 청약·적금) 제외, 관리 묶음 5개 합, TWR</li><li>비교: 코스피·S&amp;P 등 지수</li><li>질문: 내 투자 실력이 시장을 이겼나</li></ul></div>
+  <div class="box"><span class="pill P1">R3</span> <b>내 돈 수익률</b> (현행 유지)<ul class="k"><li>입금 시점까지 반영하는 금액가중(MWR, XIRR)</li><li>질문: 내가 넣은 돈이 실제로 몇 % 불었나</li></ul></div>
+  <div class="box"><span class="pill P2">D</span> <b>수익 분해</b> (지표 아님)<ul class="k"><li>가격 · 환율 · 배당 · 기타</li><li>질문: 배당·환율이 얼마나 기여했나</li><li>"총수익 9.33% = 가격 8.55 + 배당 0.78"처럼 한 숫자와 구성</li></ul></div>
+ </div>
+ <h3>왜 최소인가 — 하나씩 빼 보기</h3>
+ <table><tr><th>빼면</th><th>잃는 질문</th><th>대신할 수 없는 이유</th></tr>
+  <tr><td>R1</td><td>물가 대비</td><td class="why">R2는 예적금이 빠져 '재산 전체'가 아님. R3는 연쇄 지수가 아니라 CPI와 같은 성격으로 비교 불가</td></tr>
+  <tr><td>R2</td><td>시장 대비</td><td class="why">R1을 지수와 비교하면 현금 비중이 실력처럼 읽힘 (현행 홈 비교가 1~1.5%p 불리하게 보이는 원인)</td></tr>
+  <tr><td>R3</td><td>내 돈 체감</td><td class="why">TWR은 입금 타이밍을 지움. 적립식이면 R1과 1%p 넘게 갈릴 수 있음</td></tr>
+  <tr><td>D</td><td>배당·환율 기여</td><td class="why">지표로 대신하려면 '배당 포함/제외', '원화/현지' 등 4개가 더 필요</td></tr>
+ </table>
+ <div class="grid2">
+  <div><h3>대안 비교</h3><table><tr><th>안</th><th>구성</th><th>판정</th></tr>
+   <tr><td><b>A (채택)</b></td><td>R1(+실질) · R2 · R3 + D</td><td>질문 6개 모두 답함</td></tr>
+   <tr><td>B 2지표</td><td>총자산 TWR · MWR + D</td><td class="why">시장 대비에서 현금 비중 오독, 현금 효과 확인 불가 → 기각</td></tr>
+   <tr><td>C 나열형</td><td>총자산/예적금 제외/배당 포함/가격만/실질/MWR 6개</td><td class="why">같은 숫자 변형이 나란히 놓여 위계 상실 → 기각</td></tr></table></div>
+  <div><h3>화면 반영</h3><table><tr><th>위치</th><th>변경</th></tr>
+   <tr><td>성과 › 지표 3칸 (전체)</td><td>① 총자산(가격·배당 분해, 실질 줄) ② 투자(현금성 n% 제외) ③ 내 돈</td></tr>
+   <tr><td>성과 › 수익률 차트</td><td>물가 점선 (3개월 이상, CPI 후)</td></tr>
+   <tr><td>성과 › 묶음별</td><td>8행: 전체 · 투자자산 · 현금성 · 계좌 5 (카드 h 320 → 368)</td></tr>
+   <tr><td>홈 › 총자산 카드</td><td>라벨 '총자산 수익률', 배당락일 기준, 내 돈 수익률 실질 꼬리(CPI 후)</td></tr>
+   <tr><td>홈 › 시장 비교선</td><td>'내 운용' → '내 투자'(R2) — 지수와 같은 조건</td></tr>
+   <tr><td>footer › 신뢰 상세</td><td>CPI 발표월 행, 1개월 넘게 지연 시 ◐ 칩 (CPI 후)</td></tr></table></div>
+ </div>
+ <h3>CPI 상태별 처리 · 알려진 한계</h3>
+ <ul class="k">
+  <li><b>수집 전:</b> 실질 줄 · 물가 점선 · 홈 실질 꼬리 · CPI 행 모두 숨김(빈 자리 없음). '물가 데이터 준비 중'은 총자산 수익률 툴팁에만</li>
+  <li><b>수집 후:</b> 월 단위 CPI를 기간 양끝 기준월로 정렬. 3개월 미만 기간은 실질 숨김. 1개월 넘게 지연되면 ◐ 칩</li>
+  <li><b>한계:</b> 청약·적금 이자를 0%로 집계해 그 비중(약 8%)만큼 총자산 수익률이 과소 — 툴팁 한 줄 고지</li>
+  <li><b>신규 기능:</b> P-06f 실질 수익률 · P-07f 투자 수익률 · P-08f 물가 기준선 · G-20 CPI 적재·신선도 (80 → 84)</li>
+  <li><b>운영 확인:</b> 운영 '전체' 수익률에 현금성 묶음 포함 여부, CPI 통계표·API·적재 시각</li>
+ </ul>
+ <div class="note">문서: <span class="id">09-returns.md</span> · 반영: <span class="id">04-wireframe.md §3.R</span>, <span class="id">01-ia.md</span></div>
+</section>
+
