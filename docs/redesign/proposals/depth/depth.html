@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제안 · 입체감(depth) 시안 비교</title>
+<style>
+/* ===== 토큰 사본: src/styles/tokens.css (build-depth.mjs가 패널 단위로 범위를 바꿔 넣는다) ===== */
+/* 원본: src/styles/tokens.css — 손으로 고치지 않는다. build-depth.mjs 가 다시 만든다 */
+/* 디자인 토큰 — 값의 유일한 출처. 의미·대비 근거는 docs/redesign/03-visual-text.md §1. 다크는 OS 다크 · [data-theme="dark"] 두 블록에 같은 값. */
+:root,[data-theme]{
+  --canvas:#F2F6F6; --surface:#FFFFFF; --sunk:#E8EFEF; --hair:#DCE5E4; --hair-strong:#7D9A96;
+  --ink:#0F2328; --body:#2F4449; --muted:#56696E; --faint:#7A8D90;            /* 2.69 → 3.48 */
+  --accent:#0F766E; --accent-hover:#0B5F58; --accent-wash:#E3F3F0; --accent-soft:#9FD3CB; --on-accent:#FFFFFF;
+  --hero:#FFFFFF; --hero-line:#DCE5E4;
+  --red:#C8213A; --blue:#1F5FCC; --green:#2A7330;
+  --red-wash:rgba(200,33,58,.14); --blue-wash:rgba(31,95,204,.14); --green-wash:rgba(42,115,48,.14);
+  --q-ok:#2A7330; --q-part:#8C5A00; --q-bad:#B8243F;
+  --q-part-wash:rgba(140,90,0,.09); --q-bad-wash:rgba(184,36,63,.09);
+  /* 상태(범위 밖·주의·경고) — 품질·손익과 별개 레이어. 모양·글자와 함께만 쓴다. DESIGN §2-4 */
+  --st-warn:#8A3208; --st-warn-wash:rgba(138,50,8,.08); --on-st-warn:#FFFFFF; /* CVD 최소 ΔE 1.70 → 7.4, sunk 7.10, on 8.27 */
+  --ink-wash:rgba(15,35,40,.06);
+  --c1:#5E4DB2; --c2:#96620F; --c3:#5A6B78; --c4:#94457F; --c5:#5F7020; --c6:#7A6A58; --on-cat:#FFFFFF;
+  /* 계좌 묶음 6색 — 같은 채도, 밝기 두 단을 번갈아(색각 이상에서도 이웃 구분). DESIGN §2-6 */
+  --a-invest:#3A9EC8; --a-crypto:#944E21; --a-cash:#A79139; --a-isa:#0B764D; --a-pension:#7B5FB5; --a-retire:#924666; /* 녹색맹 0.48 → 9.6 */
+  /* 세부 유형 — 같은 계열 밝기 차이 */
+  --a-pension-credit:var(--a-pension); --a-pension-non:#3B4D8F; --a-irp:var(--a-retire); --a-dc:#B879B2;
+  --on-a-invest:#0F2328; --on-a-crypto:#FFFFFF; --on-a-isa:#FFFFFF; --on-a-cash:#0F2328; --on-a-pension:#FFFFFF; --on-a-retire:#FFFFFF;
+  --on-a-pension-credit:var(--on-a-pension); --on-a-pension-non:#FFFFFF; --on-a-irp:var(--on-a-retire); --on-a-dc:#0F2328;
+  /* 유동성 3단계 — 한 색상의 밝기 단계(유동이 가장 진하다) */
+  --l-free:#003540; --l-cond:#376C79; --l-lock:#649AA8; --on-l-free:#FFFFFF; --on-l-cond:#FFFFFF; --on-l-lock:#0F2328; /* 2.63 → 3.12 */
+  /* 흐름 그룹 — 키 색(띠 윗선·그룹 이름) + 회색빛 띠 면, 연결선. DESIGN §2-8 */
+  --g-market:#33607E; --g-account:#503E64; --g-dividend:#71543A;
+  --g-market-bg:#EAF4FB; --g-account-bg:#F4F0FA; --g-dividend-bg:#FAF1E9; --edge:#7F9291;
+  /* 깊이: 광택 · 막대 테두리 · 홈(트로프) 그림자 · 카드 그림자 */
+  --gloss:rgba(255,255,255,.26); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.2);
+  --trough:inset 0 1px 2px rgba(15,35,40,.10); --shadow-card:0 1px 2px rgba(15,35,40,.04),0 8px 18px -10px rgba(15,35,40,.14);
+  --shadow-lift:0 2px 4px rgba(15,35,40,.06),0 14px 28px -12px rgba(15,35,40,.22);
+  --shadow-pop:0 10px 28px rgba(15,35,40,.12),0 2px 6px rgba(15,35,40,.06);
+  --f-num:"IBM Plex Sans","Pretendard CL","Pretendard Variable",Pretendard,system-ui,sans-serif;
+  --f-ui:"Pretendard CL","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --r-control:8px; --r-panel:14px;
+  --dur:160ms; --ease:cubic-bezier(.16,1,.3,1);
+  --on-q-bad:#FFFFFF;                                                          /* 6.25 */
+  /* 표면층 · 시리즈 · 오버레이 (신규) */
+  --surface-0:var(--canvas); --surface-1:var(--surface); --surface-2:var(--surface); --surface-sunk:var(--sunk);
+  --series-deposit:#4C9E91;
+  /* 트리맵 등락 발산 스케일 — 손익색(kr/global)을 따라 바뀐다. 단계 = |등락률|/기간 범위 P 의 1/4씩, P 초과는 4단계 포화 */
+  --div-zero:var(--sunk);
+  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 40%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 70%,var(--div-zero));
+  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 40%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 70%,var(--div-zero));
+  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:var(--ink); --on-div-4:#FFFFFF;   /* 라벨 최저 4.82 */
+  --scrim:rgba(0,0,0,.36);
+  --drop-sm:drop-shadow(0 1px 1.5px rgba(15,35,40,.22)); --drop-md:drop-shadow(0 2px 4px rgba(15,35,40,.2));
+  --row-alt:color-mix(in srgb,var(--ink) 3.5%,var(--surface));
+  --accent-area:color-mix(in srgb,var(--accent) 14%,transparent);
+}
+/* (OS 다크 블록 생략: 아래 다크 블록과 같은 값) */
+[data-theme="dark"][data-theme="dark"]{
+  --canvas:#0A1214; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70 */
+  --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */
+  --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;
+  --hero:#111B1E; --hero-line:#1F2E31;
+  --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;
+  --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
+  --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
+  --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
+  --st-warn:#EE8857; --st-warn-wash:rgba(238,136,87,.12); --on-st-warn:#0A1214;
+  --ink-wash:rgba(230,240,239,.07);
+  --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;
+  --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */
+  --a-pension-non:#7288CF; --a-dc:#DF9ED9;
+  --on-a-invest:#0A1214; --on-a-crypto:#0A1214; --on-a-isa:#0A1214; --on-a-cash:#0A1214; --on-a-pension:#0A1214; --on-a-retire:#0A1214;
+  --on-a-pension-non:#0A1214; --on-a-dc:#0A1214;
+  --l-free:#9ED5E3; --l-cond:#72A8B6; --l-lock:#3F7582; --on-l-free:#0A1214; --on-l-cond:#0A1214; --on-l-lock:#FFFFFF;
+  --g-market:#9BC4E1; --g-account:#A18FB7; --g-dividend:#DFBDA0;
+  --g-market-bg:#171F25; --g-account-bg:#201C24; --g-dividend-bg:#241C16; --edge:#5F7779;
+  --gloss:rgba(255,255,255,.14); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);
+  --trough:inset 0 1px 3px rgba(0,0,0,.5); --shadow-card:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px -12px rgba(0,0,0,.7);
+  --shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 32px -12px rgba(0,0,0,.8);
+  --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px #2E4245;
+  color-scheme:dark;
+  --on-q-bad:#0A1214;                                                         /* 7.62 */
+  --accent-fill:#1FB5A3;                                                      /* 큰 채움 면 전용(07 B1): 대 surface 6.83, on-accent 6.67 */
+  --surface-2:#18262A;
+  --series-deposit:#2A7A70;
+  --tooltip-line:var(--hair-strong);
+  --div-zero:#2E4245;                                                       /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
+  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
+  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
+  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */
+  --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); --drop-md:drop-shadow(0 2px 4px rgba(0,0,0,.5));
+  --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
+  --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
+}
+
+/* 호환 이름 — base·controls·standalone 과 일부 화면 CSS 가 쓴다. 값은 위 토큰에서 */
+:root,[data-theme]{
+  color-scheme: light;
+  --paper:var(--canvas); --paper-sunk:var(--sunk); --surface-hover:var(--sunk);
+  --rule-strong:var(--hair-strong); --rule-ink:var(--body);
+  --ink-body:var(--body); --ink-muted:var(--muted); --ink-faint:var(--faint);
+  --font-display:var(--f-ui); --font-body:var(--f-ui);
+  --radius-xs:4px; --radius-sm:var(--r-control); --radius-full:999px;
+  --dur-fast:var(--dur);
+  --fs-xs:12px;  --fs-sm:13px;   --lh-sm:1.55;
+  --fs-md:15px;  --lh-md:1.6;
+  --fs-lg:16px;  --lh-lg:1.6;
+  --fs-xl:20px;  --lh-xl:1.4;
+  --fs-2xl:24px; --lh-2xl:1.3;
+  --tracking-tight:-0.02em; --tracking-normal:0; --tracking-label:0;
+  --fw-medium:500; --fw-bold:700;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px;
+}
+
+/* 손익 색 — 컴포넌트는 --rise/--fall(+-wash)만 쓴다. kr = 상승 적·하락 청(기본), global = 상승 녹·하락 적 */
+:root,[data-theme],[data-sign="kr"]{
+  --rise: var(--red); --rise-wash: var(--red-wash);
+  --fall: var(--blue); --fall-wash: var(--blue-wash);
+}
+[data-sign="global"][data-sign="global"]{
+  --rise: var(--green); --rise-wash: var(--green-wash);
+  --fall: var(--red); --fall-wash: var(--red-wash);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,[data-theme]{ --dur-fast: 0ms; --dur: 0ms; }
+}
+
+/* 셸·카드·차트 component 토큰 — 값은 위 semantic 별칭뿐. 근거 .omc/design/03-color.md §5-3, §6 */
+:root,[data-theme]{
+  --side-bg:var(--surface-1); --side-line:var(--hair); --side-brand-fg:var(--ink);
+  --side-find-bg:var(--sunk); --side-find-fg:var(--muted); --side-find-line:var(--hair-strong);
+  --side-group-label:var(--muted);
+  --side-fg:var(--muted); --side-fg-hover:var(--ink); --side-item-hover:var(--ink-wash);
+  --side-fg-active:var(--accent); --side-item-active:var(--accent-wash); --side-indicator:var(--accent);
+  --side-badge-warn-bg:var(--st-warn); --side-badge-warn-fg:var(--on-st-warn);
+  --side-badge-bad-bg:transparent; --side-badge-bad-fg:var(--q-bad); --side-badge-bad-line:var(--q-bad);   /* §12-7 외곽선형: 빨강 면 대신 ✖ + 1px 테두리. 글자 6.25/7.05 */
+  --side-badge-dot-warn:var(--st-warn); --side-badge-dot-bad:var(--q-bad); --side-badge-dot-ring:var(--side-bg);
+  --rail-icon:var(--muted); --rail-icon-active:var(--accent);
+  --head-bg:var(--surface-1); --head-line:var(--hair);
+  --head-crumb:var(--muted); --head-title:var(--ink); --head-asof:var(--body); --head-sub:var(--muted);
+  --skeleton:var(--sunk);
+  --foot-bg:var(--surface-1); --foot-line:var(--hair); --foot-fg-strong:var(--ink); --foot-fg:var(--muted);
+  --foot-dot-ok:var(--q-ok); --foot-dot-part:var(--q-part); --foot-dot-bad:var(--q-bad);
+  --chip-neutral-bg:var(--sunk); --chip-neutral-fg:var(--body);
+  --chip-part-bg:var(--q-part-wash); --chip-part-fg:var(--q-part);
+  --chip-bad-bg:transparent; --chip-bad-fg:var(--q-bad); --chip-bad-line:var(--q-bad);   /* §12-7 외곽선형 */
+  --tag-sample-bg:var(--sunk); --tag-sample-fg:var(--body);   /* [샘플] 조건부 — 운영 빌드는 슬롯 미렌더 */
+  --card-bg:var(--surface-1); --card-line:var(--hair); --card-shadow:none; --card-row-alt:var(--row-alt);   /* 카드 그림자 금지(§5-6-1). --shadow-card 는 기존 화면 호환용으로만 남김 */
+  --card-hero-bg:var(--hero); --card-hero-line:var(--hero-line);
+  --series-primary:var(--accent); --series-area:var(--accent-area); --series-gloss:var(--gloss);
+  --focus-ring:var(--accent); --focus-halo:var(--accent-soft);
+  /* 호버 카드(11-hover.md, §11-8) — 별칭만 */
+  --tooltip-hero:var(--tooltip-fg); --link-ring:var(--accent); --on-link-ring:var(--on-accent);
+  --scrub-pill-bg:var(--ink); --scrub-pill-fg:var(--surface);
+  --accent-fill:var(--accent);   /* 큰 채움 면(약 24×24 초과) 전용. 다크는 위 다크 블록에서 #1FB5A3. 글자·선·링은 --accent */
+  /* 툴팁 한 벌 — 레일 이름 툴팁 + 차트 데이터 툴팁(.cl-tip). 다크 line 만 위 다크 블록에서 hair-strong */
+  --tooltip-bg:var(--surface-2); --tooltip-fg:var(--ink); --tooltip-label:var(--muted); --tooltip-note:var(--body);
+  --tooltip-line:var(--hair); --tooltip-shadow:var(--shadow-pop);
+}
+/* 차트(06-viz) component 토큰 — 근거 03-color.md §11. 손익 의미가 아닌 값(입금·출금·매수·매도·배당)에는 rise/fall 금지 */
+:root,[data-theme]{
+  --div-rise-4:var(--rise); --div-fall-4:var(--fall); --div-gap:var(--surface); --div-other-line:var(--hair-strong);
+  --div-top-ring:var(--ink); --div-top-ring-inner:var(--surface);   /* H-05 상위 5 칸: inset 0 0 0 2px ring, inset 0 0 0 3px inner. ink 단독은 4단계 면 위 1.62~2.89 미달 → 이중 테두리로 16.26/15.07 */
+  --bar-rise:var(--rise); --bar-fall:var(--fall); --ref-line:var(--muted);
+  --band-ok:var(--sunk); --band-part:color-mix(in srgb,var(--q-part) 18%,var(--surface)); --band-warn:color-mix(in srgb,var(--st-warn) 40%,var(--surface)); --bullet-value:var(--ink);   /* 이름만 남음: A-02 경고 기준 대비 % 막대의 현재 값(불릿 폐기) */
+  --db-track:var(--sunk); --db-band:color-mix(in srgb,var(--accent) 18%,var(--surface)); --db-now:var(--ink); --db-after:var(--accent); --db-link:var(--muted); --db-target:var(--ink); --db-out:var(--st-warn);
+  --flow-in:var(--accent); --flow-out:var(--faint); --flow-net:var(--ink); --flow-net-ring:var(--surface);
+  --line-mine:var(--accent); --line-index:var(--faint);
+  --line-index-rest:color-mix(in oklab,var(--line-index) 55%,var(--surface)); --line-index-hover:var(--ink);   /* H-07 v3: 기본 연하게(보조선 1.88), 호버·포커스 ink 2px */
+  --spark-grid:var(--faint);               /* H-07 스파크 가로 격자선, 1px 점선. y값 가늠용 읽기 보조 → 1.4.11 대상, 3.48/3.76. 데이터 선(ink 1.25 실선)과 대비 4.68/4.00 */
+  --spark-grid-label:var(--muted);         /* 격자선 값 라벨 9px, 5.77/6.60 */
+  --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
+  --trade-buy:var(--accent); --trade-sell:var(--faint);
+  --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
+  --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
+}
+
+
+/* ===== 제안 토큰 (이 시안 전용, 정본 아님) ===== */
+:root,[data-theme]{
+  /* B · 카드 elevation: 기존 --shadow-card 를 그대로 쓴다(값을 새로 만들지 않는다) */
+  --p-card-elev:var(--shadow-card);
+  /* 권장 R · 카드 접지선(라이트만). 다크는 tonal 면이 맡으므로 none */
+  --p-card-ground:0 1px 0 rgba(15,35,40,.05),0 1px 3px rgba(15,35,40,.05);
+  /* D 안 전용: 막대 윗변 1px 하이라이트(라이트에서 값 끝 대비를 깎아 권장하지 않음) */
+  --p-mark-edge:inset 0 1px 0 rgba(255,255,255,.22);
+  --p-gloss-a:.26;           /* = --gloss 알파 */
+  --p-hl-a:.22;              /* SVG 막대 윗변 1px 알파 = --p-mark-edge */
+  --p-glow-a:55%;
+}
+[data-theme="dark"][data-theme="dark"]{
+  --p-card-ground:none;
+  --p-mark-edge:inset 0 1px 0 rgba(255,255,255,.12);
+  --p-gloss-a:.14;
+  --p-hl-a:.12;
+}
+
+/* ===== 페이지 틀 ===== */
+*{box-sizing:border-box}
+body{margin:0;background:#E4EAEA;color:#0F2328;font:14px/1.5 var(--f-ui)}
+.page{width:1460px;margin:0 auto;padding:24px 10px 48px}
+.page>h1{font-size:20px;font-weight:650;margin:0 0 4px}
+.page>p.lead{margin:0 0 20px;color:#2F4449;max-width:1100px}
+.opt{margin:0 0 28px}
+.opt>h2{font-size:16px;font-weight:650;margin:0 0 2px}
+.opt>p{margin:0 0 10px;color:#2F4449;font-size:13px;max-width:1300px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.panel{background:var(--canvas);color:var(--body);border-radius:12px;padding:14px;font-family:var(--f-ui)}
+.panel .cap{font-size:12px;color:var(--muted);margin:0 0 8px;font-weight:600}
+.grid{display:grid;grid-template-columns:260px 1fr;grid-template-rows:auto auto;gap:12px}
+.grid .row2{grid-column:1/-1;display:grid;grid-template-columns:.95fr 1.3fr 1.15fr;gap:12px}
+
+/* ===== 카드 (현행 = 03 §1-13: 1px hair, 반경 --r-panel, 그림자 없음) ===== */
+.card{position:relative;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:14px 16px;box-shadow:var(--card-shadow)}
+.card h3{margin:0 0 8px;font-size:13px;font-weight:650;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline}
+.card h3 small{font-weight:500;font-size:11px;color:var(--muted)}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.big{font-size:24px;font-weight:650;color:var(--ink);letter-spacing:-.01em}
+.rise{color:var(--rise)}.fall{color:var(--fall)}
+.eq{font-size:12px;color:var(--body);margin:6px 0 8px}
+
+/* H-04 4행 발산 막대 */
+.dv{display:grid;grid-template-columns:30px 1fr 70px;row-gap:6px;align-items:center;font-size:12px}
+.dv .lab{color:var(--muted)}
+.dv .val{text-align:right;font-weight:600;white-space:nowrap}
+.dv .tr{position:relative;height:10px}
+.dv .tr::before{content:"";position:absolute;left:var(--z);top:-3px;bottom:-3px;width:1px;background:var(--hair-strong)}
+.dv .tr i{position:absolute;top:0;height:10px;border-radius:2px}
+
+/* A-02 구간 띠 */
+.band{position:relative;height:12px;border-radius:999px;overflow:hidden;display:flex;margin:6px 0 2px}
+.band span{display:block;height:100%}
+.band .ok{background:var(--band-ok)}.band .pt{background:var(--band-part)}.band .wn{background:var(--band-warn)}
+.bandv{position:absolute;left:0;top:4px;height:4px;border-radius:2px;background:var(--bullet-value)}
+.bandl{position:absolute;top:-2px;bottom:-2px;border-left:1px dashed var(--bullet-limit)}
+.bandrow{font-size:11px;color:var(--muted);display:flex;justify-content:space-between}
+
+/* H-05 트리맵 */
+.tm{display:grid;grid-template-columns:3fr 2fr;gap:8px}
+.tm .mh{font-size:11px;color:var(--ink);margin:0 0 4px;font-weight:600}
+.tm .map{position:relative;height:132px}
+.tm .c{position:absolute;padding:4px 5px;font-size:10.5px;line-height:13px;overflow:hidden;color:var(--on-div-1)}
+.tm .c b{display:block;font-weight:600}
+.tm .c.top{box-shadow:inset 0 0 0 2px var(--div-top-ring),inset 0 0 0 3px var(--div-top-ring-inner);padding:5px 6px}
+
+/* 툴팁(떠 있는 면, surface-2 + shadow-pop) */
+.tip{position:absolute;z-index:5;background:var(--tooltip-bg);color:var(--tooltip-fg);border:1px solid var(--tooltip-line);box-shadow:var(--tooltip-shadow);border-radius:10px;padding:8px 10px;font-size:11px;min-width:128px;pointer-events:none}
+.tip .tl{color:var(--tooltip-label)}
+.tip .tv{font-size:15px;font-weight:650}
+
+svg{display:block;overflow:visible}
+svg text{font-family:var(--f-num);font-size:10px;fill:var(--muted)}
+
+/* ===== B · 카드 elevation (기존 --shadow-card) ===== */
+.o-B .card,.o-C .card,.o-D .card{box-shadow:var(--p-card-elev)}
+/* ===== R · 권장: 라이트 카드 접지 그림자 + 트랙 trough, 데이터 마크 평면 ===== */
+.o-R .card{box-shadow:var(--p-card-ground)}
+
+/* ===== C · 선 glow + 면 광택 ===== */
+.o-C .ln-main{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--glowc) var(--p-glow-a),transparent))}
+.o-C .dv .tr i,.o-C .tm .c,.o-C .band span{background-image:linear-gradient(180deg,var(--gloss),transparent 60%)}
+/* ===== D · 막대 윗변 하이라이트 + 트랙 trough + 트리맵 inset ===== */
+.o-D .dv .tr i{box-shadow:var(--p-mark-edge)}
+.o-D .band,.o-R .band{box-shadow:var(--trough)}
+.o-D .tm .c{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.10)}
+.o-D .tm .c.top{box-shadow:inset 0 0 0 2px var(--div-top-ring),inset 0 0 0 3px var(--div-top-ring-inner),inset 0 4px 0 rgba(255,255,255,.18)}
+.gl,.hl{display:none}
+.o-D .hl{display:inline}
+.o-C .gl{display:inline}
+
+/* ===== X · 반례(3D 인코딩) ===== */
+.x3d .note{font-size:11px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>입체감(depth) 시안 비교 · 같은 대시보드 조각, 라이트 / 다크</h1>
+<p class="lead">각 줄은 같은 데이터, 같은 토큰(src/styles/tokens.css 사본)이다. 바뀌는 것은 깊이 효과뿐이다. 카드 5종: 총자산 + 시장 몫 4행(H-04), 수익률 선 + 툴팁(P-02f), 월별 입출금 막대(A-09), 분리 트리맵(H-05), 자산 도넛(O-05) + 경고 기준 띠(A-02). 판단과 수치는 같은 폴더 README.md에 있다.</p>
+
+</div>
+<script>
+// 입체감 시안 그리기 — build-depth.mjs 가 depth.html 에 인라인한다. 외부 의존 없음.
+// 데이터는 시안 전용 고정값(합성). 화면 구조·색은 03 §1-6 · §3-3 규격을 줄여 옮겼다.
+(function () {
+  const OPTS = [
+    { k: "A", t: "A · 현행 기준(평면)", d: "정본 03 그대로. 카드는 1px hair 테두리만, 그림자 없음. 막대·트리맵·선은 단색 평면. 떠 있는 면(툴팁)만 --shadow-pop." },
+    { k: "B", t: "B · 카드 elevation만", d: "카드에 기존 토큰 --shadow-card(라이트 2겹 잉크 그림자, 다크 윗변 1px 하이라이트 + 검정 그림자)를 켠다. 데이터 마크는 A와 같다." },
+    { k: "C", t: "C · B + 선 glow · 면 광택", d: "B에 더해 수익률 주선에 같은 색 3px glow, 막대·트리맵 칸·띠에 기존 --gloss 세로 그라데이션(위 → 60% 지점 투명)." },
+    { k: "D", t: "D · B + 막대 윗변 하이라이트 · trough · 트리맵 inset", d: "B에 더해 굵기 8px 이상 막대에 윗변 1px 흰 하이라이트, 띠·트랙에 기존 --trough 오목 그림자, 트리맵 칸에 위 1px 밝게 · 아래 1px 어둡게 inset." },
+    { k: "R", t: "R · 권장안(데이터 마크 평면 + 라이트 카드 접지 그림자 + 트랙 trough)", d: "데이터 마크(선·막대·트리맵·도넛)는 A와 같이 평면이다. 카드는 라이트에서만 아주 옅은 접지 그림자(--p-card-ground, 실측 대비 1.04), 다크는 그림자 없이 기존 tonal 면. 값이 없는 바탕 트랙(경고 기준 띠)에만 기존 --trough 오목 그림자." },
+    { k: "X", t: "X · 반례: 3D 인코딩(원근 · 돌출)", d: "막대를 사선 투영으로 돌출하고 도넛을 기울였다. 같은 데이터인데 값 읽기가 틀어진다. 어떤 화면에도 쓰지 않는다." },
+  ];
+
+  // ---- 데이터 (합성, 고정) ----
+  let seed = 20261216; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const LINE = []; { let v = 0; for (let i = 0; i < 120; i++) { v += (rnd() - 0.47) * 0.55; if (i === 40) v -= 2.2; LINE.push(+v.toFixed(2)); } }
+  const FLOWS = [[320, -40], [180, 0], [260, -120], [90, -30], [400, -60], [150, -210], [220, -20], [310, -90], [120, 0], [280, -150], [200, -40], [350, -70]];
+  const DV = [["가격", 412], ["환", -96], ["배당", 38], ["기타", 0]];
+  const DONUT = [["국내 주식", 42, "--c1"], ["해외 주식", 31, "--c4"], ["채권", 15, "--c6"], ["현금성", 12, "--c5"]];
+  // 트리맵: 미리 배치한 칸(%) — [x, y, w, h, 단계, 이름, 금액, %, 상위5]
+  const TM_UP = [[0, 0, 58, 62, 4, "삼성전자", "+42만", "+6.1%", 1], [58, 0, 42, 62, 2, "기아", "+18만", "+2.4%", 1], [0, 62, 34, 38, 3, "", "", "+4.8%"], [34, 62, 33, 38, 1, "", "", "+1.1%"], [67, 62, 33, 38, 2, "", "", "+2.0%"]];
+  const TM_DN = [[0, 0, 100, 48, 3, "카카오", "−21만", "−5.2%", 1], [0, 48, 55, 52, 1, "LG", "−8만", "−0.9%"], [55, 48, 45, 52, 4, "", "", "−7.7%"]];
+
+  const css = (el, k) => getComputedStyle(el).getPropertyValue(k).trim();
+  let uid = 0;
+
+  function dvRows() {
+    const max = Math.max(...DV.map((r) => Math.abs(r[1]))), neg = Math.max(0, ...DV.map((r) => -r[1])), pos = Math.max(0, ...DV.map((r) => r[1]));
+    const z = (neg / (neg + pos)) * 100;
+    return DV.map(([l, v]) => {
+      const w = (Math.abs(v) / (neg + pos)) * 100, left = v >= 0 ? z : z - w;
+      const cls = v > 0 ? "rise" : v < 0 ? "fall" : "";
+      const bar = v === 0 ? `<i style="left:calc(${z}% - 1px);width:2px;background:var(--hair-strong)"></i>` : `<i style="left:${left}%;width:${w}%;background:var(${v > 0 ? "--bar-rise" : "--bar-fall"})"></i>`;
+      return `<span class="lab">${l}</span><span class="tr" style="--z:${z}%">${bar}</span><span class="val num ${cls}">${v > 0 ? "▲ +" : v < 0 ? "▼ −" : ""}${Math.abs(v)}만</span>`;
+    }).join("");
+  }
+
+  function lineSvg(W, H) {
+    const id = ++uid, pad = { l: 34, r: 8, t: 8, b: 16 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    const mn = Math.min(...LINE, 0), mx = Math.max(...LINE, 0), x = (i) => pad.l + (i / (LINE.length - 1)) * iw, y = (v) => pad.t + ((mx - v) / (mx - mn)) * ih;
+    const d = LINE.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+    const area = `${d}L${x(LINE.length - 1)},${y(0)}L${x(0)},${y(0)}Z`;
+    const y0 = y(0), ticks = [mn, 0, mx].map((v) => Math.round(v));
+    const ex = LINE.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v * 0.82 + 0.3).toFixed(1)}`).join("");
+    return `<svg width="${W}" height="${H}" aria-hidden="true">
+      <defs><clipPath id="up${id}"><rect x="0" y="0" width="${W}" height="${y0}"/></clipPath><clipPath id="dn${id}"><rect x="0" y="${y0}" width="${W}" height="${H}"/></clipPath></defs>
+      ${ticks.map((t) => `<text x="${pad.l - 6}" y="${y(t) + 3}" text-anchor="end">${t > 0 ? "+" : t < 0 ? "−" : ""}${Math.abs(t)}%</text>`).join("")}
+      <path d="${area}" clip-path="url(#up${id})" style="fill:color-mix(in srgb,var(--rise) 12%,transparent)"/>
+      <path d="${area}" clip-path="url(#dn${id})" style="fill:color-mix(in srgb,var(--fall) 12%,transparent)"/>
+      <line x1="${pad.l}" x2="${W - pad.r}" y1="${y0}" y2="${y0}" style="stroke:var(--hair-strong)" />
+      <path d="${ex}" fill="none" style="stroke:var(--muted);stroke-width:1.25;stroke-dasharray:6 3"/>
+      <g class="ln-main" style="--glowc:var(--rise)"><path d="${d}" clip-path="url(#up${id})" fill="none" style="stroke:var(--rise);stroke-width:1.75"/></g>
+      <g class="ln-main" style="--glowc:var(--fall)"><path d="${d}" clip-path="url(#dn${id})" fill="none" style="stroke:var(--fall);stroke-width:1.75"/></g>
+      <line x1="${x(96)}" x2="${x(96)}" y1="${pad.t}" y2="${pad.t + ih}" style="stroke:var(--ink);stroke-width:1" />
+      <circle cx="${x(96)}" cy="${y(LINE[96])}" r="3.5" style="fill:var(--ink);stroke:var(--surface);stroke-width:2"/>
+    </svg>`;
+  }
+
+  function flowSvg(W, H, panel) {
+    const id = ++uid, pad = { l: 4, r: 4, t: 6, b: 14 }, n = FLOWS.length, bw = (W - pad.l - pad.r) / n, mx = 420, mn = -220, ih = H - pad.t - pad.b;
+    const y = (v) => pad.t + ((mx - v) / (mx - mn)) * ih, y0 = y(0), w = Math.round(bw * 0.56);
+    const hl = (x0, top, ww) => `<rect class="hl" x="${x0}" y="${top}" width="${ww}" height="1" style="fill:rgba(255,255,255,var(--p-hl-a,.22))"/>`;
+    let s = `<svg width="${W}" height="${H}" aria-hidden="true"><defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:#fff;stop-opacity:var(--p-gloss-a)"/><stop offset=".6" style="stop-color:#fff;stop-opacity:0"/></linearGradient></defs>`;
+    FLOWS.forEach(([a, b], i) => {
+      const x0 = Math.round(pad.l + i * bw + (bw - w) / 2), net = a + b;
+      s += `<rect x="${x0}" y="${y(a)}" width="${w}" height="${y0 - y(a)}" rx="1.5" style="fill:var(--flow-in)"/>`;
+      s += `<rect class="gl" x="${x0}" y="${y(a)}" width="${w}" height="${y0 - y(a)}" rx="1.5" fill="url(#g${id})"/>` + hl(x0, y(a), w);
+      if (b) s += `<rect x="${x0}" y="${y0}" width="${w}" height="${y(b) - y0}" rx="1.5" style="fill:var(--flow-out)"/><rect class="gl" x="${x0}" y="${y0}" width="${w}" height="${y(b) - y0}" fill="url(#g${id})"/>`;
+      s += `<circle cx="${x0 + w / 2}" cy="${y(net)}" r="2.6" style="fill:var(--flow-net);stroke:var(--flow-net-ring);stroke-width:1.5"/>`;
+      if (i % 3 === 0) s += `<text x="${x0 + w / 2}" y="${H - 2}" text-anchor="middle">${i + 1}월</text>`;
+    });
+    s += `<line x1="0" x2="${W}" y1="${y0}" y2="${y0}" style="stroke:var(--hair-strong)"/></svg>`;
+    return s;
+  }
+
+  function donutSvg(S) {
+    const id = ++uid, r = S / 2 - 9, c = 2 * Math.PI * r, tot = DONUT.reduce((a, b) => a + b[1], 0);
+    let off = 0, s = `<svg width="${S}" height="${S}" aria-hidden="true"><defs><linearGradient id="dg${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:#fff;stop-opacity:var(--p-gloss-a)"/><stop offset=".6" style="stop-color:#fff;stop-opacity:0"/></linearGradient></defs><g transform="rotate(-90 ${S / 2} ${S / 2})">`;
+    DONUT.forEach(([, v, tok]) => { const L = (v / tot) * c; s += `<circle cx="${S / 2}" cy="${S / 2}" r="${r}" fill="none" style="stroke:var(${tok});stroke-width:14" stroke-dasharray="${L - 2} ${c - L + 2}" stroke-dashoffset="${-off}"/>`; off += L; });
+    s += `</g><circle class="gl" cx="${S / 2}" cy="${S / 2}" r="${r}" fill="none" stroke="url(#dg${id})" stroke-width="14"/>`;
+    s += `<text x="${S / 2}" y="${S / 2 + 4}" text-anchor="middle" style="fill:var(--ink);font-size:12px;font-weight:650">42%</text></svg>`;
+    return s;
+  }
+
+  function tmMap(cells, dir) {
+    return cells.map(([x, y, w, h, lv, nm, amt, pct, top]) => {
+      const fg = `var(--on-div-${lv})`;
+      const body = top ? `<b>${nm}</b>${amt}<br>${pct}` : nm ? `<b>${nm}</b>${pct}` : pct;
+      return `<div class="c${top ? " top" : ""}" style="left:calc(${x}% + 1px);top:calc(${y}% + 1px);width:calc(${w}% - 2px);height:calc(${h}% - 2px);background:var(--div-${dir}-${lv});color:${fg}">${body}</div>`;
+    }).join("");
+  }
+
+  function panelHtml() {
+    return `<div class="grid">
+      <section class="card kpi"><h3>총자산 <small>1개월</small></h3>
+        <div class="big num">1억 2,431만</div><div class="num rise" style="font-size:12px;font-weight:600">▲ +5,120만 · +4.30%</div>
+        <div class="eq num">증감 = 입금 4,766만 + 시장 354만</div><div class="dv num">${dvRows()}</div></section>
+      <section class="card ln"><h3>수익률 <small>최근 26.10.23 · 총자산 ▲ +3.12% · 재산정 제외 +2.86%</small></h3><div class="lnbox"></div>
+        <div class="tip" style="right:24px;top:42px"><div class="tl">26.09.18 · 총자산</div><div class="tv num rise">▲ +2.41%</div><div class="tl">재산정 제외 +2.18%</div></div></section>
+      <div class="row2">
+        <section class="card fl"><h3>월별 입출금 <small>입금 · 출금</small></h3><div class="flbox"></div></section>
+        <section class="card tmc"><h3>등락 <small>1개월 · 범위 ±10%</small></h3>
+          <div class="tm"><div><div class="mh"><span class="rise">▲</span> 상승 5</div><div class="map">${tmMap(TM_UP, "rise")}</div></div>
+          <div><div class="mh"><span class="fall">▼</span> 하락 3</div><div class="map">${tmMap(TM_DN, "fall")}</div></div></div></section>
+        <section class="card dn"><h3>자산 구성 <small>국내 주식 비중</small></h3>
+          <div style="display:flex;gap:12px;align-items:center"><div class="dnbox"></div>
+          <div style="font-size:11px;line-height:18px;white-space:nowrap">${DONUT.map(([n, v, t]) => `<div><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(${t});margin-right:6px"></i>${n} <span class="num" style="color:var(--ink)">${v}%</span></div>`).join("")}</div></div>
+          <div class="bandrow" style="margin-top:8px"><span>종목 쏠림</span><span class="num" style="color:var(--ink)">◐ 82%</span></div>
+          <div class="band"><span class="ok" style="width:60%"></span><span class="pt" style="width:22%"></span><span class="wn" style="width:18%"></span><i class="bandv" style="width:68%"></i><i class="bandl" style="left:82%"></i></div>
+        </section>
+      </div></div>`;
+  }
+
+  // ---- 반례 X: 사선 투영 막대 + 기울인 도넛 ----
+  function x3dHtml() {
+    const W = 300, H = 150, dx = 7, dy = -5, n = 6, vals = FLOWS.slice(0, n).map((f) => f[0]), mx = 420, bw = 28, gap = 16, base = H - 20;
+    let s = `<svg width="${W}" height="${H}" aria-hidden="true">`;
+    // 바닥 격자(원근 바닥면)
+    s += `<polygon points="10,${base} ${10 + n * (bw + gap)},${base} ${10 + n * (bw + gap) + dx * 3},${base + dy * 3} ${10 + dx * 3},${base + dy * 3}" style="fill:var(--sunk)"/>`;
+    vals.forEach((v, i) => {
+      const x0 = 18 + i * (bw + gap), h = (v / mx) * (H - 40), top = base - h;
+      s += `<polygon points="${x0 + bw},${base} ${x0 + bw + dx},${base + dy} ${x0 + bw + dx},${top + dy} ${x0 + bw},${top}" style="fill:color-mix(in oklab,var(--accent) 70%,#000)"/>`;
+      s += `<polygon points="${x0},${top} ${x0 + dx},${top + dy} ${x0 + bw + dx},${top + dy} ${x0 + bw},${top}" style="fill:color-mix(in oklab,var(--accent) 60%,#fff)"/>`;
+      s += `<rect x="${x0}" y="${top}" width="${bw}" height="${h}" style="fill:var(--accent)"/>`;
+      s += `<text x="${x0 + bw / 2}" y="${H - 4}" text-anchor="middle">${i + 1}월</text>`;
+    });
+    s += `<line x1="10" x2="${W - 10}" y1="${base - (300 / mx) * (H - 40) + dy}" y2="${base - (300 / mx) * (H - 40) + dy}" style="stroke:var(--q-bad);stroke-dasharray:3 2"/>`;
+    s += `<text x="12" y="${base - (300 / mx) * (H - 40) + dy - 4}" style="fill:var(--q-bad)">300 눈금(뒷면 기준)</text></svg>`;
+    // 기울인 도넛(타원 + 옆면) — 앞쪽 조각이 커 보인다
+    const cx = 110, cy = 62, rx = 90, ry = 38, th = 14, tot = DONUT.reduce((a, b) => a + b[1], 0);
+    let a0 = -Math.PI / 2 + 0.9, p = `<svg width="230" height="130" aria-hidden="true">`;
+    const pt = (a, k = 1, yo = 0) => `${(cx + Math.cos(a) * rx * k).toFixed(1)},${(cy + Math.sin(a) * ry * k + yo).toFixed(1)}`;
+    const segs = DONUT.map(([, v, t]) => { const a1 = a0 + (v / tot) * 2 * Math.PI, r = [a0, a1, t]; a0 = a1; return r; });
+    segs.forEach(([s0, s1, t]) => { let side = ""; for (let a = s0; a <= s1 + 1e-6; a += 0.05) side += pt(Math.min(a, s1)) + " "; for (let a = s1; a >= s0 - 1e-6; a -= 0.05) side += pt(Math.max(a, s0), 1, th) + " "; p += `<polygon points="${side}" style="fill:color-mix(in oklab,var(${t}) 70%,#000)"/>`; });
+    segs.forEach(([s0, s1, t]) => { let top = ""; for (let a = s0; a <= s1 + 1e-6; a += 0.05) top += pt(Math.min(a, s1)) + " "; for (let a = s1; a >= s0 - 1e-6; a -= 0.05) top += pt(Math.max(a, s0), 0.55) + " "; p += `<polygon points="${top}" style="fill:var(${t});stroke:var(--surface);stroke-width:1"/>`; });
+    p += `</svg>`;
+    return `<div class="grid x3d" style="grid-template-columns:1fr 1fr"><section class="card"><h3>월별 입금 <small>사선 돌출</small></h3>${s}<div class="note">막대 윗면이 뒤로 밀려 앞면 높이와 뒷면 눈금 중 어느 쪽을 읽을지 모호하다(Zacks 외 1998, Fischer 2000).</div></section>
+      <section class="card"><h3>자산 구성 <small>기울인 도넛</small></h3>${p}<div class="note">같은 42 · 31 · 15 · 12%인데 앞쪽 조각(옆면이 보이는 쪽)이 크게 보인다. 각도가 투영으로 찌그러진다(Siegrist 1996).</div></section></div>`;
+  }
+
+  // ---- 조립 ----
+  const root = document.querySelector(".page");
+  OPTS.forEach((o) => {
+    const sec = document.createElement("section"); sec.className = "opt"; sec.id = "opt-" + o.k;
+    sec.innerHTML = `<h2>${o.t}</h2><p>${o.d}</p><div class="pair">${["light", "dark"].map((th) => `<div class="panel o-${o.k}" data-theme="${th}" data-sign="kr" data-opt="${o.k}"><div class="cap">${o.k} · ${th === "light" ? "라이트" : "다크"}</div>${o.k === "X" ? x3dHtml() : panelHtml()}</div>`).join("")}</div>`;
+    root.appendChild(sec);
+  });
+  document.querySelectorAll(".panel").forEach((p) => {
+    const lb = p.querySelector(".lnbox"); if (!lb) return;
+    lb.innerHTML = lineSvg(lb.clientWidth, 152);
+    const fb = p.querySelector(".flbox"); fb.innerHTML = flowSvg(fb.clientWidth, 150, p);
+    p.querySelector(".dnbox").innerHTML = donutSvg(84);
+  });
+  // ?only=A,B&theme=dark → 측정용 필터
+  const q = new URLSearchParams(location.search);
+  if (q.get("only")) { const keep = q.get("only").split(","); document.querySelectorAll(".opt").forEach((s) => { if (!keep.includes(s.id.slice(4))) s.remove(); }); }
+  document.documentElement.dataset.ready = "1";
+})();
+
+</script>
+</body>
+</html>

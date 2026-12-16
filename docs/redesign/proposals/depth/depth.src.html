@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제안 · 입체감(depth) 시안 비교</title>
+<style>
+/* ===== 토큰 사본: src/styles/tokens.css (build-depth.mjs가 패널 단위로 범위를 바꿔 넣는다) ===== */
+/*@@TOKENS@@*/
+
+/* ===== 제안 토큰 (이 시안 전용, 정본 아님) ===== */
+:root,[data-theme]{
+  /* B · 카드 elevation: 기존 --shadow-card 를 그대로 쓴다(값을 새로 만들지 않는다) */
+  --p-card-elev:var(--shadow-card);
+  /* 권장 R · 카드 접지선(라이트만). 다크는 tonal 면이 맡으므로 none */
+  --p-card-ground:0 1px 0 rgba(15,35,40,.05),0 1px 3px rgba(15,35,40,.05);
+  /* D 안 전용: 막대 윗변 1px 하이라이트(라이트에서 값 끝 대비를 깎아 권장하지 않음) */
+  --p-mark-edge:inset 0 1px 0 rgba(255,255,255,.22);
+  --p-gloss-a:.26;           /* = --gloss 알파 */
+  --p-hl-a:.22;              /* SVG 막대 윗변 1px 알파 = --p-mark-edge */
+  --p-glow-a:55%;
+}
+[data-theme="dark"][data-theme="dark"]{
+  --p-card-ground:none;
+  --p-mark-edge:inset 0 1px 0 rgba(255,255,255,.12);
+  --p-gloss-a:.14;
+  --p-hl-a:.12;
+}
+
+/* ===== 페이지 틀 ===== */
+*{box-sizing:border-box}
+body{margin:0;background:#E4EAEA;color:#0F2328;font:14px/1.5 var(--f-ui)}
+.page{width:1460px;margin:0 auto;padding:24px 10px 48px}
+.page>h1{font-size:20px;font-weight:650;margin:0 0 4px}
+.page>p.lead{margin:0 0 20px;color:#2F4449;max-width:1100px}
+.opt{margin:0 0 28px}
+.opt>h2{font-size:16px;font-weight:650;margin:0 0 2px}
+.opt>p{margin:0 0 10px;color:#2F4449;font-size:13px;max-width:1300px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.panel{background:var(--canvas);color:var(--body);border-radius:12px;padding:14px;font-family:var(--f-ui)}
+.panel .cap{font-size:12px;color:var(--muted);margin:0 0 8px;font-weight:600}
+.grid{display:grid;grid-template-columns:260px 1fr;grid-template-rows:auto auto;gap:12px}
+.grid .row2{grid-column:1/-1;display:grid;grid-template-columns:.95fr 1.3fr 1.15fr;gap:12px}
+
+/* ===== 카드 (현행 = 03 §1-13: 1px hair, 반경 --r-panel, 그림자 없음) ===== */
+.card{position:relative;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:14px 16px;box-shadow:var(--card-shadow)}
+.card h3{margin:0 0 8px;font-size:13px;font-weight:650;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline}
+.card h3 small{font-weight:500;font-size:11px;color:var(--muted)}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.big{font-size:24px;font-weight:650;color:var(--ink);letter-spacing:-.01em}
+.rise{color:var(--rise)}.fall{color:var(--fall)}
+.eq{font-size:12px;color:var(--body);margin:6px 0 8px}
+
+/* H-04 4행 발산 막대 */
+.dv{display:grid;grid-template-columns:30px 1fr 70px;row-gap:6px;align-items:center;font-size:12px}
+.dv .lab{color:var(--muted)}
+.dv .val{text-align:right;font-weight:600;white-space:nowrap}
+.dv .tr{position:relative;height:10px}
+.dv .tr::before{content:"";position:absolute;left:var(--z);top:-3px;bottom:-3px;width:1px;background:var(--hair-strong)}
+.dv .tr i{position:absolute;top:0;height:10px;border-radius:2px}
+
+/* A-02 구간 띠 */
+.band{position:relative;height:12px;border-radius:999px;overflow:hidden;display:flex;margin:6px 0 2px}
+.band span{display:block;height:100%}
+.band .ok{background:var(--band-ok)}.band .pt{background:var(--band-part)}.band .wn{background:var(--band-warn)}
+.bandv{position:absolute;left:0;top:4px;height:4px;border-radius:2px;background:var(--bullet-value)}
+.bandl{position:absolute;top:-2px;bottom:-2px;border-left:1px dashed var(--bullet-limit)}
+.bandrow{font-size:11px;color:var(--muted);display:flex;justify-content:space-between}
+
+/* H-05 트리맵 */
+.tm{display:grid;grid-template-columns:3fr 2fr;gap:8px}
+.tm .mh{font-size:11px;color:var(--ink);margin:0 0 4px;font-weight:600}
+.tm .map{position:relative;height:132px}
+.tm .c{position:absolute;padding:4px 5px;font-size:10.5px;line-height:13px;overflow:hidden;color:var(--on-div-1)}
+.tm .c b{display:block;font-weight:600}
+.tm .c.top{box-shadow:inset 0 0 0 2px var(--div-top-ring),inset 0 0 0 3px var(--div-top-ring-inner);padding:5px 6px}
+
+/* 툴팁(떠 있는 면, surface-2 + shadow-pop) */
+.tip{position:absolute;z-index:5;background:var(--tooltip-bg);color:var(--tooltip-fg);border:1px solid var(--tooltip-line);box-shadow:var(--tooltip-shadow);border-radius:10px;padding:8px 10px;font-size:11px;min-width:128px;pointer-events:none}
+.tip .tl{color:var(--tooltip-label)}
+.tip .tv{font-size:15px;font-weight:650}
+
+svg{display:block;overflow:visible}
+svg text{font-family:var(--f-num);font-size:10px;fill:var(--muted)}
+
+/* ===== B · 카드 elevation (기존 --shadow-card) ===== */
+.o-B .card,.o-C .card,.o-D .card{box-shadow:var(--p-card-elev)}
+/* ===== R · 권장: 라이트 카드 접지 그림자 + 트랙 trough, 데이터 마크 평면 ===== */
+.o-R .card{box-shadow:var(--p-card-ground)}
+
+/* ===== C · 선 glow + 면 광택 ===== */
+.o-C .ln-main{filter:drop-shadow(0 0 3px color-mix(in srgb,var(--glowc) var(--p-glow-a),transparent))}
+.o-C .dv .tr i,.o-C .tm .c,.o-C .band span{background-image:linear-gradient(180deg,var(--gloss),transparent 60%)}
+/* ===== D · 막대 윗변 하이라이트 + 트랙 trough + 트리맵 inset ===== */
+.o-D .dv .tr i{box-shadow:var(--p-mark-edge)}
+.o-D .band,.o-R .band{box-shadow:var(--trough)}
+.o-D .tm .c{box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.10)}
+.o-D .tm .c.top{box-shadow:inset 0 0 0 2px var(--div-top-ring),inset 0 0 0 3px var(--div-top-ring-inner),inset 0 4px 0 rgba(255,255,255,.18)}
+.gl,.hl{display:none}
+.o-D .hl{display:inline}
+.o-C .gl{display:inline}
+
+/* ===== X · 반례(3D 인코딩) ===== */
+.x3d .note{font-size:11px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>입체감(depth) 시안 비교 · 같은 대시보드 조각, 라이트 / 다크</h1>
+<p class="lead">각 줄은 같은 데이터, 같은 토큰(src/styles/tokens.css 사본)이다. 바뀌는 것은 깊이 효과뿐이다. 카드 5종: 총자산 + 시장 몫 4행(H-04), 수익률 선 + 툴팁(P-02f), 월별 입출금 막대(A-09), 분리 트리맵(H-05), 자산 도넛(O-05) + 경고 기준 띠(A-02). 판단과 수치는 같은 폴더 README.md에 있다.</p>
+<!--@@OPTIONS@@-->
+</div>
+<script>
+/*@@SCRIPT@@*/
+</script>
+</body>
+</html>

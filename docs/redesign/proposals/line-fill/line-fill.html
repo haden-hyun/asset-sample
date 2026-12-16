@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ko" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제안 · 꺾은선 면 채움 그라데이션 비교</title>
+<style>
+/* 토큰 — src/styles/tokens.css 에서 필요한 값만 복사(2026-12-16, F2 반영본). 라이트 · 다크를 한 화면에 나란히 두려고 :root 대신 .th-light / .th-dark 에 건다 */
+.th-light{
+  --canvas:#F2F6F6; --surface:#FFFFFF; --sunk:#E8EFEF; --hair:#DCE5E4; --hair-strong:#7D9A96;
+  --ink:#0F2328; --body:#2F4449; --muted:#56696E; --faint:#7A8D90;
+  --accent:#0F766E; --red:#C8213A; --blue:#1F5FCC; --green:#2A7330;
+  --gloss:rgba(255,255,255,.26); --drop-sm:drop-shadow(0 1px 1.5px rgba(15,35,40,.22));
+  --series-deposit:#4C9E91;
+  --accent-area:color-mix(in srgb,var(--accent) 14%,transparent);
+  /* 제안 토큰(정본에 없음) — 그라데이션 위끝 불투명도. 아래끝은 늘 0 */
+  --series-area-op:.18; --pl-area-op:.18; --dd-area-op:.12; --price-area-op:.16;
+}
+.th-dark{
+  --canvas:#0A1214; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70;
+  --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;
+  --accent:#2DD4BF; --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;
+  --gloss:rgba(255,255,255,.14); --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5));
+  --series-deposit:#2A7A70;
+  --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
+  --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;
+  color-scheme:dark;
+}
+/* 손익 색 — 컴포넌트는 --rise/--fall 만. 테마 블록과 같은 요소에서 풀어야 테마별 red/blue 를 잡는다 */
+.th-light,.th-dark{--rise:var(--red);--fall:var(--blue)}
+[data-sign="global"] .th-light,[data-sign="global"] .th-dark{--rise:var(--green);--fall:var(--red)}
+.th-light,.th-dark{
+  --series-area:var(--accent-area); --ref-line:var(--muted); --spark-grid:var(--faint);
+  --dd-line:var(--ink); --dd-area:color-mix(in srgb,var(--ink) 8%,transparent); --line-excl:var(--muted);
+}
+
+/* 페이지 */
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.55 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;background:#F2F6F6;color:#0F2328}
+.page{max-width:1480px;margin:0 auto;padding:28px 32px 64px}
+h1{font-size:22px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:17px;margin:40px 0 4px;letter-spacing:-.01em}
+.lead{color:#56696E;margin:0 0 16px;max-width:980px}
+.bar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:12px 0 8px;font-size:13px}
+.seg{display:inline-flex;border:1px solid #7D9A96;border-radius:999px;padding:2px}
+.seg button{font:inherit;border:0;background:none;padding:3px 12px;border-radius:999px;color:#56696E;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#0F766E;color:#fff;font-weight:600}
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:12px 0 0}
+.key{background:#fff;border:1px solid #DCE5E4;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#2F4449}
+.key b{display:block;font-size:13.5px;color:#0F2328;margin-bottom:2px}
+.note{font-size:12.5px;color:#56696E;margin:4px 0 10px;max-width:1100px}
+.grid{display:grid;grid-template-columns:64px repeat(5,minmax(0,1fr));gap:8px;align-items:stretch}
+.rowlab{writing-mode:vertical-rl;font-size:12px;color:#56696E;text-align:center;align-self:center}
+.cell{border-radius:10px;padding:10px 10px 6px;border:1px solid var(--hair);background:var(--surface);color:var(--ink);position:relative;min-width:0}
+.cell h3{margin:0;font-size:12.5px;font-weight:650;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cell p{margin:1px 0 6px;font-size:11px;color:var(--muted);min-height:16px}
+.tag{font-size:10px;font-weight:600;border-radius:4px;padding:0 5px;line-height:16px}
+.tag.canon{border:1px solid var(--hair-strong);color:var(--body)}
+.tag.rec{background:var(--accent);color:var(--surface)}
+.tag.no{border:1px dashed var(--muted);color:var(--muted)}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.ax{font:10px/1 system-ui,sans-serif;fill:var(--muted);font-variant-numeric:tabular-nums}
+.colhead{font-size:12px;font-weight:650;color:#2F4449;padding:0 2px}
+.demo{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:900px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;max-width:1100px}
+.strip .cell{padding:8px}
+.strip svg{height:320px}
+table{border-collapse:collapse;font-size:12.5px;margin:8px 0}
+td,th{border-bottom:1px solid #DCE5E4;padding:4px 10px;text-align:left}
+th{color:#56696E;font-weight:600}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#E8EFEF;padding:0 4px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>꺾은선 면 채움 — 단색 vs 그라데이션 비교</h1>
+  <p class="lead">같은 합성 데이터로 앱의 꺾은선 5종을 다섯 가지 면 처리로 그렸다. 위 줄은 라이트, 아래 줄은 다크다. 규격·근거·권장값은 같은 폴더의 <code>README.md</code>, 대비·밴딩 수치는 <code>fill-audit.mjs</code> 출력이다. 이 파일은 제안이며 정본(01~06)이 아니다.</p>
+  <div class="bar">
+    <span>상승색</span>
+    <span class="seg" role="group" aria-label="상승색"><button data-sign="kr" aria-pressed="true">kr 상승 빨강</button><button data-sign="global" aria-pressed="false">global 상승 초록</button></span>
+    <span class="note" style="margin:0">태그: <b>정본</b> = 지금 정본 · 시안의 처리, <b>권장</b> = 이 제안의 권장, <b>비권장</b> = 기각 후보</span>
+  </div>
+  <div class="keys">
+    <div class="key"><b>A 단색 면</b>한 불투명도로 기준까지 채운다. H-06 <code>--accent-area</code> 14 / 20%, P-02f 손익색 12%, P-04f ink 8%</div>
+    <div class="key"><b>B 세로 그라데이션</b>플롯 위(극값) n% → 플롯 바닥 0%. 기준선 위치와 무관한 한 방향</div>
+    <div class="key"><b>C 기존 sample 재현</b><code>main</code> 브랜치 방식: 극값 30% → 기준 2~3% + 선 <code>drop-shadow</code>(광택선)</div>
+    <div class="key"><b>D 기준선 분리 그라데이션</b>기준(0 · 평단 · 시작값 · 원금)에서 0% → 극값 쪽 n%. 위는 상승색, 아래는 하락색</div>
+    <div class="key"><b>E 면 없음</b>선만. 기준선 · 격자만 남는다</div>
+  </div>
+
+  <section id="s-trend"><h2>1. 홈 H-06 자산 추이 — y축이 0에서 시작하지 않는다</h2>
+    <p class="note">평가금 ink 2px + 넣은 원금 점선. y축은 값 범위에 맞춘 비영점 축(시안 <code>niceMoney</code>)이라 면 바닥은 '0원'이 아니라 축 아래 끝이다. D는 기준을 원금 계단으로 잡아 평가금과 원금 사이(= 손익)만 칠한다(<code>main</code> <code>drawTrend2</code>의 손익 띠를 그라데이션으로).</p>
+    <div class="grid" data-kind="trend"></div></section>
+
+  <section id="s-spark"><h2>2. 스파크라인 — H-07 시장 타일 · 보유 3개월 추이</h2>
+    <p class="note">타일 스파크(플롯 높이 약 60) 크기로 그렸다. 데이터 선 ink 1.25, 격자 <code>--spark-grid</code> faint 점선. 지수는 기간 시작값이 D의 기준이다. 보유 표 스파크(72×20)는 이보다 더 작다.</p>
+    <div class="grid" data-kind="spark"></div></section>
+
+  <section id="s-ret"><h2>3. 성과 P-02f 누적 수익률 — 0이 기간 시작, 0선이 있다</h2>
+    <p class="note">주선은 0 위 <code>--rise</code> · 아래 <code>--fall</code>(0선 클립), 재산정 제외 선 muted <code>6 3</code>. 정본은 같은 색 12% 단색 면(A).</p>
+    <div class="grid" data-kind="ret"></div></section>
+
+  <section id="s-dd"><h2>4. 성과 P-04f 하락 폭 — 늘 0 이하, ink 계열</h2>
+    <p class="note">0선이 위 끝이다. 정본은 ink 8% 단색(A). C는 <code>main</code>이 하락 폭을 <code>--fall</code> 선 + 면으로 그리던 방식이다(재설계에서 위험 지표라 ink로 바꿨다, 03 §1-6).</p>
+    <div class="grid" data-kind="dd"></div></section>
+
+  <section id="s-drawer"><h2>5. 종목 드로어 O2a 종가 차트 — 기준이 평단(비영점 가격축)</h2>
+    <p class="note">선은 평단 위 <code>--rise</code> · 아래 <code>--fall</code>, 평단 점선 <code>--ref-line</code>. 정본 시안(06)은 면 없음(E). C는 <code>main</code> <code>PriceDrawer.jsx</code> 방식.</p>
+    <div class="grid" data-kind="drawer"></div></section>
+
+  <section id="s-why"><h2>근거 ① 비영점 축의 면은 크기를 부풀린다 (H-06 데이터)</h2>
+    <p class="note">같은 평가금 시계열을 단색 면으로 그렸다. 왼쪽은 y축 0부터, 오른쪽은 시안처럼 값 범위에 맞춘 축이다. 면 높이의 '처음 : 끝' 비가 실제 값의 비와 얼마나 다른지 아래에 계산해 적었다.</p>
+    <div class="demo th-light" id="demo"></div></section>
+
+  <section id="s-band"><h2>근거 ② 다크 밴딩 확대 (면 높이 300px, 다크)</h2>
+    <p class="note">세로로 길게 늘여 8비트 계단이 보이는지 확인한다. 수치(단 수 · 띠 폭 · 이웃 단계 ΔE00)는 README §4.</p>
+    <div class="strip th-dark" id="strip"></div></section>
+</div>
+
+<script>
+/* ── 합성 데이터(시드 고정) ── */
+let seed = 20261216;
+const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return u - 3; };
+function walk(n, start, drift, vol) { const a = [start]; for (let i = 1; i < n; i++) a.push(a[i - 1] * (1 + drift + vol * gauss())); return a; }
+
+// H-06: 주 53점, 평가금 + 원금 계단
+const T_DEP = [], T_VAL = [];
+{ let dep = 8.6e7, val = 8.75e7; for (let i = 0; i < 53; i++) { if (i % 9 === 4) dep += 1.1e6; val = val * (1 + 0.0012 + 0.012 * gauss() * 0.7) + (i % 9 === 4 ? 1.1e6 : 0); T_DEP.push(dep); T_VAL.push(val); } const k = 1e8 / T_VAL[52]; T_VAL.forEach((v, i) => (T_VAL[i] = v * k)); }
+// 스파크: 22거래일 지수
+const SPARK = walk(22, 3560, -0.0018, 0.009);
+// P-02f: 300일 누적 수익률(%) — 초반 0 아래로 내려갔다 올라온다
+const RET = [], EXC = [];
+{ let nav = 1; for (let i = 0; i < 300; i++) { const d = i < 70 ? -0.0011 : 0.0006; nav *= 1 + d + 0.0065 * gauss() * 0.6; RET.push((nav - 1) * 100); } RET.forEach((v, i) => EXC.push(v * 0.86 - (i > 150 ? 0.6 : 0))); }
+// P-04f: RET 의 nav 로 하락 폭(%)
+const DD = []; { let pk = -Infinity; RET.forEach((r) => { const nav = 1 + r / 100; pk = Math.max(pk, nav); DD.push((nav / pk - 1) * 100); }); }
+// O2a: 종가 180점, 평단 207,031
+const PX = walk(180, 196000, 0.0017, 0.011), REF = 207031;
+
+/* ── 공통 그리기 ── */
+const f1 = (n) => n.toFixed(1);
+let uid = 0;
+const path = (vs, X, Y) => vs.map((v, i) => `${i ? "L" : "M"}${f1(X(i))},${f1(Y(v))}`).join("");
+const grad = (id, y1, y2, color, o1, o2) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${f1(y1)}" x2="0" y2="${f1(y2)}"><stop offset="0" style="stop-color:var(${color});stop-opacity:${o1}"/><stop offset="1" style="stop-color:var(${color});stop-opacity:${o2}"/></linearGradient>`;
+function nice(lo, hi, n) {
+  const raw = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 2.5, 5, 10].map((m) => m * p).find((x) => x >= raw);
+  const a = Math.floor(lo / st) * st, b = Math.ceil(hi / st) * st, t = []; for (let v = a; v <= b + st / 2; v += st) t.push(+v.toFixed(6)); return { a, b, t };
+}
+const man = (v) => (v >= 1e8 ? (v / 1e8).toFixed(v % 1e8 ? 2 : 0).replace(/\.?0+$/, "") + "억" : Math.round(v / 1e4).toLocaleString("ko-KR") + "만");
+
+/* 차트마다 (변형 → SVG). 변형: A 단색 · B 세로 그라데이션 · C 기존 sample · D 기준 분리 · E 없음 */
+const KINDS = {
+  trend: {
+    canon: "A", rec: "B", no: "C",
+    sub: { A: "--accent-area 14 / 20% → 축 바닥", B: "accent 위 18 / 24% → 바닥 0%", C: "accent 30% → 2% + 선 그림자", D: "원금 기준 위 상승 · 아래 하락 18 / 22% → 0%", E: "평가금 선 + 원금 점선만" },
+    draw(v) {
+      const W = 300, H = 170, L = 4, R = 40, T = 8, B = 18, id = "g" + uid++;
+      const { a, b, t } = nice(Math.min(...T_VAL, ...T_DEP), Math.max(...T_VAL, ...T_DEP), 4);
+      const X = (i) => L + (i / 52) * (W - L - R), Y = (x) => T + (1 - (x - a) / (b - a)) * (H - T - B), yb = Y(a), ytop = Y(Math.max(...T_VAL));
+      let s = t.map((x) => `<line x1="${L}" x2="${W - R + 4}" y1="${f1(Y(x))}" y2="${f1(Y(x))}" stroke="var(--hair)"/><text class="ax" x="${W}" y="${f1(Y(x) + 3.5)}" text-anchor="end">${man(x)}</text>`).join("");
+      const lv = path(T_VAL, X, Y), area = `${lv}L${f1(X(52))},${f1(yb)}L${f1(X(0))},${f1(yb)}Z`;
+      const sp = []; T_DEP.forEach((d, i) => { if (i) sp.push([X(i), Y(T_DEP[i - 1])]); sp.push([X(i), Y(d)]); });
+      const ld = sp.map(([x, y], i) => `${i ? "L" : "M"}${f1(x)},${f1(y)}`).join("");
+      let defs = "", fill = "";
+      if (v === "A") fill = `<path d="${area}" fill="var(--series-area)"/>`;
+      if (v === "B") { defs = grad(id, ytop, yb, "--accent", "var(--series-area-op)", 0); fill = `<path d="${area}" fill="url(#${id})"/>`; }
+      if (v === "C") { defs = grad(id, ytop, yb, "--accent", .30, .02); fill = `<path d="${area}" fill="url(#${id})"/>`; }
+      if (v === "D") {
+        const band = lv + sp.slice().reverse().map(([x, y]) => `L${f1(x)},${f1(y)}`).join("") + "Z";
+        const cu = `${ld}L${W},${f1(sp.at(-1)[1])}L${W},0L0,0L0,${f1(sp[0][1])}Z`, cd = `${ld}L${W},${f1(sp.at(-1)[1])}L${W},${H}L0,${H}L0,${f1(sp[0][1])}Z`;
+        const gap = Math.max(...T_VAL.map((x, i) => Math.abs(Y(x) - Y(T_DEP[i]))));
+        defs = `<clipPath id="${id}u"><path d="${cu}"/></clipPath><clipPath id="${id}d"><path d="${cd}"/></clipPath>` +
+          grad(id + "gu", Y(T_DEP.at(-1)) - gap, Y(T_DEP.at(-1)), "--rise", "var(--pl-area-op)", 0) + grad(id + "gd", Y(T_DEP[0]) + gap, Y(T_DEP[0]), "--fall", "var(--pl-area-op)", 0);
+        fill = `<path d="${band}" fill="url(#${id}gu)" clip-path="url(#${id}u)"/><path d="${band}" fill="url(#${id}gd)" clip-path="url(#${id}d)"/>`;
+      }
+      s += fill + `<path d="${ld}" fill="none" stroke="var(--series-deposit)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+      s += `<path d="${lv}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"${v === "C" ? ' style="filter:var(--drop-sm)"' : ""}/>`;
+      s += `<circle cx="${f1(X(52))}" cy="${f1(Y(T_VAL[52]))}" r="3.5" fill="var(--ink)" stroke="var(--surface)" stroke-width="2"/>`;
+      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="자산 추이 ${v}안"><defs>${defs}</defs>${s}</svg>`;
+    },
+  },
+  spark: {
+    canon: "E", rec: "E", no: "C",
+    sub: { A: "--accent-area 단색 → 바닥", B: "accent 18 / 24% → 0%", C: "accent 30% → 2% + 선 그림자", D: "시작값 기준 위 · 아래 손익색", E: "선 + 격자만 (정본)" },
+    draw(v) {
+      const W = 150, H = 62, R = 26, T = 4, B = 4, id = "g" + uid++, n = SPARK.length;
+      const lo = Math.min(...SPARK), hi = Math.max(...SPARK);
+      const X = (i) => (i / (n - 1)) * (W - R), Y = (x) => T + (1 - (x - lo) / (hi - lo)) * (H - T - B), yb = H - B, y0 = Y(SPARK[0]);
+      let s = [3400, 3500].filter((x) => x > lo && x < hi).map((x) => `<line x1="0" x2="${W - R}" y1="${f1(Y(x))}" y2="${f1(Y(x))}" stroke="var(--spark-grid)" stroke-dasharray="2 2"/><text class="ax" style="font-size:9px" x="${W}" y="${f1(Y(x) + 3)}" text-anchor="end">${x.toLocaleString("ko-KR")}</text>`).join("");
+      const lv = path(SPARK, X, Y), area = `${lv}L${f1(X(n - 1))},${yb}L0,${yb}Z`, zarea = `${lv}L${f1(X(n - 1))},${f1(y0)}L0,${f1(y0)}Z`;
+      let defs = "", fill = "";
+      if (v === "A") fill = `<path d="${area}" fill="var(--series-area)"/>`;
+      if (v === "B") { defs = grad(id, T, yb, "--accent", "var(--series-area-op)", 0); fill = `<path d="${area}" fill="url(#${id})"/>`; }
+      if (v === "C") { defs = grad(id, T, yb, "--accent", .30, .02); fill = `<path d="${area}" fill="url(#${id})"/>`; }
+      if (v === "D") {
+        defs = `<clipPath id="${id}u"><rect width="${W}" height="${f1(y0)}"/></clipPath><clipPath id="${id}d"><rect y="${f1(y0)}" width="${W}" height="${H}"/></clipPath>` + grad(id + "gu", T, y0, "--rise", "var(--pl-area-op)", 0) + grad(id + "gd", yb, y0, "--fall", "var(--pl-area-op)", 0);
+        fill = `<path d="${zarea}" fill="url(#${id}gu)" clip-path="url(#${id}u)"/><path d="${zarea}" fill="url(#${id}gd)" clip-path="url(#${id}d)"/><line x1="0" x2="${W - R}" y1="${f1(y0)}" y2="${f1(y0)}" stroke="var(--hair-strong)"/>`;
+      }
+      s += fill + `<path d="${lv}" fill="none" stroke="var(--ink)" stroke-width="1.25" stroke-linejoin="round"${v === "C" ? ' style="filter:var(--drop-sm)"' : ""}/>`;
+      return `<div style="display:flex;gap:8px;align-items:center"><div style="width:84px;flex:none;font-size:11px;line-height:1.35"><div>코스피</div><div style="font-size:15px;font-weight:600">${SPARK.at(-1).toLocaleString("ko-KR", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}</div><div style="color:var(--fall)">▼ −4.24%</div></div><svg style="flex:1;min-width:0" viewBox="0 0 ${W} ${H}" role="img" aria-label="스파크 ${v}안">${defs ? `<defs>${defs}</defs>` : ""}${s}</svg></div>`;
+    },
+  },
+  ret: {
+    canon: "A", rec: "D", no: "C",
+    sub: { A: "손익색 12% 단색 (정본)", B: "플롯 위 → 바닥 한 방향 18 / 22% → 0%", C: "극값 30% → 0선 2% + 선 그림자", D: "0선 0% → 극값 18 / 22%", E: "선만" },
+    draw(v) {
+      const W = 300, H = 170, L = 34, R = 8, T = 8, B = 16, id = "g" + uid++, n = RET.length;
+      const lo = Math.min(0, ...RET, ...EXC), hi = Math.max(0, ...RET, ...EXC), { a, b, t } = nice(lo, hi, 4);
+      const X = (i) => L + (i / (n - 1)) * (W - L - R), Y = (x) => T + (1 - (x - a) / (b - a)) * (H - T - B), y0 = Y(0), yT = Y(Math.max(...RET)), yB = Y(Math.min(...RET));
+      let s = t.map((x) => `<line x1="${L}" x2="${W - R}" y1="${f1(Y(x))}" y2="${f1(Y(x))}" stroke="${x === 0 ? "var(--hair-strong)" : "var(--hair)"}"${x === 0 ? "" : ' stroke-dasharray="2 3"'}/><text class="ax" x="${L - 5}" y="${f1(Y(x) + 3.5)}" text-anchor="end">${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x)}%</text>`).join("");
+      const lv = path(RET, X, Y), area = `${lv}L${f1(X(n - 1))},${f1(y0)}L${f1(X(0))},${f1(y0)}Z`;
+      let defs = `<clipPath id="${id}u"><rect width="${W}" height="${f1(y0)}"/></clipPath><clipPath id="${id}d"><rect y="${f1(y0)}" width="${W}" height="${H}"/></clipPath>`, fill = "";
+      const two = (gu, gd) => `<path d="${area}" fill="${gu}" clip-path="url(#${id}u)"/><path d="${area}" fill="${gd}" clip-path="url(#${id}d)"/>`;
+      if (v === "A") fill = two("color-mix(in srgb,var(--rise) 12%,transparent)", "color-mix(in srgb,var(--fall) 12%,transparent)");
+      if (v === "B") { defs += grad(id + "gu", yT, H - B, "--rise", "var(--pl-area-op)", 0) + grad(id + "gd", yT, H - B, "--fall", "var(--pl-area-op)", 0); fill = two(`url(#${id}gu)`, `url(#${id}gd)`); }
+      if (v === "C") { defs += grad(id + "gu", yT, y0, "--rise", .30, .02) + grad(id + "gd", yB, y0, "--fall", .30, .02); fill = two(`url(#${id}gu)`, `url(#${id}gd)`); }
+      if (v === "D") { defs += grad(id + "gu", yT, y0, "--rise", "var(--pl-area-op)", 0) + grad(id + "gd", yB, y0, "--fall", "var(--pl-area-op)", 0); fill = two(`url(#${id}gu)`, `url(#${id}gd)`); }
+      s += fill + `<path d="${path(EXC, X, Y)}" fill="none" stroke="var(--line-excl)" stroke-width="1.25" stroke-dasharray="6 3"/>`;
+      const sh = v === "C" ? ' style="filter:var(--drop-sm)"' : "";
+      s += `<g clip-path="url(#${id}u)"><path d="${lv}" fill="none" stroke="var(--rise)" stroke-width="1.75" stroke-linejoin="round"${sh}/></g><g clip-path="url(#${id}d)"><path d="${lv}" fill="none" stroke="var(--fall)" stroke-width="1.75" stroke-linejoin="round"${sh}/></g>`;
+      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="누적 수익률 ${v}안"><defs>${defs}</defs>${s}</svg>`;
+    },
+  },
+  dd: {
+    canon: "A", rec: "D", no: "C",
+    sub: { A: "ink 8% 단색 (정본)", B: "0선 12 / 14% → 바닥 0%", C: "--fall 선 · 저점 30% → 0선 2% (main)", D: "0선 0% → 저점 12 / 14%", E: "선만" },
+    draw(v) {
+      const W = 300, H = 120, L = 34, R = 8, T = 6, B = 8, id = "g" + uid++, n = DD.length;
+      const mn = Math.min(...DD), { t } = nice(mn, 0, 3), a = Math.min(t[0], mn * 1.08);
+      const X = (i) => L + (i / (n - 1)) * (W - L - R), Y = (x) => T + (x / a) * (H - T - B), y0 = Y(0), yL = Y(mn), im = DD.indexOf(mn);
+      let s = t.filter((x) => x >= a).map((x) => `<line x1="${L}" x2="${W - R}" y1="${f1(Y(x))}" y2="${f1(Y(x))}" stroke="${x === 0 ? "var(--hair-strong)" : "var(--hair)"}"${x === 0 ? "" : ' stroke-dasharray="2 3"'}/><text class="ax" x="${L - 5}" y="${f1(Y(x) + 3.5)}" text-anchor="end">${x ? "−" + Math.abs(x) : 0}%</text>`).join("");
+      const lv = path(DD, X, Y), area = `${lv}L${f1(X(n - 1))},${f1(y0)}L${f1(X(0))},${f1(y0)}Z`;
+      let defs = "", fill = "", lc = "var(--dd-line)", lw = 1.25;
+      if (v === "A") fill = `<path d="${area}" fill="var(--dd-area)"/>`;
+      if (v === "B") { defs = grad(id, y0, H - B, "--ink", "var(--dd-area-op)", 0); fill = `<path d="${area}" fill="url(#${id})"/>`; }
+      if (v === "C") { defs = grad(id, yL, y0, "--fall", .30, .02); fill = `<path d="${area}" fill="url(#${id})"/>`; lc = "var(--fall)"; lw = 1.75; }
+      if (v === "D") { defs = grad(id, y0, yL, "--ink", 0, "var(--dd-area-op)"); fill = `<path d="${area}" fill="url(#${id})"/>`; }
+      s += fill + `<path d="${lv}" fill="none" stroke="${lc}" stroke-width="${lw}" stroke-linejoin="round"${v === "C" ? ' style="filter:var(--drop-sm)"' : ""}/>`;
+      s += `<circle cx="${f1(X(im))}" cy="${f1(yL)}" r="3" fill="var(--ink)"/>`;
+      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="하락 폭 ${v}안">${defs ? `<defs>${defs}</defs>` : ""}${s}</svg>`;
+    },
+  },
+  drawer: {
+    canon: "E", rec: "D", no: "C",
+    sub: { A: "평단 기준 손익색 12% 단색", B: "플롯 위 → 바닥 한 방향 16 / 20% → 0%", C: "끝 30% → 평단 3% + 선 그림자 (main)", D: "평단 0% → 극값 16 / 20%", E: "선 + 평단 점선만 (정본 시안)" },
+    draw(v) {
+      const W = 300, H = 160, L = 34, R = 8, T = 8, B = 16, id = "g" + uid++, n = PX.length;
+      const { a, b, t } = nice(Math.min(...PX, REF), Math.max(...PX, REF), 3);
+      const X = (i) => L + (i / (n - 1)) * (W - L - R), Y = (x) => T + (1 - (x - a) / (b - a)) * (H - T - B), yr = Y(REF), yT = Y(Math.max(...PX)), yB = Y(Math.min(...PX));
+      let s = t.map((x) => `<line x1="${L}" x2="${W - R}" y1="${f1(Y(x))}" y2="${f1(Y(x))}" stroke="var(--hair)"/><text class="ax" x="${L - 5}" y="${f1(Y(x) + 3.5)}" text-anchor="end">${Math.round(x / 1e4)}만</text>`).join("");
+      const lv = path(PX, X, Y), area = `${lv}L${f1(X(n - 1))},${f1(yr)}L${f1(X(0))},${f1(yr)}Z`;
+      let defs = `<clipPath id="${id}u"><rect width="${W}" height="${f1(yr)}"/></clipPath><clipPath id="${id}d"><rect y="${f1(yr)}" width="${W}" height="${H}"/></clipPath>`, fill = "";
+      const two = (gu, gd) => `<path d="${area}" fill="${gu}" clip-path="url(#${id}u)"/><path d="${area}" fill="${gd}" clip-path="url(#${id}d)"/>`;
+      if (v === "A") fill = two("color-mix(in srgb,var(--rise) 12%,transparent)", "color-mix(in srgb,var(--fall) 12%,transparent)");
+      if (v === "B") { const full = `${lv}L${f1(X(n - 1))},${H - B}L${f1(X(0))},${H - B}Z`; defs += grad(id + "g", yT, H - B, "--rise", "var(--price-area-op)", 0); fill = `<path d="${full}" fill="url(#${id}g)"/>`; }
+      if (v === "C") { defs += grad(id + "gu", T, yr, "--rise", .30, .03) + grad(id + "gd", H - B, yr, "--fall", .30, .03); fill = two(`url(#${id}gu)`, `url(#${id}gd)`); }
+      if (v === "D") { defs += grad(id + "gu", yT, yr, "--rise", "var(--price-area-op)", 0) + grad(id + "gd", yB, yr, "--fall", "var(--price-area-op)", 0); fill = two(`url(#${id}gu)`, `url(#${id}gd)`); }
+      s += fill + `<line x1="${L}" x2="${W - R}" y1="${f1(yr)}" y2="${f1(yr)}" stroke="var(--ref-line)" stroke-dasharray="4 3"/>`;
+      const sh = v === "C" ? ' style="filter:var(--drop-sm)"' : "";
+      s += `<g clip-path="url(#${id}u)"><path d="${lv}" fill="none" stroke="var(--rise)" stroke-width="1.75" stroke-linejoin="round"${sh}/></g><g clip-path="url(#${id}d)"><path d="${lv}" fill="none" stroke="var(--fall)" stroke-width="1.75" stroke-linejoin="round"${sh}/></g>`;
+      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="종가 차트 ${v}안"><defs>${defs}</defs>${s}</svg>`;
+    },
+  },
+};
+const NAMES = { A: "A 단색 면", B: "B 세로 그라데이션", C: "C 기존 sample", D: "D 기준선 분리", E: "E 면 없음" };
+
+function render() {
+  uid = 0;
+  document.querySelectorAll(".grid[data-kind]").forEach((g) => {
+    const k = KINDS[g.dataset.kind];
+    let h = `<div></div>` + "ABCDE".split("").map((v) => `<div class="colhead">${NAMES[v]}</div>`).join("");
+    for (const th of ["light", "dark"]) {
+      h += `<div class="rowlab">${th === "light" ? "라이트" : "다크"}</div>`;
+      for (const v of "ABCDE") {
+        const tags = (k.canon === v ? '<span class="tag canon">정본</span>' : "") + (k.rec === v ? '<span class="tag rec">권장</span>' : "") + (k.no === v ? '<span class="tag no">비권장</span>' : "");
+        h += `<div class="cell th-${th}"><h3>${v}${tags}</h3><p>${k.sub[v]}</p>${k.draw(v)}</div>`;
+      }
+    }
+    g.innerHTML = h;
+  });
+  // 근거 ①: 0 축 vs 비영점 축
+  const demo = (zero) => {
+    const W = 420, H = 170, L = 4, R = 40, T = 8, B = 18;
+    const lo = zero ? 0 : nice(Math.min(...T_VAL), Math.max(...T_VAL), 4).a, { b, t } = nice(lo, Math.max(...T_VAL), 4);
+    const X = (i) => L + (i / 52) * (W - L - R), Y = (x) => T + (1 - (x - lo) / (b - lo)) * (H - T - B), yb = Y(lo);
+    const lv = path(T_VAL, X, Y), hs = yb - Y(T_VAL[0]), he = yb - Y(T_VAL[52]);
+    const g = t.filter((x) => x >= lo).map((x) => `<line x1="${L}" x2="${W - R + 4}" y1="${f1(Y(x))}" y2="${f1(Y(x))}" stroke="var(--hair)"/><text class="ax" x="${W}" y="${f1(Y(x) + 3.5)}" text-anchor="end">${x ? man(x) : "0"}</text>`).join("");
+    return `<div class="cell th-light"><h3>${zero ? "y축 0부터" : "y축 값 범위(시안)"}</h3><p>면 높이 처음 : 끝 = 1 : ${(he / hs).toFixed(2)} · 실제 값 1 : ${(T_VAL[52] / T_VAL[0]).toFixed(2)}</p><svg viewBox="0 0 ${W} ${H}">${g}<path d="${lv}L${f1(X(52))},${f1(yb)}L${f1(X(0))},${f1(yb)}Z" fill="var(--series-area)"/><path d="${lv}" fill="none" stroke="var(--ink)" stroke-width="2"/></svg></div>`;
+  };
+  document.getElementById("demo").innerHTML = demo(true) + demo(false);
+  // 근거 ②: 다크 밴딩 확대
+  const sw = [["B accent 24%→0", "--accent", .24, 0], ["C accent 30%→2", "--accent", .30, .02], ["D 상승 22%→0", "--rise", .22, 0], ["D 하락 22%→0", "--fall", .22, 0], ["하락 폭 D ink 14%→0", "--ink", .14, 0], ["A 단색 20%", "--accent", .20, .20]];
+  document.getElementById("strip").innerHTML = sw.map(([lab, c, o1, o2], i) => `<div class="cell th-dark"><h3>${lab}</h3><svg viewBox="0 0 100 300" preserveAspectRatio="none"><defs>${grad("st" + i, 0, 300, c, o1, o2)}</defs><rect width="100" height="300" fill="url(#st${i})"/></svg></div>`).join("");
+}
+document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+  document.documentElement.dataset.sign = b.dataset.sign;
+  document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+}));
+render();
+</script>
+</body>
+</html>
