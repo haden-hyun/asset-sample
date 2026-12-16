@@ -25,7 +25,7 @@ import { HomePeriod, addDays, rangeQuery, resolveRange } from "./HomeRange.jsx";
 import { TrendCard } from "./HomeTrend.jsx";
 import { MarketCard } from "./HomeMarket.jsx";
 import { man1, manU, mmdd, pct, pp, tri, wonS, wonU } from "./homeFmt.js";
-import { Tip, TipBand, TipHead, TipHero, TipNote, TipRow, hvLink, useIntent, useHvLink } from "./tip.jsx";
+import { Tip, TipBand, TipHead, TipHero, TipNote, TipRow, hvLink, useIntent, useHvLink, useMarkHost } from "./tip.jsx";
 import "./home.css";
 
 const PERF_P = new Set(["1m", "3m", "6m", "ytd", "1y", "all"]);
@@ -318,10 +318,18 @@ function MoversCard({ rg, onCell, link }) {
 
 /* ───────────── H-08 · H-09 · H-10 ───────────── */
 
-/** 같은 카드 다른 행 흐림(.45) + ↑/↓ 행 이동 · live. n = 행 수, say(i) */
-function useRows(n, say, onRow) {
-  const [cur, setCur] = useState(-1);
+/**
+ * 행 hover(03 §4-5) — 행 배경은 진입 즉시(0ms), 상자 툴팁은 tip.js 데이터 마크(머무름 200ms · 이웃 즉시 · 유예 100ms),
+ * 같은 카드 다른 행 흐림(.45)과 onRow 연동은 툴팁이 250ms 머문 뒤. 키보드 ↑/↓ · Home/End 는 즉시 + live.
+ * n = 행 수, say(i), onRow(i | -1), opts = { tip(i) → JSX(4단 조각), frame }. 반환 tip = 그릴 상자(행 오른쪽, 화면 끝이면 왼쪽)
+ */
+function useRows(n, say, onRow, { tip: content, frame = "A" } = {}) {
+  const [cur, setCur] = useState(-1); // 키보드 행
+  const [hot, setHot] = useState(-1); // 포인터 진입 피드백(행 배경)
   const [live, setLive] = useState("");
+  const onRowRef = useRef(onRow);
+  onRowRef.current = onRow;
+  const mk = useMarkHost("data-hr", { ok: () => !!content, link: (i) => onRowRef.current?.(i), unlink: () => onRowRef.current?.(-1) });
   const go = (i, speak) => { setCur(i); onRow?.(i); if (speak && i >= 0) setLive(say(i)); };
   const onKeyDown = (e) => {
     if (!n) return;
@@ -333,12 +341,17 @@ function useRows(n, say, onRow) {
     else return;
     e.preventDefault();
   };
+  const act = cur >= 0 ? cur : mk.linked; // 흐림 기준 행: 키보드는 즉시, 포인터는 연동 시점
   const row = (i) => ({
-    className: cur >= 0 && cur !== i ? "hm-dim" : cur === i ? "hm-on" : "",
-    onPointerEnter: (e) => e.pointerType === "mouse" && go(i),
-    onPointerLeave: (e) => e.pointerType === "mouse" && go(-1),
+    "data-hr": i,
+    className: act >= 0 && act !== i ? "hm-dim" : act === i || hot === i ? "hm-on" : "",
+    onPointerEnter: (e) => e.pointerType === "mouse" && setHot(i),
+    onPointerLeave: (e) => e.pointerType === "mouse" && setHot(-1),
   });
-  return { cur, live, row, host: { tabIndex: 0, onKeyDown, onBlur: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) go(-1); } } };
+  const ti = cur >= 0 ? cur : mk.hov ? mk.hov.i : -1;
+  const body = content && ti >= 0 && ti < n ? content(ti) : null;
+  const tip = body ? <Tip anchor={() => mk.host.current?.querySelector(`[data-hr="${ti}"]`)} place="beside" frame={frame}>{body}</Tip> : null;
+  return { cur, live, row, tip, host: { ref: mk.ref, tabIndex: 0, onKeyDown, onBlur: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) go(-1); } } };
 }
 
 const NEXT = { "1w": "1m", "1m": "3m", "3m": "ytd", ytd: "6m", "6m": "1y", "1y": "all" };
@@ -355,7 +368,22 @@ function TradesCard({ rg, onPick, wide }) {
   const rows = useMemo(() => [...(d?.rows || [])].sort((a, b) => b.amount_krw - a.amount_krw).slice(0, 5), [d]);
   const buyN = (d?.rows || []).filter((r) => r.side === "buy").length;
   const mx = rows[0]?.amount_krw || 1;
-  const nav = useRows(rows.length, (i) => { const r = rows[i]; return `${r.product_name} ${r.side === "buy" ? "매수" : "매도"} ${wonU(r.amount_krw)} · ${r.count}회 · ${mmdd(r.last_date)}`; });
+  // 행 툴팁(03 §4-8 H-08, 틀 A): ① 종목 + `매수 k위` ② 금액 ③ 매수(매도) 총액 중 몫 · 수량 · 횟수 · 마지막 날 ④ 키 힌트
+  const tradeTip = (i) => {
+    const r = rows[i], buy = r.side === "buy", tot = (buy ? d?.buy_krw : d?.sell_krw) || 0, w = tot ? r.amount_krw / tot : 0;
+    const rk = rows.filter((x) => x.side === r.side).indexOf(r) + 1, nm = buy ? "매수" : "매도";
+    return (
+      <>
+        <TipHead chip={`${nm} ${rk}위`}>{r.product_name}</TipHead>
+        <TipHero>{man1(r.amount_krw).replace(/^[+−-]/, "")}원</TipHero>
+        <TipRow k={`${nm} 총액 중`} viz={<span className="t-m" aria-hidden="true"><i style={{ width: `${Math.max(2, w * 100)}%`, background: `var(--trade-${r.side})` }} /></span>}>{(w * 100).toFixed(1)}%</TipRow>
+        <TipRow k="수량 · 횟수">{r.qty != null ? `${(+r.qty).toLocaleString("ko-KR")} · ` : ""}{r.count}회</TipRow>
+        <TipRow k={`마지막 ${nm}`}>{mmdd(r.last_date)}</TipRow>
+        <TipNote><kbd>Enter</kbd> 종목 상세</TipNote>
+      </>
+    );
+  };
+  const nav = useRows(rows.length, (i) => { const r = rows[i]; return `${r.product_name} ${r.side === "buy" ? "매수" : "매도"} ${wonU(r.amount_krw)} · ${r.count}회 · ${mmdd(r.last_date)}`; }, undefined, { tip: tradeTip });
   let body;
   if (rg.qFrom >= rg.to) body = <div className="hm-empty-c"><b>기간 데이터 없음</b></div>;
   else if (q.isError) body = <CardError what="기간 매매" q={q} h={166} />;
@@ -374,6 +402,7 @@ function TradesCard({ rg, onPick, wide }) {
         ))}
       </ul>
       <div className="sr-only" aria-live="polite">{nav.live}</div>
+      {nav.tip}
     </>
   );
   const onKey = (e) => { if (e.key === "Enter" && nav.cur >= 0) open(rows[nav.cur].product_code, e.currentTarget); };
@@ -433,8 +462,22 @@ function GoalsCard({ wide, onBehind }) {
   const nav0 = useNavigate();
   const q = useGoals();
   const gs = q.data?.goals || [];
+  // 행 툴팁(03 §4-8 H-10, 틀 C): ① 목표명 + 연도 ② 실적 % ③ 눈금과 차 · 남은 금액 · 월 필요액 ④ 앞섬/뒤처짐. 링크 없음(행동은 머리 `납입 ›`)
+  const goalTip = (i) => {
+    const g = gs[i], pace = g.pace_pct ?? q.data?.pace_pct ?? 0, gap = (g.progress_pct ?? 0) - pace, left = monthsLeft(q.data?.as_of);
+    return (
+      <>
+        <TipHead chip={q.data?.year ? `${q.data.year}년` : null}>{g.label}</TipHead>
+        <TipHero side={`진행 눈금 ${Math.round(pace)}%`}>실적 {(+(g.progress_pct ?? 0)).toFixed(1)}%</TipHero>
+        <TipRow k="눈금과 차">{pp(gap, 1)}</TipRow>
+        {g.remaining_krw > 0 && <TipRow k="남은 금액">{manU(g.remaining_krw)}원</TipRow>}
+        {g.remaining_krw > 0 && left > 0 && <TipRow k="월 필요액">{manU(g.remaining_krw / left)}원 × {left}개월</TipRow>}
+        <TipNote>{gap >= 0 ? "진행 눈금보다 앞선다." : "진행 눈금보다 뒤처진다."}</TipNote>
+      </>
+    );
+  };
   const nav = useRows(gs.length, (i) => { const g = gs[i]; return `${g.label} 실적 ${g.progress_pct}% · 목표 ${wonU(g.target_krw)} · 진행 눈금 ${g.pace_pct}%`; },
-    (i) => onBehind(i >= 0 && gs[i] && !gs[i].on_track && gs[i].remaining_krw > 0));
+    (i) => onBehind(i >= 0 && gs[i] && !gs[i].on_track && gs[i].remaining_krw > 0), { tip: goalTip, frame: "C" });
   let body;
   if (q.isError) body = <CardError what="납입 목표" q={q} h={166} />;
   else if (!q.data) body = <Skeleton h={166} />;
@@ -453,6 +496,7 @@ function GoalsCard({ wide, onBehind }) {
         ))}
       </div>
       <div className="sr-only" aria-live="polite">{nav.live}</div>
+      {nav.tip}
     </>
   );
   return (

@@ -3,13 +3,15 @@
  * 비교선 = lineChart 다중 계열(지수 4, 쉼 1.25px · 강조 ink 2px, 대시 4종). hover = 카드 안 리드아웃:
  * 오른쪽 112 칸이 그 날짜 순위표로, 머리 주석이 날짜로 바뀐다(떠 있는 상자 없음). 환율은 비교선에 넣지 않는다.
  * '내 투자'는 서버 INVESTED 집계 전이라 '준비 중'(02 §5.5, 01 A2) — 선 · 끝 라벨 없이 그 자리에 `내 투자 준비 중`.
- * 타일 hover · 포커스 ↔ 비교선 그 지수 선 강조(host.lc.highlight / onHighlight).
+ * 타일 hover · 포커스 ↔ 비교선 그 지수 선 강조(host.lc.highlight / onHighlight). 타일 → 선 강조는 연동이라 tip.js 데이터 마크
+ * 시간(머무름 200ms + 250ms 뒤, 03 §4-5)을 따르고, 키보드 포커스는 즉시다. 타일 테두리(진입 피드백)는 CSS :hover 로 즉시.
  */
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { lineChart, useChart } from "./charts.js";
 import { CardError, Skeleton } from "./states.jsx";
+import { useMarkHost } from "./tip.jsx";
 import { fix, mmdd, num, pct, sg, tri, ymdDot } from "./homeFmt.js";
 
 const ORDER = ["KOSPI", "KOSDAQ", "USDKRW", "SPX", "COMP", "JPYKRW100"];
@@ -143,6 +145,10 @@ function MarketBody({ d, asOf, linkFx }) {
     const k = cmp.series.findIndex((s) => s.key === key);
     chartRef.current?.lc?.highlight(k >= 0 ? k : null);
   };
+  // 지나가는 손에는 선 강조를 붙이지 않는다 — 환율 타일은 비교선에 없어 대상 아님
+  const tm = useMarkHost("data-ti", { ok: (i) => !all[i]?.fx, link: (i) => highlight(all[i]?.key ?? null), unlink: () => highlight(null) });
+  const tmRef = tm.ref;
+  const setTiles = useCallback((el) => { tilesRef.current = el; tmRef(el); }, [tilesRef, tmRef]); // 안정된 ref — 다시 그릴 때 intent 등록이 풀리지 않게
   const tileKey = (e, i) => {
     const bs = [...e.currentTarget.parentElement.querySelectorAll(".hm-tile")];
     if (e.key === "ArrowRight") { bs[(i + 1) % bs.length].focus(); e.preventDefault(); }
@@ -151,16 +157,15 @@ function MarketBody({ d, asOf, linkFx }) {
   return (
     <>
       <span className={`hm-ch-note${ro ? " ro" : ""}`} aria-hidden={ro ? "true" : undefined}>{ro ? `${ymdDot(ro.date)} · 기간 시작 대비 · 지수 ${ro.rows.length}` : "가격지수 · 현지 통화 기준"}</span>
-      <div className="hm-tiles" ref={tilesRef} role="group" aria-label="지수·환율 타일">
+      <div className="hm-tiles" ref={setTiles} role="group" aria-label="지수·환율 타일">
         {all.map((m, i) => {
           const isFx = m.fx, s = m.series || [], ld = s.length ? s[s.length - 1].date : null, loc = !isFx && ld && ld !== asOf ? mmdd(ld) : "";
           const nm = SHORT[m.key] || m.name, pd = Math.abs(m.change || 0) >= 1000 ? 1 : 2;
           const chg = m.change == null ? "—" : `${sg(m.change)}${fix(m.change, pd)}`;
           const on = hi === m.key || lineHi === m.key || (linkFx && isFx);
           return (
-            <button key={m.key} type="button" className={`hm-tile${on ? " on" : ""}${linkFx && isFx ? " hm-tile-link" : ""}`}
+            <button key={m.key} type="button" data-ti={i} className={`hm-tile${on ? " on" : ""}${linkFx && isFx ? " hm-tile-link" : ""}`}
               aria-label={`${LONG[m.key] || nm} ${fix(m.close)}, ${chg} (${pct(m.change_pct)})${loc ? `, 현지 ${loc} 종가` : ""}`}
-              onPointerEnter={() => !isFx && highlight(m.key)} onPointerLeave={() => highlight(null)}
               onFocus={() => !isFx && highlight(m.key)} onBlur={() => highlight(null)} onKeyDown={(e) => tileKey(e, i)}>
               <span className="hm-tile-t">
                 <span className="hm-tn">

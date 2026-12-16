@@ -1,6 +1,13 @@
-/* 배분 › 납입 차트 — 올해 누적 납입 계단 · 균등 페이스 점선 · 한도 가로선 · 오늘 점. x 축 = 1/1 ~ 12/31. */
+/*
+ * 배분 › 납입 차트 — 올해 누적 납입 계단 · 균등 페이스 점선 · 한도 가로선 · 오늘 점. x 축 = 1/1 ~ 12/31.
+ * hover = 틀 D 스크럽(03 §4-1 #3, 상자 없음): 월 단위로 크로스헤어 + 점, 플롯 위 읽기 줄 `n월 · 누적 · 페이스`.
+ * 시간은 tip.js intent("scrub")(80ms), 키보드 ←/→ · Home/End 월 이동 · Esc, 터치는 누른 채 끌기. 이동마다 aria-live 문장.
+ */
 import { esc } from "./charts.js";
 import { axWon, isoMs, krw, niceStep } from "./format.js";
+import { intent } from "./tip.js";
+
+const SVGNS = "http://www.w3.org/2000/svg";
 
 /**
  * 누적 계단 꼭짓점 — 지난 달은 말일, 기준일이 든 달은 기준일에 오른다.
@@ -22,6 +29,8 @@ function cumSteps(year, asOf, rows) {
 
 /** opts = { year, asOf(YYYY-MM-DD), rows:[{month, v}], target(한도, 원), label(낭독 요약) } */
 export function drawContrib(host, W, { year, asOf, rows, target, label = "" }) {
+  host.onkeydown = host.onfocus = host.onblur = null;
+  host.removeAttribute("tabindex");
   if (!asOf) { host.innerHTML = `<p class="cl-goal-note">납입 없음</p>`; return; }
   if (!target) { host.innerHTML = `<p class="cl-goal-note">한도 없음</p>`; return; }
   const narrow = W < 520;
@@ -61,5 +70,64 @@ export function drawContrib(host, W, { year, asOf, rows, target, label = "" }) {
   const right = ex + 70 < W - m.r;
   const ly = Math.min(Math.abs(ey - (yt - 6)) < 14 ? ey + 16 : ey - 8, pb - 4);
   const dot = `<circle class="cl-ctb-dot" cx="${ex}" cy="${ey}" r="4.5"/><text class="cl-end-label cl-ctb-endl" x="${right ? ex + 8 : ex - 8}" y="${ly}" text-anchor="${right ? "start" : "end"}">${esc(krw(now))}</text>`;
-  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(label)}">${g}${mo}${cap}${pace}<path class="cl-ctb-line" d="${d}"/>${dot}</svg>`;
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" aria-hidden="true">${g}${mo}${cap}${pace}<path class="cl-ctb-line" d="${d}"/>${dot}<g class="cl-ctb-scrub"></g></svg><div class="sr-only" aria-live="polite"></div>`;
+  host.setAttribute("role", "img");
+  host.setAttribute("aria-label", `${label} · ←/→ 월 이동`);
+  bindMonthScrub(host, { year, asOf, rows, target, x, y, m, W, pb, t0, t1, aMs });
+}
+
+/** 월 스크럽 — 1월 ~ 기준일이 든 달. 각 달 끝(기준일 달은 기준일)의 누적 · 균등 페이스 */
+function bindMonthScrub(host, { year, asOf, rows, target, x, y, m, W, pb, t0, t1, aMs }) {
+  const s = host.querySelector("svg"), layer = s.querySelector(".cl-ctb-scrub"), live = host.querySelector("[aria-live]");
+  const aMon = String(asOf).slice(0, 7), last = +aMon.slice(5, 7) - 1;
+  if (+aMon.slice(0, 4) !== year || last < 0) return;
+  const months = [];
+  for (let k = 0, cum = 0; k <= last; k++) {
+    const key = `${year}-${String(k + 1).padStart(2, "0")}`;
+    cum += rows.filter((r) => r.month === key).reduce((a, r) => a + r.v, 0);
+    const t = Math.min(Date.UTC(year, k + 1, 0), aMs);
+    months.push({ k, t, cum, pace: (target * (t - t0)) / (t1 - t0) });
+  }
+  const n = months.length;
+  const mk = (tag, attrs) => { const e = document.createElementNS(SVGNS, tag); for (const a in attrs) e.setAttribute(a, attrs[a]); layer.appendChild(e); return e; };
+  let i = -1;
+  const show = (k) => {
+    i = k;
+    const p = months[k], px = x(p.t), py = y(p.cum);
+    layer.innerHTML = "";
+    mk("line", { x1: px, x2: px, y1: m.t, y2: pb, stroke: "var(--ink)", "stroke-width": 1, "stroke-dasharray": "3 3" });
+    mk("circle", { cx: px, cy: py, r: 3.5, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 1.5 });
+    const gap = p.cum - p.pace;
+    const txt = `${k + 1}월${p.t === aMs ? ` ${asOf.slice(5, 7)}/${asOf.slice(8, 10)}` : ""} · 누적 ${krw(p.cum)} · 균등 페이스 ${krw(p.pace)} · ${gap >= 0 ? "앞섬" : "뒤처짐"} ${krw(Math.abs(gap))}`;
+    const right = px > W / 2;
+    const t = mk("text", { x: right ? px - 6 : px + 6, y: m.t - 8, "text-anchor": right ? "end" : "start", class: "cl-ctb-capl" });
+    t.textContent = txt;
+    if (live) live.textContent = txt;
+  };
+  const clear = () => { i = -1; layer.innerHTML = ""; };
+  const at = (cx) => {
+    const r = s.getBoundingClientRect(), sx = ((cx - r.left) / r.width) * W;
+    let b = 0;
+    months.forEach((p, k) => { if (Math.abs(x(p.t) - sx) < Math.abs(x(months[b].t) - sx)) b = k; });
+    return b;
+  };
+  const hv = intent(s, "scrub", { group: host, at: (cx) => at(cx), open: (k) => show(k), close: () => clear() });
+  s.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") return; s.setPointerCapture?.(e.pointerId); show(at(e.clientX)); });
+  s.addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse" && e.buttons) show(at(e.clientX)); });
+  const up = (e) => { if (e.pointerType !== "mouse") clear(); };
+  s.addEventListener("pointerup", up);
+  s.addEventListener("pointercancel", up);
+  const go = (k) => hv.show(Math.max(0, Math.min(n - 1, k)), "key");
+  host.tabIndex = 0;
+  host.onkeydown = (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") go(i < 0 ? n - 1 : i + 1);
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") go(i < 0 ? n - 1 : i - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(n - 1);
+    else if (e.key === "Escape") { hv.hide("esc"); return; }
+    else return;
+    e.preventDefault();
+  };
+  host.onfocus = () => { if (host.matches(":focus-visible")) go(i < 0 ? n - 1 : i); };
+  host.onblur = () => hv.hide();
 }

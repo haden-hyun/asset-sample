@@ -59,16 +59,17 @@ function useRowNav(n, { say, onOpen, onActive, ok = () => true }) {
 const Live = ({ text }) => <div className="sr-only" aria-live="polite">{text}</div>;
 
 /** 행 호스트 hover 공통 — 마우스는 useMarkHost(연동 250ms 뒤), 키보드는 nav(즉시). 반환 = 호스트 ref · 행 클래스 · 툴팁 */
-function useRowTip(nav, { onActive, ok, content }) {
+function useRowTip(nav, { onActive, ok, content, place = "auto", frame = "C" }) {
   const rowEl = (i) => nav.host.current?.querySelector(`[data-row="${i}"]`) || null;
   const mk = useMarkHost("data-row", { ok, link: (i) => onActive?.(i, rowEl(i)), unlink: () => onActive?.(-1, null) });
   const ref = useCallback((el) => { nav.host.current = el; mk.ref(el); }, [nav.host, mk.ref]);
   const me = mk.linked >= 0 ? mk.linked : nav.cur;
   const ti = mk.hov ? mk.hov.i : nav.cur;
   const body = ti >= 0 ? content(ti) : null;
-  const cursor = mk.hov && mk.hov.how === "hover" && mk.hov.pt;
+  // place "auto" = 넓은 행 커서 추종 · 키보드 행 아래(03 §4-4), "beside" = 행 오른쪽(화면 끝이면 왼쪽, P-03f · 종목 기여 · H-08)
+  const cursor = place === "auto" && mk.hov && mk.hov.how === "hover" && mk.hov.pt;
   const tip = body ? (
-    <Tip anchor={cursor ? mk.hov.pt : () => rowEl(ti)} place={cursor ? "cursor" : "below"} frame="C">{body}</Tip>
+    <Tip anchor={cursor ? mk.hov.pt : () => rowEl(ti)} place={cursor ? "cursor" : place === "auto" ? "below" : place} frame={frame}>{body}</Tip>
   ) : null;
   return { ref, me, tip, dimCls: me >= 0 ? " hv-dim" : "", rowCls: (i) => (me === i ? " hv-me" : "") };
 }
@@ -125,7 +126,7 @@ export const ZERO_LAYOUT = {
  * 0축 위치 = 음 최대 |값| ÷ (음 최대 + 양 최대) — ref 행 값 포함, 빈 칸 없음. 0이 아닌 작은 값은 최소 2px, 0은 2px 눈금.
  * layout = ZERO_LAYOUT 키 또는 같은 모양 객체. say(row, i) = live 문장. onOpen(row, i, el) = 클릭 · Enter(행에 open !== false 일 때)
  */
-export function ZeroRows({ rows, layout = "factor", label, say, onOpen, onActive, tip, role = "group", className = "" }) {
+export function ZeroRows({ rows, layout = "factor", label, say, onOpen, onActive, tip, tipPlace = "auto", tipFrame = "C", role = "group", className = "" }) {
   const L = typeof layout === "string" ? ZERO_LAYOUT[layout] : layout;
   const vals = rows.filter((r) => r.kind !== "pending" && r.kind !== "blank" && r.v != null).map((r) => r.v);
   const neg = Math.max(0, ...vals.map((v) => -v)), pos = Math.max(0, ...vals);
@@ -135,10 +136,12 @@ export function ZeroRows({ rows, layout = "factor", label, say, onOpen, onActive
   const can = (i) => rows[i].kind !== "blank";
   const open = onOpen && ((i, el) => rows[i].open !== false && rows[i].kind !== "pending" && onOpen(rows[i], i, el));
   const nav = useRowNav(rows.length, { say: live, onOpen: open, onActive, ok: can });
-  const tipOk = (i) => rows[i] && rows[i].v != null && !["blank", "pending", "ref"].includes(rows[i].kind);
-  const mag = rows.filter((r, i) => tipOk(i) && r.kind !== "other").reduce((t, r) => t + Math.abs(r.v), 0) || 1;
+  // 기본 상자는 값 있는 막대 행만. tip(row, i)을 주면 빈 행 밖 모든 행(기준 · 준비 중 포함)을 부르는 쪽이 정한다(null = 상자 없음)
+  const barOk = (i) => rows[i] && rows[i].v != null && !["blank", "pending", "ref"].includes(rows[i].kind);
+  const tipOk = tip ? (i) => !!rows[i] && rows[i].kind !== "blank" : barOk;
+  const mag = rows.filter((r, i) => barOk(i) && r.kind !== "other").reduce((t, r) => t + Math.abs(r.v), 0) || 1;
   const rt = useRowTip(nav, {
-    onActive, ok: tipOk,
+    onActive, ok: tipOk, place: tipPlace, frame: tipFrame,
     content: (i) => {
       if (!tipOk(i)) return null;
       if (tip) return tip(rows[i], i);
@@ -147,8 +150,8 @@ export function ZeroRows({ rows, layout = "factor", label, say, onOpen, onActive
         <>
           <TipHead>{r.label}</TipHead>
           <TipHero cls={tone}>{r.text}</TipHero>
-          {r.kind !== "other" && rows.filter((x, k) => tipOk(k)).length > 1 && (
-            <TipRow k="변동 크기 중" viz={<span className="t-comp" aria-hidden="true">{rows.map((x, k) => (tipOk(k) && x.kind !== "other"
+          {r.kind !== "other" && rows.filter((x, k) => barOk(k)).length > 1 && (
+            <TipRow k="변동 크기 중" viz={<span className="t-comp" aria-hidden="true">{rows.map((x, k) => (barOk(k) && x.kind !== "other"
               ? <i key={k} style={{ flex: Math.abs(x.v) || 0.001, background: k === i ? `var(--bar-${x.v >= 0 ? "rise" : "fall"})` : undefined }} /> : null))}</span>}>
               {Math.round((Math.abs(r.v) / mag) * 100)}%
             </TipRow>)}
@@ -265,7 +268,6 @@ export function LimitBars({ rows, label = "쏠림 점검", sort = true, classNam
           );
         })}
       </div>
-      {rt.tip}
       <Live text={nav.live} />
     </div>
   );
@@ -352,6 +354,7 @@ export function DevRows({ rows, label = "리밸런싱 결과", onActive, classNa
           );
         })}
       </div>
+      {rt.tip}
       <Live text={nav.live} />
     </div>
   );

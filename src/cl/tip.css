@@ -10,3 +10,7 @@
 .cl-tip .t-comp i{display:block;height:100%;border-radius:2px;background:var(--hair-strong);min-width:2px}
 .cl-tip .up,.cl-tip .t-hero .up{color:var(--rise)}.cl-tip .dn,.cl-tip .t-hero .dn{color:var(--fall)}
 @media (prefers-reduced-motion:reduce){.vz-tm-host .vz-tm-c,.vz-zr-row,.vz-dv-row{transition:none}}
+/* 0 기준 발산 미니 막대(03 §4-3, P-03f `전체 대비`) — 높이 6, 0선 hair-strong */
+.cl-tip .t-dv{position:relative;display:block;height:6px;border-radius:3px;background:var(--sunk)}
+.cl-tip .t-dv i{position:absolute;top:0;height:100%;border-radius:2px;min-width:2px}
+.cl-tip .t-dv b{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--hair-strong)}

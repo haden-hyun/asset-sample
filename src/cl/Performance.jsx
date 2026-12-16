@@ -2,7 +2,8 @@
  * 성과 `/performance` — 05-performance.md 규격(시안 docs/redesign/assets/performance.html).
  * 12컬럼 그리드 1개: r1 KPI 3칸 / 재산정 띠 / P-02f 수익률 · P-03f 묶음별 / P-05f 요인 · 종목 기여 / P-04f 하락 폭.
  * 묶음 · 기간은 셸 헤더(H-R1 · H-R3). 상태는 카드 단위(02 §4.3 API 실패 → 카드 매핑).
- * hover 시간 · 위치는 tip.js(D안). 지금은 footer 재산정 칩 → P-02f 연동과 용어 툴팁까지. 데이터 마크 상자(틀 A~C) · 스크럽 연결은 ④ hover 2단계.
+ * hover 시간 · 위치는 tip.js(D안, 03 §4-5). 데이터 마크 상자(03 §4-8): ① 칸 틀 C · P-03f 행 틀 B · P-05f 요인 틀 C · 종목 기여 행 틀 A.
+ * 시계열(P-02f · P-04f)은 상자 없이 스크럽. 연동: ① 칸 → 요인 카드 링, footer 재산정 칩 → P-02f.
  */
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -15,7 +16,7 @@ import { EqLine, ZeroRows } from "./bars.jsx";
 import { useChart } from "./charts.js";
 import { ddChart, ddMarks, pc2, retChart } from "./perf-chart.js";
 import { MINUS, dir, isoMs, sWon, won } from "./format.js";
-import { useHvLink } from "./tip.jsx";
+import { Tip, TipHead, TipHero, TipNote, TipRow, hvLink, useHvLink, useIntent } from "./tip.jsx";
 import "./perf.css";
 
 /** 기간 = 공용 PERIODS_PERF(02 §2.5 순서). 기본 전체 */
@@ -54,7 +55,17 @@ function Big({ v }) {
 }
 
 /** KPI 칸(02 §2.8 · 05 §3.1) — 머리 24 · 값 36 · 꼬리 18 · 보조 18. state: 'loading' | 'error' */
-function Kpi({ col, label, period, term, value, tail, aux, aria, state, onRetry }) {
+function Kpi({ col, label, period, term, value, tail, aux, aria, state, onRetry, tip, cue }) {
+  // 값 영역 = 데이터 마크(머무름 200ms, 키보드 focus 0ms), 칸 아래 고정. 연동(cue → 요인 카드)은 툴팁 250ms 뒤
+  const vRef = useRef(null);
+  const [on, setOn] = useState(false);
+  const hv = useIntent("mark", {
+    open: () => setOn(true), close: () => setOn(false),
+    link: () => cue && hvLink(cue), unlink: () => cue && hvLink(null),
+  }, { focus: true });
+  const has = !!tip;
+  const setV = useCallback((el) => { vRef.current = el; hv(has ? el : null); }, [hv, has]);
+  const tid = `pf-tip-${col}`;
   return (
     <section className={`pf-card pf-kpi ${col}`} role="group" aria-label={state ? `${label} ${period}` : aria}>
       <div className="pf-ch"><span className="pf-kl">{label}</span><span className="pf-tag">{period}</span>{term && <InfoTip term={term} />}</div>
@@ -63,9 +74,10 @@ function Kpi({ col, label, period, term, value, tail, aux, aria, state, onRetry 
           <div className="pf-kerr" role="alert"><b>성과 요약 불러오기 실패</b><button type="button" className="cl-btn-ghost" onClick={onRetry}>다시 시도</button></div>
         ) : (
           <>
-            <div className="pf-kv cl-num">{value}</div>
+            <div className="pf-kv cl-num" ref={setV} tabIndex={tip ? 0 : undefined} aria-describedby={tip && on ? tid : undefined}>{value}</div>
             <div className="pf-kt cl-num">{tail}</div>
             <div className="pf-ka cl-num">{aux}</div>
+            {tip && on && <Tip id={tid} anchor={() => vRef.current?.closest(".pf-kpi")} place="below" frame="C">{tip}</Tip>}
           </>
         )}
     </section>
@@ -82,9 +94,32 @@ function Kpis({ sq, scope, period, fd }) {
   const tail1 = total ? `가격·환 ${pp(s.twr_price_pct)} · 배당 ${pp(s.dividend_contrib_pct)}` : "가격 기준";
   const tail3 = s ? [s.annualizable && s.observation_days >= 365 && s.mwr_pct != null ? `연 ${pc2(s.mwr_pct)}` : "", s.mwr_flag === "unstable" ? "참고치" : ""].filter(Boolean).join(" · ") : "";
   const dd = (v) => `${MINUS}${Math.abs(v ?? 0).toFixed(2)}`;
+  // ① 칸 툴팁(03 §4-8 · 05 §3.1, 틀 C): 구성 막대 2칸(두 %p 절댓값 합 = 100%, 배당 칸 55%) + 가격·환 · 배당 %p
+  let tip1 = null;
+  if (s && r1 != null) {
+    const a = s.twr_price_pct ?? 0, b = s.dividend_contrib_pct ?? 0, d1 = dir(+r1.toFixed(2));
+    const bar = (v) => `var(--bar-${v >= 0 ? "rise" : "fall"})`;
+    tip1 = (
+      <>
+        <TipHead chip={period}>{l1}</TipHead>
+        <TipHero cls={d1 === "up" ? "up" : d1 === "down" ? "dn" : ""}>{tri(+r1.toFixed(2)) && `${tri(+r1.toFixed(2))} `}{pc2(r1)}</TipHero>
+        {total ? (
+          <>
+            <span className="t-comp" aria-hidden="true"><i style={{ flex: Math.abs(a) || 0.001, background: bar(a) }} /><i style={{ flex: Math.abs(b) || 0.001, background: bar(b), opacity: 0.55 }} /></span>
+            <TipRow k="가격·환">{pp(a)}</TipRow>
+            <TipRow k="배당">{pp(b)}</TipRow>
+            <TipNote>청약·적금 이자는 0%로 집계된다.</TipNote>
+          </>
+        ) : (
+          <TipNote>{scope === "RETIREMENT" ? "분배금이 기준가에 재투자돼 가격 기준이다." : "배당 기록이 없는 묶음이라 가격 기준이다."}</TipNote>
+        )}
+      </>
+    );
+  }
+  const cue1 = { to: "factors", cue: all ? "총자산 수익률의 금액 분해" : "운용 수익률의 금액 분해" };
   return (
     <>
-      <Kpi col="c1-4" label={l1} period={period} term={total || !s ? "twrTotal" : "twrOp"} state={st} onRetry={() => sq.refetch()}
+      <Kpi col="c1-4" label={l1} period={period} term={total || !s ? "twrTotal" : "twrOp"} state={st} onRetry={() => sq.refetch()} tip={tip1} cue={cue1}
         value={s && <Big v={r1} />} tail={s && tail1}
         aria={s && `${l1} ${period} ${pc2(r1)}, ${total ? `가격·환 ${pp(s.twr_price_pct)}, 배당 ${pp(s.dividend_contrib_pct)}` : "가격 기준"}`} />
       {all ? (
@@ -225,7 +260,7 @@ function ScopesCard({ preset, scope, setScope, period }) {
     const by = Object.fromEntries(api6.map((r) => [r.k, r]));
     if (!by.all) return [];
     const opEv = OPS.reduce((a, c) => a + (by[c]?.ev_krw || 0), 0);
-    const row = (r) => { const v = r.twr_total_pct ?? r.twr_price_pct; return { key: r.k, label: r.label, sub: manE(r.ev_krw), v, text: v == null ? "—" : pc2(v), ev: r.ev_krw, current: r.k === scope, basis: r.twr_total_pct == null ? "price" : "total" }; };
+    const row = (r) => { const v = r.twr_total_pct ?? r.twr_price_pct; return { key: r.k, label: r.label, sub: manE(r.ev_krw), v, text: v == null ? "—" : pc2(v), ev: r.ev_krw, current: r.k === scope, basis: r.twr_total_pct == null ? "price" : "total", note: r.note }; };
     return [
       { ...row(by.all), kind: "ref" },
       // 투자자산 · 현금성 = 서버 INVESTED · 현금성 집계 전 → 준비 중(01 §4.1 A2). 평가금은 관리 5 합 · 나머지
@@ -235,6 +270,30 @@ function ScopesCard({ preset, scope, setScope, period }) {
     ];
   }, [api6, scope]);
   const say = useCallback((r) => `${r.label} ${r.kind === "pending" ? "집계 준비 중" : r.text} · 평가금 ${won(r.ev)}원`, []);
+  // 행 툴팁(05 §3.4 · 03 §4-8, 틀 B 300, 행 오른쪽): ① 묶음 + 기간 ② 수익률 + 보조 ③ 전체 대비 발산 미니 막대 · 평가금 ④ 주석 · 키 힌트
+  const allV = rows[0]?.v;
+  const dmax = Math.max(0.01, ...rows.filter((r) => r.kind !== "ref" && r.kind !== "pending" && r.v != null && allV != null).map((r) => Math.abs(r.v - allV)));
+  const tip = (r) => {
+    const evRow = <TipRow k="평가금">{won(r.ev)}원</TipRow>;
+    if (r.kind === "pending") return (
+      <><TipHead chip={period}>{r.label}</TipHead><TipHero>집계 준비 중</TipHero>{evRow}
+        {r.key === "CASH" && <TipNote>청약·적금 이자는 0%로 집계된다.</TipNote>}</>
+    );
+    const d = dir(+(r.v ?? 0).toFixed(2)), ref = r.kind === "ref", diff = ref || allV == null || r.v == null ? null : r.v - allV;
+    const f = diff == null ? 0 : Math.min(1, Math.abs(diff) / dmax) * 50;
+    const note = r.key === "RETIREMENT" ? (r.note || "분배금이 기준가에 재투자돼 가격 기준이다.") : r.basis === "price" ? "배당 기록이 없는 묶음이라 가격 기준이다." : null;
+    return (
+      <>
+        <TipHead chip={period}>{r.label}</TipHead>
+        <TipHero cls={d === "up" ? "up" : d === "down" ? "dn" : ""} side={ref || r.key === "all" ? "총자산 수익률" : "운용 수익률"}>{tri(+(r.v ?? 0).toFixed(2)) && `${tri(+(r.v ?? 0).toFixed(2))} `}{r.text}</TipHero>
+        {diff != null && (
+          <TipRow k="전체 대비" viz={<span className="t-dv" aria-hidden="true"><i style={{ [diff >= 0 ? "left" : "right"]: "50%", width: `${f}%`, background: `var(--bar-${diff >= 0 ? "rise" : "fall"})` }} /><b style={{ left: "50%" }} /></span>}>{pp(diff)}</TipRow>
+        )}
+        {evRow}
+        {(note || r.open !== false) && <TipNote>{note}{note && r.open !== false ? " " : ""}{r.open !== false && <><kbd>Enter</kbd> 이 묶음 보기</>}</TipNote>}
+      </>
+    );
+  };
   return (
     <section className={`pf-card pf-h352 c9-12${open ? " pf-open" : ""}`} aria-labelledby="pf-sc-h">
       <div className="pf-ch"><h2 id="pf-sc-h">묶음별 수익률</h2><span className="pf-sub">{period}</span></div>
@@ -245,7 +304,7 @@ function ScopesCard({ preset, scope, setScope, period }) {
               {open ? <ScopeTable rows={api6} book={book} id="pf-sc-t" /> : (
                 <div className="pf-mt8">
                   <ZeroRows rows={rows} layout="scope" say={say} label={`묶음별 수익률 ${period} · 8행 · ↑/↓ 행 이동 · Enter 묶음 선택`}
-                    onOpen={(r) => setScope(r.key)} />
+                    onOpen={(r) => setScope(r.key)} tip={tip} tipPlace="beside" tipFrame="B" />
                   <table className="sr-only">
                     <caption>묶음별 수익률</caption>
                     <thead><tr><th scope="col">묶음</th><th scope="col">평가금</th><th scope="col">수익률</th></tr></thead>
@@ -265,6 +324,7 @@ function ScopesCard({ preset, scope, setScope, period }) {
 /** P-05f 요인(c1–6, h268, #causes) — 식 줄 `시장 = 가격 + 환 + 배당 + 기타` + 4행 고정 */
 function FactorsCard({ sq, period }) {
   const s = sq.data;
+  const fLink = useHvLink("factors"); // ① 칸 hover → 이 카드 링 + 이유 칩(03 §4-6)
   const [act, setAct] = useState(-1);
   const onActive = useCallback((i) => setAct(i), []);
   const f = useMemo(() => {
@@ -274,7 +334,8 @@ function FactorsCard({ sq, period }) {
     return { g, rows: [["가격", price], ["환", fx], ["배당", dv], ["기타", g - price - fx - dv]] };
   }, [s]);
   return (
-    <section className="pf-card pf-h268 c1-6" id="causes" aria-labelledby="pf-f-h">
+    <section className={`pf-card pf-h268 c1-6${fLink ? " cl-link" : ""}`} id="causes" aria-labelledby="pf-f-h">
+      {fLink?.cue && <span className="cl-cue">{fLink.cue}</span>}
       <div className="pf-ch"><h2 id="pf-f-h">요인</h2><span className="pf-sub">{period} · 입금 제외</span></div>
       {sq.isLoading ? <Skeleton h={204} className="pf-mt8" />
         : sq.isError ? <CardError what="성과 요약" q={sq} h={204} className="pf-mt8" />
@@ -308,6 +369,32 @@ function ContribCard({ preset, scope, period }) {
     ...(rest.length ? [{ key: "_rest", label: `그 외 ${rest.length}종목`, v: z1(rest.reduce((a, r) => a + r.total_krw, 0)), krw: rest.reduce((a, r) => a + r.total_krw, 0), kind: "other", open: false }] : []),
   ].map((r) => (r.kind === "other" ? { ...r, text: m1z(r.krw) } : r));
   while (rows.length < 7) rows.push({ key: `_b${rows.length}`, kind: "blank" });
+  // 행 툴팁(05 §3.6 · 03 §4-8, 틀 A, 행 오른쪽). 합계 대비 %는 쓰지 않는다(03 §4-6). 비중 = 기말 평가금 ÷ 기여 종목 기말 합
+  const byKey = useMemo(() => Object.fromEntries(all.map((r, k) => [r.key, { ...r, rank: k + 1 }])), [all]);
+  const endSum = all.reduce((a, r) => a + (r.end_krw || 0), 0) || 1;
+  const tip = (row) => {
+    if (row.kind === "other") return (
+      <><TipHead chip={period}>{row.label}</TipHead>
+        <TipHero cls={row.krw > 0 ? "up" : row.krw < 0 ? "dn" : ""}>{man1(row.krw)}원</TipHero>
+        <TipRow k="종목">{rest.length}</TipRow>
+        <TipNote>상위 3 · 하위 3 밖 종목의 합이다.</TipNote></>
+    );
+    const r = byKey[row.key];
+    if (!r) return null;
+    const up = r.total_krw >= 0, side = all.filter((x) => (x.total_krw >= 0) === up);
+    const idx = side.findIndex((x) => x.key === r.key), rk = up ? idx + 1 : side.length - idx; // 방향 안 순위(all 은 큰 순)
+    const w = (r.end_krw || 0) / endSum, exGap = r.event_driven && r.total_ex_events_krw != null ? r.total_ex_events_krw - r.total_krw : 0;
+    return (
+      <>
+        <TipHead chip={`${up ? "상승" : "하락"} 기여 ${rk}위`}>{r.label}</TipHead>
+        <TipHero cls={{ up: "up", down: "dn" }[dir(z1(r.total_krw))] || ""}>{tri(z1(r.total_krw)) && `${tri(z1(r.total_krw))} `}{man1(r.total_krw)}원</TipHero>
+        {r.return_pct != null && <TipRow k="등락률">{pc2(r.return_pct)}</TipRow>}
+        {r.end_krw != null && <TipRow k="포트폴리오 비중" viz={<span className="t-m" aria-hidden="true"><i style={{ width: `${Math.max(2, w * 100)}%`, background: "var(--series-deposit)" }} /></span>}>{(w * 100).toFixed(1)}% · {manU(r.end_krw)}</TipRow>}
+        <TipRow k="기여 순위">{r.rank}위 / {all.length}</TipRow>
+        <TipNote>{Math.abs(exGap) >= 1e5 ? `재산정 제외 시 ${man1(r.total_ex_events_krw)}원. ` : ""}{held.has(r.key) ? <><kbd>Enter</kbd> 종목 상세</> : "지금 보유하지 않은 종목이다."}</TipNote>
+      </>
+    );
+  };
   return (
     <section className="pf-card pf-h268 c7-12" aria-labelledby="pf-c-h">
       <div className="pf-ch"><h2 id="pf-c-h">종목 기여</h2><span className="pf-sub">{period} · 가격·환</span></div>
@@ -318,7 +405,7 @@ function ContribCard({ preset, scope, period }) {
               <div className="pf-mt8">
                 <ZeroRows layout="contrib" rows={rows}
                   say={(r) => `${r.label} ${sWon(r.krw)}원`}
-                  onOpen={(r, i, el) => openItem(r.key, el)}
+                  onOpen={(r, i, el) => openItem(r.key, el)} tip={tip} tipPlace="beside" tipFrame="A"
                   label={`종목 기여 ${period} · 상위 3 · 하위 3${rest.length ? ` · 그 외 ${rest.length}종목` : ""} · ↑/↓ 행 이동`} />
               </div>
             )}
