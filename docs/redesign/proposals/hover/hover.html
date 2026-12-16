@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>hover 개선안 비교 시안</title>
+<title>hover 개선안 비교 시안 · 클릭과 시간 지연 분리(E)</title>
 <style>
 /* ── 토큰: src/styles/tokens.css 사본(2026-12-16, 249abde). 값을 고치지 않는다 ── */
 /* 디자인 토큰 — 값의 유일한 출처. 의미·대비 근거는 docs/redesign/03-visual-text.md §1. 다크는 OS 다크 · [data-theme="dark"] 두 블록에 같은 값. */
@@ -319,6 +319,14 @@ button{font:inherit;color:inherit}
 #tip .nt a{color:var(--accent);font-weight:600;font-size:12px;text-decoration:none}
 #tip.term{width:290px;font-size:12.5px;line-height:1.55;color:var(--body)}
 
+/* E: 칸 클릭 = 종목 드로어(06 D). 시안은 자리만 보인다 */
+#drawer{position:fixed;z-index:35;right:0;top:56px;bottom:32px;width:300px;background:var(--surface);border-left:1px solid var(--hair);box-shadow:var(--shadow-pop);padding:16px;font-size:13px}
+#drawer[hidden]{display:none}
+#drawer h2{font-size:15px;margin:0 0 6px}
+#drawer p{margin:0 0 8px;color:var(--body)}
+.lg .pin{font-size:11px;font-weight:600;color:var(--on-accent);background:var(--accent-fill);border-radius:9px;padding:0 6px;height:18px;line-height:18px}
+#tip .kh{display:inline-block;font-size:10px;font-weight:600;border:1px solid var(--hair-strong);border-radius:4px;padding:0 4px;margin-left:4px;line-height:14px}
+
 /* 가짜 커서(자동 시연) */
 #ghost{position:fixed;z-index:60;width:18px;height:18px;pointer-events:none;left:0;top:0;display:none}
 #ghost svg{fill:var(--ink);stroke:var(--surface);stroke-width:1.2}
@@ -339,14 +347,14 @@ pre#bench{white-space:pre-wrap;font:11px/1.5 var(--f-num);background:var(--surfa
 <div class="bar">
   <h1>hover 개선안 비교</h1>
   <div class="seg" id="modes" role="group" aria-label="안 선택">
-    <button data-m="now">현행 정본</button><button data-m="A">A 체류 지연</button><button data-m="B">B 속도 의도</button><button data-m="C">C 클릭 고정</button><button data-m="D">D 종류별 차등(권장)</button>
+    <button data-m="now">현행 정본</button><button data-m="A">A 체류 지연</button><button data-m="B">B 속도 의도</button><button data-m="C">C 클릭 고정</button><button data-m="D">D 종류별 차등(채택)</button><button data-m="E">E 혼합(클릭 · 지연 분리)</button>
   </div>
   <div class="seg" id="theme" role="group" aria-label="테마"><button data-t="light">라이트</button><button data-t="dark">다크</button></div>
   <button class="btn" id="runTransit">가로지르기 시연</button>
   <button class="btn" id="runRead">읽기 시연</button>
   <button class="btn" id="runAll">모든 안 측정</button>
   <div class="hud" aria-live="off">
-    <span>상자 툴팁 <b id="cPop">0</b></span><span>0.4초 미만 <b id="cFlash">0</b></span><span>스크럽 <b id="cScrub">0</b></span><span>연동 <b id="cLink">0</b></span><span>흐림 <b id="cDim">0</b></span>
+    <span>상자 툴팁 <b id="cPop">0</b></span><span>0.4초 미만 <b id="cFlash">0</b></span><span>스크럽 <b id="cScrub">0</b></span><span>연동 <b id="cLink">0</b></span><span>흐림 <b id="cDim">0</b></span><span>클릭 <b id="cClk">0</b></span><span>드로어 <b id="cDrw">0</b></span>
     <button class="btn" id="reset" style="height:24px">0으로</button>
   </div>
 </div>
@@ -401,13 +409,23 @@ pre#bench{white-space:pre-wrap;font:11px/1.5 var(--f-num);background:var(--surfa
 <div class="doc">
   <h3>측정 결과 (모든 안 측정)</h3>
   <p>같은 포인터 궤적(최소 저크 궤적, 위치 = 시작 + 거리 × (10τ³ − 15τ⁴ + 6τ⁵))을 각 안에 똑같이 흘려 보낸 결과다. <b>지나가기</b> 6구간에서는 0에 가까울수록 좋고, <b>읽기</b> 4목표에서는 전부 뜨고 지연이 짧을수록 좋다. 진짜 마우스는 시연 중에 무시한다.</p>
-  <table id="res"><thead><tr><th>안</th><th>지나가기 6구간<br>상자 · 스크럽 · 연동</th><th>멈칫 150ms 2회<br>상자 · 스크럽</th><th>배회(느린 이동)<br>상자 · 스크럽</th><th>읽고 빠져나가기<br>추가 상자 · 0.4초 미만</th><th>읽기 성공 / 4</th><th>멈춘 뒤 뜨기까지<br>(중앙값)</th><th>이웃 칸 전환<br>(중앙값)</th></tr></thead><tbody><tr><td colspan="8">아직 측정하지 않았다. 위 '모든 안 측정'을 누른다(약 2분 30초).</td></tr></tbody></table>
+  <table id="res"><thead><tr><th>안</th><th>지나가기 6구간<br>상자 · 스크럽 · 연동</th><th>멈칫 150ms 2회<br>상자 · 스크럽</th><th>배회(느린 이동)<br>상자 · 스크럽</th><th>읽고 빠져나가기<br>추가 상자 · 0.4초 미만</th><th>읽기 성공 / 4</th><th>멈춘 뒤 뜨기까지<br>(중앙값)</th><th>이웃 칸 전환<br>(중앙값)</th><th>용어 ? 읽기<br>클릭 수 · 뜨기까지</th><th>용어 ? 위 500ms 멈칫<br>우연 열림</th><th>트리맵 칸<br>클릭 결과</th></tr></thead><tbody><tr><td colspan="11">아직 측정하지 않았다. 위 '모든 안 측정'을 누른다(여섯 안, 약 4분 30초).</td></tr></tbody></table>
   <pre id="bench" hidden></pre>
+  <h3>E 혼합 — 판정 표(click-vs-delay.md §4) 요약</h3>
+  <table><thead><tr><th>이 시안의 요소</th><th>판정</th><th>열기</th><th>닫기</th><th>요소 자체 클릭</th></tr></thead><tbody>
+  <tr><td>용어 <code>?</code></td><td>클릭(토글팁)</td><td>클릭 · Enter · Space · 탭</td><td>다시 클릭 · Esc · 바깥 클릭 · Tab으로 떠남</td><td>열기 · 닫기 자체</td></tr>
+  <tr><td>트리맵 칸</td><td>지연(마크 200ms)</td><td>머무름 · 키보드 포커스 0ms</td><td>이탈 100ms</td><td>종목 드로어(06 D) — 툴팁을 닫는다</td></tr>
+  <tr><td>4행 · 시장 타일 · 배당 막대</td><td>지연(마크 200ms)</td><td>머무름</td><td>이탈 100ms</td><td>없음</td></tr>
+  <tr><td>자산 추이</td><td>둘 다</td><td>hover 스크럽 80ms + 클릭 고정</td><td>다시 클릭 · Esc · 바깥 클릭</td><td>고정 토글</td></tr>
+  <tr><td>전일 대비 칩 · 레일 이름</td><td>지연(UI 300ms)</td><td>300ms · 포커스 0ms</td><td>150ms 유예</td><td>레일은 화면 이동</td></tr>
+  <tr><td>레일 '목표 대비' 배지 카드</td><td>지연(UI 300ms), 링크 뺌</td><td>300ms</td><td>150ms 유예</td><td>화면 이동(카드의 행동을 대신)</td></tr>
+  </tbody></table>
   <h3>키보드 · 터치 확인</h3>
   <p>Tab으로 각 카드 호스트에 들어가면 지연 없이 첫 항목 툴팁이 열린다(모든 안 공통, 03 §4-7). ←/→ 이동, Home/End, Esc 닫기. Esc로 닫은 뒤에는 포인터가 그 요소를 떠날 때까지 다시 열지 않는다(WCAG 1.4.13 '닫기'). 터치(또는 C안의 클릭)는 탭하면 고정하고, 다시 탭하거나 바깥을 탭하면 푼다.</p>
 </div>
 
 <div id="tip" role="tooltip" hidden></div>
+<aside id="drawer" role="dialog" aria-label="종목 드로어(시안)" hidden></aside>
 <div id="ghost" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M2 1l12 7-5 1.5L6.5 15z"/></svg></div>
 <div class="sr" id="live" aria-live="polite"></div>
 
@@ -435,6 +453,8 @@ const MODES = {
     spec: "데이터 마크 상자 · 용어 툴팁은 <b>클릭 · 탭으로만</b> 연다(hover는 칸 테두리만). 시계열은 카드 안 스크럽만 0ms. 연동 테두리는 고정했을 때만. 실제 화면에서는 칸 클릭이 이미 드로어를 연다(06)." },
   D: { name: "D 종류별 차등", mark: { d: 200, v: 0.2, g: 100 }, scrub: { d: 80, v: 0.5, g: 0 }, ui: { d: 300, v: INF, g: 150 }, term: { d: 450, v: INF, g: 200 }, warm: 300, link: 250, fast: 0.6,
     spec: "한 함수 <code>intent(kind)</code>: 마크 <b>0.2px/ms 이하로 200ms</b> · 스크럽 <b>0.5px/ms 이하로 80ms</b> · UI <b>300ms</b>(현행) · 용어 <b>450ms</b>. 같은 호스트 이웃은 즉시(warm 300ms). 연동 테두리 · 흐림은 툴팁이 <b>250ms</b> 머문 뒤. 열린 마크 툴팁은 <b>0.6px/ms</b> 넘게 움직이면 숨기고, 같은 호스트에서 다시 느려지면 즉시 다시 연다." },
+  E: { name: "E 혼합", mark: { d: 200, v: 0.2, g: 100 }, scrub: { d: 80, v: 0.5, g: 0, pin: 1 }, ui: { d: 300, v: INF, g: 150 }, term: { click: 1 }, warm: 300, link: 250, fast: 0.6, drawer: 1, noLink: 1,
+    spec: "click-vs-delay.md 판정 표대로: <b>용어 <code>?</code> = 클릭</b>(토글팁 · 다시 클릭 · Esc · 바깥 클릭으로 닫힘, hover로는 안 열림) · <b>데이터 마크 · 스크럽 · UI 배지 · 칩 = 시간 지연</b>(D 값 그대로) · <b>자산 추이 = 둘 다</b>(hover 스크럽 + 클릭 고정) · <b>트리맵 칸 클릭 = 종목 드로어</b>(툴팁이 아니다) · 배지 카드는 링크를 빼고 미리보기만(행동은 항목 클릭)." },
 };
 let mode = new URLSearchParams(location.search).get("mode") || "D";
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -489,7 +509,7 @@ function scrubAt(i) {
   g.querySelector("rect").setAttribute("x", px); g.querySelector("text").setAttribute("x", px + 6); g.querySelector("text").textContent = fmtD(s.d);
   legend(i);
 }
-function scrubOff() { $("#xh")?.setAttribute("visibility", "hidden"); legend(-1); }
+function scrubOff() { $("#xh")?.setAttribute("visibility", "hidden"); legend(-1); if (typeof ST !== "undefined") ST.pinFreeze = false; }
 const idxAtX = (cx) => { const r = $("#plot").getBoundingClientRect(), X = ((cx - r.left) / r.width) * plotW; let b = 0, bd = INF; PX.forEach((p, i) => { const d = Math.abs(p - X); if (d < bd) { bd = d; b = i; } }); return b; };
 
 /* 트리맵: 이분할 배치(시안용 간이 squarify) */
@@ -522,7 +542,7 @@ const mbar = (f, color) => `<span class="mb"><i style="width:${Math.max(2, f * 1
 function content(el) {
   const host = el.dataset.host, i = +el.dataset.i;
   if (host === "tm") { const s = CELLS[i].s, up = s[1] > 0, list = STOCKS.filter((x) => (x[1] > 0) === up), rank = list.indexOf(s) + 1;
-    return { html: `<div class="h">${s[0]}<span class="ch">${up ? "상승" : "하락"} ${rank}위 / ${list.length}</span></div><div class="hero ${cls(s[1])}">${tri(s[1])} ${man(s[1])}원<small>${pct(s[2])}</small></div><div class="rw"><span>평가액 비중</span>${mbar(0.04 + rank * 0.01, "var(--series-deposit)")}<span class="num">${(4 + rank).toFixed(1)}%</span></div><div class="nt">넓이는 손익 금액, 색은 등락률이다.</div>`,
+    return { html: `<div class="h">${s[0]}<span class="ch">${up ? "상승" : "하락"} ${rank}위 / ${list.length}</span></div><div class="hero ${cls(s[1])}">${tri(s[1])} ${man(s[1])}원<small>${pct(s[2])}</small></div><div class="rw"><span>평가액 비중</span>${mbar(0.04 + rank * 0.01, "var(--series-deposit)")}<span class="num">${(4 + rank).toFixed(1)}%</span></div><div class="nt">넓이는 손익 금액, 색은 등락률이다.${MODES[mode].drawer ? `<span class="kh">클릭 · Enter 종목 상세</span>` : ""}</div>`,
       say: `${s[0]} ${man(s[1])}원 ${pct(s[2])}`, link: up ? ["#row0", "이 종목 몫이 들어간 요인"] : ["#row0", "이 종목 몫이 들어간 요인"], dim: true }; }
   if (host === "rows") { const [k, v] = ROWS[i], tot = ROWS.reduce((a, r) => a + Math.abs(r[1]), 0);
     return { html: `<div class="h">${k}<span class="ch">1개월 · 09/24–10/23</span></div><div class="hero ${cls(v)}">${tri(v)} ${man(v)}원</div><div class="rw"><span>시장 몫 중</span>${mbar(Math.abs(v) / tot, `var(--bar-${v > 0 ? "rise" : "fall"})`)}<span class="num">${((Math.abs(v) / tot) * 100).toFixed(0)}%</span></div><div class="nt">시장 = 가격 + 환 + 배당 + 기타</div>`,
@@ -533,7 +553,7 @@ function content(el) {
     return { html: `<div class="h">${m}월 배당<span class="ch">세전</span></div><div class="hero">${man(v, false)}원</div><div class="rw"><span>받음</span>${mbar(0.8, "var(--series-deposit)")}<span class="num">${man(v * 0.8, false)}</span></div>`, say: `${m}월 배당 ${man(v, false)}원` }; }
   if (host === "prev") return { html: `<div class="h">전일 대비<span class="ch">10/23 종가</span></div><div class="hero fall">▼ −49.8만원<small>−0.50%</small></div><div class="rw"><span>전후</span><span class="num">10,049.8만 → 10,000만</span><span></span></div><div class="nt">입출금이 없어 변동 전부가 시장 몫이다.</div>`, say: "전일 대비 −49.8만원" };
   if (host === "term1") return { term: true, html: `<b style="color:var(--ink)">총자산 수익률</b><div>입출금 효과를 뺀 기간 수익률이다. 날마다의 수익률을 이어 곱한다.</div><div style="margin-top:4px;color:var(--muted)">식 (1 + r₁) × (1 + r₂) × … − 1</div><div class="nt">물가 지수는 수집 전이라 실질 수익률을 표시하지 않는다.</div>`, say: "총자산 수익률 설명" };
-  if (host === "rail") { if (el.dataset.card === "badge") return { html: `<div class="h">목표 대비<span class="ch">◆ 범위 밖 2묶음 · 5항목</span></div><div class="rw"><span>위탁 국내</span>${mbar(0.83, "var(--st-warn)")}<span class="num">41.5% +6.5%p</span></div><div class="rw"><span>위탁 미국</span>${mbar(0.6, "var(--st-warn)")}<span class="num">22.0% −5.0%p</span></div><div class="nt"><a href="#" onclick="return false">리밸런싱 계산 ›</a></div>`, say: "목표 대비 범위 밖 2묶음" };
+  if (host === "rail") { if (el.dataset.card === "badge") return { html: `<div class="h">목표 대비<span class="ch">◆ 범위 밖 2묶음 · 5항목</span></div><div class="rw"><span>위탁 국내</span>${mbar(0.83, "var(--st-warn)")}<span class="num">41.5% +6.5%p</span></div><div class="rw"><span>위탁 미국</span>${mbar(0.6, "var(--st-warn)")}<span class="num">22.0% −5.0%p</span></div>${MODES[mode].noLink ? `<div class="nt">누르면 목표 대비 화면으로 간다.</div>` : `<div class="nt"><a href="#" onclick="return false">리밸런싱 계산 ›</a></div>`}`, say: "목표 대비 범위 밖 2묶음" };
     return { html: `<div class="h" style="margin:0">${el.dataset.tip}</div>`, say: el.dataset.tip, small: true }; }
   return { html: "", say: "" };
 }
@@ -541,8 +561,8 @@ function content(el) {
 /* ───────────────────────── 5. 의도 판정 엔진(시간 함수 1개) ───────────────────────── */
 const tip = $("#tip"), live = $("#live");
 const ST = { cur: null, cand: null, closeT: 0, warm: { host: null, until: 0 }, pinned: null, supp: null, linkT: 0, openedAt: 0, x: 0, y: 0, samples: [], tick: 0 };
-const CNT = { pop: 0, flash: 0, scrub: 0, link: 0, dim: 0 };
-const BUMP = (k) => { CNT[k]++; $("#c" + k[0].toUpperCase() + k.slice(1)).textContent = CNT[k]; };
+const CNT = { pop: 0, flash: 0, scrub: 0, link: 0, dim: 0, clk: 0, drw: 0 };
+const BUMP = (k) => { CNT[k]++; const o = $("#c" + k[0].toUpperCase() + k.slice(1)); if (o) o.textContent = CNT[k]; };
 const now = () => performance.now();
 const cfg = (kind) => MODES[mode][kind];
 /** 최근 100ms 이동 속도(px/ms). 표본이 없으면 0(멈춤) */
@@ -586,7 +606,7 @@ function open(el, how) {
   tip.innerHTML = c.html; tip.className = (c.term ? "term " : "") + (kind === "ui" || kind === "term" ? "hoverable" : "");
   if (!c.small) tip.style.minWidth = ""; else tip.style.minWidth = "0";
   tip.hidden = false; place(el, c.small);
-  el.setAttribute("aria-describedby", "tip");
+  el.setAttribute("aria-describedby", "tip"); if (cfg(kind).click) el.setAttribute("aria-expanded", "true");
   if (!same) { if (!ST.cur || ST.cur.kind === "scrub" || tip.dataset.was !== "1") ST.openedAt = now(); BUMP("pop"); }
   tip.dataset.was = "1";
   ST.cur = { el, kind, host: hostOf(el) }; ST.cand = null;
@@ -599,7 +619,7 @@ function close(reason) {
   if (!ST.cur) return;
   const { el, kind, host } = ST.cur;
   if (kind === "scrub") scrubOff();
-  else { tip.hidden = true; tip.dataset.was = ""; el.removeAttribute("aria-describedby"); if (now() - ST.openedAt < 400) BUMP("flash"); }
+  else { tip.hidden = true; tip.dataset.was = ""; el.removeAttribute("aria-describedby"); if (el.hasAttribute("aria-expanded")) el.setAttribute("aria-expanded", "false"); if (now() - ST.openedAt < 400) BUMP("flash"); }
   unlink();
   const w = MODES[mode].warm; ST.warm = w && reason !== "esc" ? { host, until: now() + w } : { host: null, until: 0 };
   ST.cur = null;
@@ -611,7 +631,7 @@ function evaluate(target) {
   ST.candEl = el;
   if (el !== affEl) { aff(affEl, false); aff(el, true); affEl = el; }
   if (ST.supp && ST.supp !== el) ST.supp = null; // Esc 억제는 그 요소를 떠나면 풀린다
-  if (ST.pinned) { if (ST.cur?.kind === "scrub" && ST.cur.el === el) open(el); return; }
+  if (ST.pinned) { if (!ST.pinFreeze && ST.cur?.kind === "scrub" && ST.cur.el === el) open(el); return; }
   const overTip = ST.overTip;
   // 1) 열려 있는 것
   if (ST.cur) {
@@ -655,16 +675,39 @@ document.addEventListener("scroll", () => { if (!ST.pinned) close("scroll"); }, 
 // 탭(터치) · C안 클릭 = 고정 토글, 바깥 = 해제
 document.addEventListener("pointerdown", (e) => {
   if (BENCH && e.isTrusted) return;
-  const el = e.target.closest?.("[data-hv]"); if (e.target.closest?.("#tip")) return;
+  const el = e.target.closest?.("[data-hv]"); if (e.target.closest?.("#tip") || e.target.closest?.("#drawer")) return;
+  if (e.pointerType !== "touch" && el && pointerE(el, e)) return;
+  if (!e.target.closest?.("#drawer") && !$("#drawer").hidden && !(el && el.closest("#tm"))) drawerClose();
   const clickMode = el && cfg(el.dataset.hv).click;
   if (el && (e.pointerType === "touch" || clickMode)) {
     if (ST.pinned === el) { ST.pinned = null; close("unpin"); return; }
     ST.pinned = null; ST.x = e.clientX; ST.y = e.clientY; ST.pinned = el; open(el); return;
   }
-  if (ST.pinned) { ST.pinned = null; close("unpin"); }
+  if (ST.pinned) { ST.pinned = null; ST.pinFreeze = false; close("unpin"); }
 });
+/* E: 마우스 클릭 — 스크럽 = 고정 토글(둘 다), 트리맵 칸 = 종목 드로어(툴팁 아님). 처리했으면 true */
+function pointerE(el, e) {
+  const M = MODES[mode], kind = el.dataset.hv;
+  if (kind === "scrub" && M.scrub.pin) {
+    if (ST.pinned === el) { ST.pinned = null; ST.pinFreeze = false; $("#lg").querySelector(".pin")?.remove(); close("unpin"); return true; }
+    ST.x = e.clientX; ST.y = e.clientY; ST.pinned = null; open(el); ST.pinned = el; ST.pinFreeze = true;
+    $("#lg").insertAdjacentHTML("beforeend", `<span class="pin">고정 · 다시 클릭 · Esc</span>`); BUMP("clk"); return true;
+  }
+  if (kind === "mark" && M.drawer && el.closest("#tm")) { drawerOpen(el); return true; }
+  return false;
+}
+function drawerOpen(el) {
+  const s = CELLS[+el.dataset.i].s; ST.supp = el; ST.pinned = null; ST.pinFreeze = false; close("overlay"); // 06 §3.2: D가 열리면 툴팁 · 연동을 닫는다
+  const d = $("#drawer"); d.hidden = false; d.innerHTML = `<h2>${s[0]}</h2><p class="${cls(s[1])}">${tri(s[1])} ${man(s[1])}원 · ${pct(s[2])}</p><p>X-01 종목 시세 드로어(06 §5.1) 자리. 시안은 열림만 보인다.</p><p class="lbl">닫기: 본문 클릭 · Esc</p>`;
+  BUMP("drw");
+}
+function drawerClose() { $("#drawer").hidden = true; }
 // Esc = 닫기(WCAG 1.4.13), 그 요소를 떠날 때까지 다시 열지 않는다
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ST.cur) { ST.supp = ST.cur.el; ST.pinned = null; close("esc"); } });
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (!$("#drawer").hidden) { drawerClose(); return; } // 06 §3.4: 가장 위 하나만 닫는다
+  if (ST.cur) { ST.supp = ST.cur.el; ST.pinned = null; ST.pinFreeze = false; $("#lg .pin")?.remove(); close("esc"); }
+});
 tip.addEventListener("mouseleave", () => { ST.overTip = false; });
 
 /* 키보드: 포커스 = hover, 지연 0(모든 안 공통, 03 §4-7) */
@@ -678,16 +721,24 @@ function keyHost(host, sel) {
     else if (["ArrowLeft", "ArrowUp"].includes(e.key)) { go(k - 1); e.preventDefault(); }
     else if (e.key === "Home") { go(0); e.preventDefault(); } else if (e.key === "End") { go(items().length - 1); e.preventDefault(); }
   });
-  host.addEventListener("blur", () => close("blur"));
+  host.addEventListener("blur", () => { if (ST.cur && host.contains(ST.cur.el) && ST.pinned !== ST.cur.el) close("blur"); }); // 다른 호스트 것 · 클릭 고정은 닫지 않는다
 }
 function keyPlot() {
   const host = $("#plot"); let k = SERIES.length - 1;
   const go = (n) => { k = Math.max(0, Math.min(SERIES.length - 1, n)); ST.ki = k; open($("#plot [data-hv]"), "key"); const s = SERIES[k]; live.textContent = `${fmtD(s.d)} 평가금 ${won(s.v)}원`; };
   host.addEventListener("focus", () => host.matches(":focus-visible") && go(k));
   host.addEventListener("keydown", (e) => { const m = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (m) { go(k + m); e.preventDefault(); } else if (e.key === "Home") { go(0); e.preventDefault(); } else if (e.key === "End") { go(SERIES.length - 1); e.preventDefault(); } });
-  host.addEventListener("blur", () => close("blur"));
+  host.addEventListener("blur", () => { if (ST.cur && host.contains(ST.cur.el) && ST.pinned !== ST.cur.el) close("blur"); }); // 다른 호스트 것 · 클릭 고정은 닫지 않는다
 }
-function keySingle() { $$(".rail [data-hv], .chipv, .info").forEach((el) => { el.addEventListener("focus", () => el.matches(":focus-visible") && open(el, "key")); el.addEventListener("blur", () => ST.cur?.el === el && close("blur")); }); }
+function keySingle() {
+  $$(".rail [data-hv], .chipv, .info").forEach((el) => {
+    // 클릭 대상(E · C의 용어 ?)은 포커스로 열지 않고 Enter · Space로 토글한다(토글팁). 나머지는 포커스 = hover(0ms)
+    el.addEventListener("focus", () => el.matches(":focus-visible") && !cfg(el.dataset.hv).click && open(el, "key"));
+    el.addEventListener("blur", () => { if (ST.cur?.el !== el) return; if (ST.pinned === el) { if (!cfg(el.dataset.hv).click) return; ST.pinned = null; } close("blur"); }); // 토글팁은 Tab으로 떠나면 닫힌다(06 P)
+    el.addEventListener("click", (e) => { if (e.detail !== 0 || !cfg(el.dataset.hv).click) return; // 키보드 Enter · Space(detail 0)만
+      if (ST.pinned === el) { ST.pinned = null; close("unpin"); } else { const r = el.getBoundingClientRect(); ST.x = r.left; ST.y = r.bottom; ST.pinned = el; open(el, "key"); } });
+  });
+}
 
 /* ───────────────────────── 6. 자동 시연 · 측정 ───────────────────────── */
 const ghost = $("#ghost");
@@ -711,7 +762,7 @@ function transitPaths() {
   ];
 }
 function resetCnt() { for (const k in CNT) { CNT[k] = 0; BUMP(k); CNT[k] = 0; } $$(".hud b").forEach((b) => (b.textContent = 0)); }
-function settle() { close("reset"); ST.cand = null; ST.pinned = null; ST.warm = { host: null, until: 0 }; ST.samples = []; aff(affEl, false); affEl = null; ST.candEl = null; }
+function settle() { ST.pinFreeze = false; $("#lg .pin")?.remove(); drawerClose(); close("reset"); ST.cand = null; ST.pinned = null; ST.warm = { host: null, until: 0 }; ST.samples = []; aff(affEl, false); affEl = null; ST.candEl = null; }
 async function transit(log) {
   const out = { pop: 0, flash: 0, scrub: 0, link: 0, dim: 0 };
   for (const [name, x0, y0, x1, y1] of transitPaths()) for (const [sp, T] of [["빠름", 250 + Math.hypot(x1 - x0, y1 - y0) / 2], ["느긋", Math.hypot(x1 - x0, y1 - y0) / 0.6]]) {
@@ -767,12 +818,57 @@ async function exitAfterRead(log) {
   await glide(x, y, x1, y1, 250 + Math.hypot(x1 - x, y1 - y) / 2); await sleep(450);
   const r = { extra: CNT.pop - base, flash: CNT.flash - baseF }; log && log(`${MODES[mode].name}\t읽고 빠져나가기\t추가 상자 ${r.extra} · 0.4초 미만 ${r.flash}`); settle(); return r;
 }
+/** 클릭 대상(용어 ?) — ① 읽기: 감속해 멈춘 뒤 1.5초 기다리고, 안 뜨면 1번 누른다. 읽기에 필요한 클릭 수 · 멈춘(또는 누른) 뒤 뜨기까지
+ *  ② 우연: 다른 곳을 보려고 ? 위에서 500ms 멈췄다 지나감(읽을 생각 없음) → 열린 횟수
+ *  ③ 닫기(클릭 대상만): 다시 클릭 · Esc · 바깥 클릭이 각각 닫는지 */
+const press = (el, x, y) => el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: x, clientY: y, pointerType: "mouse", button: 0 }));
+async function termTasks(log) {
+  const info = $(".info"), [ix, iy] = ctr(info), tot = bbox("#cTotal");
+  // ① 읽기
+  settle(); fire(tot.left + 20, tot.bottom - 10); await sleep(300); resetCnt();
+  await glide(tot.left + 20, tot.bottom - 10, ix, iy, 250 + Math.hypot(ix - tot.left - 20, iy - tot.bottom + 10) / 2);
+  let t0 = now(), seen = -1, clicks = 0;
+  while (now() - t0 < 1500) { if (ST.cur?.el === info) { seen = now() - t0; break; } await sleep(8); }
+  if (seen < 0) { clicks = 1; press(info, ix, iy); t0 = now(); while (now() - t0 < 1500) { if (ST.cur?.el === info) { seen = now() - t0; break; } await sleep(8); } }
+  // ③ 닫기 규칙(클릭으로 열린 경우만)
+  let shut = "—";
+  if (clicks && ST.cur?.el === info) {
+    const r = []; press(info, ix, iy); await sleep(30); r.push(ST.cur ? "다시 클릭 ✗" : "다시 클릭 ✓");
+    press(info, ix, iy); await sleep(30); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await sleep(30); r.push(ST.cur ? "Esc ✗" : "Esc ✓");
+    ST.supp = null; press(info, ix, iy); await sleep(30); const b = $("#cRange"); press(b, b.getBoundingClientRect().left + 10, b.getBoundingClientRect().top + 10); await sleep(30); r.push(ST.cur ? "바깥 ✗" : "바깥 ✓");
+    shut = r.join(" · ");
+  }
+  // ② 우연(멈칫 500ms)
+  // 같은 카드(수익률) 라벨 줄 안에서만 움직인다: 카드 왼쪽 여백 → ? 위 500ms → 카드 오른쪽 여백(다른 hover 대상을 지나지 않는다)
+  settle(); const rc = bbox("#cRet"), a = [rc.left + 4, iy], c = [rc.right - 4, iy];
+  fire(...a); await sleep(400); resetCnt(); let acc = 0, was = false;
+  const watch = setInterval(() => { const on = ST.cur?.el === info; if (on && !was) acc++; was = on; }, 8);
+  await glide(...a, ix, iy, 300); await sleep(500); await glide(ix, iy, ...c, 300); await sleep(450);
+  clearInterval(watch); settle();
+  const r = { clicks, lat: seen >= 0 ? Math.round(seen) : null, acc, shut };
+  log && log(`${MODES[mode].name}\t용어 ?\t읽기 클릭 ${clicks} · ${r.lat ?? "안 뜸"}ms\t500ms 멈칫 우연 열림 ${acc}\t닫기 ${shut}`);
+  return r;
+}
+/** 둘 다(자산 추이 클릭 고정): 클릭 → 고정 → 커서를 옮겨도 그 날짜 유지 → 다시 클릭 해제 */
+async function pinTask(log) {
+  if (!MODES[mode].scrub.pin) return null;
+  settle(); const p = bbox("#plot"), y = p.top + p.height * 0.5, x1 = p.left + p.width * 0.3, x2 = p.left + p.width * 0.7;
+  fire(x1, y); await sleep(200); const el = $("#plot [data-hv]"); press(el, x1, y); await sleep(30);
+  const d1 = $("#lg .d").textContent; await glide(x1, y, x2, y, 400); await sleep(50); const d2 = $("#lg .d").textContent;
+  press(el, x2, y); await sleep(30); const off = !ST.pinned;
+  const r = { held: d1 === d2, off }; log && log(`${MODES[mode].name}\t자산 추이 클릭 고정\t이동 중 날짜 유지 ${r.held ? "✓" : "✗"} · 다시 클릭 해제 ${off ? "✓" : "✗"}`); settle(); return r;
+}
+/** 클릭 충돌: 트리맵 칸 클릭이 무엇을 여나(06 §2.1 칸 클릭 = 종목 드로어) */
+async function cellClick(log) {
+  settle(); const c = $$("#tm .c")[1], [x, y] = ctr(c); fire(x, y); await sleep(450); press(c, x, y); await sleep(50);
+  const what = !$("#drawer").hidden ? "드로어" : ST.pinned === c ? "툴팁 고정(드로어와 충돌)" : "—(시안에 드로어 없음)"; log && log(`${MODES[mode].name}\t트리맵 칸 클릭\t${what}`); settle(); return what;
+}
 async function runAll() {
   BENCH = true; ghost.style.display = "block"; const pre = $("#bench"); pre.hidden = false; pre.textContent = "";
   const log = (s) => (pre.textContent += s + "\n"); const rows = []; const keep = mode;
-  for (const m of (new URLSearchParams(location.search).get("only") || "now,A,B,C,D").split(",")) { setMode(m); const t = await transit(log); const h = await hesitate(log); const w = await wander(log); const x = await exitAfterRead(log); const r = await readTask(log); rows.push({ m, ...t, h, w, x, ...r }); }
+  for (const m of (new URLSearchParams(location.search).get("only") || "now,A,B,C,D,E").split(",")) { setMode(m); const t = await transit(log); const h = await hesitate(log); const w = await wander(log); const x = await exitAfterRead(log); const r = await readTask(log); const tt = await termTasks(log); const pn = await pinTask(log); const cc = await cellClick(log); rows.push({ m, ...t, h, w, x, ...r, tt, pn, cc }); }
   setMode(keep); BENCH = false; ghost.style.display = "none";
-  $("#res tbody").innerHTML = rows.map((r) => `<tr class="${r.m === "D" ? "best" : ""}"><td>${MODES[r.m].name}</td><td>${r.pop} · ${r.scrub} · ${r.link}</td><td>${r.h.pop} · ${r.h.scrub}</td><td>${r.w.pop} · ${r.w.scrub}</td><td>${r.x.extra} · ${r.x.flash}</td><td>${r.ok} / 4</td><td>${r.lat ?? "—"}${r.lat != null ? "ms" : ""}</td><td>${r.sw ?? "—"}${r.sw != null ? "ms" : ""}</td></tr>`).join("");
+  $("#res tbody").innerHTML = rows.map((r) => `<tr class="${r.m === "E" ? "best" : ""}"><td>${MODES[r.m].name}</td><td>${r.pop} · ${r.scrub} · ${r.link}</td><td>${r.h.pop} · ${r.h.scrub}</td><td>${r.w.pop} · ${r.w.scrub}</td><td>${r.x.extra} · ${r.x.flash}</td><td>${r.ok} / 4</td><td>${r.lat ?? "—"}${r.lat != null ? "ms" : ""}</td><td>${r.sw ?? "—"}${r.sw != null ? "ms" : ""}</td><td>${r.tt.clicks} · ${r.tt.lat ?? "—"}${r.tt.lat != null ? "ms" : ""}</td><td>${r.tt.acc}</td><td>${r.cc}</td></tr>`).join("");
   log("RESULT " + JSON.stringify(rows));
   document.body.dataset.bench = "done";
 }
