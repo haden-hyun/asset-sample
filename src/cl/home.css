@@ -1,12 +1,12 @@
 /* 홈(04 §2 · §3) — 12컬럼 그리드 1개(가로 24 · 세로 16), 모든 카드 높이 고정. 클래스 hm- 는 홈 전용.
-   카드 = --card-bg 면 + 1px --card-line + --r-panel, 그림자 없음. 머리 24(제목 15px 650 · 보조 12px muted · 오른쪽 슬롯) */
+   카드 = --card-bg 면 + 1px --card-line + --r-panel + --card-shadow(depth R: 라이트 접지 그림자 · 다크 윗변 빛). 머리 24(제목 15px 650 · 보조 12px muted · 오른쪽 슬롯) */
 .cl-app .hm-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:16px}
 @container (width < 1100px){.cl-app .hm-grid{column-gap:16px}}
 .cl-app .hm-c1-12{grid-column:1/-1}.cl-app .hm-c1-7{grid-column:1/8}.cl-app .hm-c8-12{grid-column:8/13}
 .cl-app .hm-c1-4{grid-column:1/5}.cl-app .hm-c5-8{grid-column:5/9}.cl-app .hm-c9-12{grid-column:9/13}
 .cl-app .hm-c1-6{grid-column:1/7}.cl-app .hm-c7-12{grid-column:7/13}
 
-.cl-app .hm-card{position:relative;box-sizing:border-box;min-width:0;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px}
+.cl-app .hm-card{position:relative;box-sizing:border-box;min-width:0;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;box-shadow:var(--card-shadow)}
 .cl-app .hm-ch{display:flex;align-items:center;gap:8px;height:24px;min-width:0;white-space:nowrap}
 .cl-app .hm-ch h2{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em;line-height:24px;color:var(--ink)}
 .cl-app .hm-sub{font-size:12px;color:var(--muted)}

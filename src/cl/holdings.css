@@ -144,8 +144,7 @@ th[aria-sort="ascending"] .hd-sort,th[aria-sort="descending"] .hd-sort{color:var
 .hd-holdline{stroke:var(--hair-strong);stroke-width:1;stroke-dasharray:3 3}
 .cl-l-value.hd-line-up{stroke:var(--rise)}
 .cl-l-value.hd-line-dn{stroke:var(--fall)}
-/* 면(03 §3-6 D): fill 은 PriceDrawer.jsx 그라데이션 url. 꺾은선에 그림자 없음(cl.css .cl-l-value drop-shadow 를 드로어 안에서 끈다) */
-.hd-chart .cl-l-value{filter:none}
+/* 면(03 §3-6 D): fill 은 PriceDrawer.jsx 그라데이션 url. 꺾은선 그림자는 depth R 로 전역 제거(cl.css) */
 @media (forced-colors:active){.hd-area{fill:none}}
 .hd-line-pre{fill:none;stroke:var(--faint);stroke-width:1.5;stroke-linejoin:round}
 .hd-end-up{stroke:var(--rise)}.hd-end-dn{stroke:var(--fall)}

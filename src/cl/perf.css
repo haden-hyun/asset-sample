@@ -9,8 +9,8 @@
 /* 데스크톱(1280 이상) 범위 밖: 좁으면 한 열로 쌓는다(모바일은 별도 설계) */
 @container (width < 900px){.cl-app .pf-grid > *{grid-column:1/-1!important}}
 
-/* ── 카드: --card-bg + 1px --card-line + --r-panel, 그림자 없음, 여백 16 · 20 · 16 ── */
-.cl-app .pf-card{position:relative;min-width:0;box-sizing:border-box;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px}
+/* ── 카드: --card-bg + 1px --card-line + --r-panel + --card-shadow(depth R: 라이트 접지 그림자 · 다크 윗변 빛), 여백 16 · 20 · 16 ── */
+.cl-app .pf-card{position:relative;min-width:0;box-sizing:border-box;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;box-shadow:var(--card-shadow)}
 .cl-app .pf-ch{display:flex;align-items:center;gap:8px;height:24px;min-width:0;white-space:nowrap}
 .cl-app .pf-ch h2{margin:0;font-size:15px;font-weight:650;line-height:24px;letter-spacing:-.01em;color:var(--ink)}
 .cl-app .pf-sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}

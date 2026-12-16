@@ -6,7 +6,7 @@
 .cl-app .ln-btn-sm{height:32px;padding:0 12px;font-size:14px}
 
 /* 점검 띠 */
-.cl-app .ln-check{background:var(--surface);border:1px solid var(--hair);border-radius:var(--r-panel);box-shadow:var(--shadow-card);padding:16px 24px;display:flex;flex-direction:column;gap:12px}
+.cl-app .ln-check{background:var(--surface);border:1px solid var(--hair);border-radius:var(--r-panel);box-shadow:var(--card-shadow);padding:16px 24px;display:flex;flex-direction:column;gap:12px}
 .cl-app .ln-check-row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
 .cl-app .ln-check-row + .ln-check-row{border-top:1px solid var(--hair);padding-top:12px}
 .cl-app .ln-check-ico{width:24px;height:24px;flex:none;border-radius:999px;display:grid;place-items:center;font-size:11px}
@@ -21,7 +21,7 @@
 
 /* 지표 4칸 */
 .cl-app .ln-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-.cl-app .ln-kpi{background:var(--surface);border:1px solid var(--hair);border-radius:var(--r-panel);box-shadow:var(--shadow-card);padding:16px 20px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.cl-app .ln-kpi{background:var(--surface);border:1px solid var(--hair);border-radius:var(--r-panel);box-shadow:var(--card-shadow);padding:16px 20px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .cl-app .ln-kpi-k{font-size:13px;color:var(--muted);font-weight:500}
 .cl-app .ln-kpi-v{display:flex;align-items:baseline;gap:6px}
 .cl-app .ln-kpi-v b{font-size:34px;line-height:1.15;font-weight:450;letter-spacing:-.03em;color:var(--ink)}
@@ -149,7 +149,7 @@
 .cl-app .ln-mtabs button[aria-pressed=true] > span{color:var(--on-accent)}
 .cl-app .ln-mtabs button[aria-pressed=true] i{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:999px;background:var(--surface);line-height:1}
 .cl-app .ln-own{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:8px 0}
-.cl-app .ln-mlist{background:var(--surface);border:1px solid var(--hair);border-radius:var(--r-panel);box-shadow:var(--shadow-card);overflow:hidden}
+.cl-app .ln-mlist{background:var(--surface);border:1px solid var(--hair);border-radius:var(--r-panel);box-shadow:var(--card-shadow);overflow:hidden}
 .cl-app .ln-mempty{padding:12px 16px;margin:0}
 .cl-app .ln-mhead{display:flex;align-items:center;gap:6px;min-height:28px;padding:4px 16px;background:var(--gb);box-shadow:inset 0 2px 0 var(--gk);border-bottom:1px solid var(--hair);font-size:12px;font-weight:650;color:var(--gk)}
 .cl-app .ln-mhead span{font-weight:400;color:var(--muted)}

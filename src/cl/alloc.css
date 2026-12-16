@@ -101,7 +101,7 @@
 /* 납입 — 누적 계단 선(연금저축 계좌색) · 균등 페이스(--faint 점선) · 한도(잉크 점선) · 오늘 점 */
 .cl-app .cl-ctb-fig{margin-left:auto;font-size:14px;color:var(--muted);white-space:nowrap}
 .cl-app .cl-ctb-fig b{color:var(--ink);font-weight:600}
-.cl-app .cl-ctb-line{fill:none;stroke:var(--a-pension);stroke-width:2.25;stroke-linejoin:round;filter:drop-shadow(0 1px 1.5px color-mix(in srgb,var(--ink) 22%,transparent))}
+.cl-app .cl-ctb-line{fill:none;stroke:var(--a-pension);stroke-width:2.25;stroke-linejoin:round}
 .cl-app .cl-ctb-pace{stroke:var(--faint);stroke-width:1.5;stroke-dasharray:3 3}
 .cl-app .cl-ctb-cap{stroke:var(--ink);stroke-width:1;stroke-dasharray:6 3}
 .cl-app .cl-ctb-capl{font-size:11px;fill:var(--ink);font-family:var(--f-ui)}
