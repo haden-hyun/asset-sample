@@ -1,105 +1,200 @@
-/* 성과 › 누적 수익률 차트 — 0 위는 --rise, 아래는 --fall 선 + 0까지 엷어지는 같은 색 면. */
-import { hintSeen, markHint, monthTicks, niceTicks, vGrid } from "./charts.js";
-import { isoMs } from "./format.js";
-
-/**
- * main = 운용 수익률(%) 배열, extra = [{v, cls, dy}] 보조 선.
- * hover(i) = 툴팁 HTML, read(i) = 모바일 읽기 줄 HTML, label = 낭독 요약.
+/*
+ * 성과 차트 2종(05 §3.3 P-02f 수익률 · §3.7 P-04f 하락 폭). 시안 docs/redesign/tools/performance/perf.tpl.html 의 그리기를 옮겼다.
+ * 둘 다 틀 D(떠 있는 상자 없음): 크로스헤어 + 점 + x 날짜 알약(+ P-02f y 값 알약). 읽기 값은 부르는 쪽이 그린다(onScrub).
+ * 호스트 tabindex=0 · role=img · ←/→ · Home/End · Esc, 키보드 포커스만으로 첫 날짜. live 문장은 opts.live 요소에 쓴다.
+ * 색은 토큰만(--rise · --fall · --line-excl · --dd-*). 꺾은선 면 채움 · 입체감은 정본 값(면 12% · 8%, 단색) — 제안 결정 전.
  */
-export function returnsChart(host, W, { dates, main, extra = [], H, yFmt, endFmt, evIndex = [], hover, read, label }) {
-  const N = dates.length;
-  host.removeAttribute("role");
-  host.removeAttribute("aria-label");
-  host.onkeydown = null;
-  host.onblur = null;
-  if (N < 2) { host.removeAttribute("tabindex"); host.innerHTML = `<p class="cl-goal-note">데이터 없음</p>`; return; }
-  const m = { l: W < 520 ? 48 : 60, r: endFmt ? 64 : 12, t: 12, b: 28 }, pb = H - m.b;
-  let lo = 0, hi = 0;
-  [main, ...extra.map((s) => s.v)].forEach((vs) => vs.forEach((v) => { if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
-  const pad = (hi - lo) * 0.08 || 1;
-  lo -= pad; hi += pad;
-  const xs = dates.map((_, i) => m.l + (i / (N - 1)) * (W - m.l - m.r));
-  const y = (v) => m.t + ((hi - v) / (hi - lo)) * (pb - m.t);
-  const y0 = y(0);
-  let g = vGrid(dates.map(isoMs), xs, m.t, pb);
-  (H < 150 ? niceTicks(lo, hi, 3, 4) : niceTicks(lo, hi)).forEach((t) => {
-    if (Math.abs(t) > 1e-9) g += `<line class="cl-grid-l" x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}"/>`;
-    g += `<text class="cl-ax" x="${m.l - 10}" y="${y(t) + 4}" text-anchor="end">${yFmt(t)}</text>`;
+import { MINUS } from "./format.js";
+
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] != null) e.setAttribute(k, attrs[k]);
+  parent?.appendChild(e);
+  return e;
+}
+const sgn = (v) => (v > 0 ? "+" : v < 0 ? MINUS : "");
+/** 퍼센트 값 → "+10.83%"(소수 2자리로 0이면 부호 없음) */
+export const pc2 = (v) => { const r = +(v ?? 0).toFixed(2); return sgn(r) + Math.abs(r).toFixed(2) + "%"; };
+
+/** 축 눈금(%) — 도메인 = 값 범위 + 4% 여유, 눈금 = 1 · 2 · 2.5 · 5 × 10ⁿ 간격 중 도메인 안 값(0 포함) */
+function pctTicks(lo, hi, n = 5) {
+  const pad = (hi - lo) * 0.04 || 1, a = lo - (lo < 0 ? pad : 0), b = hi + (hi > 0 ? pad : 0);
+  const raw = (b - a) / n, p = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 2.5, 5, 10].map((m) => m * p).find((x) => x >= raw), t = [];
+  for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) t.push(+v.toFixed(6));
+  return { a, b, t, st };
+}
+const axP = (v, st) => (v === 0 ? "0%" : `${sgn(v)}${Math.abs(v).toFixed(st % 1 ? 1 : 0)}%`);
+/** x축: 홀수 달 `n월`, 1월은 `YY년 1월`. 기간이 4개월 미만이면 달 경계마다(1개월 · 3개월에 라벨이 0~1개만 남지 않게) */
+function monthLabs(dates, X, s, H) {
+  let last = "";
+  const every = (Date.parse(dates[dates.length - 1]) - Date.parse(dates[0])) / 864e5 < 120;
+  dates.forEach((d, i) => {
+    const m = d.slice(0, 7);
+    if (m !== last && i > 0 && (every || +m.slice(5) % 2 === 1)) {
+      const t = el("text", { x: X(i), y: H - 4, "text-anchor": "middle", class: "pf-ax" }, s);
+      t.textContent = +m.slice(5) === 1 ? `${m.slice(2, 4)}년 1월` : `${+m.slice(5)}월`;
+    }
+    last = m;
   });
-  const xl = monthTicks(dates, (i) => xs[i], pb + 20);
-  const id = "pr" + Math.random().toString(36).slice(2, 7);
-  const line = (vs) => vs.map((v, i) => (i ? "L" : "M") + xs[i].toFixed(1) + "," + y(v ?? 0).toFixed(1)).join("");
-  const lmain = line(main);
-  const area = `${lmain}L${xs[N - 1].toFixed(1)},${y0.toFixed(1)}L${xs[0].toFixed(1)},${y0.toFixed(1)}Z`;
-  // 0 위·아래 클립 — 선 두께만큼 여유를 둬 0 근처에서 끊기지 않게
-  const defs = `<clipPath id="${id}u"><rect x="0" y="-20" width="${W}" height="${(y0 + 20).toFixed(1)}"/></clipPath>
-    <clipPath id="${id}d"><rect x="0" y="${y0.toFixed(1)}" width="${W}" height="${(H - y0 + 20).toFixed(1)}"/></clipPath>
-    <linearGradient id="${id}gu" gradientUnits="userSpaceOnUse" x1="0" y1="${y(hi)}" x2="0" y2="${y0}"><stop offset="0" style="stop-color:var(--rise);stop-opacity:.30"/><stop offset="1" style="stop-color:var(--rise);stop-opacity:.02"/></linearGradient>
-    <linearGradient id="${id}gd" gradientUnits="userSpaceOnUse" x1="0" y1="${y(lo)}" x2="0" y2="${y0}"><stop offset="0" style="stop-color:var(--fall);stop-opacity:.30"/><stop offset="1" style="stop-color:var(--fall);stop-opacity:.02"/></linearGradient>`;
-  const fills = `<path d="${area}" fill="url(#${id}gu)" clip-path="url(#${id}u)"/><path d="${area}" fill="url(#${id}gd)" clip-path="url(#${id}d)"/>`;
-  const others = extra.map((s) => `<path class="${s.cls}" d="${line(s.v)}"/>`).join("");
-  const lines = `<g clip-path="url(#${id}u)"><path class="cl-l-accent cl-perf-l cl-perf-l-up" d="${lmain}"/></g><g clip-path="url(#${id}d)"><path class="cl-l-accent cl-perf-l cl-perf-l-down" d="${lmain}"/></g>`;
-  const tone = (v) => ((v ?? 0) >= 0 ? "rise" : "fall");
-  let ends = "";
-  if (endFmt) {
-    const lab = [{ v: main[N - 1], c: tone(main[N - 1]), dy: 0 }, ...extra.map((s) => ({ v: s.v[N - 1], c: "muted", dy: s.dy || 0 }))];
-    // 끝 라벨이 13px 안으로 겹치면 밀어낸다
-    const ys = lab.map((o) => y(o.v ?? 0) + 4 + o.dy);
-    lab.forEach((o, k) => {
-      for (let j = 0; j < k; j++) if (Math.abs(ys[k] - ys[j]) < 13) ys[k] = ys[j] + (ys[k] >= ys[j] ? 13 : -13);
-      const ex = xs[N - 1], ey = y(o.v ?? 0);
-      ends += `<circle class="cl-end-ring" cx="${ex}" cy="${ey}" r="4.5" style="stroke:var(--${o.c})"/><text class="cl-end-label" x="${ex + 9}" y="${ys[k]}" style="fill:var(--${o.c})">${endFmt(o.v ?? 0)}</text>`;
-    });
-  }
-  const evm = evIndex.map((i) => `<circle class="cl-ev-ring" cx="${xs[i]}" cy="${y(main[i] ?? 0)}" r="5"/>`).join("");
-  const lastRead = read ? read(N - 1) : "";
-  host.setAttribute("role", "group");
-  if (label) host.setAttribute("aria-label", `${label} 좌우 화살표로 날짜를 옮깁니다.`);
-  host.innerHTML = `${read ? `<div class="cl-readout" aria-live="polite">${hintSeen() ? lastRead : "눌러서 날짜별 값 보기"}</div>` : ""}
-  <svg viewBox="0 0 ${W} ${H}" height="${H}" aria-hidden="true"><defs>${defs}</defs>${g}${fills}
-    <line class="cl-base-l" x1="${m.l}" x2="${W - m.r}" y1="${y0}" y2="${y0}"/>${others}${lines}${evm}${ends}${xl}
-    <g class="xh" style="display:none"><line class="cl-cross" y1="${m.t}" y2="${pb}"/><circle class="cl-dot-a" r="4.5"/></g></svg>${hover ? '<div class="cl-tip" hidden></div>' : ""}`;
-  if (!hover) return;
-  const svg = host.querySelector("svg"), xh = host.querySelector(".xh"), tip = host.querySelector(".cl-tip"), ro = host.querySelector(".cl-readout");
-  const [ln, dot] = xh.children;
-  // ki = N: 첫 ← 가 마지막 날짜부터
-  let pinned = -1, ki = N;
-  const show = (i, say = true) => {
-    const X = xs[i];
-    xh.style.display = "";
-    ln.setAttribute("x1", X); ln.setAttribute("x2", X);
-    dot.setAttribute("cx", X); dot.setAttribute("cy", y(main[i] ?? 0));
-    dot.style.fill = `var(--${tone(main[i])})`;
-    tip.hidden = false;
-    tip.innerHTML = hover(i);
-    const tw = tip.offsetWidth, roH = ro ? ro.offsetHeight : 0;
-    tip.style.left = (X + 14 + tw > W ? Math.max(0, X - 14 - tw) : X + 14) + "px";
-    tip.style.top = 8 + roH + "px";
-    if (ro && say) ro.innerHTML = read(i); // 마우스 hover 는 낭독하지 않는다
-  };
-  const hide = () => { if (pinned >= 0) return; xh.style.display = "none"; tip.hidden = true; };
-  const idxAt = (cx) => {
-    const r = svg.getBoundingClientRect(), X = ((cx - r.left) / r.width) * W;
-    return Math.min(N - 1, Math.max(0, Math.round(((X - m.l) / (W - m.l - m.r)) * (N - 1))));
-  };
-  svg.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") show(idxAt(e.clientX), false); });
-  svg.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
-  svg.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "mouse") return;
-    markHint();
-    const i = idxAt(e.clientX);
-    if (pinned === i) { pinned = -1; hide(); if (ro) ro.innerHTML = lastRead; } else { pinned = i; show(i); }
-  });
+}
+/** 스크럽 알약(--scrub-pill-*) */
+function pill(s, x, y, txt, anchor = "middle") {
+  const g = el("g", { class: "pf-pill" }, s);
+  const t = el("text", { x, y: y + 4, "text-anchor": anchor }, g);
+  t.textContent = txt;
+  const w = t.getComputedTextLength() + 10;
+  const rx = anchor === "middle" ? x - w / 2 : anchor === "end" ? x - w + 5 : x - 5;
+  g.insertBefore(el("rect", { x: rx, y: y - 9, width: w, height: 18, rx: 4 }), t);
+  return g;
+}
+/** 시간축 호스트 공통 — 마우스 · 키보드 → show(i) / clear() */
+function bindScrub(host, s, n, X0, W0, { show, clear }) {
+  const at = (e) => { const r = host.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left - X0) / W0) * (n - 1)))); };
+  s.addEventListener("pointermove", (e) => show(at(e), false));
+  s.addEventListener("pointerleave", () => clear());
+  let i = -1;
+  const go = (k) => { i = Math.max(0, Math.min(n - 1, k)); show(i, true); };
   host.tabIndex = 0;
   host.onkeydown = (e) => {
-    if (e.key === "ArrowLeft") ki = Math.max(0, Math.min(N, ki) - 1);
-    else if (e.key === "ArrowRight") ki = Math.min(N - 1, ki + 1);
-    else if (e.key === "Home") ki = 0;
-    else if (e.key === "End") ki = N - 1;
-    else if (e.key === "Escape") { pinned = -1; hide(); if (ro) ro.innerHTML = lastRead; return; }
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") go(i + 1);
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") go(i < 0 ? n - 1 : i - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(n - 1);
+    else if (e.key === "Escape") { i = -1; clear(); return; }
     else return;
     e.preventDefault();
-    show(ki);
   };
-  host.onblur = () => { pinned = -1; ki = N; hide(); if (ro) ro.innerHTML = lastRead; };
+  host.onfocus = () => { if (host.matches(":focus-visible")) go(Math.max(i, 0)); };
+  host.onblur = () => { i = -1; clear(); };
+}
+
+/**
+ * P-02f 수익률. series = [{ k, nm, v[], main?, stroke?, dash?, w? }] — series[0] = 주선(0 위 --rise · 아래 --fall + 같은 색 12% 면).
+ * evIdx = 재산정 날 인덱스(○ 표식). fd = 날짜 표기. onScrub(i | null) = 범례 읽기 값. label = 호스트 aria-label
+ * 축 왼쪽 44, 오른쪽 여백 계열 1개 10 · 2개 이상 100(끝 라벨 칸, 13px 간격으로 밀어 겹침 0)
+ */
+export function retChart(host, W, { dates, series, evIdx = [], fd, onScrub, live, label }) {
+  host.innerHTML = "";
+  host.onkeydown = host.onfocus = host.onblur = null;
+  const n = dates.length;
+  if (n < 2) return;
+  const multi = series.length > 1;
+  const H = host.clientHeight || 260, L = 44, Rr = multi ? 100 : 10, T = 8, B = 20;
+  const all = series.flatMap((x) => x.v).filter((v) => v != null);
+  const { a, b, t, st } = pctTicks(Math.min(0, ...all), Math.max(0, ...all));
+  const X = (i) => L + (i / (n - 1)) * (W - L - Rr), Y = (v) => T + (1 - ((v ?? 0) - a) / (b - a)) * (H - T - B);
+  const s = el("svg", { width: W, height: H, class: "pf-svg", "aria-hidden": "true" }, host);
+  t.forEach((v) => {
+    el("line", { x1: L, x2: W - Rr, y1: Y(v), y2: Y(v), class: v === 0 ? "pf-g0" : "pf-gl" }, s);
+    el("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "pf-ax" }, s).textContent = axP(v, st);
+  });
+  monthLabs(dates, X, s, H);
+  const id = "pr" + Math.random().toString(36).slice(2, 7), y0 = Y(0);
+  const defs = el("defs", {}, s);
+  el("rect", { x: 0, y: -20, width: W, height: y0 + 20 }, el("clipPath", { id: id + "u" }, defs));
+  el("rect", { x: 0, y: y0, width: W, height: H }, el("clipPath", { id: id + "d" }, defs));
+  const pth = (v) => v.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join("");
+  const m = series[0].v, area = pth(m) + `L${X(n - 1)},${y0}L${X(0)},${y0}Z`;
+  for (const k of ["u", "d"]) el("path", { d: area, class: `pf-area-${k}`, "clip-path": `url(#${id + k})` }, s);
+  series.slice(1).forEach((x) => el("path", { d: pth(x.v), class: `pf-ln pf-ln-${x.k}` }, s));
+  for (const k of ["u", "d"]) el("path", { d: pth(m), class: `pf-ln pf-main-${k}`, "clip-path": `url(#${id + k})` }, s);
+  evIdx.forEach((i) => el("circle", { cx: X(i), cy: Y(m[i]), r: 3.5, class: "pf-ev" }, s));
+  el("circle", { cx: X(n - 1), cy: Y(m[n - 1]), r: 3, class: (m[n - 1] ?? 0) >= 0 ? "pf-end-up" : "pf-end-down" }, s);
+  // 끝 라벨: 계열 2개 이상일 때만, 13px 간격으로 아래로 밀어 겹침 0
+  if (multi) {
+    const labs = series.map((x) => ({ x, y: Y(x.v[n - 1]) })).sort((p, q) => p.y - q.y);
+    labs.forEach((l, k) => { if (k && l.y - labs[k - 1].y < 13) l.y = labs[k - 1].y + 13; });
+    labs.forEach((l) => {
+      const v = l.x.v[n - 1];
+      const cls = l.x.main ? ((v ?? 0) >= 0 ? "pf-lab-up" : "pf-lab-down") : `pf-lab-${l.x.k}`;
+      el("text", { x: X(n - 1) + 6, y: Math.min(H - B, Math.max(T + 8, l.y)) + 4, class: `pf-lab ${cls}`, "data-k": l.x.k }, s).textContent = `${l.x.nm} ${pc2(v)}`;
+    });
+  }
+  const cross = el("line", { y1: T, y2: H - B, class: "pf-cross", visibility: "hidden" }, s);
+  const dots = series.map((x) => el("circle", { r: 3.5, class: `pf-dot pf-dot-${x.main ? "main" : x.k}`, visibility: "hidden" }, s));
+  let pills = [];
+  const show = (i, speak) => {
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
+    dots.forEach((d, k) => { d.setAttribute("cx", X(i)); d.setAttribute("cy", Y(series[k].v[i])); d.setAttribute("visibility", "visible"); });
+    pills.forEach((p) => p.remove());
+    pills = [pill(s, Math.min(Math.max(X(i), L + 30), W - Rr - 30), H - 9, fd(dates[i])), pill(s, 4, Y(m[i]), pc2(m[i]), "start")];
+    onScrub?.(i);
+    if (speak && live) live.textContent = `${fd(dates[i])} · ${series.map((x) => `${x.nm} ${pc2(x.v[i])}`).join(" · ")}`;
+  };
+  const clear = () => {
+    cross.setAttribute("visibility", "hidden"); dots.forEach((d) => d.setAttribute("visibility", "hidden"));
+    pills.forEach((p) => p.remove()); pills = [];
+    onScrub?.(null);
+  };
+  bindScrub(host, s, n, L, W - L - Rr, { show, clear });
+  host.setAttribute("role", "img");
+  host.setAttribute("aria-label", label);
+}
+
+/** 하락 폭 계열의 표식 — 최대 하락 저점(lo), 그 직전 0 지점(pk = 고점), 저점 뒤 첫 0 지점(ri = 회복, 없으면 -1). 하락이 없으면 null */
+export function ddMarks(v) {
+  if (v.length < 2) return null;
+  let lo = 0;
+  v.forEach((x, i) => { if ((x ?? 0) < (v[lo] ?? 0)) lo = i; });
+  if (!((v[lo] ?? 0) < 0)) return null;
+  let pk = lo;
+  while (pk > 0 && (v[pk] ?? 0) < -1e-9) pk--;
+  const ri = v.findIndex((x, i) => i > lo && (x ?? 0) >= -1e-9);
+  return { pk, lo, ri };
+}
+
+/**
+ * P-04f 하락 폭. v = drawdown_pct[], mk = ddMarks(v). onScrub(i | null) = 머리 주석 읽기 값.
+ * 표식 라벨 위치 규칙(05 §3.7): y 도메인 아래 끝을 늘려 저점 밑 라벨 줄 18px 확보, 저점 라벨은 저점 바로 아래(기준선 = 저점 + 14).
+ * 가로는 저점 x 에서 오른쪽, 플롯 끝을 넘으면 왼쪽(끝 정렬). 회복 라벨이 저점 라벨과 겹치면 눈금 왼쪽(끝 정렬)
+ */
+export function ddChart(host, W, { dates, v, mk, fd, onScrub, live, label }) {
+  host.innerHTML = "";
+  host.onkeydown = host.onfocus = host.onblur = null;
+  const n = dates.length;
+  if (n < 2) return;
+  const H = host.clientHeight || 160, L = 44, Rr = 10, T = 6, B = 20, LAB = 18, ph = H - T - B;
+  const mn = Math.min(...v.map((x) => x ?? 0)), lo = mk ? v[mk.lo] : 0;
+  const { a, b, t, st } = pctTicks(mn < 0 ? (mn * ph) / (ph - LAB) : mn, 0, 4);
+  const X = (i) => L + (i / (n - 1)) * (W - L - Rr), Y = (x) => T + (1 - ((x ?? 0) - a) / (b - a)) * (H - T - B);
+  const s = el("svg", { width: W, height: H, class: "pf-svg", "aria-hidden": "true" }, host);
+  t.forEach((x) => {
+    el("line", { x1: L, x2: W - Rr, y1: Y(x), y2: Y(x), class: x === 0 ? "pf-g0" : "pf-gl" }, s);
+    el("text", { x: L - 6, y: Y(x) + 4, "text-anchor": "end", class: "pf-ax" }, s).textContent = axP(x, st);
+  });
+  monthLabs(dates, X, s, H);
+  const pth = v.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join("");
+  el("path", { d: pth + `L${X(n - 1)},${Y(0)}L${X(0)},${Y(0)}Z`, class: "pf-dd-area" }, s);
+  el("path", { d: pth, class: "pf-dd-line" }, s);
+  const ddP = (x) => `${MINUS}${Math.abs(x).toFixed(2)}%`;
+  if (mk) {
+    el("circle", { cx: X(mk.pk), cy: Y(0), r: 3.5, class: "pf-dd-peak" }, s);
+    el("circle", { cx: X(mk.lo), cy: Y(lo), r: 3, class: "pf-dd-low" }, s);
+    const lt = el("text", { x: X(mk.lo), y: Y(lo) + 14, class: "pf-mk" }, s);
+    lt.textContent = `최대 ${ddP(lo)} · ${fd(dates[mk.lo])}`;
+    if (X(mk.lo) + lt.getComputedTextLength() > W - Rr) lt.setAttribute("text-anchor", "end");
+    if (mk.ri >= 0) {
+      el("line", { x1: X(mk.ri), x2: X(mk.ri), y1: Y(0) - 4, y2: H - B, class: "pf-g0" }, s);
+      const rt = el("text", { x: X(mk.ri) + 4, y: H - B - 4, class: "pf-mk pf-mk-m" }, s);
+      rt.textContent = `회복 ${fd(dates[mk.ri])}`;
+      const A = lt.getBBox(), R = rt.getBBox();
+      if (!(A.x + A.width <= R.x || R.x + R.width <= A.x || A.y + A.height <= R.y || R.y + R.height <= A.y)) { rt.setAttribute("x", X(mk.ri) - 4); rt.setAttribute("text-anchor", "end"); }
+    }
+  }
+  const cross = el("line", { y1: T, y2: H - B, class: "pf-cross", visibility: "hidden" }, s);
+  const dot = el("circle", { r: 3.5, class: "pf-dot pf-dot-dd", visibility: "hidden" }, s);
+  let pl = null;
+  const show = (i, speak) => {
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", X(i)); dot.setAttribute("cy", Y(v[i])); dot.setAttribute("visibility", "visible");
+    pl?.remove();
+    pl = pill(s, Math.min(Math.max(X(i), L + 30), W - Rr - 30), H - 9, fd(dates[i]));
+    const r = onScrub?.(i);
+    if (speak && live && r) live.textContent = r;
+  };
+  const clear = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); pl?.remove(); pl = null; onScrub?.(null); };
+  bindScrub(host, s, n, L, W - L - Rr, { show, clear });
+  host.setAttribute("role", "img");
+  host.setAttribute("aria-label", label);
 }

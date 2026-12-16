@@ -1,68 +1,198 @@
-import { useMemo, useState } from "react";
+/*
+ * 성과 `/performance` — 05-performance.md 규격(시안 docs/redesign/assets/performance.html).
+ * 12컬럼 그리드 1개: r1 KPI 3칸 / 재산정 띠 / P-02f 수익률 · P-03f 묶음별 / P-05f 요인 · 종목 기여 / P-04f 하락 폭.
+ * 묶음 · 기간은 셸 헤더(H-R1 · H-R3). 상태는 카드 단위(02 §4.3 API 실패 → 카드 매핑).
+ * hover 공통 Tip(틀 A~C)과 카드 연동 링은 ④ Tip 결정 뒤 붙인다 — 지금은 부품의 onActive 와 틀 D 읽기 값(범례 · 머리 주석)까지.
+ */
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { usePositions } from "../lib/queries.js";
-import { useSources } from "../lib/sources.jsx";
-import { Failed, Loading } from "./Shell.jsx";
-import { InfoTip, ItemLink, PERIODS_PERF, PeriodSeg, SCOPES, ScopeTabs, useHashScroll, useQueryPatch } from "./parts.jsx";
-import { lineChart, useChart } from "./charts.js";
-import { returnsChart } from "./perf-chart.js";
-import { MINUS, dLabel, dir, isoMs, krw, md, pctP, sKrw, shortName } from "./format.js";
+import { HeadControls } from "./Shell.jsx";
+import { CardError, EmptyState, InfoTip, Pending, SCOPES, Skeleton, useHashScroll, useOpenItem, useQueryPatch } from "./parts.jsx";
+import { EqLine, ZeroRows } from "./bars.jsx";
+import { useChart } from "./charts.js";
+import { ddChart, ddMarks, pc2, retChart } from "./perf-chart.js";
+import { MINUS, dir, isoMs, sWon, won } from "./format.js";
 import "./perf.css";
 
-/** 축 눈금 % — 10% 미만이고 소수가 있으면 1자리 */
-const fp = (v) => (v >= 0 ? (v > 0 ? "+" : "") : MINUS) + Math.abs(v).toFixed(Math.abs(v) < 10 && v % 1 ? 1 : 0) + "%";
-/** 배당 화면에 범위 탭이 있는 묶음 */
-const DIV_SCOPES = ["ISA", "BROKERAGE", "PENSION_SAVINGS"];
+/** 기간 칸 순서(02 §2.5). 기본 전체 — parts.jsx PERIODS_PERF 순서(6m · ytd)와 다르다(보고서 변경안) */
+const PERIODS = [["1m", "1개월"], ["3m", "3개월"], ["ytd", "올해"], ["6m", "6개월"], ["1y", "1년"], ["all", "전체"]];
+const OPS = ["ISA", "BROKERAGE", "PENSION_SAVINGS", "RETIREMENT", "CRYPTO"]; // 관리 묶음 5
 const scopeQ = (scope) => (scope === "all" ? "" : `&scope_code=${scope}`);
 const normScope = (c) => (!c || String(c).toLowerCase() === "all" ? "all" : c);
-const periodLabel = (preset) => (preset === "all" ? "처음부터" : PERIODS_PERF.find(([k]) => k === preset)?.[1] || "");
-/** 계열의 실제 기간(예 1/28–10/15). 계열이 없으면 기간 이름 */
-const spanOf = (pts, preset) => (pts.length ? `${md(pts[0].date)}–${md(pts[pts.length - 1].date)}` : periodLabel(preset));
 
-/** 묶음별 수익률 표 — 묶음 · 매입금 · 평가금 · 손익률 · 운용 수익률. 행을 누르면 setScope.
- *  매입금·평가금·손익률은 지금 보유(현금성 제외, 원화 실질원가) 기준이고 운용 수익률만 기간을 따른다.
- *  묶음별 원가 합 API 가 없어 계좌×종목 행을 scope_code 로 더한다. total = 배당 포함 기준 여부 */
-function ScopeTable({ preset, scope, setScope, total }) {
-  const q = useQuery({ queryKey: ["perf-scopes", preset], queryFn: () => api.get(`/performance/scopes?preset=${preset}`) });
-  const pq = useQuery({ queryKey: ["positions", "account_product", "nocash"], queryFn: () => api.get("/positions?view=account_product&exclude_cash=true") });
-  const book = useMemo(() => {
-    if (!pq.data) return null;
-    const o = { all: { cost: 0, ev: 0 } };
-    (pq.data.positions || []).forEach((p) => {
-      const c = p.cost_krw_real || 0, v = p.eval_krw || 0;
-      o.all.cost += c; o.all.ev += v;
-      if (!p.scope_code) return;
-      const t = (o[p.scope_code] ||= { cost: 0, ev: 0 });
-      t.cost += c; t.ev += v;
-    });
-    return o;
-  }, [pq.data]);
-  if (q.isLoading || pq.isLoading) return <Loading />;
-  if (q.isError) return <Failed q={q} what="묶음별 수익률" />;
-  const rows = (q.data?.rows || []).map((r) => ({ ...r, k: normScope(r.scope_code) }));
+/* ── 표기(03 §5-4) ── */
+const sg = (v) => (v > 0 ? "+" : v < 0 ? MINUS : "");
+const mmdd = (d) => `${d.slice(5, 7)}/${d.slice(8, 10)}`;
+const yymd = (d) => `${d.slice(2, 4)}.${d.slice(5, 7)}.${d.slice(8, 10)}`;
+/** %p 부호 2자리 */
+const pp = (v) => { const r = +(v ?? 0).toFixed(2); return `${sg(r)}${Math.abs(r).toFixed(2)}%p`; };
+/** 부호 만 단위 소수 1자리(1억 이상 억) */
+const man1 = (v) => { const a = Math.abs(v); return sg(v) + (a >= 1e8 ? `${(a / 1e8).toFixed(1)}억` : `${(a / 1e4).toFixed(1)}만`); };
+/** 만 단위 소수 1자리로 0이면 부호 없는 0 */
+const m1z = (v) => (Math.round((v ?? 0) / 1e3) === 0 ? "0" : man1(v));
+const z1 = (v) => (Math.round((v ?? 0) / 1e3) === 0 ? 0 : v);
+/** 부호 없는 만 단위(소수 1자리까지) `7,423.1만` · `1.2억` */
+const manU = (v) => { const a = Math.abs(v ?? 0); return a >= 1e8 ? `${(a / 1e8).toFixed(1)}억` : `${(Math.round(a / 1e3) / 10).toLocaleString("ko-KR")}만`; };
+/** 평가금 보조 글자 `1억` · `8,400만`(03 §3-5 #8) */
+const manE = (v) => (Math.abs(v) >= 1e8 && Math.abs(v) % 1e8 < 5e6 ? `${Math.round(Math.abs(v) / 1e8)}억` : manU(v));
+const tri = (v) => (v > 0 ? "▲" : v < 0 ? "▼" : "");
+const days = (a, b) => Math.round((isoMs(b) - isoMs(a)) / 864e5);
+
+/** KPI 큰 숫자 — ▲▼ 16px + 28px/600 + `%` 15px */
+function Big({ v }) {
+  const d = dir(+(v ?? 0).toFixed(2));
   return (
-    <div className="cl-perf-st-wrap">
-      <table className="cl-scope-t cl-perf-st">
-        <caption className="sr-only">묶음별 매입금 · 평가금 · 손익률 · {total ? "운용" : "가격"} 수익률</caption>
-        <thead><tr>
-          <th scope="col">묶음</th><th scope="col" className="cl-n">매입금</th><th scope="col" className="cl-n">평가금</th>
-          <th scope="col" className="cl-n">손익률</th><th scope="col" className="cl-n">{total ? "운용 수익률" : "가격 수익률"}</th>
-        </tr></thead>
+    <>
+      {d !== "flat" && <span className={`pf-g cl-${d}`} aria-hidden="true">{tri(v)}</span>}
+      <b className={`cl-${d}`}>{pc2(v).replace("%", "")}</b><span className="pf-u">%</span>
+    </>
+  );
+}
+
+/** KPI 칸(02 §2.8 · 05 §3.1) — 머리 24 · 값 36 · 꼬리 18 · 보조 18. state: 'loading' | 'error' */
+function Kpi({ col, label, period, term, value, tail, aux, aria, state, onRetry }) {
+  return (
+    <section className={`pf-card pf-kpi ${col}`} role="group" aria-label={state ? `${label} ${period}` : aria}>
+      <div className="pf-ch"><span className="pf-kl">{label}</span><span className="pf-tag">{period}</span>{term && <InfoTip term={term} />}</div>
+      {state === "loading" ? <Skeleton h={72} className="pf-kskel" />
+        : state === "error" ? (
+          <div className="pf-kerr" role="alert"><b>성과 요약 불러오기 실패</b><button type="button" className="cl-btn-ghost" onClick={onRetry}>다시 시도</button></div>
+        ) : (
+          <>
+            <div className="pf-kv cl-num">{value}</div>
+            <div className="pf-kt cl-num">{tail}</div>
+            <div className="pf-ka cl-num">{aux}</div>
+          </>
+        )}
+    </section>
+  );
+}
+
+/** r1 KPI 3칸. ① 총자산(묶음이면 운용) ② 투자(전체, 집계 전 준비 중) · 하락 폭(묶음) ③ 내 돈 */
+function Kpis({ sq, scope, period, fd }) {
+  const s = sq.data, st = sq.isLoading ? "loading" : sq.isError ? "error" : null;
+  const all = scope === "all";
+  const total = s?.return_basis === "total";
+  const r1 = s ? (total ? s.twr_total_pct : s.twr_pct) : null;
+  const l1 = all ? "총자산 수익률" : "운용 수익률";
+  const tail1 = total ? `가격·환 ${pp(s.twr_price_pct)} · 배당 ${pp(s.dividend_contrib_pct)}` : "가격 기준";
+  const tail3 = s ? [s.annualizable && s.observation_days >= 365 && s.mwr_pct != null ? `연 ${pc2(s.mwr_pct)}` : "", s.mwr_flag === "unstable" ? "참고치" : ""].filter(Boolean).join(" · ") : "";
+  const dd = (v) => `${MINUS}${Math.abs(v ?? 0).toFixed(2)}`;
+  return (
+    <>
+      <Kpi col="c1-4" label={l1} period={period} term={total || !s ? "twrTotal" : "twrOp"} state={st} onRetry={() => sq.refetch()}
+        value={s && <Big v={r1} />} tail={s && tail1}
+        aria={s && `${l1} ${period} ${pc2(r1)}, ${total ? `가격·환 ${pp(s.twr_price_pct)}, 배당 ${pp(s.dividend_contrib_pct)}` : "가격 기준"}`} />
+      {all ? (
+        // 투자 수익률 = 서버 scope_code=INVESTED 집계(01 §4.1 A2). 없음 → 준비 중. 요약 오류와 무관
+        <Kpi col="c5-8" label="투자 수익률" period={period} value={<span className="pf-na">—</span>} tail={<Pending />} aria={`투자 수익률 ${period}, 집계 준비 중`} />
+      ) : (
+        <Kpi col="c5-8" label="하락 폭" period={period} state={st} onRetry={() => sq.refetch()}
+          value={s && <><b className="pf-ink">{dd(s.current_drawdown_pct)}</b><span className="pf-u">%</span></>}
+          tail={s && `최대 ${dd(s.mdd_pct)}%${s.mdd_date ? ` · ${fd(s.mdd_date)}` : ""}`}
+          aria={s && `하락 폭 ${period} ${dd(s.current_drawdown_pct)}%, 최대 ${dd(s.mdd_pct)}%`} />
+      )}
+      <Kpi col="c9-12" label="내 돈 수익률" period={period} term="mwr" state={st} onRetry={() => sq.refetch()}
+        value={s && (s.mwr_period_pct == null ? <span className="pf-na">—</span> : <Big v={s.mwr_period_pct} />)} tail={tail3}
+        aria={s && `내 돈 수익률 ${period} ${s.mwr_period_pct == null ? "없음" : pc2(s.mwr_period_pct)}${tail3 ? `, ${tail3}` : ""}`} />
+    </>
+  );
+}
+
+/** 재산정 알림 띠(05 §3.2) — 기간 안 재산정이 있을 때만 */
+function RecalcBand({ s, scope, preset, fd }) {
+  const ev = s?.event_dates || [];
+  if (!ev.length) return null;
+  const ex = s.return_basis === "total" ? s.twr_total_ex_events_pct ?? s.twr_ex_events_pct : s.twr_ex_events_pct;
+  const q = new URLSearchParams({ p: preset, ...(scope === "all" ? {} : { scope }) });
+  return (
+    <section className="pf-card pf-band c1-12" aria-label="재산정">
+      <span className="pf-band-g" aria-label="재산정">◐</span>
+      <span>재산정 <b className="cl-num">{ev.length}</b> · <span className="cl-num">{ev.map(fd).join(", ")}</span> · 제외 시 {scope === "all" ? "총자산" : "운용"} 수익률 <b className={`cl-num cl-${dir(ex)}`}>{pc2(ex)}</b></span>
+      <Link className="pf-lnk" to={`/flows?${q}`}>입출금 ›</Link>
+    </section>
+  );
+}
+
+/** 범례 견본 16×8 */
+const Swatch = ({ k, up }) => (
+  <svg width="16" height="8" aria-hidden="true"><line x1="0" x2="16" y1="4" y2="4" className={k === "main" ? (up ? "pf-sw-up" : "pf-sw-down") : `pf-sw-${k}`} /></svg>
+);
+
+/** P-02f 수익률(c1–8, h352). 범례 줄 = 틀 D 읽기 값 */
+function ReturnsCard({ rq, s, scope, period, span, fd }) {
+  const total = s ? s.return_basis === "total" : true;
+  const pts = useMemo(() => rq.data?.points || [], [rq.data]);
+  const series = useMemo(() => {
+    if (pts.length < 2) return [];
+    const nm = scope === "all" ? "총자산" : "운용";
+    const out = [{ k: "main", nm, main: true, v: pts.map((p) => (total ? p.cum_total_pct ?? p.cum_twr_pct : p.cum_twr_pct)) }];
+    // 재산정 제외 선 = daily_return_pct 를 is_event 날만 빼고 이어 곱한 값(현행 계산, 가격 기준 — 01 §4.1 A12)
+    if (pts.some((p) => p.is_event)) {
+      let idx = 100;
+      out.push({ k: "ex", nm: "재산정 제외", v: pts.map((p, i) => { if (i && p.daily_return_pct != null && !p.is_event) idx *= 1 + p.daily_return_pct / 100; return idx - 100; }) });
+    }
+    return out;
+  }, [pts, scope, total]);
+  const evIdx = useMemo(() => pts.map((p, i) => (p.is_event ? i : -1)).filter((i) => i >= 0), [pts]);
+  const dates = useMemo(() => pts.map((p) => p.date), [pts]);
+  const [at, setAt] = useState(null);
+  const live = useRef(null);
+  const n = dates.length;
+  const ref = useChart((host, W) => {
+    retChart(host, W, {
+      dates, series, evIdx, fd, onScrub: setAt, live: live.current,
+      label: `수익률 ${period} · 일 단위 ${n}점 · ${series.map((x) => `${x.nm} ${pc2(x.v[n - 1])}`).join(" · ")} · ←/→ 날짜 이동`,
+    });
+  }, [series, fd, period]);
+  const i = at ?? n - 1;
+  const up = (series[0]?.v[n - 1] ?? 0) >= 0;
+  return (
+    <section className="pf-card pf-h352 c1-8" aria-labelledby="pf-ret-h">
+      <div className="pf-ch"><h2 id="pf-ret-h">수익률</h2><span className="pf-sub cl-num">{span}</span></div>
+      {rq.isLoading ? <Skeleton h={288} className="pf-mt8" />
+        : rq.isError ? <CardError what="수익률 추이" q={rq} h={288} className="pf-mt8" />
+          : (
+            <>
+              <div className="pf-lg" aria-hidden="true">
+                <span className="pf-lg-d cl-num">{at == null ? `최근 ${mmdd(dates[n - 1])}` : fd(dates[i])}</span>
+                {series.map((x) => {
+                  const v = x.v[i];
+                  return (
+                    <span key={x.k}><Swatch k={x.k} up={up} />{x.nm} <b className={`cl-num${x.k === "main" ? ` cl-${dir(+(v ?? 0).toFixed(2))}` : ""}`}>{x.main && tri(+(v ?? 0).toFixed(2)) ? <span className="pf-g" aria-hidden="true">{tri(+(v ?? 0).toFixed(2))} </span> : null}{pc2(v)}</b></span>
+                  );
+                })}
+              </div>
+              <div className="pf-plot2 pf-host" ref={ref} />
+              <div className="sr-only" aria-live="polite" ref={live} />
+            </>
+          )}
+    </section>
+  );
+}
+
+/** P-03f 표로 보기 — 묶음 · 평가금 · 매입금 · 손익률 · 운용 · 내 돈. 매입금 · 손익률은 지금 보유(현금성 제외) 기준 */
+function ScopeTable({ rows, book, id }) {
+  return (
+    <div className="pf-tbl-w" id={id}>
+      <table className="pf-tbl">
+        <caption className="sr-only">묶음별 평가금 · 매입금 · 손익률 · 운용 수익률 · 내 돈 수익률</caption>
+        <thead><tr><th scope="col">묶음</th><th scope="col">평가금</th><th scope="col">매입금</th><th scope="col">손익률</th><th scope="col">운용</th><th scope="col">내 돈</th></tr></thead>
         <tbody>
           {rows.map((r) => {
-            const on = r.k === scope, b = book?.[r.k];
-            // 재투자형·가상자산은 총수익률이 비어 가격 수익률이 곧 운용
-            const v = total ? r.twr_total_pct ?? r.twr_price_pct : r.twr_price_pct;
-            const pl = b && b.cost > 0 ? (b.ev / b.cost - 1) * 100 : null;
+            const b = book?.[r.k], pl = b && b.cost > 0 ? (b.ev / b.cost - 1) * 100 : null;
+            const v = r.twr_total_pct ?? r.twr_price_pct;
             return (
-              <tr key={r.k} aria-selected={on} className={on ? "cl-row-on" : ""} onClick={() => setScope(r.k)}>
-                <td className="cl-s-nm"><button type="button" className="cl-rowbtn" aria-pressed={on} onClick={(e) => { e.stopPropagation(); setScope(r.k); }}>{r.label}</button></td>
-                <td className="cl-n cl-num">{b ? krw(b.cost) : "—"}</td>
-                <td className="cl-n cl-num">{krw(b ? b.ev : r.ev_krw)}</td>
-                <td className={`cl-n cl-num cl-${dir(pl)}`}>{pl == null ? "—" : pctP(pl, 1)}</td>
-                <td className={`cl-n cl-num cl-${dir(v)}`}><b>{v == null ? "—" : pctP(v, 1)}</b></td>
+              <tr key={r.k}>
+                <td>{r.label}</td>
+                <td>{manU(r.ev_krw)}</td>
+                <td>{b?.cost ? manU(b.cost) : "—"}</td>
+                <td className={pl == null ? "" : `cl-${dir(pl)}`}>{pl == null ? "—" : pc2(pl).replace(/(\.\d)\d%$/, "$1%")}</td>
+                <td className={`cl-${dir(v)}`}>{v == null ? "—" : pc2(v)}</td>
+                <td className={`cl-${dir(r.mwr_period_pct)}`}>{r.mwr_period_pct == null ? "—" : pc2(r.mwr_period_pct)}</td>
               </tr>
             );
           })}
@@ -72,238 +202,235 @@ function ScopeTable({ preset, scope, setScope, total }) {
   );
 }
 
-/** 하락 폭 계열에서 가장 깊은 저점과 그 앞 고점·회복일을 찾는다. 회복 전이면 rec 는 null */
-function ddMarks(d) {
-  if (d.length < 2) return null;
-  let lo = 0;
-  d.forEach((p, i) => { if ((p.drawdown_pct ?? 0) < (d[lo].drawdown_pct ?? 0)) lo = i; });
-  if (!((d[lo].drawdown_pct ?? 0) < 0)) return null;
-  let pk = lo;
-  while (pk > 0 && (d[pk].drawdown_pct ?? 0) < -1e-9) pk--;
-  const r = d.findIndex((p, i) => i > lo && (p.drawdown_pct ?? 0) >= -1e-9);
-  return { peak: d[pk].date, low: d[lo].date, rec: r < 0 ? null : Math.round((isoMs(d[r].date) - isoMs(d[lo].date)) / 864e5) };
-}
-
-/** 성과 본문 — 지표 3칸 · 수익률 차트 · 묶음별 수익률 · 원인 · 하락 폭. sum = 기간·묶음 요약 */
-function Returns({ preset, sum, scope, setScope, divSrc }) {
-  const total = sum.return_basis === "total";
-  const [showEx, setShowEx] = useState(false);
-  const rq = useQuery({ queryKey: ["series-returns", preset, scope], queryFn: () => api.get(`/performance/series?metric=returns&preset=${preset}${scopeQ(scope)}`) });
-  const dq = useQuery({ queryKey: ["series-dd", preset, scope], queryFn: () => api.get(`/performance/series?metric=drawdown&preset=${preset}${scopeQ(scope)}`) });
-  const r = useMemo(() => rq.data?.points || [], [rq.data]);
-  const d = useMemo(() => dq.data?.points || [], [dq.data]);
-  // ex = 재산정 제외 선(이벤트 날 일간 수익률만 빼고 다시 연결), inc = 가격 누적, tot = 배당 포함 누적(없으면 null)
-  const { ex, inc, tot, evIndex } = useMemo(() => {
-    let idx = 100;
-    return {
-      ex: r.map((p, i) => {
-        if (i && p.daily_return_pct != null && !p.is_event) idx *= 1 + p.daily_return_pct / 100;
-        return idx - 100;
-      }),
-      inc: r.map((p) => p.cum_twr_pct),
-      tot: total && r.some((p) => p.cum_total_pct != null) ? r.map((p) => p.cum_total_pct ?? p.cum_twr_pct) : null,
-      evIndex: r.map((p, i) => (p.is_event ? i : -1)).filter((i) => i >= 0),
-    };
-  }, [r, total]);
-  const exOn = evIndex.length > 0 && (!tot || showEx);
-  const twrRef = useChart((host, W) => {
-    // 운용 선(배당 포함, 원천이 없으면 가격)은 0 위·아래 손익색 + 면, 가격 선·재산정 제외 선은 --muted 점선
-    const main = tot || inc;
-    const gap = (main[main.length - 1] ?? 0) - (ex[ex.length - 1] ?? 0);
-    const extra = tot ? [{ v: inc, cls: "cl-l-muted", dy: 8 }] : [];
-    if (exOn) extra.push({ v: ex, cls: "cl-l-muted cl-l-ex", dy: Math.abs(gap) < 3 ? 8 : 0 });
-    const L = r.length - 1;
-    const row = (k, v, cls = `cl-${dir(v)}`) => `<div class="cl-row"><span>${k}</span><span class="${cls}">${pctP(v, 2)}</span></div>`;
-    returnsChart(host, W, {
-      dates: r.map((p) => p.date), H: W < 520 ? 220 : W < 700 ? 260 : 320, main, extra, yFmt: fp, endFmt: pctP, evIndex,
-      label: tot ? `누적 수익률. 운용 ${pctP(tot[L], 2)}, 가격 ${pctP(inc[L], 2)}, 배당 기여 ${pctP(tot[L] - inc[L], 2)}.` : `누적 수익률 ${pctP(inc[L], 2)}${exOn ? `, 재산정 제외 ${pctP(ex[L], 2)}` : ""}.`,
-      hover: (i) => `<div class="cl-d">${dLabel(r[i].date)}</div>` + (tot
-        ? row("운용", tot[i]) + row("가격", inc[i]) + row("배당 기여", tot[i] - inc[i], "")
-        : row("운용", inc[i])) + (exOn ? row("재산정 제외", ex[i]) : "") + (r[i].is_event ? `<div class="cl-note">기준가 재산정 · 성과에 포함</div>` : ""),
-      read: (i) => `${md(r[i].date)} · 운용 <b class="cl-${dir(main[i])}">${pctP(main[i], 2)}</b>${tot ? ` · 가격 <b class="cl-${dir(inc[i])}">${pctP(inc[i], 2)}</b>` : ""}`,
+/** P-03f 묶음별 수익률(c9–12, h352) — 8행 발산 + 표로 보기 */
+function ScopesCard({ preset, scope, setScope, period }) {
+  const q = useQuery({ queryKey: ["perf-scopes", preset], queryFn: () => api.get(`/performance/scopes?preset=${preset}`) });
+  const pq = useQuery({ queryKey: ["positions", "account_product", "nocash"], queryFn: () => api.get("/positions?view=account_product&exclude_cash=true") });
+  const [open, setOpen] = useState(false);
+  const book = useMemo(() => {
+    if (!pq.data) return null;
+    const o = { all: { cost: 0, ev: 0 } };
+    (pq.data.positions || []).forEach((p) => {
+      const c = p.cost_krw_real || 0, v = p.eval_krw || 0;
+      o.all.cost += c; o.all.ev += v;
+      for (const sc of p.scope_codes || (p.scope_code ? [p.scope_code] : [])) { const t = (o[sc] ||= { cost: 0, ev: 0 }); t.cost += c; t.ev += v; }
     });
-  }, [rq.data, total, showEx]);
-  const ddRef = useChart((host, W) => {
-    lineChart(host, W, { dates: d.map((p) => p.date), H: 140, zero: 0, yFmt: fp, endFmt: pctP, label: `하락 폭. 지금 고점 대비 ${pctP(sum.current_drawdown_pct)}, 기간 최대 ${pctP(sum.mdd_pct)}.`, series: [{ v: d.map((p) => p.drawdown_pct), cls: "cl-l-dd", fill: "fall", invert: true, color: "fall" }] });
-  }, [dq.data, sum.current_drawdown_pct, sum.mdd_pct]);
-  const mk = useMemo(() => ddMarks(d), [d]);
-  const span = spanOf(r, preset);
-  const exPct = total && sum.twr_total_ex_events_pct != null ? sum.twr_total_ex_events_pct : sum.twr_ex_events_pct;
-  // 내 돈 수익률은 기간값이 주 숫자 — 짧은 기간에 연율을 두면 크게 부풀어 읽힌다. 연율은 꼬리에만.
-  // mwr_flag 'unstable' = 두 계산법이 1%p 넘게 갈림 → 참고치
-  const mwrP = sum.mwr_period_pct, mwrYr = sum.annualizable ? sum.mwr_pct : null;
-  const mwrTail = [sum.mwr_basis === "price" ? "가격 기준" : null, mwrYr != null ? `연 ${pctP(mwrYr)}` : null,
-    sum.mwr_flag === "unstable" ? "참고치" : null].filter(Boolean);
-  const divScope = DIV_SCOPES.includes(scope) ? scope : null;
-  const main = total ? sum.twr_total_pct : sum.twr_pct;
-  const mdd = sum.mdd_pct ?? 0;
-  const ddTail = mk ? `고점 ${md(mk.peak)} → 저점 ${md(mk.low)}` : sum.mdd_date && mdd < 0 ? `저점 ${md(sum.mdd_date)}` : "하락 없음";
+    return o;
+  }, [pq.data]);
+  const api6 = useMemo(() => (q.data?.rows || []).map((r) => ({ ...r, k: normScope(r.scope_code) })), [q.data]);
+  const rows = useMemo(() => {
+    const by = Object.fromEntries(api6.map((r) => [r.k, r]));
+    if (!by.all) return [];
+    const opEv = OPS.reduce((a, c) => a + (by[c]?.ev_krw || 0), 0);
+    const row = (r) => { const v = r.twr_total_pct ?? r.twr_price_pct; return { key: r.k, label: r.label, sub: manE(r.ev_krw), v, text: v == null ? "—" : pc2(v), ev: r.ev_krw, current: r.k === scope, basis: r.twr_total_pct == null ? "price" : "total" }; };
+    return [
+      { ...row(by.all), kind: "ref" },
+      // 투자자산 · 현금성 = 서버 INVESTED · 현금성 집계 전 → 준비 중(01 §4.1 A2). 평가금은 관리 5 합 · 나머지
+      { key: "INVESTED", label: "투자자산", sub: manE(opEv), ev: opEv, kind: "pending", open: false },
+      { key: "CASH", label: "현금성", sub: manE(by.all.ev_krw - opEv), ev: by.all.ev_krw - opEv, kind: "pending", open: false },
+      ...OPS.filter((c) => by[c]).map((c) => row(by[c])),
+    ];
+  }, [api6, scope]);
+  const say = useCallback((r) => `${r.label} ${r.kind === "pending" ? "집계 준비 중" : r.text} · 평가금 ${won(r.ev)}원`, []);
   return (
-    <>
-      <div className="cl-perf-kpis">
-        <div className="cl-panel cl-perf-kpi"><div className="cl-label">운용 수익률{total ? "" : <span className="cl-tag">가격</span>}<InfoTip term={total ? "twrTotal" : "twrOp"} /></div>
-          <div className={`cl-v cl-num cl-${dir(main)}`}>{pctP(main, 2)}</div>
-          <div className="cl-h cl-num">{total ? `가격 ${pctP(sum.twr_price_pct, 2)} · 배당 ${pctP(sum.dividend_contrib_pct, 2)}` : "가격만"}</div></div>
-        <div className="cl-panel cl-perf-kpi"><div className="cl-label">내 돈 수익률<InfoTip term="mwr" /></div>
-          <div className={`cl-v cl-num cl-${dir(mwrP)}`}>{mwrP == null ? "—" : pctP(mwrP, 2)}</div>
-          <div className="cl-h cl-num">{["기간값", ...mwrTail].join(" · ")}</div></div>
-        <div className="cl-panel cl-perf-kpi"><div className="cl-label">하락 폭</div>
-          <div className={`cl-v cl-num cl-${dir(mdd)}`}>{pctP(mdd)}</div>
-          <div className="cl-h cl-num">{ddTail}</div></div>
-      </div>
-      {sum.event_dates?.length > 0 && (
-        <div className="cl-notice">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16.5v.01" /></svg>
-          <span>재산정 {sum.event_dates.map(md).join(", ")} 포함 · 제외 시 운용 수익률 <b className={`cl-${dir(exPct)} cl-num`}>{pctP(exPct)}</b></span>
-        </div>
-      )}
-      <div className="cl-perf-row cl-perf-row-even">
-        <section className="cl-panel cl-perf-card" aria-labelledby="perf-ret-h">
-          <div className="cl-panel-head"><h2 id="perf-ret-h">수익률</h2><span className="cl-sub cl-num">누적{r.length ? ` · ${md(r[0].date)} 0%` : ""}</span></div>
-          {rq.isError ? <Failed q={rq} what="수익률 추이" /> : <div className="cl-chart" ref={twrRef} />}
-          <div className="cl-legend">
-            <span><i className="cl-perf-lg-ret" />운용 수익률</span>
-            {tot && <span><i className="cl-lg-mdash" />가격 수익률</span>}
-            {exOn && <span><i className="cl-lg-mdash cl-lg-ex" />재산정 제외</span>}
-            {evIndex.length > 0 && <span><i className="cl-lg-ring" />기준가 재산정</span>}
-            {tot && evIndex.length > 0 && <button type="button" className="cl-btn-text cl-lg-toggle" aria-pressed={showEx} onClick={() => setShowEx((v) => !v)}>{showEx ? "제외 선 숨기기" : "제외 선 보기"}</button>}
-          </div>
-          {(total || sum.event_dates?.length > 0 || divSrc) && (
-            <p className="cl-aux cl-num">
-              {total && <><span className="cl-nw">가격 수익률<InfoTip term="twrPrice" /> <b className={`cl-${dir(sum.twr_price_pct)}`}>{pctP(sum.twr_price_pct, 2)}</b></span> · <span className="cl-nw">배당 기여<InfoTip term="divContrib" /> <b>{pctP(sum.dividend_contrib_pct, 2)}</b><span className="cl-tail">배당 {krw(sum.dividend_krw || 0)}</span></span></>}
-              {sum.event_dates?.length > 0 && <>{total ? " · " : ""}재산정 제외 시 {sum.twr_total_ex_events_pct != null && total ? "운용" : "가격"} <b className={`cl-${dir(exPct)}`}>{pctP(exPct)}</b></>}
-              {divSrc && <>{total || sum.event_dates?.length > 0 ? " · " : ""}<Link className="cl-nw" to={`/dividend${divScope ? `?scope=${divScope}` : ""}`}>배당 ›</Link></>}
-            </p>
+    <section className={`pf-card pf-h352 c9-12${open ? " pf-open" : ""}`} aria-labelledby="pf-sc-h">
+      <div className="pf-ch"><h2 id="pf-sc-h">묶음별 수익률</h2><span className="pf-sub">{period}</span></div>
+      {q.isLoading ? <Skeleton h={288} className="pf-mt8" />
+        : q.isError ? <CardError what="묶음별 수익률" q={q} h={288} className="pf-mt8" />
+          : (
+            <>
+              {open ? <ScopeTable rows={api6} book={book} id="pf-sc-t" /> : (
+                <div className="pf-mt8">
+                  <ZeroRows rows={rows} layout="scope" say={say} label={`묶음별 수익률 ${period} · 8행 · ↑/↓ 행 이동 · Enter 묶음 선택`}
+                    onOpen={(r) => setScope(r.key)} />
+                  <table className="sr-only">
+                    <caption>묶음별 수익률</caption>
+                    <thead><tr><th scope="col">묶음</th><th scope="col">평가금</th><th scope="col">수익률</th></tr></thead>
+                    <tbody>{rows.map((r) => <tr key={r.key}><td>{r.label}</td><td>{won(r.ev)}원</td><td>{r.kind === "pending" ? "집계 준비 중" : r.text}</td></tr>)}</tbody>
+                  </table>
+                </div>
+              )}
+              <div className="pf-sfoot">
+                <button type="button" className="pf-btn-text" aria-expanded={open} aria-controls="pf-sc-t" onClick={() => setOpen((o) => !o)}>{open ? "그래프로 보기" : "표로 보기"}</button>
+              </div>
+            </>
           )}
-          {sum.observation_days > 0 && <p className="cl-perf-foot cl-num">관측 {sum.observation_days}일{sum.mwr_span_days ? ` · ${sum.mwr_span_days}일 구간` : ""}{sum.mwr_span_days > 365 ? " · 연 환산 함께 표시" : ""}</p>}
-        </section>
-        <section className="cl-panel cl-perf-card" aria-labelledby="perf-scope-h">
-          <div className="cl-panel-head"><h2 id="perf-scope-h">묶음별 수익률</h2><span className="cl-sub cl-num">현금성 제외 · 운용 수익률만 현금 포함 {span}</span></div>
-          <ScopeTable preset={preset} scope={scope} setScope={setScope} total={total} />
-          {total && <p className="cl-perf-foot">배당락일 인식 · 퇴직연금 재투자형</p>}
-        </section>
-      </div>
-      <div className="cl-perf-row">
-        <Causes preset={preset} scope={scope} sum={sum} total={total} span={span} />
-        <section className="cl-panel cl-perf-card" aria-labelledby="perf-dd-h">
-          <div className="cl-panel-head"><h2 id="perf-dd-h">하락 폭</h2><b className={`cl-perf-fig cl-num cl-${dir(mdd)}`}>{pctP(mdd)}</b><span className="cl-sub">고점 대비 · 가격 기준</span></div>
-          {dq.isError ? <Failed q={dq} what="하락 폭" /> : dq.isLoading ? <Loading /> : <div className="cl-chart" ref={ddRef} />}
-          <dl className="cl-perf-dl cl-num">
-            <dt>저점</dt><dd>{mk ? md(mk.low) : sum.mdd_date && mdd < 0 ? md(sum.mdd_date) : "—"}</dd>
-            <dt>회복</dt><dd>{!mk ? "—" : mk.rec == null ? <span className="cl-tag">회복 전</span> : `${mk.rec}일`}</dd>
-            <dt>현재</dt><dd className={`cl-${dir(sum.current_drawdown_pct)}`}>{pctP(sum.current_drawdown_pct)}</dd>
-          </dl>
-        </section>
-      </div>
-    </>
+    </section>
   );
 }
 
-/** 0 기준 가운데 막대 — v / mx 비율, 왼쪽 = 손실 · 오른쪽 = 이익. kind: "sum"(테두리) · "rest"(회색) */
-function ZeroBar({ v, mx, kind }) {
-  const w = (Math.abs(v) / mx) * 50;
-  const cls = kind === "rest" ? "cl-perf-rest" : `cl-${v >= 0 ? "up" : "down"}${kind === "sum" ? " cl-perf-sum" : ""}`;
+/** P-05f 요인(c1–6, h268, #causes) — 식 줄 `시장 = 가격 + 환 + 배당 + 기타` + 4행 고정 */
+function FactorsCard({ sq, period }) {
+  const s = sq.data;
+  const [act, setAct] = useState(-1);
+  const onActive = useCallback((i) => setAct(i), []);
+  const f = useMemo(() => {
+    if (!s) return null;
+    const g = s.total_gain_krw ?? 0, price = s.price_gain_krw ?? 0, fx = s.fx_gain_krw ?? 0, dv = s.dividend_krw ?? 0;
+    // 기타 = 시장 − 가격 − 환 − 배당(락일). decomposition_residual_krw(받은 날 기준)는 쓰지 않는다
+    return { g, rows: [["가격", price], ["환", fx], ["배당", dv], ["기타", g - price - fx - dv]] };
+  }, [s]);
   return (
-    <span className="cl-ctrack cl-perf-zt" aria-hidden="true">
-      <i className={`cl-cbar ${cls}`} style={v >= 0 ? { left: "50%", width: `${w}%` } : { right: "50%", width: `${w}%` }} />
-      <span className="cl-br-axis" style={{ left: "50%" }} />
-    </span>
+    <section className="pf-card pf-h268 c1-6" id="causes" aria-labelledby="pf-f-h">
+      <div className="pf-ch"><h2 id="pf-f-h">요인</h2><span className="pf-sub">{period} · 입금 제외</span></div>
+      {sq.isLoading ? <Skeleton h={204} className="pf-mt8" />
+        : sq.isError ? <CardError what="성과 요약" q={sq} h={204} className="pf-mt8" />
+          : (
+            <>
+              <EqLine size="sm" signOp className="pf-mt8"
+                items={[{ name: "시장", v: z1(f.g), text: m1z(f.g), tone: "pnl" }, ...f.rows.map(([k, v]) => ({ name: k, v: z1(v), text: m1z(v), tone: "pnl" }))]} />
+              <div className="pf-fz" data-act={act >= 0 ? act : undefined}>
+                <ZeroRows layout="factor" role="img" onActive={onActive}
+                  rows={f.rows.map(([k, v]) => ({ key: k, label: k, v: z1(v), text: m1z(v) }))}
+                  say={(r) => `${r.label} ${sWon(f.rows.find(([k]) => k === r.key)[1])}원`}
+                  label={`시장 몫 분해: ${f.rows.map(([k, v]) => `${k} ${m1z(v)}`).join(", ")}`} />
+              </div>
+            </>
+          )}
+    </section>
   );
 }
 
-/** 원인 — 투자손익(입금 제외)을 요인(가격 · 환율 · 배당 · 기타 → 합계)과 종목 기여(상위 3 · 하위 3 · 그 외)로 쪼갠다 */
-function Causes({ preset, scope, sum, total, span }) {
+/** P-05f 종목 기여(c7–12, h268) — 상위 3 · 하위 3 · 그 외 n종목, 7행 고정 */
+function ContribCard({ preset, scope, period }) {
   const q = useQuery({ queryKey: ["contrib", preset, scope], queryFn: () => api.get(`/performance/contribution?preset=${preset}${scopeQ(scope)}`) });
   const pq = usePositions("account_product");
+  const openItem = useOpenItem();
   const held = useMemo(() => new Set((pq.data?.positions || []).map((p) => p.product_code)), [pq.data]);
-  const rows = useMemo(() => (q.data?.rows || []).slice().sort((a, b) => b.total_krw - a.total_krw), [q.data]);
-  const top = rows.length > 6 ? [...rows.slice(0, 3), ...rows.slice(-3)] : rows;
-  const rest = rows.filter((r) => !top.includes(r));
-  const restSum = rest.reduce((a, r) => a + r.total_krw, 0);
-  const pmx = Math.max(1, ...top.map((r) => Math.abs(r.total_krw)), Math.abs(restSum));
-  const evRows = rows.filter((r) => r.event_driven && Math.abs(r.total_krw - (r.total_ex_events_krw ?? r.total_krw)) >= 1e5);
-  // 투자손익 = 끝 − 시작 − 입금. 배당 원천이 있으면 지급 배당 대신 락일 배당(운용 수익률과 같은 기준)
-  const div = total && sum.dividend_krw != null ? sum.dividend_krw : null;
-  const paid = sum.dividend_paid_krw || 0;
-  const gain = (sum.end_value_krw ?? 0) - (sum.start_value_krw ?? 0) - (sum.net_flow_krw ?? 0);
-  const earned = div != null ? gain - paid + div : gain;
-  const price = sum.price_gain_krw ?? 0, fx = sum.fx_gain_krw ?? 0;
-  const parts = [["가격", price], ["환율", fx]];
-  if (div != null) parts.push(["배당", div]);
-  // 가격·환·배당으로 설명되지 않는 몫은 평가금의 0.1%를 넘을 때만 '기타'로
-  const other = earned - parts.reduce((a, [, v]) => a + v, 0);
-  if (Math.abs(other) > Math.abs(sum.end_value_krw || 0) * 0.001) parts.push(["기타", other]);
-  const fmx = Math.max(1, ...parts.map(([, v]) => Math.abs(v)), Math.abs(earned));
+  const all = useMemo(() => (q.data?.rows || []).slice().sort((a, b) => b.total_krw - a.total_krw), [q.data]);
+  const top = all.length > 6 ? [...all.slice(0, 3), ...all.slice(-3)] : all;
+  const rest = all.filter((r) => !top.includes(r));
+  const rows = [
+    ...top.map((r) => ({ key: r.key, label: r.label, v: z1(r.total_krw), text: m1z(r.total_krw), krw: r.total_krw, open: held.has(r.key) })),
+    ...(rest.length ? [{ key: "_rest", label: `그 외 ${rest.length}종목`, v: z1(rest.reduce((a, r) => a + r.total_krw, 0)), krw: rest.reduce((a, r) => a + r.total_krw, 0), kind: "other", open: false }] : []),
+  ].map((r) => (r.kind === "other" ? { ...r, text: m1z(r.krw) } : r));
+  while (rows.length < 7) rows.push({ key: `_b${rows.length}`, kind: "blank" });
   return (
-    <section className="cl-panel cl-perf-card cl-perf-why" id="causes" aria-labelledby="perf-why-h">
-      <div className="cl-panel-head"><h2 id="perf-why-h">원인</h2>
-        <span className="cl-perf-fig cl-num"><span className="cl-perf-fig-k">투자손익</span> <b className={`cl-${dir(earned)}`}>{sKrw(earned)}</b></span>
-        <span className="cl-sub cl-num">{span} · 입금 제외</span></div>
-      <div className="cl-perf-why-grid">
-        <div className="cl-perf-col">
-          <h3 className="cl-perf-k">요인</h3>
-          <ul className="cl-perf-zl cl-perf-zl-f" aria-label={`투자손익 ${sKrw(earned)} 요인`}>
-            {parts.map(([nm, v]) => (
-              <li key={nm}><span className="cl-perf-zn">{nm}</span><ZeroBar v={v} mx={fmx} /><span className={`cl-perf-zv cl-num cl-${dir(v)}`}>{sKrw(v)}</span></li>
-            ))}
-            <li className="cl-perf-zsum"><span className="cl-perf-zn">합계</span><ZeroBar v={earned} mx={fmx} kind="sum" /><span className={`cl-perf-zv cl-num cl-${dir(earned)}`}>{sKrw(earned)}</span></li>
-          </ul>
-        </div>
-        <div className="cl-perf-col">
-          <h3 className="cl-perf-k">종목 기여</h3>
-          {q.isLoading ? <Loading /> : q.isError ? <Failed q={q} what="종목 기여" /> : !rows.length ? <p className="cl-goal-note">기여 종목 없음</p> : (
-            <ul className="cl-perf-zl cl-perf-zl-p" aria-label="종목 기여 · 가격 + 환">
-              {top.map((r) => (
-                <li key={r.key}>
-                  <span className="cl-perf-zn" title={r.label}>{held.has(r.key) ? <ItemLink code={r.key}>{shortName(r.label)}</ItemLink> : shortName(r.label)}</span>
-                  <ZeroBar v={r.total_krw} mx={pmx} /><span className={`cl-perf-zv cl-num cl-${dir(r.total_krw)}`}>{sKrw(r.total_krw)}</span>
-                </li>
-              ))}
-              {rest.length > 0 && (
-                <li className="cl-perf-zrest"><span className="cl-perf-zn">그 외 {rest.length}종목</span><ZeroBar v={restSum} mx={pmx} kind="rest" /><span className="cl-perf-zv cl-num">{sKrw(restSum)}</span></li>
-              )}
-            </ul>
-          )}
-          {evRows.map((r) => (
-            <p className="cl-goal-note cl-num" key={r.key}>{shortName(r.label)} · 재산정 제외 시 {sKrw(r.total_ex_events_krw)}</p>
-          ))}
-        </div>
-      </div>
+    <section className="pf-card pf-h268 c7-12" aria-labelledby="pf-c-h">
+      <div className="pf-ch"><h2 id="pf-c-h">종목 기여</h2><span className="pf-sub">{period} · 가격·환</span></div>
+      {q.isLoading ? <Skeleton h={204} className="pf-mt8" />
+        : q.isError ? <CardError what="종목 기여" q={q} h={204} className="pf-mt8" />
+          : !all.length ? <EmptyState title="기여 종목 없음" body={`${period} 안에 보유한 종목이 없다.`} h={204} />
+            : (
+              <div className="pf-mt8">
+                <ZeroRows layout="contrib" rows={rows}
+                  say={(r) => `${r.label} ${sWon(r.krw)}원`}
+                  onOpen={(r, i, el) => openItem(r.key, el)}
+                  label={`종목 기여 ${period} · 상위 3 · 하위 3${rest.length ? ` · 그 외 ${rest.length}종목` : ""} · ↑/↓ 행 이동`} />
+              </div>
+            )}
     </section>
+  );
+}
+
+/** P-04f 하락 폭(c1–12, h252) — 머리 숫자 = 요약 current_drawdown_pct, 읽기 값 = 머리 오른쪽 주석 */
+function DrawdownCard({ dq, sq, period, fd }) {
+  const s = sq.data;
+  const pts = useMemo(() => dq.data?.points || [], [dq.data]);
+  const dates = useMemo(() => pts.map((p) => p.date), [pts]);
+  const v = useMemo(() => pts.map((p) => p.drawdown_pct ?? 0), [pts]);
+  const mk = useMemo(() => ddMarks(v), [v]);
+  const [note, setNote] = useState(null);
+  const live = useRef(null);
+  const n = dates.length;
+  const ddP = (x) => (Math.abs(x ?? 0) < 5e-3 ? "0.00%" : `${MINUS}${Math.abs(x).toFixed(2)}%`);
+  const dur = mk ? days(dates[mk.pk], mk.ri >= 0 ? dates[mk.ri] : dates[n - 1]) : 0;
+  const sumTxt = !mk ? "하락 없음" : `최대 ${ddP(v[mk.lo])} ${fd(dates[mk.lo])} · ${mk.ri >= 0 ? `회복 ${fd(dates[mk.ri])}` : "회복 전"} · 낙폭 기간 ${dur}일`;
+  const ref = useChart((host, W) => {
+    const peakOf = (i) => { let j = i; while (j > 0 && v[j] < -1e-9) j--; return dates[j]; };
+    const tag = (i) => (mk ? (i === mk.lo ? " · 최대 하락" : i === mk.pk ? " · 고점" : i === mk.ri ? " · 회복" : "") : "");
+    ddChart(host, W, {
+      dates, v, mk, fd, live: live.current,
+      onScrub: (i) => {
+        if (i == null) { setNote(null); return null; }
+        setNote(`${fd(dates[i])} · 고점 대비 ${ddP(v[i])} · 고점 ${fd(peakOf(i))}${tag(i)}`);
+        return `${fd(dates[i])} 고점 대비 ${ddP(v[i])}, 고점 ${fd(peakOf(i))}`;
+      },
+      label: `하락 폭 ${period} · 현재 ${s ? ddP(s.current_drawdown_pct) : "—"} · ${mk ? sumTxt : "하락 없음"} · ←/→ 날짜 이동`,
+    });
+  }, [dates, v, mk, fd, period, s?.current_drawdown_pct]);
+  return (
+    <section className="pf-card pf-h252 c1-12" aria-labelledby="pf-d-h">
+      <div className="pf-ch">
+        <h2 id="pf-d-h">하락 폭</h2>
+        <b className="pf-fig cl-num">{sq.isLoading ? <span className="pf-skel-t" aria-label="불러오는 중" /> : s ? ddP(s.current_drawdown_pct) : "—"}</b>
+        <span className="pf-sub">{period}</span>
+        <span className={`pf-sub pf-note cl-num${note ? " pf-ro" : ""}`}>{note || "고점 대비 · 가격 기준"}</span>
+      </div>
+      {dq.isLoading ? <Skeleton h={188} className="pf-mt8" />
+        : dq.isError ? <CardError what="하락 폭" q={dq} h={188} className="pf-mt8" />
+          : (
+            <>
+              <div className="pf-plot4 pf-host" ref={ref} />
+              <div className="sr-only" aria-live="polite" ref={live} />
+              <div className="pf-dsum cl-num">
+                {!mk ? <b>하락 없음</b> : (
+                  <>
+                    고점 <b>{fd(dates[mk.pk])}</b><span className="pf-sep">·</span>
+                    최대 <b>{ddP(v[mk.lo])}</b> <b>{fd(dates[mk.lo])}</b><span className="pf-sep">·</span>
+                    {mk.ri >= 0 ? <>회복 <b>{fd(dates[mk.ri])}</b></> : <b>회복 전</b>}<span className="pf-sep">·</span>
+                    낙폭 기간 <b>{dur}일</b>
+                  </>
+                )}
+              </div>
+            </>
+          )}
+    </section>
+  );
+}
+
+/** 헤더 오른쪽 — 묶음(H-R1) → 기간(H-R3) */
+function HeadPills({ items, value, onChange, label }) {
+  return (
+    <div className="sh-pills" role="group" aria-label={label}>
+      {items.map(([k, l]) => <button key={k} type="button" aria-pressed={k === value} onClick={() => onChange(k)}>{l}</button>)}
+    </div>
   );
 }
 
 export default function Performance() {
   const [sp] = useSearchParams();
-  const src = useSources();
-  const preset = PERIODS_PERF.some(([k]) => k === sp.get("p")) ? sp.get("p") : "all";
+  const preset = PERIODS.some(([k]) => k === sp.get("p")) ? sp.get("p") : "all";
   const scope = SCOPES.some(([k]) => k === sp.get("scope")) ? sp.get("scope") : "all";
   const setQ = useQueryPatch(); // 상태는 URL 하나에
-  const setScope = (k) => setQ({ scope: k === "all" ? null : k });
-  const sum = useQuery({
-    queryKey: ["perf-sum", preset, scope],
-    queryFn: () => api.get(`/performance/summary?preset=${preset}${scopeQ(scope)}`),
-  });
-  const s = sum.data;
-  // #causes 로 오면 원인 카드로(해시 공통 훅)
-  const ready = !!s?.has_data;
-  useHashScroll(ready);
-  const body = () => {
-    if (sum.isLoading) return <div className="cl-panel"><Loading /></div>;
-    if (sum.isError) return <div className="cl-panel"><Failed q={sum} what="성과 요약" /></div>;
-    if (!s?.has_data) return <div className="cl-panel"><p className="cl-goal-note">이 기간 데이터 없음</p></div>;
-    return <Returns preset={preset} sum={s} scope={scope} setScope={setScope} divSrc={src.dividend} />;
-  };
+  const setScope = useCallback((k) => setQ({ scope: k === "all" ? null : k }), [setQ]);
+  const setPreset = (k) => setQ({ p: k === "all" ? null : k });
+  const sq = useQuery({ queryKey: ["perf-sum", preset, scope], queryFn: () => api.get(`/performance/summary?preset=${preset}${scopeQ(scope)}`) });
+  const rq = useQuery({ queryKey: ["series-returns", preset, scope], queryFn: () => api.get(`/performance/series?metric=returns&preset=${preset}${scopeQ(scope)}`) });
+  const dq = useQuery({ queryKey: ["series-dd", preset, scope], queryFn: () => api.get(`/performance/series?metric=drawdown&preset=${preset}${scopeQ(scope)}`) });
+  const s = sq.data;
+  const period = PERIODS.find(([k]) => k === preset)[1];
+  const pts = rq.data?.points;
+  // 날짜: 기간 시작 연도 ≠ 끝 연도이면 YY.MM.DD, 같으면 MM/DD(05 §3 날짜 표기)
+  const cross = pts?.length > 1 && pts[0].date.slice(0, 4) !== pts[pts.length - 1].date.slice(0, 4);
+  const fd = useMemo(() => (cross ? yymd : mmdd), [cross]);
+  const span = pts?.length > 1 ? `${period} · ${fd(pts[0].date)}–${fd(pts[pts.length - 1].date)}` : period;
+  // #causes 는 요약 응답 뒤 1회(해시 공통 훅)
+  useHashScroll(!!s);
+  const empty = (s && !s.has_data) || (rq.data && (pts?.length ?? 0) < 2);
+  const wider = PERIODS[Math.min(PERIODS.length - 1, PERIODS.findIndex(([k]) => k === preset) + 1)][0];
   return (
-    <section>
-      <div className="cl-page-head">
-        <div><h1>성과</h1>{s?.has_data && <p className="cl-num">운용 {pctP(s.return_basis === "total" ? s.twr_total_pct : s.twr_pct, 2)} · {periodLabel(preset)}</p>}</div>
-      </div>
-      <div className="cl-filters cl-perf-filters">
-        <ScopeTabs items={SCOPES} value={scope} onChange={setScope} label="관리 묶음" />
-        <PeriodSeg items={PERIODS_PERF} value={preset} onChange={(k) => setQ({ p: k === "all" ? null : k })} label="기간" />
-      </div>
-      {body()}
-    </section>
+    <>
+      <HeadControls>
+        <HeadPills items={SCOPES} value={scope} onChange={setScope} label="묶음" />
+        <HeadPills items={PERIODS} value={preset} onChange={setPreset} label="기간" />
+      </HeadControls>
+      {empty ? (
+        <section className="pf-card pf-empty" aria-label="성과">
+          <EmptyState title="기간 내 수익률 기록 없음" body={`이 묶음은 ${period} 안에 평가 기록이 2일 미만이다.`}
+            action={preset === "all" ? undefined : { label: "기간 넓히기", onClick: () => setPreset(wider) }} />
+        </section>
+      ) : (
+        <div className="pf-grid">
+          <Kpis sq={sq} scope={scope} period={period} fd={fd} />
+          <RecalcBand s={s} scope={scope} preset={preset} fd={fd} />
+          <ReturnsCard rq={rq} s={s} scope={scope} period={period} span={span} fd={fd} />
+          <ScopesCard preset={preset} scope={scope} setScope={setScope} period={period} />
+          <FactorsCard sq={sq} period={period} />
+          <ContribCard preset={preset} scope={scope} period={period} />
+          <DrawdownCard dq={dq} sq={sq} period={period} fd={fd} />
+        </div>
+      )}
+    </>
   );
 }

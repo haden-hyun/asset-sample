@@ -1,104 +1,133 @@
-/* 성과. 색은 토큰만 */
+/* 성과 `/performance` — 05-performance.md §2 · §3(시안 perf.tpl.html 값). 색은 토큰만. 접두사 pf- */
 
-/* 묶음·기간 필터 줄 */
-.cl-app .cl-perf-filters{margin:0 0 16px}
+/* ── 12컬럼 그리드(02 §2.8): 행 간격 16, 거터 24(본문 < 1100 이면 16) ── */
+.cl-app .pf-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:16px}
+@container (width < 1100px){.cl-app .pf-grid{column-gap:16px}}
+.cl-app .pf-grid .c1-4{grid-column:1/5}.cl-app .pf-grid .c5-8{grid-column:5/9}.cl-app .pf-grid .c9-12{grid-column:9/13}
+.cl-app .pf-grid .c1-8{grid-column:1/9}.cl-app .pf-grid .c1-6{grid-column:1/7}.cl-app .pf-grid .c7-12{grid-column:7/13}
+.cl-app .pf-grid .c1-12{grid-column:1/-1}
+/* 데스크톱(1280 이상) 범위 밖: 좁으면 한 열로 쌓는다(모바일은 별도 설계) */
+@container (width < 900px){.cl-app .pf-grid > *{grid-column:1/-1!important}}
 
-/* 지표 3칸 */
-.cl-app .cl-perf-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.cl-app .cl-perf-kpi{display:flex;flex-direction:column;gap:2px;padding:20px 24px}
-.cl-app .cl-perf-kpi .cl-label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--muted)}
-.cl-app .cl-perf-kpi .cl-v{font-size:34px;font-weight:450;letter-spacing:-.03em;line-height:1.15;margin:4px 0 2px;color:var(--ink)}
-.cl-app .cl-perf-kpi .cl-v.cl-up{color:var(--rise)}
-.cl-app .cl-perf-kpi .cl-v.cl-down{color:var(--fall)}
-.cl-app .cl-perf-kpi .cl-h{font-size:12px;color:var(--muted)}
+/* ── 카드: --card-bg + 1px --card-line + --r-panel, 그림자 없음, 여백 16 · 20 · 16 ── */
+.cl-app .pf-card{position:relative;min-width:0;box-sizing:border-box;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px}
+.cl-app .pf-ch{display:flex;align-items:center;gap:8px;height:24px;min-width:0;white-space:nowrap}
+.cl-app .pf-ch h2{margin:0;font-size:15px;font-weight:650;line-height:24px;letter-spacing:-.01em;color:var(--ink)}
+.cl-app .pf-sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.cl-app .pf-tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 11px/18px var(--f-ui);white-space:nowrap}
+.cl-app .pf-mt8{margin-top:8px}
+.cl-app .pf-host:focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px;border-radius:6px}
 
-/* 두 칸 줄: 넓은 카드 1.75 : 좁은 카드 1 */
-.cl-app .cl-perf-row{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:stretch}
-.cl-app .cl-perf-card{display:flex;flex-direction:column;min-width:0}
-.cl-app .cl-perf-card > .cl-panel-head{justify-content:flex-start;gap:4px 12px}
-.cl-app .cl-perf-fig{font-size:15px;font-weight:500;color:var(--ink)}
-.cl-app .cl-perf-fig.cl-up{color:var(--rise)}
-.cl-app .cl-perf-fig.cl-down{color:var(--fall)}
-/* 카드 맨 아래 기준 줄 — 남는 높이를 위에 두고 바닥에 붙는다 */
-.cl-app .cl-perf-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--hair);font-size:12px;color:var(--muted)}
-.cl-app .cl-perf-card > .cl-perf-foot{margin-top:auto}
-.cl-app .cl-perf-card > :not(.cl-perf-foot):has(+ .cl-perf-foot){margin-bottom:16px}
+/* ── r1 KPI 136 ── */
+.cl-app .pf-kpi{height:136px}
+.cl-app .pf-kpi .cl-info{margin-left:0;white-space:normal}   /* 머리 nowrap 상속 시 넓힌 누름 영역(::after)이 글자 넘침으로 잡힌다 */
+.cl-app .pf-kl{font-size:13px;font-weight:600;color:var(--ink)}
+.cl-app .pf-kv{height:36px;margin-top:8px;display:flex;align-items:baseline;gap:2px;line-height:36px;white-space:nowrap;width:max-content;max-width:100%}
+.cl-app .pf-kv .pf-g{font-size:16px;margin-right:4px}
+.cl-app .pf-kv b{font:600 28px/36px var(--f-num);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.cl-app .pf-kv .pf-u{font-size:15px;font-weight:500;color:var(--body)}
+.cl-app .pf-kv .pf-na{font:600 28px/36px var(--f-num);color:var(--muted)}
+.cl-app .pf-kt,.cl-app .pf-ka{height:18px;line-height:18px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl-app .pf-ka{color:var(--body)}
+.cl-app .pf-kskel{margin-top:8px}
+.cl-app .pf-kerr{position:absolute;left:20px;right:20px;top:44px;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 12px 0 16px;border:1px dashed var(--hair-strong);border-radius:10px;font-size:13px}
+.cl-app .pf-kerr b{font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl-app .pf-kerr button{flex:none;height:32px;padding:0 12px;font-size:13px}
 
-/* 원인 머리 숫자: '투자손익' 이름은 보조 글자, 금액만 손익색 */
-.cl-app .cl-perf-fig-k{font-size:13px;color:var(--muted)}
-.cl-app .cl-perf-fig b{font-weight:500}
-.cl-app .cl-perf-fig b.cl-up{color:var(--rise)}
-.cl-app .cl-perf-fig b.cl-down{color:var(--fall)}
+/* 손익색(값 · 글리프 공통) */
+.cl-app .pf-card .cl-up{color:var(--rise)}
+.cl-app .pf-card .cl-down{color:var(--fall)}
+.cl-app .pf-kv b.pf-ink{color:var(--ink)}
 
-/* 원인: 요인 · 종목 기여 — 카드가 넓으면 1 : 1.4 로 나란히, 좁으면 쌓는다 */
-.cl-app .cl-perf-why{scroll-margin-top:72px}
-.cl-app .cl-perf-why-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
-.cl-app .cl-perf-col{min-width:0}
-.cl-app .cl-perf-col h3.cl-perf-k{font-size:13px;font-weight:500;color:var(--muted);margin:0 0 10px}
-@container panel (width >= 620px){.cl-app .cl-perf-why-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:28px}}
+/* ── 재산정 띠 40 ── */
+.cl-app .pf-band{height:40px;padding:0 12px 0 20px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--body);white-space:nowrap;overflow:hidden}
+.cl-app .pf-band-g{color:var(--q-part)}
+.cl-app .pf-band b{font-weight:600}
+.cl-app .pf-lnk{margin-left:auto;color:var(--accent);font-size:13px;font-weight:600;text-decoration:none;border-radius:6px;padding:2px 2px 2px 6px}
+.cl-app .pf-lnk:hover{text-decoration:underline}
 
-/* 0 기준 막대 목록: 이름 · 막대 · 금액 한 줄 */
-.cl-app .cl-perf-zl{list-style:none;margin:0;padding:0;display:grid;row-gap:10px;font-size:13px}
-.cl-app .cl-perf-zl li{display:grid;grid-template-columns:44px minmax(0,1fr) 68px;column-gap:10px;align-items:center;min-height:24px}
-.cl-app .cl-perf-zl-p li{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 68px;row-gap:0}
-.cl-app .cl-perf-zl-p{row-gap:6px}
-.cl-app .cl-perf-zn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
-.cl-app .cl-perf-zv{text-align:right;white-space:nowrap;color:var(--ink)}
-.cl-app .cl-perf-zv.cl-up{color:var(--rise)}
-.cl-app .cl-perf-zv.cl-down{color:var(--fall)}
-.cl-app .cl-perf-zsum{padding-top:10px;border-top:1px solid var(--hair)}
-.cl-app .cl-perf-zsum .cl-perf-zn,.cl-app .cl-perf-zsum .cl-perf-zv{font-weight:620}
-.cl-app .cl-perf-zrest .cl-perf-zn,.cl-app .cl-perf-zrest .cl-perf-zv{color:var(--muted)}
-.cl-app .cl-perf-zt{display:block}
-/* 합계 = 테두리 막대(엷은 면), 그 외 = 회색 */
-.cl-app .cl-cbar.cl-perf-sum{background-image:none;box-shadow:none;border:1px solid}
-.cl-app .cl-cbar.cl-perf-sum.cl-up{background-color:var(--rise-wash);border-color:var(--rise)}
-.cl-app .cl-cbar.cl-perf-sum.cl-down{background-color:var(--fall-wash);border-color:var(--fall)}
-.cl-app .cl-cbar.cl-perf-rest{background-color:var(--hair-strong)}
+/* ── r2 352: P-02f 범례 20 + 플롯 260 ── */
+.cl-app .pf-h352{height:352px}
+.cl-app .pf-h352.pf-open{height:auto;min-height:352px}
+.cl-app .pf-lg{height:20px;margin-top:8px;display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.cl-app .pf-lg > span{display:inline-flex;align-items:center;gap:5px}
+.cl-app .pf-lg .pf-lg-d{color:var(--ink);font-weight:600;min-width:64px}
+.cl-app .pf-lg b{font:600 13px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.cl-app .pf-lg svg{flex:none}
+.cl-app .pf-plot2{height:260px;margin-top:8px}
+.cl-app .pf-svg{display:block;overflow:visible}
 
-/* 수익률 누적 선: 0 위 --rise · 아래 --fall(입체 그림자는 .cl-l-accent 것을 그대로) */
-.cl-app .cl-perf-l-up{stroke:var(--rise)}
-.cl-app .cl-perf-l-down{stroke:var(--fall)}
-/* 범례: 선 반은 상승색, 반은 하락색 */
-.cl-app .cl-perf-lg-ret{width:18px;height:0;border-top:2px solid var(--rise);border-image:linear-gradient(90deg,var(--rise) 50%,var(--fall) 50%) 1}
+/* 차트 공통 선 · 글자 */
+.cl-app .pf-ax{font:500 11px var(--f-num);fill:var(--muted);font-variant-numeric:tabular-nums}
+.cl-app .pf-gl{stroke:var(--hair);stroke-dasharray:2 3}
+.cl-app .pf-g0{stroke:var(--hair-strong)}
+.cl-app .pf-cross{stroke:var(--ink);stroke-dasharray:3 3}
+.cl-app .pf-dot{stroke:var(--surface);stroke-width:1.5}
+.cl-app .pf-pill rect{fill:var(--scrub-pill-bg)}
+.cl-app .pf-pill text{fill:var(--scrub-pill-fg);font:600 10.5px var(--f-num);font-variant-numeric:tabular-nums}
+/* P-02f 주선: 0 위 --rise · 아래 --fall 1.75 + 같은 색 12% 면(장식) */
+.cl-app .pf-ln{fill:none;stroke-linejoin:round}
+.cl-app .pf-main-u{stroke:var(--rise);stroke-width:1.75}
+.cl-app .pf-main-d{stroke:var(--fall);stroke-width:1.75}
+.cl-app .pf-area-u{fill:color-mix(in srgb,var(--rise) 12%,transparent)}
+.cl-app .pf-area-d{fill:color-mix(in srgb,var(--fall) 12%,transparent)}
+.cl-app .pf-ln-ex{stroke:var(--line-excl);stroke-width:1.25;stroke-dasharray:6 3}
+.cl-app .pf-ln-inv{stroke:var(--line-mine);stroke-width:2}
+.cl-app .pf-ln-cpi{stroke:var(--ref-line);stroke-width:1;stroke-dasharray:2 3}
+.cl-app .pf-ev{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
+.cl-app .pf-end-up{fill:var(--rise)}.cl-app .pf-end-down{fill:var(--fall)}
+.cl-app .pf-dot-main{fill:var(--ink)}.cl-app .pf-dot-ex{fill:var(--line-excl)}.cl-app .pf-dot-inv{fill:var(--line-mine)}.cl-app .pf-dot-cpi{fill:var(--ref-line)}
+.cl-app .pf-lab{font:600 11px var(--f-num);font-variant-numeric:tabular-nums}
+.cl-app .pf-lab-up{fill:var(--rise)}.cl-app .pf-lab-down{fill:var(--fall)}
+.cl-app .pf-lab-ex,.cl-app .pf-lab-cpi{fill:var(--muted)}.cl-app .pf-lab-inv{fill:var(--line-mine)}
+/* 범례 견본 */
+.cl-app .pf-sw-up,.cl-app .pf-sw-down{stroke-width:2}
+.cl-app .pf-sw-up{stroke:var(--rise)}.cl-app .pf-sw-down{stroke:var(--fall)}
+.cl-app .pf-sw-ex{stroke:var(--line-excl);stroke-width:1.5;stroke-dasharray:6 3}
+.cl-app .pf-sw-inv{stroke:var(--line-mine);stroke-width:2}
+.cl-app .pf-sw-cpi{stroke:var(--ref-line);stroke-width:1.5;stroke-dasharray:2 3}
 
-/* 수익률 | 묶음별 수익률 — 표가 5열이라 1 : 1 */
-.cl-app .cl-perf-row-even{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* ── P-03f 묶음별: 8행 × 32(ZeroRows scope) + 버튼 줄 24 ── */
+.cl-app .pf-sfoot{height:24px;margin-top:8px;display:flex;align-items:center}
+.cl-app .pf-btn-text{border:0;background:none;padding:0 2px;color:var(--accent);font-size:12px;font-weight:600;text-decoration:none;cursor:pointer}
+.cl-app .pf-btn-text:hover{text-decoration:underline;text-underline-offset:3px}
+/* 표로 보기: 6행 × 28, 12px. 좁으면 표만 가로 스크롤(05 §7 #7) */
+.cl-app .pf-tbl-w{margin-top:8px;overflow-x:auto}
+.cl-app .pf-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.cl-app .pf-tbl th,.cl-app .pf-tbl td{height:28px;padding:0 3px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--hair)}
+.cl-app .pf-tbl th{font-size:11px;font-weight:500;color:var(--muted)}
+.cl-app .pf-tbl th:first-child,.cl-app .pf-tbl td:first-child{text-align:left;color:var(--ink)}
+.cl-app .pf-tbl td{font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink)}
 
-/* 묶음별 수익률: 묶음 · 매입금 · 평가금 · 손익률 · 운용 수익률. 좁으면 표만 가로로 민다 */
-.cl-app .cl-perf-st-wrap{overflow-x:auto;margin:0 -4px;padding:0 4px}
-.cl-app .cl-perf-st{min-width:420px}
-.cl-app .cl-perf-st td{height:44px}
-.cl-app .cl-perf-st th{white-space:nowrap}
-.cl-app .cl-perf-st td.cl-up{color:var(--rise)}
-.cl-app .cl-perf-st td.cl-down{color:var(--fall)}
-.cl-app .cl-perf-st td b{font-weight:500}
-/* 폰: 가로 밀기 없이 5열을 한 화면에 — 머리는 두 줄 허용, 칸 여백·글자를 줄인다 */
-@media (max-width:560px){
-  .cl-app .cl-perf-st{min-width:0;font-size:12.5px}
-  .cl-app .cl-perf-st th{white-space:normal;line-height:1.3}
-  .cl-app .cl-perf-st th,.cl-app .cl-perf-st td{padding-left:3px;padding-right:3px}
-  .cl-app .cl-perf-st th:first-child,.cl-app .cl-perf-st td:first-child{padding-left:0}
-  .cl-app .cl-perf-st th:last-child,.cl-app .cl-perf-st td:last-child{padding-right:0}
-}
+/* ── r3 268: 요인 · 종목 기여 ── */
+.cl-app .pf-h268{height:268px}
+#causes{scroll-margin-top:72px}
+.cl-app .pf-fz{margin-top:10px}
+/* 요인 hover · 포커스: 다른 행 불투명도 .4(베일, 05 §3.5) — ZeroRows onActive */
+.cl-app .pf-fz[data-act="0"] .vz-zr-row:not([data-row="0"]),
+.cl-app .pf-fz[data-act="1"] .vz-zr-row:not([data-row="1"]),
+.cl-app .pf-fz[data-act="2"] .vz-zr-row:not([data-row="2"]),
+.cl-app .pf-fz[data-act="3"] .vz-zr-row:not([data-row="3"]){opacity:.4}
+/* 종목 기여 이름 13px ink(시안) */
+.cl-app .c7-12 .vz-z-lab-13 .vz-zr-nm{color:var(--ink)}
+.cl-app .c7-12 .vz-k-other .vz-zr-nm{color:var(--muted)}
 
-/* 하락 폭: 저점 · 회복 · 현재 */
-.cl-app .cl-perf-dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:12px 0 0;font-size:13px}
-.cl-app .cl-perf-dl dt{font-family:var(--f-ui);font-weight:500;color:var(--muted)}
-.cl-app .cl-perf-dl dd{margin:0;text-align:right;color:var(--ink)}
-.cl-app .cl-perf-dl dd.cl-up{color:var(--rise)}
-.cl-app .cl-perf-dl dd.cl-down{color:var(--fall)}
+/* ── r4 252: 하락 폭 플롯 160 + 요약 줄 20 ── */
+.cl-app .pf-h252{height:252px}
+.cl-app .pf-fig{font:600 15px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.cl-app .pf-note{margin-left:auto}
+.cl-app .pf-note.pf-ro{color:var(--ink);font-weight:600}
+.cl-app .pf-skel-t{display:inline-block;width:48px;height:12px;border-radius:4px;background:var(--skeleton);vertical-align:middle}
+.cl-app .pf-plot4{height:160px;margin-top:8px}
+.cl-app .pf-dd-line{fill:none;stroke:var(--dd-line);stroke-width:1.25;stroke-linejoin:round}
+.cl-app .pf-dd-area{fill:var(--dd-area)}
+.cl-app .pf-dd-peak{fill:var(--surface);stroke:var(--dd-mark);stroke-width:2}
+.cl-app .pf-dd-low,.cl-app .pf-dot-dd{fill:var(--dd-mark)}
+.cl-app .pf-mk{font:600 11px var(--f-num);fill:var(--ink);font-variant-numeric:tabular-nums}
+.cl-app .pf-mk.pf-mk-m{fill:var(--muted);font-weight:500}
+.cl-app .pf-dsum{height:20px;margin-top:8px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.cl-app .pf-dsum b{font:500 12px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.cl-app .pf-dsum .pf-sep{color:var(--faint)}
 
-@media (max-width:1080px){
-  .cl-app .cl-perf-row{grid-template-columns:minmax(0,1fr)}
-}
-/* 좁으면 첫 칸을 한 줄, 나머지 둘을 나란히(세 칸을 세로로 쌓지 않는다) */
-@media (max-width:760px){
-  .cl-app .cl-perf-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-  .cl-app .cl-perf-kpi{padding:14px 16px}
-  .cl-app .cl-perf-kpi:first-child{grid-column:1 / -1}
-  .cl-app .cl-perf-kpi .cl-v{font-size:30px}
-  .cl-app .cl-perf-kpi + .cl-perf-kpi .cl-v{font-size:22px}
-  .cl-app .cl-perf-row{gap:12px;margin-top:12px}
-}
-
+/* ── 빈 상태: 본문 전체 1개, 높이 = 내용 ── */
+.cl-app .pf-empty .cl-empty{margin:0}
