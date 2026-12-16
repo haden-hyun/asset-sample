@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
@@ -8,6 +8,7 @@ import { GoalBars, ScopeTabs as Underline, Tabs, scopeName as nameOf } from "./p
 import { useChart } from "./charts.js";
 import { drawContrib } from "./contrib-chart.js";
 import { krw, monthsLeft, sKrw, sgn, shortName, won } from "./format.js";
+import { useLeaveGuard } from "./save.jsx";
 import "./holdings.css";
 import "./alloc.css";
 
@@ -248,7 +249,7 @@ function Stepper({ name, value, onSet, onType }) {
 }
 
 /** 목표 설정 탭 — 선택 묶음의 카테고리 목표 비중 편집 · 저장 */
-function Settings({ managed, scope, setScope }) {
+function Settings({ managed, scope, setScope, leaveRef }) {
   const qc = useQueryClient();
   const d = managed.find((x) => x.scope_code === scope);
   const saved = useMemo(() => Object.fromEntries((d?.categories || []).map((c) => [c.category_id, c.target_ratio_pct])), [d]);
@@ -258,9 +259,16 @@ function Settings({ managed, scope, setScope }) {
     mutationFn: () => api.put(`/allocation/${d.scope_code}/targets`, { targets: Object.entries(draft).map(([k, v]) => ({ category_id: +k, target_ratio_pct: +v || 0 })) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["alloc"] }),
   });
+  const dirty = Object.keys(saved).some((k) => num(draft[k]) !== saved[k]);
+  // X-09 이탈 확인 — 링크 이동 · 새로고침은 훅이, 묶음 바꾸기는 아래 onChange 가 confirmLeave 로 묻는다
+  const { dialog, confirmLeave } = useLeaveGuard(dirty);
+  // 하위 탭(목표 대비 · 납입 · 리밸런싱)은 링크가 아닌 버튼이라 부모가 이 함수로 묻는다
+  useEffect(() => {
+    leaveRef.current = confirmLeave;
+    return () => { leaveRef.current = null; };
+  }, [leaveRef, confirmLeave]);
   if (!d) return <p className="cl-goal-note">목표 관리 묶음 없음</p>;
   const sum = Object.values(draft).reduce((a, b) => a + (num(b) || 0), 0);
-  const dirty = Object.keys(saved).some((k) => num(draft[k]) !== saved[k]);
   const set = (id, v) => setDraft((x) => ({ ...x, [id]: Math.min(100, Math.max(0, Math.round(num(v) * 2) / 2)) }));
   const fit = () => {
     const ids = Object.keys(draft), diff = 100 - sum;
@@ -279,7 +287,11 @@ function Settings({ managed, scope, setScope }) {
     <div className="cl-stack">
       <div className="cl-panel">
         <div className="cl-panel-head"><h2>목표 설정</h2><span className="cl-sub cl-num">{nameOf(d)} · 허용 {d.band_rule || "5/25"} · 0.5%p 단위</span></div>
-        <ScopeTabs list={managed} value={d.scope_code} onChange={(s) => { setScope(s); save.reset(); }} />
+        <ScopeTabs list={managed} value={d.scope_code} onChange={async (s) => {
+          if (s === d.scope_code || !(await confirmLeave())) return;
+          setScope(s);
+          save.reset();
+        }} />
         <div className="cl-st-rows">
           <div className="cl-st-row cl-st-head" aria-hidden="true"><span>항목</span><span>목표</span><span className="cl-n">현재</span></div>
           {d.categories.map((c) => (
@@ -303,6 +315,7 @@ function Settings({ managed, scope, setScope }) {
         <button className="cl-btn-ghost" type="button" disabled={!dirty || save.isPending} onClick={() => { setDraft(saved); save.reset(); }}>되돌리기</button>
         <button className="cl-btn" type="button" disabled={!dirty || !ok || save.isPending} onClick={() => save.mutate()}>목표 저장</button>
       </div>
+      {dialog}
     </div>
   );
 }
@@ -429,13 +442,18 @@ export default function Allocation({ tab = "status" }) {
   const setScope = (s) => nav(tab, s);
   const outN = managed.reduce((a, d) => a + outCount(d), 0);
   const sc = { managed, scope, setScope };
+  const leaveRef = useRef(null); // 목표 설정의 저장 안 한 변경 확인(X-09) — 없으면 바로 이동
+  const pickTab = async (t) => {
+    if (t !== tab && leaveRef.current && !(await leaveRef.current())) return;
+    nav(t, scope);
+  };
   return (
     <section>
       <div className="cl-page-head"><div><h1>배분</h1>{!loading && !failed && <p className="cl-num">묶음 {managed.length} · 범위 밖 {outN}</p>}</div></div>
-      <Tabs className="cl-subtabs" items={[["status", "목표 대비"], ["settings", "목표 설정"], ["contrib", "납입"], ["rebal", "리밸런싱"]]} value={tab} onChange={(t) => nav(t, scope)} />
+      <Tabs className="cl-subtabs" items={[["status", "목표 대비"], ["settings", "목표 설정"], ["contrib", "납입"], ["rebal", "리밸런싱"]]} value={tab} onChange={pickTab} />
       {loading ? <Loading /> : failed ? <Failed q={failed} what="배분 정보" /> :
         tab === "status" ? <Status all={all} {...sc} nav={nav} /> :
-        tab === "settings" ? <Settings {...sc} /> :
+        tab === "settings" ? <Settings {...sc} leaveRef={leaveRef} /> :
         tab === "contrib" ? <div className="cl-stack"><Deposits /><Planner key={tab} {...sc} mode="CONTRIBUTE" /></div> :
         <Planner key={tab} {...sc} mode="REBALANCE" />}
     </section>

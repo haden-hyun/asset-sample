@@ -8,6 +8,7 @@ import { GLOSSARY } from "./glossary.js";
 import { SCOPES, useOpenItem } from "./parts.jsx";
 import { dLabel, manAbs, shortName } from "./format.js";
 import { ROUTES, migrateUrl } from "./routes.js";
+import { useOverlay } from "./overlay.jsx";
 
 /* 찾기(Ctrl+K) — 보유 종목 · 계좌 유형 · 화면 · 용어 · 판 종목을 한 입력칸에서. 대상이 백 건 안팎이라 브라우저에서 거른다. */
 
@@ -197,9 +198,11 @@ function Hl({ e }) {
   return out.map((r, k) => (r.m ? <mark key={k}>{r.t}</mark> : <Fragment key={k}>{r.t}</Fragment>));
 }
 
-/** 찾기 팔레트(대화상자). onGo(항목) = 화면·종목으로 이동 */
+/** 찾기 팔레트(O1, 중앙 모달 M — overlay.jsx useOverlay: Esc · 초점 가둠 · 뒤 inert · 스크롤 잠금 · 같은 슬롯의 다른 M 교체).
+    onGo(항목) = 화면·종목으로 이동. 초점 복귀는 Find 가 맡는다(연 요소 → 없으면 찾기 버튼) */
 function Palette({ onClose, onGo }) {
   const uid = useId();
+  const ref = useRef(null);
   const listId = `${uid}-list`;
   const [q, setQ] = useState("");
   const [act, setAct] = useState(0);
@@ -233,8 +236,8 @@ function Palette({ onClose, onGo }) {
   const onlyClosed = count > 0 && groups.every((g) => g.g === "closed");
   const loading = pq.isLoading || aq.isLoading;
 
+  useOverlay("M", { ref, onClose, initialFocus: inputRef, returnFocus: false });
   useEffect(() => { setAct(0); setOpenDef(null); }, [q]);
-  useEffect(() => { inputRef.current?.focus(); }, []);
   useEffect(() => {
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
   }, [act]);
@@ -254,25 +257,16 @@ function Palette({ onClose, onGo }) {
       if (ev.nativeEvent.isComposing || ev.keyCode === 229) return;
       ev.preventDefault();
       choose(flat[act]);
-    } else if (ev.key === "Escape") {
-      ev.preventDefault();
-      onClose();
     }
-  };
-  // Tab 은 대화상자 안에서만 돈다
-  const trap = (ev) => {
-    if (ev.key !== "Tab") return;
-    const f = [...ev.currentTarget.querySelectorAll("input,button:not([disabled])")];
-    const i = f.indexOf(document.activeElement);
-    ev.preventDefault();
-    f[(i + (ev.shiftKey ? -1 : 1) + f.length) % f.length]?.focus();
+    // Esc · Tab 가둠은 useOverlay("M") 가 window 캡처 단계에서 받는다
   };
 
   let k = -1;
   const actId = flat[act] ? `${uid}-o${act}` : undefined;
   return (
+    <div className="cl-app sh-find-layer" data-ov-root="">
     <div className="cl-find-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="cl-find" role="dialog" aria-modal="true" aria-label="찾기" onKeyDown={trap}>
+      <div className="cl-find" role="dialog" aria-modal="true" aria-label="찾기" ref={ref} tabIndex={-1}>
         <div className="cl-find-head">
           <svg className="cl-find-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
           <input ref={inputRef} className="cl-find-input" type="text" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey}
@@ -322,6 +316,7 @@ function Palette({ onClose, onGo }) {
         <div className="cl-find-sr" aria-live="polite">{count == null ? "" : loading && count === 0 ? "" : `결과 ${count}개`}</div>
       </div>
     </div>
+    </div>
   );
 }
 
@@ -350,7 +345,8 @@ export function Find({ className = "cl-find-btn" }) {
       const k = (e.key || "").toLowerCase();
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && k === "k") {
         e.preventDefault();
-        if (openRef.current) close(); else show();
+        if (openRef.current) close();
+        else if (!document.querySelector('[aria-modal="true"]')) show(); // 확인 · 재로그인 등 다른 모달 위로는 열지 않는다
         return;
       }
       if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -386,8 +382,8 @@ export function Find({ className = "cl-find-btn" }) {
         <span className="cl-find-lbl" aria-hidden="true">찾기</span>
         <kbd className="cl-find-kbd" aria-hidden="true">{isMac ? "⌘" : "Ctrl"} K</kbd>
       </button>
-      {/* 헤더의 쌓임 맥락 밖(.cl-app 바로 아래)에 띄워야 탭바·드로어 위에 뜬다 */}
-      {open && createPortal(<Palette onClose={close} onGo={go} />, btn.current?.closest(".cl-app") || document.body)}
+      {/* body 로 포털(M 층) — 뒤(#root)를 inert 로 만들고 탭바 · 드로어 · 팝오버 위에 뜬다 */}
+      {open && createPortal(<Palette onClose={close} onGo={go} />, document.body)}
     </>
   );
 }

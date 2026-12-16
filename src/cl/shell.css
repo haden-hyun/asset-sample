@@ -116,6 +116,10 @@ span.sh-chip{cursor:default}
 .sh-app .sh-pills.sh-sm button[aria-pressed="true"],.sh-sheet .sh-pills.sh-sm button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--hair-strong)}
 .sh-tip{position:fixed;z-index:50;pointer-events:none;transform:translateY(-50%);background:var(--tooltip-bg);color:var(--tooltip-fg);border:1px solid var(--tooltip-line);box-shadow:var(--tooltip-shadow);border-radius:10px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap;font-variant-emoji:text}
 
+/* O1 찾기 팔레트 층(Search.jsx, body 포털) — .cl-app 은 색 · 글꼴 변수만 쓴다. z 는 M 층(scrim 44, overlay.css)에 맞춘다 */
+.cl-app.sh-find-layer{min-height:0;background:none}
+.sh-find-layer .cl-find-bg{z-index:44}
+
 /* ≤760 더보기 시트(M 층 z 44 · body 포털, overlay.css 의 M 과 같은 층). 아래에서 올라오는 시트, 높이는 내용만큼(최대 화면 − 48) */
 .cl-app.sh-sheet-layer{position:fixed;inset:0;z-index:44;min-height:0;background:none;display:flex;flex-direction:column;justify-content:flex-end}
 .sh-sheet-scrim{position:absolute;inset:0;background:var(--scrim);animation:sh-fade var(--dur) var(--ease)}

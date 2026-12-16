@@ -189,8 +189,9 @@ function StatusPop({ s, anchor, hit, onClose }) {
 }
 
 /* ── 셸 층(레일 오버레이 · 팝오버) Esc — 가장 위 하나만 닫는다(06 §3.4). 나중에 연 것이 위.
-   모달(aria-modal: 찾기 · 확인 · 현행 드로어)이 떠 있으면 Esc 는 그쪽 것이라 손대지 않는다.
-   캡처 단계라 모달이 Esc 로 먼저 닫혀 사라지기 전에 판정한다 ── */
+   모달(M, aria-modal: 찾기 · 확인 · 재로그인 · 더보기 시트)이 떠 있으면 Esc 는 그쪽 것이라 손대지 않는다.
+   캡처 단계라 모달이 Esc 로 먼저 닫혀 사라지기 전에 판정한다. 드로어(D)는 비모달이라 여기서 먼저 가져가면
+   D 는 닫히지 않는다(P > D, overlay.jsx). D · M 이 새로 열리면 'cl:overlay' 로 셸 층을 닫는다(useOverlayClose) ── */
 const layers = [];
 const onLayerKey = (e) => {
   if (e.key !== "Escape" || !layers.length || document.querySelector('[aria-modal="true"]')) return;
@@ -198,6 +199,17 @@ const onLayerKey = (e) => {
   e.stopPropagation(); // 아래 층 · InfoTip · 차트 고정이 같은 Esc 로 함께 닫히지 않게
   layers[layers.length - 1].current();
 };
+/** D · M 이 열릴 때(overlay.jsx 가 window 에 'cl:overlay' 를 보낸다) 셸 층을 닫는다 — 초점은 옮기지 않는다(새 층이 가져간다) */
+function useOverlayClose(active, onOpen) {
+  const fn = useRef(onOpen);
+  fn.current = onOpen;
+  useEffect(() => {
+    if (!active) return undefined;
+    const h = () => fn.current();
+    window.addEventListener("cl:overlay", h);
+    return () => window.removeEventListener("cl:overlay", h);
+  }, [active]);
+}
 function useLayer(active, onEsc) {
   const fn = useRef(onEsc);
   fn.current = onEsc;
@@ -218,6 +230,7 @@ function useLayer(active, onEsc) {
 function usePop(onClose, anchor, first) {
   const ref = useRef(null);
   useLayer(true, () => onClose(true));
+  useOverlayClose(true, () => onClose(false));
   useEffect(() => {
     const el = ref.current;
     (first && el?.querySelector(first) || el)?.focus();
@@ -511,6 +524,7 @@ export function Shell({ children }) {
   useEffect(() => { if (!narrow) setMore(false); }, [narrow]); // 760 을 넘게 넓히면 시트는 닫는다(패널 · footer 가 다시 보인다)
   const inMore = MORE_GROUPS.some(([, , items]) => items.some(([to]) => to === pathname));
   useLayer(over, () => { setOver(false); toggleRef.current?.focus(); });
+  useOverlayClose(over, () => setOver(false));
   const ctx = useMemo(() => ({ slot, setSub }), [slot]);
   return (
     <HeadCtx.Provider value={ctx}>
@@ -520,6 +534,8 @@ export function Shell({ children }) {
         <div className="sh-col">
           <Header sub={sub} setSlot={setSlot} />
           <main className="sh-main"><div className="sh-wrap">{children}</div></main>
+          {/* 오른쪽 드로어(D) 슬롯 — 본문 다음 · footer 앞(DOM 순서 = Tab 순서, 06 §8 X-01 셸) */}
+          <ItemDrawer />
           <Footer s={s} />
         </div>
         <nav className="cl-tabbar" aria-label="주 메뉴">
@@ -529,7 +545,6 @@ export function Shell({ children }) {
             onClick={(e) => { e.currentTarget.focus(); setMore((m) => !m); }}><Ico k="more" className="" /><span>더보기</span></button>
         </nav>
         {more && narrow && <MoreSheet s={s} onClose={closeMore} />}
-        <ItemDrawer />
       </div>
     </HeadCtx.Provider>
   );
