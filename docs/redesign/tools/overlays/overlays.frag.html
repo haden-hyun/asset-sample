@@ -357,11 +357,19 @@ function drawItemChart(ip) {
   const xt = []; const span = t1 - t0;
   for (let t = t0; t <= t1; t += 864e5) { const d = new Date(t + 9 * 36e5).toISOString().slice(0, 10); if (span <= 40 * 864e5 ? new Date(d).getUTCDay() === 1 : d.endsWith("-01") && (span < 200 * 864e5 || +d.slice(5, 7) % 2)) xt.push(d); }
   const id = "ovc" + Math.random().toString(36).slice(2, 6);
+  // 면 D(03 §3-6, 06 O2a): 보유 구간 종가 ↔ 지금 평단. 평단 위 --rise · 아래 --fall, 보유 구간 극값 --price-area-op → 평단 0%. 평단이 없거나 보유 전 구간은 면 없음(E)
+  let dArea = "";
+  if (yA != null) { let run = []; const flush = () => { if (run.length > 1) dArea += run.map((x, k) => `${k ? "L" : "M"}${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join("") + `L${X(run.at(-1)[0]).toFixed(1)},${yA.toFixed(1)}L${X(run[0][0]).toFixed(1)},${yA.toFixed(1)}Z`; run = []; };
+    pts.forEach((x) => { if (held(x)) run.push(x); else flush(); }); flush(); }
+  const hc = pts.filter(held).map((x) => x[1]);
+  const gDef = (k, g) => (g ? `<linearGradient id="${id}g${k}" gradientUnits="userSpaceOnUse" x1="0" y1="${g.y1}" x2="0" y2="${g.y2}">${g.stops.map((st) => `<stop offset="${st.offset}" style="stop-color:${st.color};stop-opacity:${st.opacity}"/>`).join("")}</linearGradient>` : "");
+  const ag = dArea && hc.length ? { u: areaGrad(Y(Math.max(avgNow, ...hc)), yA, "rise", "price-area-op"), d: areaGrad(Y(Math.min(avgNow, ...hc)), yA, "fall", "price-area-op") } : {};
   host.innerHTML = `<svg class="ov-plot" viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="${esc((cur.p || it).n)} 일별 종가 ${ymd(pts[0][0])}–${ymd(endD)}, 마지막 ${fmtA(pts.at(-1)[1])}${avgNow != null ? `, 내 평단 ${fmtA(avgNow)}` : ""}">
-    <defs>${yA != null ? `<clipPath id="${id}u"><rect x="0" y="0" width="${W}" height="${yA}"/></clipPath><clipPath id="${id}d"><rect x="0" y="${yA}" width="${W}" height="${H}"/></clipPath>` : ""}</defs>
+    <defs>${yA != null ? `<clipPath id="${id}u"><rect x="0" y="0" width="${W}" height="${yA}"/></clipPath><clipPath id="${id}d"><rect x="0" y="${yA}" width="${W}" height="${H}"/></clipPath>` : ""}${gDef("u", ag.u)}${gDef("d", ag.d)}</defs>
     ${ticks.map((v) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--hair)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${fmtA(v)}</text>`).join("")}
     ${xt.map((d) => `<text x="${X(d)}" y="${H - 6}" text-anchor="middle">${span <= 40 * 864e5 ? md(d) : +d.slice(5, 7) + "월"}</text>`).join("")}
     ${dPre ? `<path d="${dPre}" fill="none" stroke="var(--faint)" stroke-width="1.5"/>` : ""}
+    ${["u", "d"].map((k) => (ag[k] ? `<path class="area-g" d="${dArea}" fill="url(#${id}g${k})" clip-path="url(#${id}${k})"/>` : "")).join("")}
     ${yA != null ? `<line x1="${m.l}" x2="${W - m.r}" y1="${yA}" y2="${yA}" stroke="var(--ref-line)" stroke-dasharray="4 3"/>
       <path d="${dHeld}" fill="none" stroke="var(--rise)" stroke-width="1.75" clip-path="url(#${id}u)"/><path d="${dHeld}" fill="none" stroke="var(--fall)" stroke-width="1.75" clip-path="url(#${id}d)"/>` : `<path d="${dHeld}" fill="none" stroke="var(--ink)" stroke-width="1.75"/>`}
     ${evs.map((e) => e.side === "sell" ? `<rect x="${e.x - 4}" y="${e.y - 4}" width="8" height="8" rx="1" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.5"/>` : `<circle cx="${e.x}" cy="${e.y}" r="4" fill="var(--trade-buy)" stroke="var(--surface-2)" stroke-width="1.5"/>`).join("")}
@@ -381,7 +389,10 @@ function drawItemChart(ip) {
     hv.querySelector("circle").setAttribute("cx", X(x[0])); hv.querySelector("circle").setAttribute("cy", Y(x[1]));
   };
   let hi2 = null; const pick = (cx) => { const r = svgEl.getBoundingClientRect(), x = ((cx - r.left) / r.width) * W; let b = 0, bd = 1e9; pts.forEach((p, i) => { const d = Math.abs(X(p[0]) - x); if (d < bd) { bd = d; b = i; } }); hi2 = b; say(b); };
-  svgEl.onpointermove = (e) => pick(e.clientX); svgEl.onpointerleave = () => { hi2 = null; say(null); };
+  // 틀 D 스크럽(HV scrub: 0.5px/ms 이하 80ms 뒤, 떠나면 기간 끝 값). 터치는 누른 채 끌기
+  const idxAt = (cx) => { const r = svgEl.getBoundingClientRect(), x = ((cx - r.left) / r.width) * W; let b = 0, bd = 1e9; pts.forEach((p, i) => { const d = Math.abs(X(p[0]) - x); if (d < bd) { bd = d; b = i; } }); return b; };
+  HV.reg(svgEl, "scrub", { at: (x) => idxAt(x), open: (i) => { hi2 = i; say(i); }, close: () => { hi2 = null; say(null); } });
+  svgEl.onpointermove = (e) => { if (e.pointerType !== "mouse" && e.buttons) pick(e.clientX); }; svgEl.onpointerleave = (e) => { if (e.pointerType !== "mouse") { hi2 = null; say(null); } };
   svgEl.onkeydown = (e) => { const n = pts.length; if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); hi2 = Math.max(0, Math.min(n - 1, (hi2 ?? n - 1) + (e.key === "ArrowLeft" ? -1 : 1))); say(hi2); } else if (e.key === "Home" || e.key === "End") { e.preventDefault(); hi2 = e.key === "Home" ? 0 : n - 1; say(hi2); } };
   svgEl.onblur = () => { hi2 = null; say(null); };
   say(null);

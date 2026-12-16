@@ -396,14 +396,14 @@ O6 재로그인(사용자 결정 2026-12-16, 01 §6 D4) — 로그인 화면으�
 
 | 파일 | 위치 | 내용 |
 |---|---|---|
-| 시안(산출물) | `docs/redesign/assets/overlays.html` | 홈 시안 v2.2 위에 오버레이를 얹은 단일 HTML(약 490KB, 종목 27개 시세 인라인). 홈의 셸·카드·hover는 그대로이고 클릭이 실제로 열린다 |
+| 시안(산출물) | `docs/redesign/assets/overlays.html` | 홈 시안 v2.2 위에 오버레이를 얹은 단일 HTML(약 510KB, 종목 27개 시세 인라인). 홈의 셸·카드·hover는 그대로이고 클릭이 실제로 열린다 |
 | 원본 | `docs/redesign/tools/overlays/overlays.frag.html` | 오버레이 CSS · 팝오버 마크업 · 스크립트(관리자 · X-01 · L-05 · O1 · O3~O8 · `?ovqa`) |
 | 빌드 | `docs/redesign/tools/build-overlays.mjs` | `assets/home.html`을 읽어 픽스처 값(`OVD`)을 홈 `DATA` 줄에 붙이고, 조각을 `</body>` 앞에 넣는다. 자기 검사: 트리맵 종목 정보 존재, 자리표시 존재, 주석 누출 없음 |
 | 캡처 · 검사 기록 | `.omc/design/visual/overlays/` | 캡처 PNG, DOM 덤프, `?ovqa` 결과 |
 
 ```sh
 node docs/redesign/tools/build-home.mjs        # 홈 시안을 고쳤으면 먼저
-node docs/redesign/tools/build-overlays.mjs    # → overlays.html ok { items: 27, noPrice: '-', kb: 491 }
+node docs/redesign/tools/build-overlays.mjs    # → overlays.html ok { items: 27, noPrice: '-', kb: 514 }
 ```
 
 - 시안을 고칠 때는 `overlays/overlays.frag.html`을 고치고 다시 빌드한다. `assets/overlays.html`을 손으로 고치지 않는다. 홈 원본(`home/`)은 건드리지 않는다.
@@ -426,6 +426,7 @@ node docs/redesign/tools/build-overlays.mjs    # → overlays.html ok { items: 2
 | 문구 | `textcheck.mjs assets/overlays.html`, 상태별 DOM 덤프 12개 | 모두 `위반 0` |
 | 캡처 | `.omc/design/visual/overlays/ov-*.png` | 드로어(1280 · 1440 · 1920, 다크, global 다크, USD · 펀드 · 가상자산), 노드(라이트 · 다크), 찾기(빈 질의 · 초성 · 다크), O3(1280 · 1440), O4, O5, O8, 확인(라이트 · 다크), 재로그인 |
 
+- 2026-12-16 토큰 동기화(`tokens.css` 인라인) · O2a 면 D(`--price-area-op`) · 가격 차트 스크럽 `HV`(80ms) 반영 뒤 1440 재실행(Chromium headless): `--qa` 라이트 · 다크 `RESULT fail=0`, `?ovqa` 라이트 · 다크 `OVQA fail=0`, `textcheck` 위반 0.
 - `?ovqa`의 키 이벤트는 합성 이벤트다. Tab 가둠은 스크립트가 처리하는 부분만 검사했다. 실제 브라우저 Tab 순서(드로어 → footer)는 확인하지 않았다(§9 #2).
 - 화면 이동 링크(`매매 ›`, 찾기의 화면 항목, 영향 화면)는 [시안]에서 이동하지 않고 `aria-live`에 이동 대상만 알린다.
 

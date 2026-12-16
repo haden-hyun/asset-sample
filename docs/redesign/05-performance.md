@@ -236,7 +236,7 @@ y:0     ┌──┬────────────────────
 | 파일 | 위치 | 내용 |
 |---|---|---|
 | 시안(산출물) | `docs/redesign/assets/performance.html` | 단일 HTML. 외부 의존은 폰트 CDN뿐. `전체` 픽스처 값 인라인 |
-| 원본 | `docs/redesign/tools/performance/perf.tpl.html` + `tools/build-performance.mjs` | 본문 마크업 · CSS · 그리기 · hover · 상태 · `?qa`. **셸(토큰 · 패널 · 헤더 · footer · 표시 설정 · 툴팁 CSS)은 빌드가 홈 원본(`home/home.tpl.html` · `home/hover.v2.html`)의 표식 구간을 잘라 넣는다**(셸 정본 한 곳, 표식이 없으면 빌드 실패) |
+| 원본 | `docs/redesign/tools/performance/perf.tpl.html` + `tools/build-performance.mjs` | 본문 마크업 · CSS · 그리기 · hover · 상태 · `?qa`. **셸(토큰 · 패널 · 헤더 · footer · 표시 설정 · 툴팁 CSS)은 빌드가 홈 원본(`home/home.tpl.html` · `home/hover.v2.html`)의 표식 구간을 잘라 넣는다**(셸 정본 한 곳, 표식이 없으면 빌드 실패). 토큰은 그 구간의 `/*__TOKENS__*/` 자리에 `src/styles/tokens.css`를 그대로 넣는다. hover 시간 판정은 셸의 `HV` 하나(03 §4-5 D안) |
 | 캡처 · 실행 스크립트 | `.omc/design/visual/perf/`(`run.sh` = 조건별 `?qa` + 캡처) | §5.5 |
 
 ### 5.2 빌드
@@ -268,7 +268,7 @@ node docs/redesign/tools/build-performance.mjs   # → docs/redesign/assets/perf
 |---|---|---|
 | 배치 · 겹침 | `node docs/redesign/tools/page.mjs "docs/redesign/assets/performance.html?qa&<쿼리>" --dom out.html` 후 `<pre class="qa-out">`. 항목: 가로 넘침, 카드 세로 넘침, 카드 밖 글자, nowrap 글자 넘침, 차트 글자 플롯 밖, 끝 라벨 · 표식 라벨 겹침, P-03f 라벨 64 · 값 56 넘침 | 1440(라이트 · 다크 · 다크 + global · 레일 · 표로 보기), 1280 · 1366×768(기본 · 표로 보기), 1920, 상태 7종, `cpi&p=1m`, `recalc` 1280, `scope` 다크 — **전부 fail 0**. 표식 라벨 규칙 반영 후(2026-12-16) 1280 · 1440 · 1920 × 라이트 · 다크 + 가상자산 라이트 · 다크 재실행 fail 0(라벨 위치 1440: `최대 −6.49% · 26.05.18` x 983 · y 1054, `회복 26.08.13` x 1204 · y 1058) |
 | 글자 | 렌더 DOM(`--dom`)을 `textcheck.mjs`에. 기본 · 상태 7종 · 표 · hover 9종(`focus=`) | **전부 위반 0**. 원본 파일 정적 검사도 위반 0 |
-| 유채색 면적 | `chroma-area.mjs <캡처>`(제외 사각형 없음. 성과에는 데이터 인코딩 그래프가 없다) | 라이트 첫 화면 2.07% · 전체 1.61%, 다크 첫 화면 2.77% · 전체 2.18%, 다크 + global(전체) 2.16%, recalc 1.59%, invested 1.89%, scope 1.61%, 하락 폭 A 라이트 · 다크 전체 1.61 · 2.18%(B 비교안 1.62 · 2.19%) — **전부 ≤ 3%**. P-02f 면 12%를 남겨도 통과 |
+| 유채색 면적 | `chroma-area.mjs <캡처>`(제외 사각형 없음. 성과에는 데이터 인코딩 그래프가 없다) | 라이트 첫 화면 2.07% · 전체 1.61%, 다크 첫 화면 2.77% · 전체 2.18%, 다크 + global(전체) 2.16%, recalc 1.59%, invested 1.89%, scope 1.61%, 하락 폭 A 라이트 · 다크 전체 1.61 · 2.18%(B 비교안 1.62 · 2.19%) — **전부 ≤ 3%**. P-02f 면 12%를 남겨도 통과. 2026-12-16 면 D 그라데이션(`--pl-area-op` · `--dd-area-op`) · 카드 깊이 반영 뒤 첫 화면 라이트 2.05%, 다크 2.62% · `page.mjs --qa` 1440 라이트 · 다크, `?qa` 다크 fail 0 |
 | 대비 표본 | `?qa` 출력 `contrast:`(렌더 computed color, 카드 면 대비) | 아래 표 |
 
 | 표본 | 라이트 | 다크 | 다크 + global | 기준 |

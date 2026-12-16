@@ -295,7 +295,7 @@ y:0     ┌──┬────────────────────
 | 파일 | 위치 | 내용 |
 |---|---|---|
 | 시안(산출물) | `docs/redesign/assets/home.html` | 단일 HTML. 외부 의존은 Pretendard CDN · IBM Plex Sans(Google Fonts)뿐이다. 1개월 픽스처 값이 인라인돼 있다 |
-| 원본 | `docs/redesign/tools/home/home.tpl.html` + `home/hover.v2.html` + `tools/build-home.mjs` | 템플릿 · hover 조각 · 빌드 스크립트. 시안을 고칠 때는 원본을 고치고 다시 빌드한다. `assets/home.html`을 손으로 고치지 않는다 |
+| 원본 | `docs/redesign/tools/home/home.tpl.html` + `home/hover.v2.html` + `tools/build-home.mjs` | 템플릿 · hover 조각 · 빌드 스크립트. 시안을 고칠 때는 원본을 고치고 다시 빌드한다. `assets/home.html`을 손으로 고치지 않는다. 토큰은 사본을 두지 않고 빌드가 `src/styles/tokens.css`를 그대로 넣는다(템플릿 `/*__TOKENS__*/`, 2026-12-16부터). hover 시간 판정은 템플릿 셸의 `HV`(`src/cl/tip.js` `HOVER` · `intent`와 같은 값) 하나다 |
 | 점검 도구 | `docs/redesign/tools/` `qa.sh` · `page.mjs`(+ `qa-probe.js`) · `textcheck.mjs` · `chroma-area.mjs` · `color-audit.mjs` | 시안 QA·캡처, 구현 화면(dev·preview URL) QA·DOM 덤프·캡처·영역 좌표, 글자 규칙 검사, 유채색 면적, 토큰 대비 감사. 사용법은 `tools/README.md` |
 | 레일 아이콘 | `docs/redesign/assets/icons/*.svg`(13개, 파일 이름 = 경로: `home` · `portfolio` · `performance` · `flows` · `trades` · `dividend` · `concentration` · `allocation` · `allocation-settings` · `allocation-contrib` · `allocation-rebal` · `data` · `data-lineage`) + 셸 4개(`settings` P4 표시 설정 · `account` P5 계정 · `panel-collapse` 패널 접기 ⇤ · `panel-expand` 레일 펼치기 ⇥) | 24×24 뷰박스, 선 1.75, `currentColor`. 시안 패널·레일과 같은 path다 |
 | 운영 토큰 diff | `docs/redesign/assets/tokens.diff` | 운영 `tokens.css` 적용 diff 원문(적용·검증은 03 §1-12) |
@@ -310,7 +310,7 @@ node docs/redesign/tools/build-home.mjs   # → docs/redesign/assets/home.html (
 |---|---|
 | 입력 | `public-sample/fixtures/index.json`으로 픽스처를 찾는다(1개월 `date_from=2026-09-23&date_to=2026-10-23`, 전체 요약·시계열, movers, market, trades, dividends, goals, data-health, `/allocation/{scope}` 5개) |
 | 계산 | 전일 대비(마지막 두 점, 평가금 변화 − 순입금. §3.2), H-04 기타(락일 기준 재계산), 자산 추이 주 단위, 비교선 '내 투자' 예시 곡선, 점검 항목 |
-| 자기 검사 | ① 증감 = 입금 + 시장(1원 이내) ② 가격 + 환 + 배당 + 기타 = 시장 ③ 템플릿 자리표시 2개 존재 ④ 주석 누출(본문에 `-->` 잔여) 없음. 하나라도 어긋나면 빌드 실패 |
+| 자기 검사 | ① 증감 = 입금 + 시장(1원 이내) ② 가격 + 환 + 배당 + 기타 = 시장 ③ 템플릿 자리표시 3개(`__TOKENS__` · `__DATA__` · `__HOVER__`)와 `tokens.css` 존재 ④ 주석 누출(본문에 `-->` 잔여) 없음. 하나라도 어긋나면 빌드 실패 |
 | [시안] 예시값 | '내 투자' 끝값 +0.23%(투자 수익률 미집계, 총자산 누적 수익률을 재기준해 늘린 곡선), footer 주의 2 · 흐름 실패 1, 흐름 배지 툴팁 `(예시)` 문구, 과거 시점 태그 `예시` |
 
 ### 5.3 URL 옵션
@@ -334,7 +334,8 @@ node docs/redesign/tools/build-home.mjs   # → docs/redesign/assets/home.html (
 | 글자 | `node docs/redesign/tools/textcheck.mjs`(구현 화면은 `page.mjs <url> --dom out.html` 뒤 `textcheck.mjs out.html`) | 질문형 · `~세요/~해요/~나요/~니다` · 내부 식별자 · 비정본 용어 · `=` 정의 표기 위반 0. `=`는 기간 증감 식 줄 2곳만 허용 |
 | 구현 화면 | `node docs/redesign/tools/page.mjs http://localhost:5173/ --size 1440x900 --wait 3000 --qa --shot out.png --rect "<트리맵 카드 선택자>"`(`npm run dev:sample` 또는 `preview:sample` 주소) | 시안 `?qa`의 화면 공통 항목(가로 넘침, 카드 세로 넘침, 카드 밖 글자, nowrap 글자 넘침)이 0 → `fail=0`. 카드 선택자 기본 `.card, .cl-panel`, `--cards`로 바꾼다. 트리맵 라벨·스파크 눈금처럼 부품 내부 검사는 시안 `?qa`에만 있다 |
 | 캡처 | `sh docs/redesign/tools/qa.sh <폭> <높이> "<쿼리>" <png 경로>`(창 = 뷰포트) | — |
-| 유채색 면적 | `node docs/redesign/tools/chroma-area.mjs <1440 캡처> 949,302,1408,622` → `excluded` 값(2px 샘플, HSV 채도 > 0.45 · 명도 > 0.3, 트리맵 카드 사각형 제외) | 트리맵 제외 ≤ 3%(v2.2: 라이트 첫 화면 1.80%, 다크 첫 화면 2.54%, 라이트 전체 2.21%, 다크 전체 2.89%, 다크 + global 2.53%) |
+| hover 시간 | `BROWSER=<chrome> node docs/redesign/proposals/hover/measure-home.mjs docs/redesign/assets/home.html`(실제 마우스 CDP, 3구간 × 빠름 · 느긋) | 지나가기 툴팁 · 연동 테두리 · 흐림 · 스크럽 모두 0(2026-12-16, 토큰 · 면 · hover D 반영 뒤). 멈춘 뒤 열림: 데이터 마크 약 200ms, UI 약 300ms, 스크럽 약 80ms, 연동 · 흐림은 그 뒤 250ms |
+| 유채색 면적 | `node docs/redesign/tools/chroma-area.mjs <1440 캡처> 949,302,1408,622` → `excluded` 값(2px 샘플, HSV 채도 > 0.45 · 명도 > 0.3, 트리맵 카드 사각형 제외) | 트리맵 제외 ≤ 3%(v2.2: 라이트 첫 화면 1.80%, 다크 첫 화면 2.54%, 라이트 전체 2.21%, 다크 전체 2.89%, 다크 + global 2.53%). 2026-12-16 토큰 동기화 · 카드 깊이 · H-06 면 B 반영 뒤 1440 첫 화면 라이트 1.77%, 다크 2.42%. 같은 날 `page.mjs --qa` 1440 라이트 · 다크, `?qa` 라이트 · 다크 fail 0 |
 
 ### 5.5 캡처 목록 (1440 라이트 기준)
 

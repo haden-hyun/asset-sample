@@ -60,8 +60,9 @@ if (DATA.scopes.length !== 6) throw new Error("묶음 행 수 ≠ 6");
 const home = readFileSync(join(here, "home/home.tpl.html"), "utf8");
 const hov = readFileSync(join(here, "home/hover.v2.html"), "utf8");
 const cut = (src, a, b, name) => { const i = src.indexOf(a), j = src.indexOf(b, i + a.length); if (i < 0 || j < 0) throw new Error(`홈 원본 표식 없음: ${name}`); return src.slice(i, j); };
-const rep = (src, a, b) => { if (!src.includes(a)) throw new Error(`치환 대상 없음: ${a.slice(0, 40)}`); return src.replace(a, b); };
-const cssShell = cut(home, "/* ── 1. semantic", "/* H-02 점검 띠 */", "CSS 토큰·셸·카드") + cut(home, "/* 상태 변형 */", "</style>", "CSS 상태");
+const rep = (src, a, b) => { if (!src.includes(a)) throw new Error(`치환 대상 없음: ${a.slice(0, 40)}`); return src.replace(a, () => b); };
+const tokens = readFileSync(join(here, "../../../src/styles/tokens.css"), "utf8"); // 토큰 = src/styles/tokens.css 그대로(홈과 같은 자리표시)
+const cssShell = rep(cut(home, "/* ── 1. semantic", "/* H-02 점검 띠 */", "CSS 토큰·셸·카드"), "/*__TOKENS__*/", tokens) + cut(home, "/* 상태 변형 */", "</style>", "CSS 상태");
 const cssTip = cut(hov, "<style>", "</style>", "툴팁 CSS").slice(7);
 let bodyTop = cut(home, '<div class="app" id="app">', "<main", "셸 마크업 위");
 bodyTop = rep(bodyTop, '<span class="crumb">개요</span>', '<span class="crumb">포트폴리오</span>');

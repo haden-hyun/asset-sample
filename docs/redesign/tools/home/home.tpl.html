@@ -12,98 +12,11 @@
      URL 옵션: ?theme=system|light|dark · ?sign=global · ?rail · ?open=chk · ?qa
      ?state= ok(샘플 실제 상태, 기본은 '주의 예시') · loading · error · empty · past · tm-empty · tm-oneside · tm-clamp -->
 <style>
-/* ── 1. semantic 토큰 — 03 §9 운영 적용 diff 적용 후 값(라이트) ── */
-:root{
-  --canvas:#F2F6F6; --surface:#FFFFFF; --sunk:#E8EFEF; --hair:#DCE5E4; --hair-strong:#7D9A96;
-  --ink:#0F2328; --body:#2F4449; --muted:#56696E; --faint:#7A8D90;
-  --accent:#0F766E; --accent-hover:#0B5F58; --accent-wash:#E3F3F0; --accent-soft:#9FD3CB; --on-accent:#FFFFFF;
-  --hero:#FFFFFF; --hero-line:#DCE5E4;
-  --red:#C8213A; --blue:#1F5FCC; --green:#2A7330;
-  --red-wash:rgba(200,33,58,.14); --blue-wash:rgba(31,95,204,.14); --green-wash:rgba(42,115,48,.14);
-  --q-ok:#2A7330; --q-part:#8C5A00; --q-bad:#B8243F;
-  --q-part-wash:rgba(140,90,0,.09); --q-bad-wash:rgba(184,36,63,.09);
-  --st-warn:#8A3208; --st-warn-wash:rgba(138,50,8,.08); --on-st-warn:#FFFFFF; --on-q-bad:#FFFFFF;
-  --ink-wash:rgba(15,35,40,.06);
-  --shadow-card:0 1px 2px rgba(15,35,40,.04),0 8px 18px -10px rgba(15,35,40,.14);
-  --shadow-pop:0 10px 28px rgba(15,35,40,.12),0 2px 6px rgba(15,35,40,.06);
-  --surface-0:var(--canvas); --surface-1:var(--surface); --surface-2:var(--surface); --surface-sunk:var(--sunk);
-  --series-deposit:#4C9E91;
-  --div-zero:var(--sunk);
-  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 40%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 70%,var(--div-zero));
-  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 40%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 70%,var(--div-zero));
-  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:var(--ink); --on-div-4:#FFFFFF;
-  --scrim:rgba(0,0,0,.36);
-  --accent-area:color-mix(in srgb,var(--accent) 14%,transparent);
-  --f-num:"IBM Plex Sans","Pretendard Variable",Pretendard,system-ui,sans-serif;
-  --f-ui:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
-  --r-control:8px; --r-panel:14px; --dur:160ms; --ease:cubic-bezier(.16,1,.3,1);
-  color-scheme:light;
-}
-/* 다크 — 03 §9 다크 블록(시안은 data-theme 로만 전환하므로 OS 다크 블록은 생략, 값은 같다) */
-:root[data-theme="dark"]{
-  --canvas:#0A1214; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70;
-  --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;
-  --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;
-  --hero:#111B1E; --hero-line:#1F2E31;
-  --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;
-  --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
-  --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
-  --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
-  --st-warn:#EE8857; --st-warn-wash:rgba(238,136,87,.12); --on-st-warn:#0A1214; --on-q-bad:#0A1214;
-  --ink-wash:rgba(230,240,239,.07);
-  --shadow-card:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px -12px rgba(0,0,0,.7);
-  --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px #2E4245;
-  --accent-fill:#1FB5A3; --surface-2:#18262A; --series-deposit:#2A7A70; --tooltip-line:var(--hair-strong);
-  --div-zero:#2E4245;
-  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
-  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
-  --on-div-3:#0A1214; --on-div-4:#0A1214;
-  --scrim:rgba(0,0,0,.5); /* 00 미결 #4: 다크 scrim .36 → .5 */
-  --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
-  color-scheme:dark;
-}
-/* 손익색 — kr: 상승 빨강·하락 파랑 / global: 상승 초록·하락 빨강 */
-:root,:root[data-sign="kr"]{--rise:var(--red);--rise-wash:var(--red-wash);--fall:var(--blue);--fall-wash:var(--blue-wash)}
-:root[data-sign="global"]{--rise:var(--green);--rise-wash:var(--green-wash);--fall:var(--red);--fall-wash:var(--red-wash)}
-
-/* ── 2. component 토큰 — 03 §9 파일 끝 블록 그대로(테마 공통 별칭) ── */
-:root{
-  --side-bg:var(--surface-1); --side-line:var(--hair); --side-brand-fg:var(--ink);
-  --side-find-bg:var(--sunk); --side-find-fg:var(--muted); --side-find-line:var(--hair-strong);
-  --side-group-label:var(--muted);
-  --side-fg:var(--muted); --side-fg-hover:var(--ink); --side-item-hover:var(--ink-wash);
-  --side-fg-active:var(--accent); --side-item-active:var(--accent-wash); --side-indicator:var(--accent);
-  --side-badge-warn-bg:var(--st-warn); --side-badge-warn-fg:var(--on-st-warn);
-  --side-badge-bad-bg:transparent; --side-badge-bad-fg:var(--q-bad); --side-badge-bad-line:var(--q-bad); /* 03 §12-7: 실패 = 테두리 + ✖, 면 투명 */
-  --side-badge-dot-warn:var(--st-warn); --side-badge-dot-bad:var(--q-bad); --side-badge-dot-ring:var(--side-bg);
-  --rail-icon:var(--muted); --rail-icon-active:var(--accent);
-  --head-bg:var(--surface-1); --head-line:var(--hair);
-  --head-crumb:var(--muted); --head-title:var(--ink); --head-asof:var(--body); --head-sub:var(--muted);
-  --skeleton:var(--sunk);
-  --foot-bg:var(--surface-1); --foot-line:var(--hair); --foot-fg-strong:var(--ink); --foot-fg:var(--muted);
-  --foot-dot-ok:var(--q-ok); --foot-dot-part:var(--q-part); --foot-dot-bad:var(--q-bad);
-  --chip-neutral-bg:var(--sunk); --chip-neutral-fg:var(--body);
-  --chip-part-bg:var(--q-part-wash); --chip-part-fg:var(--q-part);
-  --chip-bad-bg:transparent; --chip-bad-fg:var(--q-bad); --chip-bad-line:var(--q-bad);
-  --tag-sample-bg:var(--sunk); --tag-sample-fg:var(--body);
-  --card-bg:var(--surface-1); --card-line:var(--hair); --card-shadow:var(--shadow-card);
-  --card-hero-bg:var(--hero); --card-hero-line:var(--hero-line);
-  --series-primary:var(--accent); --series-area:var(--accent-area);
-  --focus-ring:var(--accent); --focus-halo:var(--accent-soft);
-  --tooltip-bg:var(--surface-2); --tooltip-fg:var(--ink); --tooltip-label:var(--muted); --tooltip-note:var(--body);
-  --tooltip-shadow:var(--shadow-pop); --tooltip-hero:var(--tooltip-fg);
-  --link-ring:var(--accent); --on-link-ring:var(--on-accent); --scrub-pill-bg:var(--ink); --scrub-pill-fg:var(--surface); /* 03 §11-8 hover */
-  --div-rise-4:var(--rise); --div-fall-4:var(--fall); --div-gap:var(--surface); --div-other-line:var(--hair-strong);
-  --div-top-ring:var(--ink); --div-top-ring-inner:var(--surface);
-  --bar-rise:var(--rise); --bar-fall:var(--fall); --ref-line:var(--muted);
-  --trade-buy:var(--accent); --trade-sell:var(--faint);
-  --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
-  --line-mine:var(--accent); --line-index:var(--faint);
-  --line-index-rest:color-mix(in oklab,var(--line-index) 55%,var(--surface)); --line-index-hover:var(--ink);
-  --spark-grid:var(--faint); --spark-grid-label:var(--muted);
-}
-/* 라이트 전용 기본값(다크는 위 다크 블록이 덮음) */
-:root:not([data-theme="dark"]){--accent-fill:var(--accent);--tooltip-line:var(--hair)}
+/* ── 1. semantic · component 토큰 — src/styles/tokens.css 를 빌드가 그대로 넣는다(값의 유일한 출처, 사본 없음).
+   다크 canvas #060B0D · 카드 깊이 --card-shadow(= --elev-ground: 라이트 접지 그림자 · 다크 윗변 빛) · 꺾은선 면 --*-area-op 모두 여기서 온다(03 §1-1 #7 · §1-6 · §3-6) ── */
+/*__TOKENS__*/
+/* 시안 전용 보탬(tokens.css 에 없는 값): 다크 scrim .5(00 미결 #4) */
+:root[data-theme="dark"]{--scrim:rgba(0,0,0,.5)}
 
 /* ── 3. 셸 ── */
 *{box-sizing:border-box}
@@ -230,7 +143,8 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .tip-n{margin-top:4px;padding-top:6px;border-top:1px solid var(--tooltip-line);color:var(--tooltip-note);line-height:1.5}
 
 /* ── 4. 카드 공통 ── */
-.card{background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;min-width:0;position:relative}
+@media (forced-colors:active){.area-g{display:none}} /* 03 §3-6: 강제 색상 모드에서는 면을 그리지 않는다 */
+.card{background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;min-width:0;position:relative;box-shadow:var(--card-shadow)} /* depth R + DK5(03 §1-1 #7): 카드만 깊이, 데이터 마크는 평면 */
 .ch{display:flex;align-items:center;gap:8px;height:24px;min-width:0;white-space:nowrap}
 .ch h2{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
 .ch .sub{font-size:12px;color:var(--muted)}
@@ -544,6 +458,125 @@ function keyNav(host, n, show, clear) {
   host.onfocus = () => { if (host.matches(":focus-visible")) go(Math.max(i, 0)); };
   host.onblur = () => { tipHide(); clear && clear(); };
 }
+
+/* ── hover 시간 함수 1개 — 03 §4-5 D안. 값 · 판정은 앱 src/cl/tip.js 의 HOVER 표 · intent() 와 같다(시안 사본).
+   mark  데이터 마크 상자: 최근 100ms 속도 ≤ 0.2px/ms 가 200ms. 같은 무리 이웃 즉시, 0.6px/ms 넘게 움직이면 숨겼다가 느려지면 즉시 다시. 이탈 100ms 유예
+   scrub 시계열 스크럽(상자 없음): ≤ 0.5px/ms 가 80ms, 열린 뒤 끊김 없이 따라감, 이탈 즉시
+   ui    아이콘 · 배지 · 칩 300ms + 150ms 유예(툴팁 위로 옮길 수 있음) · term 용어 450ms + 200ms 유예
+   warm  닫힌 뒤 300ms 안에 같은 무리로 돌아오면 즉시(스크럽 제외) · link 연동 테두리 · 이유 칩 · 형제 흐림은 250ms 뒤(ui · term 즉시)
+   키보드는 각 호스트의 keyNav 가 지연 없이 연다. 터치 탭 = 고정, 다시 탭 = 해제. Esc = 닫고 그 요소를 떠날 때까지 다시 열지 않는다.
+   ?demo= · ?measure= 캡처는 합성 이벤트라 판정을 건너뛴다(instant) ── */
+const HV = (() => { // 표 이름 HOVER 는 이 안에만 둔다(셸을 잘라 쓰는 다른 시안의 전역 HOVER 와 겹치지 않게). 바깥에서는 HV.HOVER
+  const HOVER = {
+    mark: { dwell: 200, vmax: 0.2, grace: 100, link: 250 },
+    scrub: { dwell: 80, vmax: 0.5, grace: 0, link: 250 },
+    ui: { dwell: 300, vmax: Infinity, grace: 150, link: 0 },
+    term: { dwell: 450, vmax: Infinity, grace: 200, link: 0 },
+    warm: 300, fast: 0.6, span: 100,
+  };
+  const REG = new WeakMap(), now = () => performance.now();
+  const S = { cur: null, cand: null, last: null, closeT: 0, linkT: 0, tickT: 0, warm: { g: null, until: 0 }, pinned: null, supp: null, overTip: false, linked: null, x: 0, y: 0, smp: [], instant: Q.has("demo") || Q.has("measure") };
+  const speed = (t) => { const A = S.smp; let i = A.length - 1; if (i < 0 || t - A[i].t > 60) return 0; while (i > 0 && t - A[i - 1].t <= HOVER.span) i--; const a = A[Math.max(0, i - 1)], b = A[A.length - 1]; return Math.hypot(b.x - a.x, b.y - a.y) / Math.max(16, b.t - a.t); };
+  const same = (a, b) => !!a && !!b && a.reg === b.reg && a.key === b.key;
+  const resolve = (target, x, y) => { const el = target?.closest?.("[data-hv]"), reg = el && REG.get(el); if (!reg) return null; const key = reg.h.at ? reg.h.at(x, y, target) : el; return key == null ? null : { reg, key }; };
+  const unlinkNow = () => { clearTimeout(S.linkT); S.linkT = 0; if (S.linked) { const l = S.linked; S.linked = null; l.reg.h.unlink?.(l.key); } };
+  const doLink = (tg) => { if (!tg.reg.h.link) return; S.linked = tg; tg.reg.h.link(tg.key); };
+  const linkLater = (tg, how) => { const L = HOVER[tg.reg.kind].link; if (!L || how !== "hover" || S.instant) doLink(tg); else S.linkT = setTimeout(() => { S.linkT = 0; if (same(S.cur, tg)) doLink(tg); }, L); };
+  function open(tg, how = "hover") {
+    clearTimeout(S.closeT); S.closeT = 0;
+    const prev = S.cur; if (same(prev, tg)) return;
+    unlinkNow();
+    if (prev && prev.reg !== tg.reg) prev.reg.h.close?.("switch");
+    S.cur = { ...tg, kind: tg.reg.kind, how }; S.cand = null;
+    tg.reg.h.open?.(tg.key, how, { x: S.x, y: S.y });
+    linkLater(tg, how);
+  }
+  function close(reason) {
+    clearTimeout(S.closeT); S.closeT = 0;
+    const c = S.cur; if (!c) return;
+    unlinkNow(); S.cur = null;
+    S.warm = reason === "esc" || c.kind === "scrub" ? { g: null, until: 0 } : { g: c.reg.group, until: now() + HOVER.warm };
+    c.reg.h.close?.(reason);
+  }
+  const tick = () => { clearTimeout(S.tickT); S.tickT = S.cand && !S.pinned ? setTimeout(() => evaluate(), 16) : 0; };
+  function evaluate(tg) {
+    const t = now(), v = speed(t);
+    if (tg === undefined) tg = S.last; else S.last = tg;
+    if (S.supp && tg?.reg.el !== S.supp) S.supp = null;
+    if (S.pinned) return;
+    if (S.cur) {
+      const cur = S.cur, c = HOVER[cur.kind];
+      if (tg && tg.reg === cur.reg && (tg.key === cur.key || cur.kind === "scrub")) {
+        clearTimeout(S.closeT); S.closeT = 0;
+        if (cur.kind === "scrub") { if (tg.key !== cur.key) { unlinkNow(); S.cur = { ...tg, kind: "scrub", how: cur.how }; tg.reg.h.open?.(tg.key, "move", { x: S.x, y: S.y }); linkLater(S.cur, cur.how); } }
+        else if (cur.kind === "mark" && v > HOVER.fast && !S.instant) close("fast");
+        else if (cur.kind === "mark") cur.reg.h.move?.(cur.key, { x: S.x, y: S.y });
+        tick(); return;
+      }
+      if (S.overTip && (cur.kind === "ui" || cur.kind === "term")) { clearTimeout(S.closeT); S.closeT = 0; return; }
+      if (tg && tg.reg.kind === cur.kind && tg.reg.group === cur.reg.group && cur.kind !== "scrub") {
+        if (cur.kind === "mark" && v > HOVER.fast && !S.instant) { close("fast"); S.cand = { tg, since: null }; tick(); return; }
+        open(tg); return; // 같은 무리 이웃 = 즉시
+      }
+      if (!S.closeT) { if (c.grace && !S.instant) S.closeT = setTimeout(() => { S.closeT = 0; close("leave"); evaluate(); }, c.grace); else close("leave"); }
+      if (S.cur && S.closeT) return;
+    }
+    if (!tg || tg.reg.el === S.supp) { S.cand = null; tick(); return; }
+    if (S.instant) { open(tg); return; }
+    const kind = tg.reg.kind, c = HOVER[kind];
+    if (kind !== "scrub" && S.warm.g === tg.reg.group && t < S.warm.until) {
+      if (kind !== "mark" || v <= HOVER.fast) { open(tg); return; }
+      S.warm.until = t + HOVER.warm; S.cand = { tg, since: null }; tick(); return;
+    }
+    if (!same(S.cand?.tg, tg)) S.cand = { tg, since: v <= c.vmax ? t : null };
+    else if (v > c.vmax) S.cand.since = null;
+    else if (S.cand.since == null) S.cand.since = t;
+    if (S.cand.since != null && t - S.cand.since >= c.dwell) open(tg); else tick();
+  }
+  document.addEventListener("mousemove", (e) => {
+    if (e.sourceCapabilities?.firesTouchEvents) return; // 터치가 만든 mousemove 는 탭 고정이 맡는다
+    S.x = e.clientX; S.y = e.clientY;
+    S.smp.push({ x: S.x, y: S.y, t: now() }); if (S.smp.length > 30) S.smp.shift();
+    S.overTip = !!e.target?.closest?.("#tip.hov");
+    evaluate(S.overTip ? null : resolve(e.target, S.x, S.y));
+  }, { passive: true });
+  document.documentElement.addEventListener("mouseleave", () => { S.overTip = false; evaluate(null); });
+  addEventListener("scroll", () => { const c = S.cur; if (!c) return; if (c.how === "key") c.reg.h.open?.(c.key, "key", { x: S.x, y: S.y }); else { S.pinned = null; close("scroll"); } }, { capture: true, passive: true });
+  document.addEventListener("pointerdown", (e) => {
+    if (e.target?.closest?.("#tip")) return;
+    const tg = e.pointerType === "touch" ? resolve(e.target, e.clientX, e.clientY) : null;
+    if (tg && (tg.reg.kind === "mark" || tg.reg.kind === "scrub")) { // 터치: 첫 탭 = 고정(그 탭의 click 은 삼킨다), 다시 탭 = 해제 + 동작(03 §4-7)
+      S.x = e.clientX; S.y = e.clientY;
+      if (S.pinned && same(S.cur, tg)) { S.pinned = null; close("unpin"); return; }
+      S.pinned = null; close("switch"); S.pinned = tg; open(tg, "pin"); S.eat = now(); return;
+    }
+    if (S.pinned && !S.pinned.reg.el.contains(e.target)) { S.pinned = null; close("unpin"); }
+    const c = S.cur; // UI 요소를 누르면 그 행동이 미리보기를 대신한다. 떠날 때까지 다시 열지 않는다
+    if (c && c.kind === "ui" && c.reg.el.contains(e.target)) { S.supp = c.reg.el; S.cand = null; close("click"); }
+    else if (S.cand?.tg.reg.kind === "ui" && S.cand.tg.reg.el.contains(e.target)) { S.supp = S.cand.tg.reg.el; S.cand = null; }
+  }, true);
+  document.addEventListener("click", (e) => { if (!S.eat) return; const fresh = now() - S.eat < 1000; S.eat = 0; if (fresh) { e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener("keydown", (e) => { if (e.key !== "Escape" || !S.cur) return; S.supp = S.cur.reg.el; S.pinned = null; S.cand = null; close("esc"); });
+  return {
+    /** el 하나를 hover 대상으로 등록. kind = mark · scrub · ui · term. h = { group, at(x, y, target) → 키 | null, open(key, how, pt), move(key, pt), close(reason), link(key), unlink(key) } */
+    reg(el, kind, h = {}) { const r = { el, kind, group: h.group ?? el, h }; REG.set(el, r); el.dataset.hv = kind; return r; },
+    close, HOVER, get instant() { return S.instant; },
+  };
+})();
+/** 꺾은선 면(03 §3-6): 앱 charts.js areaGrad 와 같은 규칙 — 극값 y(진한 끝, 불투명도 토큰) → 기준 y(0%). 1px 미만이면 null(면 없음) */
+function areaGrad(yFar, yBase, color, op) {
+  if (!Number.isFinite(yFar) || !Number.isFinite(yBase) || Math.abs(yFar - yBase) < 1) return null;
+  const c = `var(--${color})`;
+  return { x1: 0, y1: +yFar.toFixed(1), x2: 0, y2: +yBase.toFixed(1), stops: [{ offset: 0, color: c, opacity: `var(--${op})` }, { offset: 1, color: c, opacity: 0 }] };
+}
+/** areaGrad → defs 안 <linearGradient>(userSpaceOnUse, 차트마다 고유 id) → fill 값. 그릴 면이 없으면 null */
+function gradFill(s, g) {
+  if (!g) return null;
+  const defs = s.querySelector("defs") || svg("defs", {}, s), id = "ag" + Math.random().toString(36).slice(2, 8);
+  const lg = svg("linearGradient", { id, gradientUnits: "userSpaceOnUse", x1: g.x1, y1: g.y1, x2: g.x2, y2: g.y2 }, defs);
+  g.stops.forEach((st) => svg("stop", { offset: st.offset, style: `stop-color:${st.color};stop-opacity:${st.opacity}` }, lg));
+  return `url(#${id})`;
+}
 document.addEventListener("scroll", tipHide, true);
 
 /* ── 셸: 패널·레일 ── */
@@ -601,16 +634,10 @@ $("#railBtn").onclick = () => {
 };
 app.addEventListener("click", (e) => { if (app.classList.contains("over") && !e.target.closest(".side")) { app.classList.remove("over"); applyRail(); } });
 // 레일 이름 툴팁(같은 tooltip 토큰). 펼친 패널에서는 이름이 보이므로 띄우지 않는다
-// UI 아이콘은 300ms 지연(11-hover §2.4). 데이터 마크는 0ms
-let railT, railEl = null;
-document.addEventListener("mouseover", (e) => {
-  const t = e.target.closest(".side [data-tip]");
-  if (t === railEl) return;
-  clearTimeout(railT); railEl = t;
-  if (!t || !app.classList.contains("rail") || app.classList.contains("over")) return;
-  railT = setTimeout(() => { const r = t.getBoundingClientRect(); tipEl.classList.remove("w", "hov"); tipEl.classList.add("nm"); tipAt(`<div class="tip-d" style="margin:0">${t.dataset.tip}</div>`, r.right - 6, r.top - 6); }, 300);
-  t.addEventListener("mouseleave", () => { clearTimeout(railT); railEl = null; tipHide(); }, { once: true });
-});
+// UI 아이콘 = HV ui(300ms · 150ms 유예, 레일 이웃 즉시, 03 §4-5). 키보드 포커스는 아래 focusin 이 지연 없이 연다
+const railOn = () => app.classList.contains("rail") && !app.classList.contains("over");
+const railTip = (t) => { const r = t.getBoundingClientRect(); tipEl.classList.remove("w", "hov"); tipEl.classList.add("nm"); tipAt(`<div class="tip-d" style="margin:0">${t.dataset.tip}</div>`, r.right - 6, r.top - 6); };
+HV.reg($(".side"), "ui", { group: "nav", at: (x, y, tg) => (railOn() && tg?.closest?.("[data-tip]")) || null, open: railTip, close: tipHide });
 document.addEventListener("focusin", (e) => {
   const t = e.target.closest(".side [data-tip]");
   if (t && app.classList.contains("rail") && !app.classList.contains("over")) { const r = t.getBoundingClientRect(); tipEl.classList.remove("w", "hov"); tipEl.classList.add("nm"); tipAt(`<div class="tip-d" style="margin:0">${t.dataset.tip}</div>`, r.right - 6, r.top - 6); }
@@ -760,7 +787,9 @@ function drawTrend() {
   let lastM = "";
   pts.forEach((p, i) => { const m = p[0].slice(0, 7); if (m !== lastM && +p[0].slice(8) <= 7 && i > 0 && +m.slice(5) % 2 === 1) { const tx = svg("text", { x: X(i), y: H - 4, "text-anchor": "middle", class: "ax" }, s); tx.textContent = +m.slice(5) === 1 ? `${m.slice(2, 4)}년 1월` : `${+m.slice(5)}월`; } lastM = m; });
   const path = (k) => pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[k]).toFixed(1)}`).join("");
-  svg("path", { d: path(1) + `L${X(pts.length - 1)},${Y(a)}L${X(0)},${Y(a)}Z`, fill: "var(--series-area)" }, s);
+  // 면 B(03 §3-6): 기준선이 축 아래 끝(비영점)이라 보이는 구간 평가금 최댓값 → 플롯 바닥 0% 한 방향 그라데이션, 단색 면 없음
+  const ag = gradFill(s, areaGrad(Y(Math.max(...pts.map((p) => p[1]))), Y(a), "accent", "series-area-op"));
+  if (ag) svg("path", { d: path(1) + `L${X(pts.length - 1)},${Y(a)}L${X(0)},${Y(a)}Z`, fill: ag, class: "area-g" }, s);
   svg("path", { d: path(2), fill: "none", stroke: "var(--series-deposit)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }, s);
   svg("path", { d: path(1), fill: "none", stroke: "var(--ink)", "stroke-width": 2, "stroke-linejoin": "round" }, s);
   const last = pts.at(-1);

@@ -1,5 +1,6 @@
 <!-- 홈 v2 hover — 11-hover.md 제안안을 본체에 통합(토글 없음). build-home.mjs 가 home.tpl.html 의 __HOVER__ 자리표시에 넣는다.
-     기반: hover.inject.html(프로토타입). 원칙 5개: 4단 위계 · 미니 시각 · 시계열 스크럽 · 연동 하이라이트 · 0ms/300ms+150ms 유예·Esc·키보드 -->
+     기반: hover.inject.html(프로토타입). 원칙 5개: 4단 위계 · 미니 시각 · 시계열 스크럽 · 연동 하이라이트 · 시간 규칙(03 §4-5 D안)·Esc·키보드.
+     시간 판정은 셸의 HV(home.tpl.html, 앱 tip.js intent 와 같은 값) 하나: 데이터 마크 0.2px/ms · 200ms(warm 300), 스크럽 80ms(상자 없음), UI 300/150, 연동 · 흐림 250ms 뒤 -->
 <style>
 /* 툴팁 v2: 같은 --tooltip-* 한 벌. 머리(무엇·맥락 칩) → 핵심 값 → 맥락 비교(미니 시각) → 주석 */
 .tip.v2{min-width:208px;max-width:300px;padding:10px 12px 11px}
@@ -53,6 +54,9 @@
 /* 연동 하이라이트 */
 .hv-link{outline:2px solid var(--link-ring);outline-offset:2px}
 .hv-cue{position:absolute;top:-10px;right:16px;z-index:5;height:20px;line-height:20px;padding:0 8px;border-radius:10px;background:var(--link-ring);color:var(--on-link-ring);font-size:11px;font-weight:600;pointer-events:none;white-space:nowrap}
+/* 진입 피드백 0ms(03 §4-5): 칸 테두리 · 행 배경은 판정 없이 바로. 상자 · 흐림 · 연동은 HV 판정 뒤 */
+.tm-c:hover{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.trows li:hover,.gl:hover{background:var(--ink-wash)}
 .tm-c{transition:opacity .12s}
 .tm-c.hv-dim{opacity:.38}
 .tile.hv-on{border-color:var(--link-ring)!important}
@@ -74,7 +78,6 @@
 </style>
 <script>
 (() => {
-const DELAY_UI = 300, GRACE = 150; // UI 요소(배지·칩·요약줄) 진입 지연 / 이탈 유예. 데이터 마크는 0ms — 11-hover §2.4
 let CMP_MODE = ["a", "b", "c"].includes(Q.get("cmp")) ? Q.get("cmp") : "a"; // 비교선 패널: a = 카드 안 리드아웃(채택) · b/c = 비교 실측용
 
 tipEl.classList.add("v2");
@@ -120,23 +123,20 @@ function keyNav2(host, n, go, clear) {
   host.onfocus = () => { mv(Math.max(i, 0)); refocus = () => mv(Math.max(i, 0)); };
   host.onblur = () => { tipHide(); clear(); };
 }
-/** UI 요소 hover: 300ms 지연 · 150ms 유예 · 툴팁 위로 이동 가능 · 포커스는 즉시 */
-let uiIn, uiOut;
-tipEl.addEventListener("mouseenter", () => clearTimeout(uiOut));
-tipEl.addEventListener("mouseleave", () => { if (tipEl.classList.contains("hov")) uiClose(); });
-function uiClose() { uiOut = setTimeout(() => { tipHide(); tipEl.classList.remove("hov"); unlink(); }, GRACE); }
-function uiHover(el, open) {
-  const go = () => { clearTimeout(uiOut); tipEl.classList.add("hov"); unlink(); open(); };
-  el.addEventListener("mouseenter", () => { clearTimeout(uiIn); uiIn = setTimeout(go, DELAY_UI); });
-  el.addEventListener("mouseleave", () => { clearTimeout(uiIn); uiClose(); });
+/** UI 요소 hover = HV ui: 300ms · 150ms 유예 · 툴팁 위로 이동 가능(#tip.hov) · 같은 무리(group) 이웃 즉시 · 포커스는 즉시. off = 닫을 때 더 할 일 */
+function uiHover(el, open, group, off) {
+  const go = () => { tipEl.classList.add("hov"); unlink(); open(); };
+  const shut = () => { tipHide(); tipEl.classList.remove("hov"); unlink(); off && off(); };
+  HV.reg(el, "ui", { group: group || el, open: go, close: shut });
   el.addEventListener("focus", () => { if (el.matches(":focus-visible")) go(); });
-  el.addEventListener("blur", () => { clearTimeout(uiIn); tipHide(); tipEl.classList.remove("hov"); unlink(); });
+  el.addEventListener("blur", shut);
 }
-/** 단일 항목 호스트: 호버·포커스로 열고, Esc 닫기, Home/End 는 페이지 스크롤로 새지 않게 막는다 */
+/** 단일 항목 호스트(데이터 값) = HV mark: 머무름 200ms(0.2px/ms 이하) · 100ms 유예. 포커스는 즉시, Esc 닫기, Home/End 는 페이지 스크롤로 새지 않게 막는다 */
 function single(el, open, say) {
   el.tabIndex = 0; el.classList.add("host"); el.setAttribute("aria-describedby", "tip");
   const sh = () => { open(); if (say) live.textContent = say; };
-  el.onmouseenter = sh; el.onmousemove = null; el.onmouseleave = tipHide;
+  el.onmouseenter = el.onmousemove = el.onmouseleave = null;
+  HV.reg(el, "mark", { open: sh, close: tipHide });
   el.onfocus = () => { sh(); refocus = sh; }; el.onblur = tipHide;
   el.onkeydown = (e) => { if (e.key === "Escape") tipHide(); if (e.key === "Home" || e.key === "End") e.preventDefault(); };
 }
@@ -158,23 +158,27 @@ function patchTreemap() {
       + row("영향 순위", "", `${rk}위 / ${rows.length}`)
       + note(`넓이는 손익 금액, 색은 등락률이다.${c.s ? ` ${md(c.s)} 편입.` : ""} <kbd>Enter</kbd> 종목 상세`);
   };
-  const on = (i) => { els.forEach((x, k) => { x.classList.toggle("hv-dim", k !== i); x.classList.toggle("hl", k === i); }); unlink(); linkZbRow(0, "이 종목 몫이 들어간 요인"); };
+  const hl = (i) => els.forEach((x, k) => x.classList.toggle("hl", k === i));
+  const dim = (i) => { els.forEach((x, k) => x.classList.toggle("hv-dim", k !== i)); unlink(); linkZbRow(0, "이 종목 몫이 들어간 요인"); };
+  const undim = () => { els.forEach((x) => x.classList.remove("hv-dim")); $("#zb svg")?.querySelectorAll("rect[data-i]").forEach((e) => e.setAttribute("fill", "transparent")); unlink(); };
+  const on = (i) => { hl(i); dim(i); }; // 키보드: 지연 없이 둘 다
   const clear = () => { els.forEach((x) => x.classList.remove("hv-dim", "hl")); $("#zb svg")?.querySelectorAll("rect[data-i]").forEach((e) => e.setAttribute("fill", "transparent")); unlink(); tipHide(); };
-  els.forEach((el, i) => {
-    el.onmouseleave = null;
-    el.onmousemove = (e) => { on(i); const r = el.getBoundingClientRect(); r.width > 200 && r.height > 120 ? tipCursor(html(i), e.clientX, e.clientY) : tipBeside(html(i), r); };
-  });
-  host.onmouseleave = clear;
+  const big = (i) => { const r = els[i].getBoundingClientRect(); return r.width > 200 && r.height > 120; };
+  const put = (i, pt) => (big(i) ? tipCursor(html(i), pt.x, pt.y) : tipBeside(html(i), els[i].getBoundingClientRect()));
+  els.forEach((el) => { el.onmouseleave = null; el.onmousemove = null; });
+  host.onmouseleave = null;
+  // 데이터 마크(03 §4-5): 머무름 200ms 뒤 상자 · 같은 맵 이웃 즉시 · 형제 흐림 · H-04 연동은 250ms 뒤
+  HV.reg(host, "mark", { at: (x, y, t) => { const i = els.indexOf(t?.closest?.(".tm-c")); return i < 0 || i >= list.length ? null : i; },
+    open: (i, how, pt) => { hl(i); put(i, pt); }, move: (i, pt) => { if (big(i)) tipCursor(html(i), pt.x, pt.y); }, close: clear, link: dim, unlink: undim });
   keyNav2(host, list.length, (i) => { on(i); tipBeside(html(i), els[i].getBoundingClientRect()); live.textContent = `${list[i].n} ${wonS(list[i].k)} ${pct(list[i].p)}`; }, clear);
   host.querySelectorAll(".tm-h").forEach((hd) => {
     const isUp = hd.dataset.side === "up", L = isUp ? up : dn, clamped = !!hd.querySelector(".tag");
     hd.tabIndex = 0;
     uiHover(hd, () => {
-      els.forEach((x, k) => x.classList.toggle("hv-dim", (list[k].k > 0) !== isUp));
+      els.forEach((x, k) => x.classList.toggle("hv-dim", (list[k]?.k > 0) !== isUp));
       tipBelow(head(`${isUp ? "상승" : "하락"} ${L.length}`, "1개월") + L.slice(0, 3).map((c, k) => row(`${k + 1}. ${c.n}`, "", `<span class="${dir(c.k)}">${man1(c.k)}</span>`)).join("")
         + note(clamped ? "작은 쪽 맵은 최소 25% 폭으로 확대해 그린다." : "합계 금액은 기간 증감과 맞춘 뒤 표시한다."), hd.getBoundingClientRect());
-    });
-    hd.addEventListener("mouseleave", () => els.forEach((x) => x.classList.remove("hv-dim")));
+    }, "tm-h", () => els.forEach((x) => x.classList.remove("hv-dim")));
   });
   const ft = host.parentElement.querySelector(".tm-foot");
   if (ft) {
@@ -207,10 +211,15 @@ function patchDecomp() {
     () => { DATA.fx.forEach((m) => $(`#tiles .tile[data-k="${m.key}"]`)?.classList.add("hv-on")); link($("#tiles").closest(".card"), "환 요인의 두 환율"); },
     () => link($("#dv").closest(".card"), "배당 요인의 지급 내역"), () => {}];
   zbVeil = (i) => { veils.forEach((v, j) => v.setAttribute("opacity", j === i ? 0 : 0.6)); s.querySelectorAll("rect[data-i]").forEach((e) => e.setAttribute("fill", +e.dataset.i === i ? "var(--ink-wash)" : "transparent")); };
-  const on = (i) => { unlink(); veils.forEach((v, j) => v.setAttribute("opacity", j === i ? 0 : 0.6)); s.querySelectorAll("rect[data-i]").forEach((e) => e.setAttribute("fill", +e.dataset.i === i ? "var(--ink-wash)" : "transparent")); LINK[i](); };
+  const rowBg = (i) => s.querySelectorAll("rect[data-i]").forEach((e) => e.setAttribute("fill", +e.dataset.i === i ? "var(--ink-wash)" : "transparent"));
+  const lk = (i) => { unlink(); veils.forEach((v, j) => v.setAttribute("opacity", j === i ? 0 : 0.6)); rowBg(i); LINK[i](); };
+  const unlk = () => { veils.forEach((v) => v.setAttribute("opacity", 0)); unlink(); };
+  const on = (i) => { rowBg(i); lk(i); }; // 키보드: 지연 없이 둘 다
   const clear = () => { veils.forEach((v) => v.setAttribute("opacity", 0)); s.querySelectorAll("rect[data-i]").forEach((e) => e.setAttribute("fill", "transparent")); unlink(); tipHide(); };
-  s.onmousemove = (e) => { const i = Math.min(3, Math.max(0, Math.floor((e.clientY - host.getBoundingClientRect().top) / 16))); on(i); tipCursor(html(i), e.clientX, e.clientY); };
-  s.onmouseleave = clear;
+  s.onmousemove = s.onmouseleave = null;
+  // 넓은 행 = 커서 추종 상자. 머무름 200ms · 같은 4행 이웃 즉시 · 다른 행 베일 · 관련 카드 연동은 250ms 뒤
+  HV.reg(s, "mark", { group: host, at: (x, y) => { const k = Math.floor((y - host.getBoundingClientRect().top) / 16); return k >= 0 && k < 4 ? k : null; },
+    open: (i, how, pt) => { rowBg(i); tipCursor(html(i), pt.x, pt.y); }, move: (i, pt) => tipCursor(html(i), pt.x, pt.y), close: clear, link: lk, unlink: unlk });
   keyNav2(host, 4, (i) => { on(i); const r = host.getBoundingClientRect(); tipBelow(html(i), { left: r.left + W / 2 - 40, right: r.right, top: r.top, bottom: r.top + 16 * (i + 1) + 2 }); live.textContent = `${rows[i][0]} ${wonS(rows[i][1])}`; }, clear);
 }
 
@@ -245,8 +254,10 @@ function patchTrend() {
     ro(i, true);
   };
   const clear = () => { g.setAttribute("visibility", "hidden"); ro(pts.length - 1, false); };
-  s.onmousemove = (e) => { const rx = e.clientX - host.getBoundingClientRect().left; draw(Math.max(0, Math.min(pts.length - 1, Math.round(((rx - L) / (W - L - R)) * (pts.length - 1))))); tipHide(); };
-  s.onmouseleave = clear;
+  s.onmousemove = s.onmouseleave = null;
+  // 틀 D 스크럽(상자 없음): 0.5px/ms 이하 80ms 뒤 시작, 열린 뒤 끊김 없이 따라감, 떠나면 즉시 최근 값
+  HV.reg(s, "scrub", { group: host, at: (x) => Math.max(0, Math.min(pts.length - 1, Math.round(((x - host.getBoundingClientRect().left - L) / (W - L - R)) * (pts.length - 1)))),
+    open: (i) => { draw(i); tipHide(); }, close: clear });
   keyNav2(host, pts.length, (i) => { draw(i); const p = pts[i]; live.textContent = `${p[0].slice(2).replace(/-/g, ".")} 주 · 평가금 ${won(p[1])}원 · 넣은 원금 ${won(p[2])}원 · 손익 ${wonS(p[1] - p[2])}`; }, clear);
   clear();
 }
@@ -270,11 +281,13 @@ function patchMarket() {
         : row("내 투자", meter(Math.abs(mineEnd) / Math.max(Math.abs(mineEnd), Math.abs(chg)), "var(--line-mine)"), pct(mineEnd), "me")
           + row(m.name.replace(" 종합", ""), meter(Math.abs(chg) / Math.max(Math.abs(mineEnd), Math.abs(chg)), `var(--bar-${chg >= 0 ? "rise" : "fall"})`), pct(chg))
           + row("차이", "", pp(mineEnd - chg)) + note(`내 투자가 ${Math.abs(mineEnd - chg).toFixed(2)}%p ${mineEnd >= chg ? "앞선다" : "뒤처진다"}.`));
-    const on = () => { hiKey = isFx ? null : m.key; host.querySelectorAll(".tile").forEach((t) => t.classList.toggle("on", t === b)); drawCmp(); };
-    const off = () => { hiKey = null; b.classList.remove("on"); drawCmp(); tipHide(); };
-    b.onmouseenter = () => { on(); tipBelow(html(), b.getBoundingClientRect(), true); };
-    b.onmousemove = null;
-    b.onmouseleave = off; b.onblur = off;
+    const lk = () => { hiKey = isFx ? null : m.key; drawCmp(); }; // 비교선의 그 지수 선 강조 = 연동
+    const on = () => { host.querySelectorAll(".tile").forEach((t) => t.classList.toggle("on", t === b)); lk(); };
+    const off = () => { const had = hiKey != null; hiKey = null; b.classList.remove("on"); if (had) drawCmp(); tipHide(); };
+    b.onmouseenter = b.onmousemove = b.onmouseleave = null; b.onblur = off;
+    // 데이터 마크(틀 B): 머무름 200ms 뒤 타일 아래 상자 · 타일 무리 이웃 즉시 · 선 강조는 250ms 뒤
+    HV.reg(b, "mark", { group: host, open: () => { host.querySelectorAll(".tile").forEach((t) => t.classList.toggle("on", t === b)); tipBelow(html(), b.getBoundingClientRect(), true); },
+      close: off, link: lk, unlink: () => { if (hiKey != null) { hiKey = null; drawCmp(); } } });
     b.onfocus = () => { on(); tipBelow(html(), b.getBoundingClientRect(), true); refocus = () => tipBelow(html(), b.getBoundingClientRect(), true); };
   });
 }
@@ -335,9 +348,10 @@ function patchCmp() {
   };
   const clear = () => { g.setAttribute("visibility", "hidden"); restore(); tipHide(); };
   cmpGuard = (e) => { if (g.getAttribute("visibility") !== "visible" || document.activeElement === host) return; const r = s.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) clear(); };
-  s.onpointerleave = clear;
-  s.onmousemove = (e) => { const rx = e.clientX - host.getBoundingClientRect().left - 16, f = Math.max(0, Math.min(1, (rx - L) / (W - L - R))); let i = 0, best = 9; days.forEach((d, k) => { const gg = Math.abs(fx01(d) - f); if (gg < best) { best = gg; i = k; } }); draw(i, e.clientX); };
-  s.onmouseleave = clear;
+  s.onpointerleave = s.onmousemove = s.onmouseleave = null;
+  const near = (cx) => { const rx = cx - host.getBoundingClientRect().left - 16, f = Math.max(0, Math.min(1, (rx - L) / (W - L - R))); let i = 0, best = 9; days.forEach((d, k) => { const gg = Math.abs(fx01(d) - f); if (gg < best) { best = gg; i = k; } }); return i; };
+  // 카드 안 리드아웃 스크럽(03 §4-4): 0.5px/ms 이하 80ms 뒤 시작, 떠 있는 상자 없음, 떠나면 끝 라벨
+  HV.reg(s, "scrub", { group: host, at: (x) => near(x), open: (i, how, pt) => draw(i, pt.x), close: clear });
   keyNav2(host, days.length, (i) => { draw(i); const { rs, me } = ranked(i); live.textContent = `${md(days[i])} · 내 투자 ${pct(mine[i][1])} · ${me}위 / ${rs.length} · ${rs.map((r) => `${r.name} ${pct(r.v, 2)}`).join(" · ")}`; }, clear);
 }
 
@@ -402,8 +416,12 @@ function patchSummary() {
     + row("수량 · 횟수", "", `${nf.format(r.q)} · ${r.cnt}회`) + row("마지막 매수", "", md(r.d)); };
   const onT = (i) => lis.forEach((l, k) => { l.classList.toggle("hv-dim", k !== i); l.classList.toggle("hl", k === i); });
   const clT = () => { lis.forEach((l) => l.classList.remove("hv-dim", "hl")); tipHide(); };
-  lis.forEach((l, i) => { l.onmousemove = () => { onT(i); tipBeside(hT(i), l.getBoundingClientRect()); }; l.onmouseleave = null; });
-  $("#trR").onmouseleave = clT;
+  lis.forEach((l) => { l.onmousemove = l.onmouseleave = null; });
+  $("#trR").onmouseleave = null;
+  // 데이터 마크 행: 머무름 200ms · 같은 목록 이웃 즉시 · 형제 흐림은 250ms 뒤
+  const rowAt = (ls, n) => (x, y, t) => { const i = ls.indexOf(t?.closest?.("li, .gl")); return i < 0 || i >= n ? null : i; };
+  HV.reg($("#trR"), "mark", { at: rowAt(lis, top.length), open: (i) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); tipBeside(hT(i), lis[i].getBoundingClientRect()); },
+    close: clT, link: (i) => lis.forEach((l, k) => l.classList.toggle("hv-dim", k !== i)), unlink: () => lis.forEach((l) => l.classList.remove("hv-dim")) });
   keyNav2($("#trR"), top.length, (i) => { onT(i); tipBeside(hT(i), lis[i].getBoundingClientRect()); live.textContent = `${top[i].n} 매수 ${won(top[i].a)}원`; }, clT);
 
   const dv = DATA.div, tot = dv.received_krw + dv.pending_krw, dB = $("#dvB");
@@ -422,8 +440,10 @@ function patchSummary() {
       + (x.ok ? note("진행 눈금보다 앞선다.") : `<div class="t-act"><span style="color:var(--tooltip-label)">진행 눈금 미달</span><a href="#">납입 계획 ›</a></div>`); };
   const onG = (i) => { gls.forEach((l, k) => { l.classList.toggle("hv-dim", k !== i); l.classList.toggle("hl", k === i); }); unlink(); if (DATA.checks.some((c) => c.g === "part" && c.t === gs[i].l)) link($("#chk"), "점검 띠의 같은 항목"); };
   const clG = () => { gls.forEach((l) => l.classList.remove("hv-dim", "hl")); unlink(); tipHide(); };
-  gls.forEach((l, i) => { l.onmousemove = () => { onG(i); tipBeside(hG(i), l.getBoundingClientRect()); }; l.onmouseleave = null; });
-  $("#gl").onmouseleave = clG;
+  gls.forEach((l) => { l.onmousemove = l.onmouseleave = null; });
+  $("#gl").onmouseleave = null;
+  HV.reg($("#gl"), "mark", { at: rowAt(gls, gs.length), open: (i) => { gls.forEach((l, k) => l.classList.toggle("hl", k === i)); tipBeside(hG(i), gls[i].getBoundingClientRect()); },
+    close: clG, link: onG, unlink: () => { gls.forEach((l) => l.classList.remove("hv-dim")); unlink(); } });
   keyNav2($("#gl"), gs.length, (i) => { onG(i); tipBeside(hG(i), gls[i].getBoundingClientRect()); live.textContent = `${gs[i].l} ${gs[i].pct}%, 진행 눈금 ${gs[i].pace}%`; }, clG);
 }
 
@@ -431,7 +451,8 @@ function patchSummary() {
 function patchChkRows() {
   const lis = [...document.querySelectorAll("#chkL li")];
   const html = (x) => { const p = parseChk(x); return p ? head(x.t, "범위 밖") + hero(`${p.cur}%`, pp1(p.off)) + row("허용 범위", band(p.cur, p.tg, p.bd), `목표 ${p.tg}±${p.bd}`) + `<div class="t-act"><span></span><a href="#">${x.go} ›</a></div>` : head(x.t, "남은 납입") + hero(x.m.split(" · ")[0], "") + row("월 필요액", "", (x.m.split(" · ")[1] || "").replace(/^월 /, "")) + `<div class="t-act"><span></span><a href="#">${x.go} ›</a></div>`; };
-  lis.forEach((li, i) => { const x = DATA.checks[i], cell = li.children[2]; li.onmouseenter = () => { tipBeside(html(x), cell.getBoundingClientRect()); }; li.onmouseleave = tipHide; });
+  // 데이터 행(머무름 200ms, 펼친 행끼리 이웃 즉시)
+  lis.forEach((li, i) => { const x = DATA.checks[i], cell = li.children[2]; li.onmouseenter = li.onmouseleave = null; HV.reg(li, "mark", { group: "chkL", open: () => tipBeside(html(x), cell.getBoundingClientRect()), close: tipHide }); });
 }
 
 /* ── UI 요소(300ms·150ms 유예): 패널 배지 · 점검 띠 요약줄 · footer 칩 ── */
@@ -451,7 +472,7 @@ function patchBadges() {
   };
   items.forEach((n) => {
     delete n.dataset.tip;
-    uiHover(n, () => { tipBeside(html(n), n.getBoundingClientRect(), true); if (n.querySelector(".badge.warn")) link($("#chk"), "점검 띠의 같은 항목"); else document.querySelectorAll(".foot .chip").forEach((c) => c.classList.add("hv-on")); });
+    uiHover(n, () => { tipBeside(html(n), n.getBoundingClientRect(), true); if (n.querySelector(".badge.warn")) link($("#chk"), "점검 띠의 같은 항목"); else document.querySelectorAll(".foot .chip").forEach((c) => c.classList.add("hv-on")); }, "nav");
   });
 }
 function patchChk() {
@@ -472,7 +493,7 @@ function patchChips() {
     const html = part
       ? head("◐ 환율 지연 1일", "예시") + row("마지막 수집", "", "10/22 18:00") + row("영향", "", "해외 2종목 원화 평가") + note("환율 타일과 기간 증감의 환 요인은 전일 환율 기준이다.")
       : head(`${BAD} 실패 1`, "예시") + row("실패 단계", "", "환율 수집") + row("원인", "", "환율 지연과 같음") + `<div class="t-act"><span></span><a href="#">흐름 ›</a></div>`;
-    uiHover(c, () => { tipAbove(html, c.getBoundingClientRect()); if (part) { DATA.fx.forEach((m) => $(`#tiles .tile[data-k="${m.key}"]`)?.classList.add("hv-on")); link($("#zb").closest(".card"), "전일 환율 기준 환 요인"); zbVeil && zbVeil(1); } else { const a = [...document.querySelectorAll("#nav .nav")].find((n) => n.querySelector(".badge.bad")); a && a.classList.add("hv-on"); } });
+    uiHover(c, () => { tipAbove(html, c.getBoundingClientRect()); if (part) { DATA.fx.forEach((m) => $(`#tiles .tile[data-k="${m.key}"]`)?.classList.add("hv-on")); link($("#zb").closest(".card"), "전일 환율 기준 환 요인"); zbVeil && zbVeil(1); } else { const a = [...document.querySelectorAll("#nav .nav")].find((n) => n.querySelector(".badge.bad")); a && a.classList.add("hv-on"); } }, "foot");
   });
 }
 

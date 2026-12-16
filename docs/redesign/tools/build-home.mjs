@@ -1,6 +1,6 @@
 // 홈 시안 데이터 인라인 — public-sample/fixtures(1개월, 기준일 2026-10-23)에서 홈이 쓰는 값만 뽑아 home.tpl.html 의 /*__DATA__*/null 자리에 넣는다.
 // 실행(어느 폴더에서든): node docs/redesign/tools/build-home.mjs  → docs/redesign/assets/home.html
-// 원본: tools/home/home.tpl.html(마크업·CSS·그리기) + tools/home/hover.v2.html(hover 조각)
+// 원본: tools/home/home.tpl.html(마크업·CSS·그리기) + tools/home/hover.v2.html(hover 조각) + src/styles/tokens.css(토큰, 빌드 때 그대로 인라인)
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -86,7 +86,10 @@ const tpl = readFileSync(join(here, "home/home.tpl.html"), "utf8");
 if (!tpl.includes("/*__DATA__*/null")) throw new Error("템플릿 자리표시 없음");
 const hover = readFileSync(join(here, "home/hover.v2.html"), "utf8"); // v2: 11-hover 제안안 본체 통합
 if (!tpl.includes("<!--__HOVER__-->")) throw new Error("템플릿 hover 자리표시 없음");
-const out = tpl.replace("/*__DATA__*/null", JSON.stringify(DATA)).replace("<!--__HOVER__-->", hover);
+// 토큰: src/styles/tokens.css 를 그대로 넣는다(시안 사본을 두지 않아 운영 값과 어긋나지 않는다 — 다크 canvas · --card-shadow · 면 --*-area-op)
+const tokens = readFileSync(join(root, "src/styles/tokens.css"), "utf8");
+if (!tpl.includes("/*__TOKENS__*/") || !tokens.includes("--elev-ground")) throw new Error("토큰 자리표시 또는 tokens.css 없음");
+const out = tpl.replace("/*__TOKENS__*/", () => tokens).replace("/*__DATA__*/null", () => JSON.stringify(DATA)).replace("<!--__HOVER__-->", () => hover);
 // 주석 누출 검사(v2 리뷰 H1): 주석을 다 지운 본문에 "-->" 가 남으면 주석이 조기 종료된 것
 const body = out.split("<body>")[1];
 if (/-->/.test(body.replace(/<!--[\s\S]*?-->/g, ""))) throw new Error("주석 누출");

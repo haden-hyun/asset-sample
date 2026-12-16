@@ -218,25 +218,24 @@ function keyNav2(host, n, go, clear) {
   host.onfocus = () => mv(Math.max(i, 0));
   host.onblur = () => { tipHide(); clear(); };
 }
-/** 단일 항목(KPI 값): hover·focus 0ms, Esc */
+/** 단일 항목(KPI 값) = HV mark: 머무름 200ms(0.2px/ms 이하) · 100ms 유예, 다른 카드 연동은 250ms 뒤. 포커스는 지연 없이 둘 다, Esc */
 function single(el, open, say, onLink) {
   el.tabIndex = 0; el.classList.add("host"); el.setAttribute("aria-describedby", "tip");
   const sh = () => { unlink(); open(); onLink && onLink(); if (say) live.textContent = say; };
   const off = () => { tipHide(); unlink(); };
-  el.onmouseenter = sh; el.onmouseleave = off; el.onfocus = sh; el.onblur = off;
+  el.onmouseenter = el.onmouseleave = null; el.onfocus = sh; el.onblur = off;
+  HV.reg(el, "mark", { open: () => { unlink(); open(); if (say) live.textContent = say; }, close: off, link: onLink ? () => onLink() : undefined, unlink });
   el.onkeydown = (e) => { if (e.key === "Escape") off(); if (e.key === "Home" || e.key === "End") e.preventDefault(); };
 }
-/** UI 요소(용어 툴팁·footer 칩): 300ms 진입 · 150ms 유예 */
-let uiIn, uiOut;
-tipEl.addEventListener("mouseenter", () => clearTimeout(uiOut));
-tipEl.addEventListener("mouseleave", () => { if (tipEl.classList.contains("hov")) uiClose(); });
-function uiClose() { uiOut = setTimeout(() => { tipHide(); tipEl.classList.remove("hov"); unlink(); }, 150); }
-function uiHover(el, open) {
-  const go = () => { clearTimeout(uiOut); tipEl.classList.add("hov"); unlink(); open(); };
-  el.addEventListener("mouseenter", () => { clearTimeout(uiIn); uiIn = setTimeout(go, 300); });
-  el.addEventListener("mouseleave", () => { clearTimeout(uiIn); uiClose(); });
+/** 행 목록 호스트의 포인터 아래 행 번호(HV at) */
+const liAt = (ls) => (x, y, t) => { const i = ls.indexOf(t?.closest?.("li")); return i < 0 ? null : i; };
+/** UI 요소(footer 칩) = HV ui 300ms · 150ms 유예, 용어 툴팁(i) = HV term 450ms · 200ms 유예. 둘 다 툴팁 위로 옮길 수 있고(#tip.hov) 포커스는 즉시 */
+function uiHover(el, open, kind = "ui", group) {
+  const go = () => { tipEl.classList.add("hov"); unlink(); open(); };
+  const shut = () => { tipHide(); tipEl.classList.remove("hov"); unlink(); };
+  HV.reg(el, kind, { group: group || el, open: go, close: shut });
   el.addEventListener("focus", () => { if (el.matches(":focus-visible")) go(); });
-  el.addEventListener("blur", () => { clearTimeout(uiIn); tipHide(); tipEl.classList.remove("hov"); unlink(); });
+  el.addEventListener("blur", shut);
 }
 
 /* ── 용어 툴팁 문안 (03 §5-5) ── */
@@ -248,7 +247,7 @@ const GL = {
   dd: ["하락 폭", "기간 중 가장 높았던 평가 지수 대비 떨어진 비율. 입출금 영향은 빼고, 가격 기준이다."],
 };
 const infoBtn = (k) => `<button type="button" class="it" data-gl="${k}" aria-label="${GL[k][0]} 설명"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>`;
-function bindInfo(root) { root.querySelectorAll(".it").forEach((b) => { const [t, d, last] = GL[b.dataset.gl]; uiHover(b, () => tipBelow(tH(t) + `<div class="t-n" style="border:0;margin:0;padding:0">${d}</div>` + (last && !cpiOn ? tN(last) : ""), b.getBoundingClientRect())); }); }
+function bindInfo(root) { root.querySelectorAll(".it").forEach((b) => { const [t, d, last] = GL[b.dataset.gl]; uiHover(b, () => tipBelow(tH(t) + `<div class="t-n" style="border:0;margin:0;padding:0">${d}</div>` + (last && !cpiOn ? tN(last) : ""), b.getBoundingClientRect()), "term"); }); }
 
 /* ── r1 KPI 3칸 ── */
 function kpiCell(id, glk, label, valHTML, tail, aux, aria) {
@@ -356,8 +355,11 @@ function drawRet() {
   const cd = svg("clipPath", { id: id + "d" }, defs); svg("rect", { x: 0, y: y0, width: W, height: H }, cd);
   const pth = (v) => v.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join("");
   const m = sers[0].v, area = pth(m) + `L${X(n - 1)},${y0}L${X(0)},${y0}Z`;
+  // 면 D(03 §3-6): 0선 위 · 아래로 나눠 각 극값(보이는 구간) --pl-area-op → 0선 0% 세로 그라데이션. 극값이 0선과 1px 안이면 그쪽 면 없음
+  const far = { u: Y(Math.max(0, ...m)), d: Y(Math.min(0, ...m)) };
   for (const [k, c] of [["u", "rise"], ["d", "fall"]]) {
-    svg("path", { d: area, fill: `color-mix(in srgb,var(--${c}) 12%,transparent)`, "clip-path": `url(#${id + k})` }, s);
+    const fill = gradFill(s, areaGrad(far[k], y0, c, "pl-area-op"));
+    if (fill) svg("path", { d: area, fill, class: "area-g", "clip-path": `url(#${id + k})` }, s);
   }
   sers.slice(1).forEach((x) => svg("path", { d: pth(x.v), fill: "none", stroke: x.stroke, "stroke-width": x.w, "stroke-dasharray": x.dash || null, "stroke-linejoin": "round" }, s));
   for (const [k, c] of [["u", "rise"], ["d", "fall"]]) svg("path", { d: pth(m), fill: "none", stroke: `var(--${c})`, "stroke-width": 1.75, "stroke-linejoin": "round", "clip-path": `url(#${id + k})` }, s);
@@ -381,14 +383,15 @@ function drawRet() {
     pills.forEach((p) => p.remove());
     pills = [pill(s, Math.min(Math.max(X(i), L + 30), W - Rr - 30), H - 9, fd(R[i].d)), pill(s, 4, Y(m[i]), pct(m[i]), "start")];
     retLegend(i, true);
-    unlink(); link(allRow(), `같은 ${SC ? "운용" : "총자산"} 수익률`);
     live.textContent = `${fd(R[i].d)} · ${sers.map((x) => `${x.nm} ${pct(x.v[i])}`).join(" · ")}`;
   };
+  const lk = () => { unlink(); link(allRow(), `같은 ${SC ? "운용" : "총자산"} 수익률`); };
+  const showK = (i) => { show(i); lk(); }; // 키보드: 연동까지 지연 없이
   const clear = () => { cross.setAttribute("visibility", "hidden"); dots.forEach((d) => d.setAttribute("visibility", "hidden")); pills.forEach((p) => p.remove()); pills = []; retLegend(n - 1, false); unlink(); };
-  s.onmousemove = (e) => { const rx = e.clientX - host.getBoundingClientRect().left; show(Math.max(0, Math.min(n - 1, Math.round(((rx - L) / (W - L - Rr)) * (n - 1))))); };
-  s.onmouseleave = clear;
-  ends.filter((e) => e.dataset.k === "ex").forEach((e) => { e.style.pointerEvents = "auto"; e.onmouseenter = () => tipBeside(tH("재산정 제외", "가격 기준") + tN("재산정 날을 뺀 가격 기준 누적이다."), e.getBoundingClientRect()); e.onmouseleave = tipHide; });
-  keyNav2(host, n, show, clear);
+  // 틀 D 스크럽(상자 없음): 0.5px/ms 이하 80ms 뒤 시작, 열린 뒤 끊김 없이, 떠나면 최근 값. P-03f 행 연동은 250ms 뒤
+  HV.reg(s, "scrub", { group: host, at: (x) => Math.max(0, Math.min(n - 1, Math.round(((x - host.getBoundingClientRect().left - L) / (W - L - Rr)) * (n - 1)))), open: (i) => show(i), close: clear, link: lk, unlink });
+  ends.filter((e) => e.dataset.k === "ex").forEach((e) => { e.style.pointerEvents = "auto"; HV.reg(e, "mark", { open: () => tipBeside(tH("재산정 제외", "가격 기준") + tN("재산정 날을 뺀 가격 기준 누적이다."), e.getBoundingClientRect()), close: tipHide }); });
+  keyNav2(host, n, showK, clear);
   host.setAttribute("aria-label", `수익률 ${period} · 일 단위 ${n}점 · ${sers.map((x) => `${x.nm} ${pct(x.v[n - 1])}`).join(" · ")} · ←/→ 날짜 이동`);
 }
 
@@ -429,8 +432,10 @@ function drawScopes() {
   };
   const on = (i) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); unlink(); if (rows[i].c === cur) link($("#ret").closest(".card"), `같은 ${SC ? "운용" : "총자산"} 수익률`); };
   const clear = () => { lis.forEach((l) => l.classList.remove("hl")); unlink(); tipHide(); };
-  lis.forEach((l, i) => { l.onmouseenter = () => { on(i); tipBeside(html(i), l.getBoundingClientRect(), true); }; });
-  host.onmouseleave = clear;
+  host.onmouseleave = null;
+  // 데이터 마크 행(틀 B): 머무름 200ms · 이웃 행 즉시 · P-02f 연동은 250ms 뒤
+  HV.reg(host, "mark", { at: liAt(lis), open: (i) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); tipBeside(html(i), lis[i].getBoundingClientRect(), true); },
+    close: clear, link: (i) => { unlink(); if (rows[i].c === cur) link($("#ret").closest(".card"), `같은 ${SC ? "운용" : "총자산"} 수익률`); }, unlink });
   keyNav2(host, lis.length, (i) => { on(i); tipBeside(html(i), lis[i].getBoundingClientRect(), true); const r = rows[i]; live.textContent = `${r.l} ${r.r == null ? "집계 준비 중" : pct(r.r)} · 평가금 ${won(r.ev)}원`; }, clear);
   host.setAttribute("aria-label", `묶음별 수익률 ${period} · 8행 · ↑/↓ 행 이동 · Enter 묶음 선택`);
   $("#scSr").innerHTML = `<table><caption>묶음별 수익률</caption><tr><th>묶음</th><th>평가금</th><th>수익률</th></tr>${rows.map((r) => `<tr><td>${r.l}</td><td>${won(r.ev)}원</td><td>${r.r == null ? "집계 준비 중" : pct(r.r)}</td></tr>`).join("")}</table>`;
@@ -467,8 +472,10 @@ function drawFactors() {
   };
   const on = (i) => { lis.forEach((l, k) => { l.classList.toggle("hl", k === i); l.classList.toggle("veil", k !== i); }); unlink(); if (i === 0) link($("#ctCard"), "가격 요인의 종목별 내역"); };
   const clear = () => { lis.forEach((l) => l.classList.remove("hl", "veil")); unlink(); tipHide(); };
-  lis.forEach((l, i) => { l.onmousemove = (e) => { on(i); tipCur(html(i), e.clientX, e.clientY); }; });
-  host.onmouseleave = clear;
+  host.onmouseleave = null;
+  // 넓은 행 = 커서 추종 상자(틀 C). 머무름 200ms · 이웃 행 즉시 · 다른 행 베일 · 종목 기여 연동은 250ms 뒤
+  HV.reg(host, "mark", { at: liAt(lis), open: (i, how, pt) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); tipCur(html(i), pt.x, pt.y); }, move: (i, pt) => tipCur(html(i), pt.x, pt.y),
+    close: clear, link: (i) => { lis.forEach((l, k) => l.classList.toggle("veil", k !== i)); unlink(); if (i === 0) link($("#ctCard"), "가격 요인의 종목별 내역"); }, unlink: () => { lis.forEach((l) => l.classList.remove("veil")); unlink(); } });
   keyNav2(host, 4, (i) => { on(i); const r = lis[i].getBoundingClientRect(); const t = showTip(html(i)); place(r.left + 60, r.bottom + 6, t); live.textContent = `${rows[i][0]} ${wonS(rows[i][1])}`; }, clear);
   host.setAttribute("aria-label", `시장 몫 분해: ${rows.map(([k, v]) => `${k} ${m1(v)}`).join(", ")}`);
 }
@@ -501,8 +508,10 @@ function drawContrib() {
   const fz = () => $("#fz li");
   const on = (i) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); unlink(); if (!real[i].rest) { const pr = fz(); pr && pr.classList.add("hl"); link(pr, "이 종목 몫이 들어간 요인"); } };
   const clear = () => { lis.forEach((l) => l.classList.remove("hl")); const pr = fz(); pr && pr.classList.remove("hl"); unlink(); tipHide(); };
-  lis.forEach((l, i) => { l.onmouseenter = () => { on(i); tipBeside(html(i), l.getBoundingClientRect()); }; });
-  host.onmouseleave = clear;
+  host.onmouseleave = null;
+  // 데이터 마크 행(틀 A): 머무름 200ms · 이웃 행 즉시 · 요인 '가격' 행 연동은 250ms 뒤
+  HV.reg(host, "mark", { at: liAt(lis), open: (i) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); tipBeside(html(i), lis[i].getBoundingClientRect()); },
+    close: clear, link: (i) => { unlink(); if (!real[i].rest) { const pr = fz(); pr && pr.classList.add("hl"); link(pr, "이 종목 몫이 들어간 요인"); } }, unlink: () => { const pr = fz(); pr && pr.classList.remove("hl"); unlink(); } });
   keyNav2(host, lis.length, (i) => { on(i); tipBeside(html(i), lis[i].getBoundingClientRect()); live.textContent = `${real[i].n} ${wonS(real[i].v)}`; }, clear);
   host.setAttribute("aria-label", `종목 기여 ${period} · 상위 3 · 하위 3 · 그 외 ${rest.length}종목 · ↑/↓ 행 이동`);
 }
@@ -537,7 +546,9 @@ function drawDD() {
   t.forEach((v) => { svg("line", { x1: L, x2: W - Rr, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--hair-strong)" : "var(--hair)", "stroke-dasharray": v === 0 ? null : "2 3" }, s); const tx = svg("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "ax" }, s); tx.textContent = axP(v, st); });
   monthLabs(d.map((p) => p[0]), X, s, H);
   const pth = d.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
-  svg("path", { d: pth + `L${X(n - 1)},${Y(0)}L${X(0)},${Y(0)}Z`, fill: "color-mix(in srgb,var(--ink) 8%,transparent)" }, s);
+  // 면 D(03 §3-6): 0선(위 끝) 0% → 최대 저점 --dd-area-op, ink 세로 그라데이션. 하락이 없으면(1px 미만) 면 없음
+  const ddFill = gradFill(s, areaGrad(Y(Math.min(0, mn)), Y(0), "ink", "dd-area-op"));
+  if (ddFill) svg("path", { d: pth + `L${X(n - 1)},${Y(0)}L${X(0)},${Y(0)}Z`, fill: ddFill, class: "area-g" }, s);
   svg("path", { d: pth, fill: "none", stroke: "var(--ink)", "stroke-width": 1.25, "stroke-linejoin": "round" }, s);
   if (mk) {
     svg("circle", { cx: X(mk.pk), cy: Y(0), r: 3.5, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 2 }, s);
@@ -567,8 +578,8 @@ function drawDD() {
     live.textContent = `${fd(d[i][0])} 고점 대비 ${v ? ddP(v) : "0%"}, 고점 ${fd(peakOf(i))}`;
   };
   const clear = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); pl && pl.remove(); pl = null; $("#ddNote").textContent = ddNoteDef; $("#ddNote").classList.remove("ro"); };
-  s.onmousemove = (e) => { const rx = e.clientX - host.getBoundingClientRect().left; show(Math.max(0, Math.min(n - 1, Math.round(((rx - L) / (W - L - Rr)) * (n - 1))))); };
-  s.onmouseleave = clear;
+  // 틀 D 스크럽(상자 없음): 0.5px/ms 이하 80ms 뒤, 떠나면 현재 값
+  HV.reg(s, "scrub", { group: host, at: (x) => Math.max(0, Math.min(n - 1, Math.round(((x - host.getBoundingClientRect().left - L) / (W - L - Rr)) * (n - 1)))), open: (i) => show(i), close: clear });
   keyNav2(host, n, show, clear);
   host.setAttribute("aria-label", `하락 폭 ${period} · 현재 ${ddP(S.ddNow)} · ${mk ? `최대 ${ddP(lo)} ${fd(mk.low)} · ${mk.rec ? `회복 ${fd(mk.rec)}` : "회복 전"} · 낙폭 기간 ${days(mk.peak, mk.rec || d.at(-1)[0])}일` : "하락 없음"} · ←/→ 날짜 이동`);
 }
