@@ -2,7 +2,7 @@
 
 - 일자: 2026-12-16 · 작업자: 설계 과정을 모르는 개발자 역할(Orca worker)
 - 읽은 것: `docs/redesign/` 00~04, `tools/README.md`, `assets/tokens.diff`, `assets/icons/*.svg`, `assets/home-1440-first.png`(시안 캡처). `assets/home.html` 소스는 열지 않았다(png 1장만 봄). `.omc/`는 열지 않았다(이 파일 쓰기만 예외).
-- 코드: 워크트리 `C:\Users\BV-HYUNHAEJUN\orca\workspaces\asset-sample\redesign-dryrun2`(브랜치 `research_haejun/redesign-dryrun2`, 커밋 안 함).
+- 코드: 워크트리 `<orca-workspaces>\asset-sample\redesign-dryrun2`(브랜치 `research_haejun/redesign-dryrun2`, 커밋 안 함).
 
 ## 1. 판정
 

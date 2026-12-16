@@ -1,7 +1,7 @@
 # Task: 팝업(오버레이) 기능 정의 + 와이어프레임 설계
 
 ## 맥락
-- 레포: C:\Users\BV-HYUNHAEJUN\orca\asset-sample (브랜치 redesign). 정본 docs/redesign/ 00~04(+ 작성 중인 05-performance). 사용자 요청: "기존에 개별 항목을 클릭하면 팝업이 나왔다. 팝업 기능 정의 및 와이어프레임 설계도 고려해."
+- 레포: <repo> (브랜치 redesign). 정본 docs/redesign/ 00~04(+ 작성 중인 05-performance). 사용자 요청: "기존에 개별 항목을 클릭하면 팝업이 나왔다. 팝업 기능 정의 및 와이어프레임 설계도 고려해."
 - 현행 코드의 팝업류를 근거로 삼는다: src/cl/PriceDrawer.jsx(ItemDrawer, ?item=&ip= 종목 시세 드로어), Lineage.jsx 노드 상세(?node=), Search.jsx 찾기 팔레트, parts.jsx InfoTip(용어 툴팁·좁은 폭 시트), Shell.jsx ⋯ 팝오버·신뢰 상세, Data.jsx 확인 창, Allocation 저장 확인 등. 전수 조사해 '무엇을 클릭하면 무엇이 열리는가'를 표로.
 - 설계 문서의 오버레이 규칙: 02 §2(오버레이 O1~O4, 오른쪽 슬롯 480), 03 §4(hover 틀·1.4.13), 04 홈의 클릭 동작(종목 → X-01 드로어 등). hover 와 클릭 팝업의 역할 구분을 명확히 해야 한다(hover = 미리보기, 클릭 = 깊이 보기·행동).
 - 같은 폴더에서 다른 워커들이 src/(구현, 커밋함)와 docs/redesign/tools/performance·05-performance.md(성과 시안)를 작업 중이다. 그 파일들은 건드리지 말 것. 자기 산출물도 커밋하지 않는다(코디네이터가 커밋).

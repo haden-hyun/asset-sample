@@ -1,7 +1,7 @@
 # Task: 2차 최종 정합 검증 + 옛 서술 목록 (읽기 전용)
 
 ## 맥락
-- 레포: C:\Users\BV-HYUNHAEJUN\orca\asset-sample. 소스와 .omc/design 기존 문서 수정 금지. 산출물 1개만.
+- 레포: <repo>. 소스와 .omc/design 기존 문서 수정 금지. 산출물 1개만.
 - 대상: .omc/design/00-README.md, 01-ia.md, 03-color.md, 04-wireframe.md + wireframe.html, 06-viz.md + viz-proposals.html, 07-color-bench.md, 08-final-verify.md(1차 검증), 09-returns.md, dashboard-redesign-4tabs.html(공유용 아티팩트, artifact-src.html 이 원본).
 - 1차 검증(08) 이후 바뀐 결정(정본):
   - H-04 기간 증감: 워터폴 폐기 → 총자산 카드(r2, c1–12 h150) 오른쪽 식 줄 '증감 = 입금 + 시장' + 가격·환·배당·기타 4행 발산 막대(행 16px, 공통 0축). P-05f 요인은 현행 막대 목록 유지.

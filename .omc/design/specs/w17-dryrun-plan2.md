@@ -4,7 +4,7 @@
 다른 에이전트가 docs/redesign 만 읽고 홈 외 화면(성과 /performance)을 설계하고 구현 계획을 세울 수 있는지 시험한다. 당신은 설계 과정을 모르는 디자이너 겸 개발자다.
 
 ## 규칙
-- 읽어도 되는 것: C:\Users\BV-HYUNHAEJUN\orca\asset-sample\docs\redesign\ 전부, src/, public-sample/fixtures.
+- 읽어도 되는 것: docs\redesign\ 전부, src/, public-sample/fixtures.
 - 읽으면 안 되는 것: .omc/ 아래 전부. 문서가 가리키면 '원천 의존'으로 기록.
 - 코드·문서 수정 금지. 산출물 1개만.
 
@@ -15,5 +15,5 @@
 4. 판정: '문서만으로 새 화면 설계 가능 / 보완 필요 / 불가'와 근거, 문서 보완 목록.
 
 ## 산출물
-C:\Users\BV-HYUNHAEJUN\orca\asset-sample\.omc\design\18-dryrun-plan-2.md
+.omc\design\18-dryrun-plan-2.md
 완료 시 worker_done 에 판정, 갭 수(차단/큼/작음), 핵심 갭 10줄 이내.

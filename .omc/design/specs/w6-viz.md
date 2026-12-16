@@ -1,7 +1,7 @@
 # Task: 카드별 그래프 전환 적합성 점검 (와이어 확정판 기준)
 
 ## 맥락
-- 레포: C:\Users\BV-HYUNHAEJUN\orca\asset-sample — 개인 자산 대시보드 공개 샘플판. 확정 디자인은 운영 대시보드에 적용된다. 소스 코드 수정 금지.
+- 레포: <repo> — 개인 자산 대시보드 공개 샘플판. 확정 디자인은 운영 대시보드에 적용된다. 소스 코드 수정 금지.
 - 입력: .omc/design/04-wireframe.md(확정 와이어, 화면 13개 카드 목록), 01-ia.md(기능 정의), 03-color.md(색·글리프 규칙: ▲▼ 손익 전용, 손익색 불변), 화면 코드 src/cl/*.jsx, 기존 차트 src/cl/charts.js·perf-chart.js·contrib-chart.js·Donut.jsx(라이브러리 없이 직접 그린 SVG), 데이터 public-sample/fixtures/(응답 JSON).
 - 사용자 원칙: "포트폴리오는 한눈에 직관적인 게 최고다. 카드에 그래프가 적절하면 그래프로 대체하고, 마우스 오버 시 값 등 상세를 툴팁으로 보여 준다." 예: 등락 TOP 5 → 등락 트리맵.
 - Web 데스크톱만. 문구는 고려하지 말 것.

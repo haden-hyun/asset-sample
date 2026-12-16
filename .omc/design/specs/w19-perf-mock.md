@@ -1,7 +1,7 @@
 # Task: 성과 화면 하이파이 시안 + 규격 문서 05-performance.md
 
 ## 맥락
-- 레포: C:\Users\BV-HYUNHAEJUN\orca\asset-sample (브랜치 redesign). 정본: docs/redesign/ 00~04 와 tools/README.md. 홈 시안(tools/home/, assets/home.html)과 04-home.md 가 '화면 시안 + 확정 규격'의 기준 예시다. 파일 이름 규칙(01 §5.1): 시안 원본 docs/redesign/tools/performance/, 빌드 결과 docs/redesign/assets/performance.html, 규격 docs/redesign/05-performance.md.
+- 레포: <repo> (브랜치 redesign). 정본: docs/redesign/ 00~04 와 tools/README.md. 홈 시안(tools/home/, assets/home.html)과 04-home.md 가 '화면 시안 + 확정 규격'의 기준 예시다. 파일 이름 규칙(01 §5.1): 시안 원본 docs/redesign/tools/performance/, 빌드 결과 docs/redesign/assets/performance.html, 규격 docs/redesign/05-performance.md.
 - 같은 폴더에서 다른 워커가 src/ 를 구현·커밋 중이다. src/ 는 읽기만 하고 수정·커밋하지 말 것. 자기 파일도 커밋하지 않는다(코디네이터가 커밋).
 - 데이터는 public-sample/fixtures(성과 API 응답). 성과 화면 설계 시험 보고서 .omc/design/16-dryrun-plan.md, 18-dryrun-plan-2.md 의 갭(특히 '성과 시안에서 확정' 항목: P-03f 행 라벨 열·평가금 위치·값 열, P-02f·P-04f 범례·끝 라벨·y축, KPI 칸 실측)을 이 시안에서 확정한다.
 

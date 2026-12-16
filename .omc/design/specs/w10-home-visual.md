@@ -1,7 +1,7 @@
 # Task: 최종 비주얼 디자인 — 홈 화면 시안 (Web 데스크톱)
 
 ## 맥락
-- 레포: C:\Users\BV-HYUNHAEJUN\orca\asset-sample — 개인 자산 대시보드 공개 샘플판. 확정 디자인은 운영 대시보드에 적용된다. src/ 소스 코드는 수정 금지(이번 단계는 시안).
+- 레포: <repo> — 개인 자산 대시보드 공개 샘플판. 확정 디자인은 운영 대시보드에 적용된다. src/ 소스 코드는 수정 금지(이번 단계는 시안).
 - 확정 설계(정본, 반드시 정독): .omc/design/00-README.md(요약), 04-wireframe.md(전역 프레임 §2, 홈 §3.1, §3.R 수익률, §3.V 그래프 카드, §2.6 상태·그래프 공통 규칙), 06-viz.md(H-03/H-04/H-05/H-06/H-07/H-08~H-10 규격, §3.3·§3.5 트리맵·시장 타일 D안), 03-color.md(§5 토큰 맵, §6 셸 대비, §7 글리프, §9 운영 적용 diff = 최종 값, §11 차트 색), 09-returns.md(R1·R2·R3·D 표기). 참고 시각: wireframe.html, viz-proposals.html, color-bench.html.
 - 현행 화면 스타일 참고: src/styles/tokens.css, src/cl/cl.css, home.css, src/cl/Home.jsx, charts.js(현행 서체·간격·카드 스타일). 서체 Pretendard(본문) · IBM Plex Sans(숫자 스택 --f-num).
 - 데이터: public-sample/fixtures(index.json 키 → 파일)에서 홈이 쓰는 응답을 찾아 실제 샘플 숫자를 쓴다(기준일 2026-10-23, 총자산 1억, 기간 1개월 기본). 없는 값(전일 대비, 투자 수익률 R2 등)은 '예시' 표기하고 그럴듯한 값.

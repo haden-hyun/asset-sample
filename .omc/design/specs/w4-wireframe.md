@@ -1,7 +1,7 @@
 # Task: 와이어프레임 구성 (web 데스크톱, 좌측 패널형)
 
 ## 맥락
-- 레포: C:\Users\BV-HYUNHAEJUN\orca\asset-sample (개인 자산 대시보드, React+Vite). 소스 코드는 수정 금지.
+- 레포: <repo> (개인 자산 대시보드, React+Vite). 소스 코드는 수정 금지.
 - 입력(반드시 정독): .omc/design/01-ia.md (기능 정의 74개, 추천안 A IA 트리), .omc/design/02-research.md (awwwards 레퍼런스 패턴, 240/56 패널, 상태바 footer 등 9개 권고).
 - 제약: Web 데스크톱만. 문구/카피 고려하지 말 것(라벨은 기능 ID나 placeholder). 디자인 구조 위주. 좌측 패널 선호. 컬러는 이 단계에서 다루지 않음(회색조 와이어).
 

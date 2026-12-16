@@ -1,7 +1,7 @@
 # Task: 현재 컬러맵 감사 + 적절성 평가 + 유지 기반 컬러맵 설계안
 
 ## 공통 맥락
-- 레포: C:\Users\BV-HYUNHAEJUN\orca\asset-sample (개인 자산 포트폴리오 대시보드, React+Vite). README.md 먼저 읽을 것.
+- 레포: <repo> (개인 자산 포트폴리오 대시보드, React+Vite). README.md 먼저 읽을 것.
 - 화면: src/cl/*.jsx (Shell.jsx=셸/헤더/내비, Home·Performance·Holdings(/portfolio)·Trades·Allocation·Dividend·Data·Lineage·Search·PriceDrawer 등), 스타일: src/styles/tokens.css, src/cl/*.css, 테마: src/lib/theme.jsx.
 - 목적: 대시보드 디자인 재설계의 "앞단계"(기능 정의/IA, 와이어프레임, 컬러맵)를 확정하는 것. 최종 비주얼 디자인은 이후 단계.
 - 제약: Web(데스크톱)만 고려. 모바일 무시. 문구/카피는 고려하지 말 것(디자인·구조 위주). 사용자는 "좌측 패널(사이드바) 내비게이션"을 선호(현재는 상단 헤더 내비).
@@ -19,5 +19,5 @@
 4. 설계안: 현 컬러 아이덴티티는 최대한 유지하면서 좌측 패널/헤더/푸터/카드 표면층(surface elevation) 토큰을 포함한 정리된 토큰 맵(primitive/semantic/component) 제안. 변경은 최소화하고 바뀌는 토큰만 diff 형식으로 명시.
 
 ## 산출물
-C:\Users\BV-HYUNHAEJUN\orca\asset-sample\.omc\design\03-color.md
+.omc\design\03-color.md
 완료 시 worker_done 에 파일 경로와 핵심 요약 10줄 이내.

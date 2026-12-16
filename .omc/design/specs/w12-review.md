@@ -1,7 +1,7 @@
 # Task: 홈 시안 v2 설계 대비 검수 (읽기 전용, 독립 리뷰어)
 
 ## 맥락
-- 레포: C:\Users\BV-HYUNHAEJUN\orca\asset-sample. 개인 자산 대시보드 샘플판, 확정 디자인은 운영에 적용. src/ 와 .omc/design 기존 파일 수정 금지. 산출물 1개만.
+- 레포: <repo>. 개인 자산 대시보드 샘플판, 확정 디자인은 운영에 적용. src/ 와 .omc/design 기존 파일 수정 금지. 산출물 1개만.
 - 검수 대상: .omc/design/visual/home.html (v2, 빌드: home.tpl.html + hover.v2.html + build-home.mjs), 시안 담당의 자기 점검 home-check.md 와 스크린샷 visual/*.png. 자기 점검을 믿지 말고 독립적으로 확인할 것.
 - 설계 정본: 00-README.md, 01-ia.md(기능 정의), 04-wireframe.md(§2 전역 프레임, §2.6 상태·그래프 규칙, §2.10 hover 공통 규칙, §3.1 홈, §3.R 수익률, §3.V 그래프 카드), 06-viz.md(홈 카드 규격: H-04 4행, H-05 분리 트리맵·상위 5, H-07 D안·격자선), 03-color.md(§9 확정 토큰, §7 글리프, §11 차트 색, §11-8 hover, §12 다크), 09-returns.md(R1·R2·R3·D 표기), 11-hover.md(기능별 hover).
 - 사용자 결정(최신): 유채색 3% 원칙에서 트리맵은 예외. 비교선 hover 는 카드 안 리드아웃(a안).

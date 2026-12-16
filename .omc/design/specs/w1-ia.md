@@ -1,7 +1,7 @@
 # Task: 현 대시보드 현황 파악 + 기능 정의 + 기능별 트리구조(IA) 설계
 
 ## 공통 맥락
-- 레포: C:\Users\BV-HYUNHAEJUN\orca\asset-sample (개인 자산 포트폴리오 대시보드, React+Vite). README.md 먼저 읽을 것.
+- 레포: <repo> (개인 자산 포트폴리오 대시보드, React+Vite). README.md 먼저 읽을 것.
 - 화면: src/cl/*.jsx (Shell.jsx=셸/헤더/내비, Home·Performance·Holdings(/portfolio)·Trades·Allocation·Dividend·Data·Lineage·Search·PriceDrawer 등), 스타일: src/styles/tokens.css, src/cl/*.css, 테마: src/lib/theme.jsx.
 - 목적: 대시보드 디자인 재설계의 "앞단계"(기능 정의/IA, 와이어프레임, 컬러맵)를 확정하는 것. 최종 비주얼 디자인은 이후 단계.
 - 제약: Web(데스크톱)만 고려. 모바일 무시. 문구/카피는 고려하지 말 것(디자인·구조 위주). 사용자는 "좌측 패널(사이드바) 내비게이션"을 선호(현재는 상단 헤더 내비).
@@ -16,5 +16,5 @@
 5. 현재 기능은 빠짐없이 매핑(삭제 제안 시 사유 명시).
 
 ## 산출물
-C:\Users\BV-HYUNHAEJUN\orca\asset-sample\.omc\design\01-ia.md (현황표 → 문제점 → 기능정의표 → IA 트리(코드블록 트리) → 대안 비교 → 추천)
+.omc\design\01-ia.md (현황표 → 문제점 → 기능정의표 → IA 트리(코드블록 트리) → 대안 비교 → 추천)
 완료 시 worker_done 에 파일 경로와 핵심 요약 10줄 이내.

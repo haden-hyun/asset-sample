@@ -1,7 +1,7 @@
 # Task: 기능별 hover(툴팁·상호작용) 기획안 — 효과적 정보 전달 최우선
 
 ## 맥락
-- 레포: C:\Users\BV-HYUNHAEJUN\orca\asset-sample — 개인 자산 대시보드 샘플판. 확정 디자인은 운영에 적용. src/ 수정 금지.
+- 레포: <repo> — 개인 자산 대시보드 샘플판. 확정 디자인은 운영에 적용. src/ 수정 금지.
 - 현 시안: .omc/design/visual/home.html(home.tpl.html, build-home.mjs). 설계: 04-wireframe.md, 06-viz.md(§1.2 정보 보존 R1~R9), 03-color.md(tooltip-* 토큰 §11-7, 글리프 §7). 현행 코드 hover: src/cl/charts.js(lineChart 크로스헤어·툴팁, 키 처리 234-243), parts.jsx InfoTip, .cl-tip, drawContrib 등.
 - 사용자 피드백: "지금 hover 는 기존 기능을 그대로 쓴 것으로 보인다. 실제 자산 대시보드 리서치를 통해 직관적이고 효율적으로 내용을 전달하는 기능별 hover 를 정리하자. 단순 글자 나열이 아닌 효과적인 정보 전달이 최우선. 디자인도 대시보드에 맞춰 가시성·가독성 좋게, 근거와 함께."
 

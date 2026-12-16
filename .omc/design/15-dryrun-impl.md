@@ -5,7 +5,7 @@
 | 일자 | 2026-12-16 |
 | 수행 | 설계 이력을 모르는 개발자 역할(dispatched worker). `.omc/` 는 읽지 않음 |
 | 읽은 것 | `docs/redesign/00~04`, `assets/home.html`(시안, 값이 문서에 없을 때만), `assets/home-1440-first.png`, 워크트리 `src/`·`public-sample/` |
-| 워크트리 | `C:\Users\BV-HYUNHAEJUN\orca\workspaces\asset-sample\redesign-dryrun` (브랜치 `research_haejun/redesign-dryrun`, 미커밋) |
+| 워크트리 | `<orca-workspaces>\asset-sample\redesign-dryrun` (브랜치 `research_haejun/redesign-dryrun`, 미커밋) |
 | 범위 | 01 §3 ① 토큰, ② 셸, ③ 라우트(최소), ⑤ 홈 중 H-03+H-04 총자산 카드 · H-05 분리 트리맵 (+ 화면 비교를 위해 H-02 점검 띠 경량 적용) |
 
 ## 1. 판정
