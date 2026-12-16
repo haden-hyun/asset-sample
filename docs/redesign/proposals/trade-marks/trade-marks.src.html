@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제안 · 종목 드로어 매수 · 매도 구분</title>
+<!-- 빌드 원본. build.mjs 가 아래 자리에 src/styles/tokens.css 원문과 픽스처 데이터를 넣어 trade-marks.html 을 만든다. 결과 HTML 은 손으로 고치지 않는다 -->
+<style>
+/*@TOKENS@*/
+</style>
+<style>
+/* 제안 토큰(정본에 없음, 별칭만) — 매매 띠 · 핀. 새 색은 없다 */
+:root{
+  --trade-lane-base:var(--hair-strong);   /* 띠 기준선 */
+  --trade-guide:var(--ink);                /* 선택한 매매의 띠 → 가격선 안내선 */
+  --trade-dot:var(--ink);                  /* D 체결점 링 */
+}
+*{box-sizing:border-box}
+html{background:var(--canvas)}
+body{margin:0;font:14px/1.5 var(--f-ui);color:var(--ink);background:var(--canvas)}
+.page{max-width:1440px;margin:0 auto;padding:20px 32px 56px}
+.card{background:var(--surface);border:1px solid var(--hair);border-radius:12px;box-shadow:var(--card-shadow, none);padding:16px 18px}
+h1{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:15px;margin:0 0 10px}
+.lead{color:var(--body);margin:0 0 12px;font-size:13px;max-width:1100px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;font-size:12px;color:var(--muted)}
+.ctl .g{display:flex;align-items:center;gap:8px}
+.seg{display:inline-flex;background:var(--sunk);border-radius:999px;padding:2px}
+.seg button{font:inherit;font-size:12px;border:0;background:none;padding:3px 10px;border-radius:999px;color:var(--body);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--hair-strong)}
+.seg button:focus-visible,.dr :focus-visible{outline:2px solid var(--focus-ring, var(--accent));outline-offset:2px}
+.rec{font-size:10px;font-weight:600;color:var(--accent);margin-left:3px}
+.main{display:grid;grid-template-columns:520px 1fr;gap:16px;margin-top:16px;align-items:start}
+.stage{padding:20px}
+.notes h3{font-size:13px;margin:14px 0 4px}
+.notes h3:first-child{margin-top:0}
+.notes ul{margin:0;padding-left:18px;font-size:12.5px;color:var(--body)}
+.notes li{margin:2px 0}
+.notes p{font-size:12.5px;color:var(--body);margin:4px 0}
+.notes table{border-collapse:collapse;font-size:12px;margin-top:6px;width:100%}
+.notes th,.notes td{border-bottom:1px solid var(--hair);padding:3px 6px;text-align:left;font-weight:500}
+.notes th{color:var(--muted);font-weight:600}
+.notes td.n{font-family:var(--f-num);font-variant-numeric:tabular-nums;text-align:right}
+.bad{color:var(--q-bad);font-weight:600}
+.ok{color:var(--q-ok);font-weight:600}
+.cmpw{margin-top:16px}
+.cmp{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.cmp3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.cmp .cell,.cmp3 .cell{background:var(--surface-2);border:1px solid var(--hair);border-radius:10px;padding:12px 14px;min-width:0}
+.cell h4{margin:0 0 6px;font-size:12.5px}
+.foot{font-size:12px;color:var(--muted);margin-top:16px}
+
+/* ── 드로어 모형(06 O2a, 480) ── */
+.dr{width:480px;background:var(--surface-2);border:1px solid var(--hair);border-radius:12px;box-shadow:var(--shadow-pop);overflow:hidden}
+.dr-h{display:flex;justify-content:space-between;align-items:flex-start;padding:12px 12px 10px 20px;border-bottom:1px solid var(--hair)}
+.dr-h h2{font-size:17px;font-weight:650;margin:0}
+.dr-h p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.dr-x{width:32px;height:32px;border:0;background:none;border-radius:8px;color:var(--muted)}
+.dr-b{padding:14px 20px 20px}
+.kpi .now{font:600 24px/1.2 var(--f-num);font-variant-numeric:tabular-nums}
+.kpi .pl{font-size:13px;font-weight:600;margin-left:8px}
+.kpi .sub{font-size:12px;color:var(--muted);margin-top:2px}
+.up{color:var(--rise)} .dn{color:var(--fall)}
+.per{margin-top:14px}
+.readout{font-size:12px;color:var(--body);min-height:20px;margin:8px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink);font-weight:600}
+.pin{display:inline-block;font-size:10px;font-weight:600;line-height:14px;padding:0 5px;border:1px solid var(--accent);color:var(--accent);border-radius:7px;margin-left:4px;vertical-align:1px}
+.chart{outline:none;border-radius:6px;cursor:crosshair}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--body);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.legend svg{flex:none}
+.sec{margin-top:18px}
+.sec h3{display:flex;align-items:baseline;gap:8px;font-size:14px;margin:0 0 6px}
+.sec h3 .aux{font-size:12px;color:var(--muted);font-weight:500}
+.sec h3 a{margin-left:auto;font-size:12px;color:var(--accent);text-decoration:none;font-weight:600}
+.note{font-size:12px;color:var(--muted);margin:6px 0 0}
+
+/* 차트 요소 */
+.ax{font:11px var(--f-num);fill:var(--muted);font-variant-numeric:tabular-nums}
+.ax-ui{font:10.5px var(--f-ui);fill:var(--muted)}
+.grid-l{stroke:var(--hair);stroke-width:1}
+.base{stroke:var(--hair-strong);stroke-width:1}
+.ref{stroke:var(--ref-line, var(--muted));stroke-width:1;stroke-dasharray:4 3}
+.ln{fill:none;stroke-width:1.75;stroke-linejoin:round}
+.ln-up{stroke:var(--rise)} .ln-dn{stroke:var(--fall)}
+.end-up{fill:var(--rise)} .end-dn{fill:var(--fall)}
+.pill rect{stroke:none} .pill text{font:600 10px var(--f-num);font-variant-numeric:tabular-nums}
+.pill-up rect{fill:var(--rise)} .pill-dn rect{fill:var(--fall)} .pill-up text,.pill-dn text{fill:var(--surface-2)}
+.pill-ref rect{fill:var(--surface-2);stroke:var(--muted);stroke-width:1} .pill-ref text{fill:var(--body)}
+.cross{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3}
+.dot{fill:var(--surface-2);stroke:var(--ink);stroke-width:1.75}
+.flag rect{fill:var(--scrub-pill-bg, var(--ink))} .flag text{fill:var(--scrub-pill-fg, var(--surface));font:600 10.5px var(--f-num)}
+/* A 현행 */
+.ev-buy{fill:var(--trade-buy);stroke:var(--surface-2);stroke-width:1.5}
+.ev-sell{fill:var(--ink);stroke:var(--surface-2);stroke-width:1.5}
+/* B 방향 핀 */
+.pin-stem{stroke:var(--ink);stroke-width:1}
+.pin-anchor{fill:var(--surface-2);stroke:var(--ink);stroke-width:1.25}
+.pin-buy{fill:var(--trade-buy);stroke:var(--surface-2);stroke-width:1}
+.pin-sell{fill:var(--surface-2);stroke:var(--trade-sell);stroke-width:2}
+/* C · D 매매 띠 */
+.lane-base{stroke:var(--trade-lane-base);stroke-width:1}
+.bar-buy{fill:var(--trade-buy)}
+.bar-sell{fill:var(--trade-sell)}
+.guide{stroke:var(--trade-guide);stroke-width:1;stroke-dasharray:2 2}
+.tdot{fill:var(--surface-2);stroke:var(--trade-dot);stroke-width:1.25}
+.sel-ring{fill:none;stroke:var(--ink);stroke-width:1.5}
+.dim{opacity:.38}
+
+/* 매매 표 */
+.tx{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.tx th{font-size:12px;color:var(--muted);font-weight:500;text-align:left;padding:4px 6px;border-bottom:1px solid var(--hair-strong)}
+.tx td{padding:0 6px;height:30px;border-bottom:1px solid var(--hair);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .r{text-align:right}
+.tx .n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.tx tr.on td{background:var(--accent-wash)}
+.tx tr.on td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
+.side{display:inline-block;height:18px;padding:0 7px;border-radius:9px;font-size:11px;line-height:18px;font-weight:600}
+.side.b{background:var(--accent-fill);color:var(--on-accent)}
+.side.s{box-shadow:inset 0 0 0 1px var(--trade-sell);color:var(--body)}
+.qd{display:flex;align-items:center;gap:6px}
+.qd .tr{position:relative;width:64px;height:10px;flex:none}
+.qd .tr::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--hair-strong)}
+.qd .tr i{position:absolute;top:2px;height:6px;border-radius:1px}
+.qd .tr i.b{left:calc(50% + 1px);background:var(--trade-buy)}
+.qd .tr i.s{right:calc(50% + 1px);background:var(--trade-sell)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* 보기 필터(색각 · 회색조 모의) — 드로어 · 비교 칸에만 */
+.v-gray .flt{filter:grayscale(1)}
+.v-protan .flt{filter:url(#f-protan)} .v-deutan .flt{filter:url(#f-deutan)} .v-tritan .flt{filter:url(#f-tritan)}
+
+/* 강제 색상(Windows 대비 테마) — 면은 그리지 않고(03 §3-6), 방향은 위치 · 채움 여부로 남긴다 */
+@media (forced-colors: active){
+  .area{display:none}
+  .ln,.ref,.cross,.pin-stem,.guide,.lane-base,.base{stroke:CanvasText}
+  .ev-buy,.pin-buy,.bar-buy{fill:CanvasText;stroke:Canvas}
+  .ev-sell{fill:Canvas;stroke:CanvasText}
+  .pin-sell,.bar-sell{fill:Canvas;stroke:CanvasText;stroke-width:1.25}
+  .tdot,.dot,.pin-anchor{fill:Canvas;stroke:CanvasText}
+  .side.b{border:2px solid CanvasText}
+  .side.s{border:1px dashed CanvasText}
+  .qd .tr i.b{background:CanvasText} .qd .tr i.s{background:Canvas;border:1px solid CanvasText}
+  .tx tr.on td{outline:2px solid Highlight;outline-offset:-2px}
+  .pill rect,.pill-ref rect{fill:Canvas;stroke:CanvasText;stroke-width:1} .pill text{fill:CanvasText}
+  .end-up,.end-dn{fill:CanvasText}
+}
+@media print{.ctl,.notes{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="f-protan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+  <filter id="f-deutan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.01182 0.04294 0.968881 0 0  0 0 0 1 0"/></filter>
+  <filter id="f-tritan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.3039 0 0  0 0 0 1 0"/></filter>
+</svg>
+<div class="page" id="page">
+  <header class="card">
+    <h1>제안 · 종목 드로어 매수 · 매도 구분</h1>
+    <p class="lead">가격 차트 위 매매 표식 4안(A 현행 · B 방향 핀 · C 매매 띠 · D 띠 + 체결점)과 매매 표 구분 열 3안을 같은 샘플 데이터로 비교한다. 색은 손익이 아니므로 상승 · 하락색과 ▲▼를 매매에 쓰지 않는다. 차트는 클릭으로 날짜를 고정하고, ↑ · ↓ 키로 이전 · 다음 매매로 옮긴다.</p>
+    <div class="ctl" id="ctl"></div>
+  </header>
+  <div class="main">
+    <section class="card stage" aria-label="드로어 시안"><div class="flt" id="drw"></div></section>
+    <aside class="card notes" id="notes" aria-label="안 설명과 실측"></aside>
+  </div>
+  <section class="card cmpw" aria-label="차트 4안 나란히"><h2>차트 4안 나란히 · 같은 데이터 · 같은 기간</h2><div class="cmp flt" id="cmpC"></div></section>
+  <section class="card cmpw" aria-label="표 3안 나란히"><h2>매매 표 3안 나란히 · 최근 5건</h2><div class="cmp3 flt" id="cmpT"></div></section>
+  <p class="foot">토큰은 빌드 때 src/styles/tokens.css 원문을 넣는다. 데이터는 public-sample/fixtures 시세 응답(KODEX 200 · SK하이닉스 · 엔비디아)이다. 합성 밀집은 KODEX 200 시세에 매매 12건만 덧붙인 것이고 보유 수량 · 평단은 원 데이터 그대로다.</p>
+</div>
+<script>
+/*@DATA@*/
+const $ = (s, r = document) => r.querySelector(s);
+const Q = new URLSearchParams(location.search);
+const pick = (list, v, d) => (list.some(([k]) => k === v) ? v : d);
+const THEMES = [["light", "라이트"], ["dark", "다크"]], SIGNS = [["kr", "kr"], ["global", "global"]];
+const CHARTS = [["A", "A 현행"], ["B", "B 방향 핀"], ["C", "C 매매 띠"], ["D", "D 띠 + 체결점"]];
+const TABLES = [["1", "1 현행 칩"], ["2", "2 칩 + 부호 수량"], ["3", "3 수량 막대"]];
+const SETS = Object.entries(DATA.sets).map(([k, s]) => [k, s.label]);
+const PERS = [["hold", "보유기간"], ["3m", "3개월"], ["1m", "1개월"]];
+const VIEWS = [["normal", "정상"], ["gray", "회색조"], ["protan", "제1색각"], ["deutan", "제2색각"], ["tritan", "제3색각"]];
+const REC = { C: 1, "2": 1 };
+const st = {
+  theme: pick(THEMES, Q.get("theme"), "light"), sign: pick(SIGNS, Q.get("sign"), "kr"), c: pick(CHARTS, Q.get("c"), "C"),
+  t: pick(TABLES, Q.get("t"), "2"), set: pick(SETS, Q.get("d"), "kodex"), per: pick(PERS, Q.get("p"), "hold"), view: pick(VIEWS, Q.get("v"), "normal"),
+};
+const MIN = "−", DAY = 864e5;
+const T = (iso) => Date.parse(iso + "T00:00:00Z");
+const ymd = (iso) => `${iso.slice(2, 4)}.${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
+const mdd = (iso) => `${iso.slice(5, 7)}/${iso.slice(8, 10)}`;
+const pxf = (v, S) => (S.cur === "USD" ? "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Math.round(v).toLocaleString("ko-KR") + "원");
+const axf = (v, S) => (S.cur === "USD" ? "$" + Math.round(v) : v >= 1e5 ? Math.round(v / 1e4) + "만" : Math.round(v).toLocaleString("ko-KR"));
+const amtf = (v, S) => (S.cur === "USD" ? "$" + v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : (v / 1e4).toFixed(1) + "만");
+const pct = (r) => `${r > 0 ? "▲ +" : r < 0 ? "▼ " + MIN : ""}${Math.abs(r * 100).toFixed(2)}%`;
+const dirc = (r) => (r > 0 ? "up" : r < 0 ? "dn" : "");
+const sideW = (s) => (s === "sell" ? "매도" : "매수");
+
+/* ── 모델: 기간 자르기 · 축 · 매매 위치 ── */
+function model(S, per, v, W) {
+  const all = S.series, lastD = all[all.length - 1][0];
+  const back = per === "3m" ? 92 : per === "1m" ? 31 : null;
+  const from = back ? new Date(T(lastD) - back * DAY).toISOString().slice(0, 10) : all[0][0];
+  const pts = all.filter((p) => p[0] >= from);
+  const lane = v === "C" || v === "D";
+  const H = 200, m = { l: 46, r: 62, t: 10 }, pb = lane ? 140 : 178;
+  const padY = v === "B" ? 24 : 4;
+  const xL = m.l, xR = W - m.r, t0 = T(pts[0][0]), t1 = T(pts[pts.length - 1][0]), span = t1 - t0;
+  const X = (d) => xL + ((T(d) - t0) / (span || 1)) * (xR - xL);
+  const avg = S.now.avg;
+  let lo = Math.min(avg, ...pts.map((p) => p[1])), hi = Math.max(avg, ...pts.map((p) => p[1]));
+  const ticks = nice(lo, hi);
+  lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+  const y0 = m.t + padY, y1 = pb - padY;
+  const Y = (val) => y0 + ((hi - val) / (hi - lo || 1)) * (y1 - y0);
+  const idxOn = (d) => { const i = pts.findIndex((p) => p[0] >= d); return i < 0 ? pts.length - 1 : i; };
+  const evs = S.events.filter((e) => e.d >= pts[0][0] && e.d <= lastD).map((e) => { const i = idxOn(e.d); return { ...e, i, x: X(pts[i][0]), y: Y(pts[i][1]), amt: e.qty * e.px }; });
+  return { S, pts, H, m, pb, xL, xR, X, Y, ticks, span, evs, lane, avg, lastD };
+}
+function nice(lo, hi) {
+  const raw = (hi - lo) / 3 || 1, p = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((k) => k * p).find((s) => s >= raw);
+  const out = []; for (let v = Math.floor(lo / step) * step; v <= hi + step * 0.001; v += step) out.push(+v.toFixed(6));
+  if (out[out.length - 1] < hi) out.push(out[out.length - 1] + step);
+  return out;
+}
+/* 묶음: A · B 는 100일 넘는 기간에 같은 달 · 같은 방향을 하나로(현행 groupEvents), C · D 띠는 4px 안 같은 방향을 합친다 */
+function groupMonth(evs, on) {
+  if (!on) return evs.map((e) => ({ ...e, n: 1, items: [e] }));
+  const g = new Map();
+  evs.forEach((e) => { const k = e.d.slice(0, 7) + "|" + e.side; const o = g.get(k) || { ...e, qty: 0, amt: 0, n: 0, items: [] }; o.qty += e.qty; o.amt += e.amt; o.n++; o.items.push(e); g.set(k, o); });
+  return [...g.values()];
+}
+function groupPx(evs) {
+  const out = [];
+  ["buy", "sell"].forEach((s) => evs.filter((e) => e.side === s).sort((a, b) => a.x - b.x).forEach((e) => {
+    const last = out.filter((o) => o.side === s).pop();
+    if (last && e.x - last.x1 < 4) { last.amt += e.amt; last.qty += e.qty; last.n++; last.items.push(e); last.x1 = e.x; last.x = (last.x0 + last.x1) / 2; }
+    else out.push({ ...e, n: 1, items: [e], x0: e.x, x1: e.x });
+  }));
+  return out;
+}
+
+/* ── 차트 SVG ── */
+function chartSvg(M, v, hl, id) {
+  const { S, pts, H, m, pb, xL, xR, X, Y, ticks, span, evs, avg } = M;
+  const yRef = Y(avg), W = xR + m.r;
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  const area = `${line}L${X(pts[pts.length - 1][0]).toFixed(1)},${yRef.toFixed(1)}L${X(pts[0][0]).toFixed(1)},${yRef.toFixed(1)}Z`;
+  const yMin = Math.min(...pts.map((p) => Y(p[1]))), yMax = Math.max(...pts.map((p) => Y(p[1])));
+  const hlD = hl?.d, hlI = hl?.i;
+  let s = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>
+    <clipPath id="cu${id}"><rect x="0" y="0" width="${W}" height="${yRef}"/></clipPath>
+    <clipPath id="cd${id}"><rect x="0" y="${yRef}" width="${W}" height="${H - yRef}"/></clipPath>
+    <linearGradient id="gu${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${yMin}" x2="0" y2="${yRef}"><stop offset="0" style="stop-color:var(--rise);stop-opacity:var(--price-area-op,.16)"/><stop offset="1" style="stop-color:var(--rise);stop-opacity:0"/></linearGradient>
+    <linearGradient id="gd${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${yMax}" x2="0" y2="${yRef}"><stop offset="0" style="stop-color:var(--fall);stop-opacity:var(--price-area-op,.16)"/><stop offset="1" style="stop-color:var(--fall);stop-opacity:0"/></linearGradient></defs>`;
+  ticks.forEach((t) => { const y = Y(t); if (y < m.t - 1 || y > pb + 1) return; s += `<line class="grid-l" x1="${xL}" x2="${xR}" y1="${y}" y2="${y}"/><text class="ax" x="${xL - 8}" y="${y + 4}" text-anchor="end">${axf(t, S)}</text>`; });
+  s += `<line class="base" x1="${xL}" x2="${xR}" y1="${pb}" y2="${pb}"/>`;
+  // x 눈금: 40일 이하 월요일 MM/DD, 그 이상 매월 1일(200일 넘으면 격월)
+  const xt = []; const long = span > 40 * DAY, bi = span > 200 * DAY;
+  pts.forEach((p, i) => { if (!i) return; const prev = pts[i - 1][0]; if (long ? p[0].slice(0, 7) !== prev.slice(0, 7) && (!bi || +p[0].slice(5, 7) % 2 === 1) : new Date(T(p[0])).getUTCDay() === 1) xt.push(p[0]); });
+  xt.forEach((d) => { const mo = +d.slice(5, 7); s += `<text class="ax" x="${X(d)}" y="${H - 6}" text-anchor="middle">${long ? (mo === 1 ? `'${d.slice(2, 4)}.` : "") + mo + "월" : mdd(d)}</text>`; });
+  if (yMin < yRef - 1) s += `<path class="area" d="${area}" fill="url(#gu${id})" clip-path="url(#cu${id})"/>`;
+  if (yMax > yRef + 1) s += `<path class="area" d="${area}" fill="url(#gd${id})" clip-path="url(#cd${id})"/>`;
+  s += `<line class="ref" x1="${xL}" x2="${xR}" y1="${yRef}" y2="${yRef}"/>`;
+  s += `<path class="ln ln-up" d="${line}" clip-path="url(#cu${id})"/><path class="ln ln-dn" d="${line}" clip-path="url(#cd${id})"/>`;
+  const on = (g) => hlD != null && g.items.some((e) => e.d === hlD);
+  const dimAll = hlD != null && evs.some((e) => e.d === hlD);
+  const cls = (g) => (dimAll && !on(g) ? " dim" : "");
+  if (v === "A") {
+    groupMonth(evs, span > 100 * DAY).forEach((g) => {
+      const r = g.n > 1 ? 5.5 : 4;
+      s += g.side === "sell" ? `<rect class="ev-sell${cls(g)}" x="${g.x - r}" y="${g.y - r}" width="${r * 2}" height="${r * 2}" rx="1"/>` : `<circle class="ev-buy${cls(g)}" cx="${g.x}" cy="${g.y}" r="${r}"/>`;
+      if (on(g)) s += `<circle class="sel-ring" cx="${g.x}" cy="${g.y}" r="${r + 3}"/>`;
+    });
+  } else if (v === "B") {
+    groupMonth(evs, span > 100 * DAY).forEach((g) => {
+      const up = g.side === "sell", L = 14, hs = g.n > 1 ? 9 : 7;
+      const y2 = up ? g.y - 3 - L : g.y + 3 + L, hy = up ? y2 - hs : y2;
+      s += `<g class="${cls(g).trim()}"><line class="pin-stem" x1="${g.x}" x2="${g.x}" y1="${up ? g.y - 3 : g.y + 3}" y2="${y2}"/><circle class="pin-anchor" cx="${g.x}" cy="${g.y}" r="2.5"/>`;
+      s += `<rect class="${up ? "pin-sell" : "pin-buy"}" x="${g.x - hs / 2}" y="${hy}" width="${hs}" height="${hs}" rx="2"/></g>`;
+      if (on(g)) s += `<rect class="sel-ring" x="${g.x - hs / 2 - 3}" y="${hy - 3}" width="${hs + 6}" height="${hs + 6}" rx="4"/>`;
+    });
+  } else {
+    const mid = 160, half = 16, gs = groupPx(evs), mx = Math.max(1, ...gs.map((g) => g.amt));
+    s += `<line class="lane-base" x1="${xL}" x2="${xR}" y1="${mid}" y2="${mid}"/><text class="ax-ui" x="${xL - 8}" y="${mid - 4}" text-anchor="end">매수</text><text class="ax-ui" x="${xL - 8}" y="${mid + 12}" text-anchor="end">매도</text>`;
+    if (v === "D") evs.forEach((e) => { s += `<circle class="tdot${dimAll && e.d !== hlD ? " dim" : ""}" cx="${e.x}" cy="${e.y}" r="2.5"/>`; });
+    gs.forEach((g) => {
+      const h = Math.max(3, (g.amt / mx) * half), w = Math.max(3, g.x1 - g.x0 + 3), x = g.x0 - 1.5;
+      s += g.side === "buy" ? `<rect class="bar-buy${cls(g)}" x="${x}" y="${mid - 1 - h}" width="${w}" height="${h}" rx="1"/>` : `<rect class="bar-sell${cls(g)}" x="${x}" y="${mid + 1}" width="${w}" height="${h}" rx="1"/>`;
+    });
+    if (hlD != null) evs.filter((e) => e.d === hlD).slice(0, 1).forEach((e) => { s += `<line class="guide" x1="${e.x}" x2="${e.x}" y1="${mid - half - 2}" y2="${e.y + 4}"/><circle class="sel-ring" cx="${e.x}" cy="${e.y}" r="4"/>`; });
+  }
+  // 끝값 점 · 알약, 평단 알약
+  const last = pts[pts.length - 1], yc = Y(last[1]), upNow = last[1] >= avg;
+  let dc = 0; if (Math.abs(yc - yRef) < 20) dc = yc <= yRef ? -10 : 10;
+  s += `<circle class="${upNow ? "end-up" : "end-dn"}" cx="${X(last[0])}" cy="${yc}" r="4"/>`;
+  s += `<g class="pill ${upNow ? "pill-up" : "pill-dn"}"><rect x="${xR + 4}" y="${yc - 9 + dc}" width="${m.r - 4}" height="18" rx="9"/><text x="${xR + 4 + (m.r - 4) / 2}" y="${yc + 4 + dc}" text-anchor="middle">${axf(last[1], S)}</text></g>`;
+  s += `<g class="pill pill-ref"><rect x="${xR + 4}" y="${yRef - 9 - dc}" width="${m.r - 4}" height="18" rx="9"/><text x="${xR + 4 + (m.r - 4) / 2}" y="${yRef + 4 - dc}" text-anchor="middle">평단 ${axf(avg, S)}</text></g>`;
+  if (hlI != null && hl.scrub) {
+    const p = pts[hlI], x = X(p[0]), fx = Math.min(Math.max(x - 26, xL), xR - 52), fy = M.lane ? H - 19 : pb + 4;
+    s += `<line class="cross" x1="${x}" x2="${x}" y1="${m.t}" y2="${M.lane ? 177 : pb}"/><circle class="dot" cx="${x}" cy="${Y(p[1])}" r="4"/>`;
+    s += `<g class="flag"><rect x="${fx}" y="${fy}" width="52" height="18" rx="4"/><text x="${fx + 26}" y="${fy + 13}" text-anchor="middle">${ymd(p[0])}</text></g>`;
+  }
+  return s + "</svg>";
+}
+function legendHtml(M, v) {
+  const hasB = M.evs.some((e) => e.side === "buy"), hasS = M.evs.some((e) => e.side === "sell");
+  const sw = (inner) => `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">${inner}</svg>`;
+  let h = `<span>${sw('<line x1="1" x2="13" y1="7" y2="7" style="stroke:var(--rise);stroke-width:1.75"/>')}종가(평단 위 · 아래)</span><span>${sw('<line class="ref" x1="1" x2="13" y1="7" y2="7"/>')}내 평단</span>`;
+  if (v === "A") {
+    if (hasB) h += `<span>${sw('<circle class="ev-buy" cx="7" cy="7" r="4"/>')}매수</span>`;
+    if (hasS) h += `<span>${sw('<rect class="ev-sell" x="3" y="3" width="8" height="8" rx="1"/>')}매도</span>`;
+  } else if (v === "B") {
+    if (hasB) h += `<span>${sw('<circle class="pin-anchor" cx="7" cy="2.5" r="2"/><line class="pin-stem" x1="7" x2="7" y1="4.5" y2="8"/><rect class="pin-buy" x="3.5" y="7.5" width="7" height="6" rx="2"/>')}매수 · 선 아래</span>`;
+    if (hasS) h += `<span>${sw('<circle class="pin-anchor" cx="7" cy="11.5" r="2"/><line class="pin-stem" x1="7" x2="7" y1="6" y2="9.5"/><rect class="pin-sell" x="3.5" y="1" width="7" height="6" rx="2"/>')}매도 · 선 위</span>`;
+  } else {
+    if (hasB) h += `<span>${sw('<line class="lane-base" x1="0" x2="14" y1="9" y2="9"/><rect class="bar-buy" x="5" y="1" width="4" height="7" rx="1"/>')}매수</span>`;
+    if (hasS) h += `<span>${sw('<line class="lane-base" x1="0" x2="14" y1="5" y2="5"/><rect class="bar-sell" x="5" y="6" width="4" height="7" rx="1"/>')}매도</span>`;
+    h += `<span>${sw('<line class="lane-base" x1="0" x2="14" y1="12" y2="12"/><rect class="bar-buy" x="2" y="8" width="3" height="3" rx="1"/><rect class="bar-buy" x="8" y="2" width="3" height="9" rx="1"/>')}매매 금액</span>`;
+    if (v === "D") h += `<span>${sw('<circle class="tdot" cx="7" cy="7" r="3"/>')}체결일 종가</span>`;
+  }
+  if (M.S.unit) h += `<span>단위 ${M.S.unit}</span>`;
+  return h;
+}
+
+/* ── 매매 표 ── */
+function tableHtml(M, t, hlD) {
+  const S = M.S, ev = [...S.events].sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, 5), u = "주";
+  const nB = S.events.filter((e) => e.side === "buy").length, nS = S.events.length - nB;
+  const star = (e) => (e.k === "close" ? " *" : "");
+  const cap = `<caption class="sr">${S.name} 최근 매매 ${ev.length}건, 매수 ${nB}건, 매도 ${nS}건</caption>`;
+  const chip = (e) => `<span class="side ${e.side === "sell" ? "s" : "b"}">${sideW(e.side)}</span>`;
+  const mq = Math.max(...ev.map((e) => e.qty));
+  let head, row;
+  if (t === "1") {
+    head = `<col style="width:84px"><col style="width:60px"><col><col style="width:120px"><thead><tr><th>날짜</th><th>구분</th><th class="r">수량</th><th class="r">가격</th></tr></thead>`;
+    row = (e) => `<td class="n">${ymd(e.d)}</td><td>${chip(e)}</td><td class="r n">${e.qty}${u}</td><td class="r n">${pxf(e.px, S)}${star(e)}</td>`;
+  } else if (t === "2") {
+    head = `<col style="width:76px"><col style="width:56px"><col><col style="width:104px"><col style="width:76px"><thead><tr><th>날짜</th><th>구분</th><th class="r">수량</th><th class="r">가격</th><th class="r">금액</th></tr></thead>`;
+    row = (e) => `<td class="n">${ymd(e.d)}</td><td>${chip(e)}</td><td class="r n">${e.side === "sell" ? MIN : "+"}${e.qty}${u}</td><td class="r n">${pxf(e.px, S)}${star(e)}</td><td class="r n">${amtf(e.qty * e.px, S)}</td>`;
+  } else {
+    head = `<col style="width:84px"><col><col style="width:120px"><thead><tr><th>날짜</th><th>매도 · 매수 수량</th><th class="r">가격</th></tr></thead>`;
+    row = (e) => { const w = Math.max(2, (e.qty / mq) * 31); return `<td class="n">${ymd(e.d)}</td><td><span class="qd"><span class="tr" aria-hidden="true"><i class="${e.side === "sell" ? "s" : "b"}" style="width:${w}px"></i></span><span class="n">${sideW(e.side)} ${e.qty}${u}</span></span></td><td class="r n">${pxf(e.px, S)}${star(e)}</td>`; };
+  }
+  const aux = t === "2" ? `보유기간 ${S.events.length}건 · 매수 ${nB} · 매도 ${nS}` : `보유기간 ${S.events.length}건`;
+  return `<div class="sec"><h3>매매<span class="aux">${aux}</span><a href="#" onclick="return false">매매 ›</a></h3>`
+    + (ev.length ? `<table class="tx">${cap}${head}<tbody>${ev.map((e) => `<tr data-d="${e.d}" class="${hlD === e.d ? "on" : ""}">${row(e)}</tr>`).join("")}</tbody></table>${ev.some((e) => e.k === "close") ? `<p class="note">* 그날 종가로 추정한 가격이다.</p>` : ""}` : `<p class="note">보유기간 매매 없음</p>`)
+    + `</div>`;
+}
+
+/* ── 드로어 ── */
+const ui = { idx: null, pin: false, link: null };
+function drawDrawer() {
+  const S = DATA.sets[st.set], W = 440, M = model(S, st.per, st.c, W);
+  const r = (S.now.price - S.now.avg) / S.now.avg, chg = (M.pts[M.pts.length - 1][1] - M.pts[0][1]) / M.pts[0][1];
+  const perName = PERS.find(([k]) => k === st.per)[1];
+  $("#drw").innerHTML = `<div class="dr" role="dialog" aria-labelledby="drT">
+    <div class="dr-h"><div><h2 id="drT">${S.name}</h2><p>${S.code} · ${S.accounts.join(" + ")} · ${S.src}${S.synth ? " · 합성 매매" : ""}</p></div><button class="dr-x" type="button" aria-label="닫기"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.75"/></svg></button></div>
+    <div class="dr-b">
+      <div class="kpi"><span class="now">${pxf(S.now.price, S)}</span><span class="pl ${dirc(r)}">평단 대비 ${pct(r)}</span>
+        <div class="sub">${mdd(M.lastD)} 종가 · ${perName} 등락 <span class="${dirc(chg)}">${pct(chg)}</span></div></div>
+      <div class="per"><span class="seg" role="group" aria-label="기간" id="perSeg"></span></div>
+      <div class="readout" id="ro" aria-live="polite"></div>
+      <div class="chart" id="ch" tabindex="0" role="img"></div>
+      <div class="legend" id="lg"></div>
+      <div id="tb"></div>
+    </div></div>`;
+  segs($("#perSeg"), PERS, st.per, (k) => { st.per = k; ui.idx = null; ui.pin = false; sync(); });
+  const nB = M.evs.filter((e) => e.side === "buy").length;
+  $("#ch").setAttribute("aria-label", `${S.name} 일별 종가 ${perName}, 마지막 ${pxf(M.pts[M.pts.length - 1][1], S)}, 내 평단 ${pxf(S.now.avg, S)}, 매수 ${nB}건, 매도 ${M.evs.length - nB}건. 좌우 화살표 날짜 이동, 위아래 화살표 이전 · 다음 매매`);
+  $("#lg").innerHTML = legendHtml(M, st.c);
+  wire(M);
+  paint(M);
+}
+function paint(M) {
+  const S = M.S, hl = ui.idx != null ? { i: ui.idx, d: M.pts[ui.idx][0], scrub: true } : ui.link ? { d: ui.link } : null;
+  $("#ch").innerHTML = chartSvg(M, st.c, hl, "m");
+  $("#tb").innerHTML = tableHtml(M, st.t, hl?.d);
+  const ro = $("#ro");
+  if (ui.idx == null) { ro.innerHTML = `기간 끝 ${mdd(M.lastD)} · 종가 <b>${pxf(M.pts[M.pts.length - 1][1], S)}</b> · 내 평단 <b>${pxf(S.now.avg, S)}</b>`; }
+  else {
+    const p = M.pts[ui.idx], r = (p[1] - S.now.avg) / S.now.avg, td = S.events.filter((e) => e.d === p[0]);
+    ro.innerHTML = `${ymd(p[0])}${ui.pin ? '<span class="pin">고정</span>' : ""} · 종가 <b>${pxf(p[1], S)}</b> · 평단 대비 <span class="${dirc(r)}">${pct(r)}</span> · 보유 <b>${p[3]}주</b>${td.map((e) => ` · <b>${sideW(e.side)} ${e.qty}주</b> ${pxf(e.px, S)}`).join("")}`;
+  }
+  // 표 행 머묾 200ms → 차트 연동(03 §4-5 데이터 마크 머무름). 행에는 클릭 동작이 없어 클릭 고정을 만들지 않는다
+  document.querySelectorAll("#tb tr[data-d]").forEach((tr) => {
+    let tm;
+    tr.onmouseenter = () => { tm = setTimeout(() => { if (ui.idx == null) { ui.link = tr.dataset.d; paint(M); } }, 200); };
+    tr.onmouseleave = () => { clearTimeout(tm); if (ui.link) { ui.link = null; paint(M); } };
+  });
+}
+/* 스크럽: 0.5px/ms 이하로 80ms 머물면 시작, 시작 뒤 즉시 따라감. 클릭 고정 · 다시 클릭 해제 · Esc · 바깥 누름 해제 */
+function wire(M) {
+  const ch = $("#ch");
+  let active = false, timer = null, lx = 0, lt = 0, sp = 9;
+  const at = (cx) => { const r = ch.querySelector("svg").getBoundingClientRect(), x = ((cx - r.left) / r.width) * (M.xR + M.m.r); let b = 0, bd = 1e9; M.pts.forEach((p, i) => { const d = Math.abs(M.X(p[0]) - x); if (d < bd) { bd = d; b = i; } }); return b; };
+  const show = (i) => { ui.idx = i; ui.link = null; paint(M); };
+  ch.onpointermove = (e) => {
+    if (e.pointerType !== "mouse" || ui.pin) return;
+    const now = performance.now(); sp = Math.abs(e.clientX - lx) / Math.max(1, now - lt); lx = e.clientX; lt = now;
+    if (active) { show(at(e.clientX)); return; }
+    clearTimeout(timer);
+    if (sp <= 0.5) timer = setTimeout(() => { active = true; show(at(lx)); }, 80);
+  };
+  ch.onpointerleave = () => { clearTimeout(timer); active = false; if (!ui.pin) { ui.idx = null; paint(M); } };
+  ch.onclick = (e) => { if (ui.pin) { ui.pin = false; active = true; show(at(e.clientX)); } else { ui.pin = true; show(at(e.clientX)); } };
+  ch.onkeydown = (e) => {
+    const n = M.pts.length, cur = ui.idx ?? n - 1, dates = [...new Set(M.evs.map((x) => x.i))].sort((a, b) => a - b);
+    let k = null;
+    if (e.key === "ArrowLeft") k = Math.max(0, cur - 1); else if (e.key === "ArrowRight") k = Math.min(n - 1, cur + 1);
+    else if (e.key === "Home") k = 0; else if (e.key === "End") k = n - 1;
+    else if (e.key === "ArrowUp") k = dates.filter((i) => i < cur).pop() ?? cur;
+    else if (e.key === "ArrowDown") k = dates.find((i) => i > cur) ?? cur;
+    else if (e.key === "Escape") { e.preventDefault(); ui.idx = null; ui.pin = false; paint(M); return; }
+    if (k == null) return;
+    e.preventDefault(); ui.pin = false; show(k);
+  };
+  ch.onfocus = () => { if (ch.matches(":focus-visible") && ui.idx == null) show(M.pts.length - 1); };
+  ch.onblur = () => { if (!ui.pin) { ui.idx = null; paint(M); } };
+  document.onpointerdown = (e) => { if (ui.pin && !ch.contains(e.target)) { ui.pin = false; ui.idx = null; paint(M); } };
+}
+
+/* ── 비교 칸 ── */
+function drawCompare() {
+  const S = DATA.sets[st.set];
+  $("#cmpC").innerHTML = CHARTS.map(([k, n]) => { const M = model(S, st.per, k, 440); return `<div class="cell"><h4>${n}${REC[k] ? '<span class="rec">권장</span>' : ""}</h4><div class="chart" style="width:440px;max-width:100%">${chartSvg(M, k, null, "c" + k)}</div><div class="legend">${legendHtml(M, k)}</div></div>`; }).join("");
+  const M = model(S, st.per, "C", 440);
+  $("#cmpT").innerHTML = TABLES.map(([k, n]) => `<div class="cell"><h4>${n}${REC[k] ? '<span class="rec">권장</span>' : ""}</h4>${tableHtml(M, k, null)}</div>`).join("");
+}
+
+/* ── 설명 · 실측(measure.mjs 2026-12-17, src/styles/tokens.css) ── */
+const NOTE_C = {
+  A: { t: "A 현행 · 선 위 ● 매수 · ■ 매도", d: ["체결일 종가 위치에 ● 매수(accent) · ■ 매도(ink 채움)를 얹는다. 100일 넘는 기간은 같은 달 · 같은 방향을 하나로 묶고 크기만 5.5로 키운다.", "정본 토큰은 매도 faint, 06 문서 그림은 ■, 오버레이 시안은 빈 □ ink, 코드는 ■ ink다. 같은 매도가 세 모양이다."],
+    p: ["체결 시점의 가격 위치를 그대로 보여 준다", "차트 높이를 더 쓰지 않는다"],
+    c: ["8px에서 ●와 ■는 모양 차가 작고, 끝값 점 ● · 스크럽 점 ● · 재산정 ○과 모양이 겹친다", "global 상승선(초록) 위 매수 ●은 색각 모의 최소 ΔE 4.35 · 4.87로 선과 구분되지 않는다", "묶음 크기 2단계는 수량 · 금액을 전달하지 않는다. 같은 달 매수 · 매도가 겹쳐 그려진다", "범례가 매수를 늘 그린다(매도만 있는 SK하이닉스에도 매수 견본)"] },
+  B: { t: "B 방향 핀 · 매수 선 아래 · 매도 선 위", d: ["체결일 종가에 작은 무채색 고리를 두고, 매수는 아래로 · 매도는 위로 깃대 14px를 뻗어 머리를 단다. 방향이 뜻을 전달하고 색은 보조다. 머리는 둥근 사각이다(삼각형은 손익 ▲▼와 겹친다)."],
+    p: ["체결 가격 위치와 방향을 함께 보여 준다", "회색조 · 색각 · 강제 색상에서도 위 · 아래로 읽힌다", "선 위 표식이 고리 r 2.5로 작아져 손익선을 덜 가린다"],
+    c: ["선이 가파른 곳에서 깃대가 선 · 면 · 평단선을 가로지른다", "같은 달 · 이웃 달 머리가 부딪친다(보유기간 KODEX 200 월 1회 매수에서 머리 간격 약 26px)", "위 · 아래 여백 24px를 플롯에서 뺀다", "매수 아래 · 매도 위 약속은 범례로 배워야 한다"] },
+  C: { t: "C 매매 띠 · 플롯 아래 30px", d: ["가격 플롯 아래 띠에 매수는 기준선 위쪽, 매도는 아래쪽 막대로 그린다. 막대 높이는 보이는 기간의 가장 큰 매매 금액 대비이고 최소 3px다. x는 가격 차트와 같고, 4px 안 같은 방향은 하나로 합친다.", "선택 · 스크럽 · 표 행 머묾 때만 띠에서 가격선까지 점선 안내선과 고리를 그린다."],
+    p: ["가격선 위에 아무것도 얹지 않는다. 손익색 · 면 · 끝값 점과 충돌이 없다", "방향은 위 · 아래, 크기는 높이로 색 없이 읽힌다(회색조 · 인쇄 · 강제 색상 유지)", "같은 날 매수 · 매도가 한 x에서 위 · 아래로 갈린다", "납입 · 리밸런싱 결과의 매도 ← · 매수 → 막대, 입출금 0 위 · 아래 막대와 같은 문법이다", "월 단위 묶음이 필요 없어 날짜 하나하나가 살아 있다"],
+    c: ["가격 플롯이 168 → 130px로 줄어든다(차트 전체 높이 200은 그대로)", "체결가와 가격선의 관계는 선택했을 때만 보인다", "막대 폭 3px라 하루 단위로 몰리면 합쳐진다(합성 밀집 9월)"] },
+  D: { t: "D 띠 + 선 위 체결점", d: ["C에 가격선 위 무채색 고리(ink 1.25px, r 2.5)를 매매마다 더한다."],
+    p: ["띠에서 방향 · 금액을, 선에서 체결 가격 위치를 동시에 본다", "점이 무채색이라 손익색과 겹치지 않는다"],
+    c: ["표식 수가 두 배가 된다. 월 1회 매수 종목은 선 위 점 14개가 늘 보인다", "고리 모양이 재산정 ○과 같아 범례 · 색(재산정은 주의색 링)으로 갈라야 한다", "점이 어느 방향인지 담지 않아 띠를 함께 읽어야 한다"] },
+};
+const NOTE_T = {
+  "1": { t: "표 1 현행 · 채운 칩 매수 · 빈 칩 매도", p: ["칩 글자가 뜻을 전달해 회색조 · 색각에서 통과", "매매 화면 구분 칩과 같다"], c: ["표에서 방향 합계가 보이지 않는다", "수량 열만으로 보유가 늘었는지 줄었는지 알 수 없다"] },
+  "2": { t: "표 2 칩 + 부호 수량 + 금액", p: ["수량에 + · − 부호(잉크, 손익색 아님)를 붙여 보유 증감을 숫자로도 읽는다", "금액 열로 매매 크기를 바로 대조한다(띠 막대 높이와 같은 값)", "머리 보조에 매수 · 매도 건수", "행 머묾 200ms → 차트 띠 막대 · 안내선 강조"], c: ["열이 하나 늘어 가격 열이 104px로 좁아진다(달러 · 10만 원대 가격은 들어감)", "부호가 손익처럼 읽힐 위험 — 색 없이 잉크로만 둔다"] },
+  "3": { t: "표 3 수량 막대 · 구분 열 없음", p: ["띠와 같은 위 · 아래 대신 왼쪽 · 오른쪽 방향 문법", "구분 글자를 수량 앞에 붙여 둔다"], c: ["5행 표에 막대는 정보에 비해 무겁다", "매매 화면 표(구분 열 + 칩)와 모양이 달라진다", "막대 길이는 최근 5건 안 상대값이라 기간 전체와 비교가 안 된다"] },
+};
+function drawNotes() {
+  const n = NOTE_C[st.c], tn = NOTE_T[st.t];
+  const li = (a) => `<ul>${a.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+  $("#notes").innerHTML = `<h3>${n.t}${REC[st.c] ? '<span class="rec">권장</span>' : ""}</h3>${n.d.map((x) => `<p>${x}</p>`).join("")}<h3>장점</h3>${li(n.p)}<h3>단점</h3>${li(n.c)}
+  <h3>${tn.t}${REC[st.t] ? '<span class="rec">권장</span>' : ""}</h3><h3>장점</h3>${li(tn.p)}<h3>단점</h3>${li(tn.c)}
+  <h3>색 실측 · 드로어 면 기준</h3>
+  <table><thead><tr><th>쌍</th><th class="n">라이트</th><th class="n">다크</th><th>판정</th></tr></thead><tbody>
+  <tr><td>매수 accent · 면 대비</td><td class="n">5.47</td><td class="n">8.36</td><td class="ok">통과</td></tr>
+  <tr><td>매도 faint · 면 대비</td><td class="n">3.48</td><td class="n">3.35</td><td class="ok">통과(3.0)</td></tr>
+  <tr><td>칩 링 hair-strong · 면 대비</td><td class="n">3.03</td><td class="n">2.69</td><td class="bad">다크 미달</td></tr>
+  <tr><td>매수 · 매도 색 ΔE 최소(색각 3종)</td><td class="n">11.53</td><td class="n">22.46</td><td class="ok">통과</td></tr>
+  <tr><td>매수 점 · global 상승선 ΔE 최소</td><td class="n">4.35</td><td class="n">4.87</td><td class="bad">구분 불가</td></tr>
+  <tr><td>매수 칩 글자 on accent-fill</td><td class="n">5.47</td><td class="n">6.67</td><td class="ok">통과</td></tr>
+  </tbody></table>`;
+}
+
+/* ── 조작 ── */
+function segs(el, list, val, on) {
+  el.innerHTML = list.map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="${k === val}">${n}${REC[k] && el.dataset.rec ? '<span class="rec">권장</span>' : ""}</button>`).join("");
+  el.onclick = (e) => { const b = e.target.closest("button"); if (b) on(b.dataset.k); };
+}
+function drawCtl() {
+  const g = (label, id, rec) => `<span class="g">${label}<span class="seg" role="group" aria-label="${label}" id="${id}"${rec ? ' data-rec="1"' : ""}></span></span>`;
+  $("#ctl").innerHTML = g("테마", "sTh") + g("상승색", "sSg") + g("차트", "sC", 1) + g("표", "sT", 1) + g("데이터", "sD") + g("보기", "sV");
+  const set = (key) => (k) => { st[key] = k; ui.idx = null; ui.pin = false; ui.link = null; sync(); };
+  segs($("#sTh"), THEMES, st.theme, set("theme")); segs($("#sSg"), SIGNS, st.sign, set("sign"));
+  segs($("#sC"), CHARTS, st.c, set("c")); segs($("#sT"), TABLES, st.t, set("t"));
+  segs($("#sD"), SETS, st.set, set("set")); segs($("#sV"), VIEWS, st.view, set("view"));
+}
+function sync() {
+  document.documentElement.dataset.theme = st.theme; document.documentElement.dataset.sign = st.sign;
+  $("#page").className = "page v-" + st.view;
+  const q = new URLSearchParams({ theme: st.theme, sign: st.sign, c: st.c, t: st.t, d: st.set, p: st.per, v: st.view });
+  if (Q.has("qa")) q.set("qa", "");
+  history.replaceState(null, "", "?" + q.toString().replace(/=(&|$)/g, "$1"));
+  drawCtl(); drawDrawer(); drawNotes(); drawCompare();
+}
+sync();
+</script>
+</body>
+</html>

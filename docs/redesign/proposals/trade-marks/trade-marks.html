@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제안 · 종목 드로어 매수 · 매도 구분</title>
+<!-- 빌드 원본. build.mjs 가 아래 자리에 src/styles/tokens.css 원문과 픽스처 데이터를 넣어 trade-marks.html 을 만든다. 결과 HTML 은 손으로 고치지 않는다 -->
+<style>
+/* 디자인 토큰 — 값의 유일한 출처. 의미·대비 근거는 docs/redesign/03-visual-text.md §1. 다크는 OS 다크 · [data-theme="dark"] 두 블록에 같은 값. */
+:root{
+  --canvas:#F2F6F6; --surface:#FFFFFF; --sunk:#E8EFEF; --hair:#DCE5E4; --hair-strong:#7D9A96;
+  --ink:#0F2328; --body:#2F4449; --muted:#56696E; --faint:#7A8D90;            /* 2.69 → 3.48 */
+  --accent:#0F766E; --accent-hover:#0B5F58; --accent-wash:#E3F3F0; --accent-soft:#9FD3CB; --on-accent:#FFFFFF;
+  --hero:#FFFFFF; --hero-line:#DCE5E4;
+  --red:#C8213A; --blue:#1F5FCC; --green:#2A7330;
+  --red-wash:rgba(200,33,58,.14); --blue-wash:rgba(31,95,204,.14); --green-wash:rgba(42,115,48,.14);
+  --q-ok:#2A7330; --q-part:#8C5A00; --q-bad:#B8243F;
+  --q-part-wash:rgba(140,90,0,.09); --q-bad-wash:rgba(184,36,63,.09);
+  /* 상태(범위 밖·주의·경고) — 품질·손익과 별개 레이어. 모양·글자와 함께만 쓴다. DESIGN §2-4 */
+  --st-warn:#8A3208; --st-warn-wash:rgba(138,50,8,.08); --on-st-warn:#FFFFFF; /* CVD 최소 ΔE 1.70 → 7.4, sunk 7.10, on 8.27 */
+  --ink-wash:rgba(15,35,40,.06);
+  --c1:#5E4DB2; --c2:#96620F; --c3:#5A6B78; --c4:#94457F; --c5:#5F7020; --c6:#7A6A58; --on-cat:#FFFFFF;
+  /* 계좌 묶음 6색 — 같은 채도, 밝기 두 단을 번갈아(색각 이상에서도 이웃 구분). DESIGN §2-6 */
+  --a-invest:#3A9EC8; --a-crypto:#944E21; --a-cash:#A79139; --a-isa:#0B764D; --a-pension:#7B5FB5; --a-retire:#924666; /* 녹색맹 0.48 → 9.6 */
+  /* 세부 유형 — 같은 계열 밝기 차이 */
+  --a-pension-credit:var(--a-pension); --a-pension-non:#3B4D8F; --a-irp:var(--a-retire); --a-dc:#B879B2;
+  --on-a-invest:#0F2328; --on-a-crypto:#FFFFFF; --on-a-isa:#FFFFFF; --on-a-cash:#0F2328; --on-a-pension:#FFFFFF; --on-a-retire:#FFFFFF;
+  --on-a-pension-credit:var(--on-a-pension); --on-a-pension-non:#FFFFFF; --on-a-irp:var(--on-a-retire); --on-a-dc:#0F2328;
+  /* 유동성 3단계 — 한 색상의 밝기 단계(유동이 가장 진하다) */
+  --l-free:#003540; --l-cond:#376C79; --l-lock:#649AA8; --on-l-free:#FFFFFF; --on-l-cond:#FFFFFF; --on-l-lock:#0F2328; /* 2.63 → 3.12 */
+  /* 흐름 그룹 — 키 색(띠 윗선·그룹 이름) + 회색빛 띠 면, 연결선. DESIGN §2-8 */
+  --g-market:#33607E; --g-account:#503E64; --g-dividend:#71543A;
+  --g-market-bg:#EAF4FB; --g-account-bg:#F4F0FA; --g-dividend-bg:#FAF1E9; --edge:#7F9291;
+  /* 깊이: 광택 · 막대 테두리 · 홈(트로프) 그림자 · 카드 그림자 */
+  --gloss:rgba(255,255,255,.26); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.2);
+  --trough:inset 0 1px 2px rgba(15,35,40,.10); --shadow-card:0 1px 2px rgba(15,35,40,.04),0 8px 18px -10px rgba(15,35,40,.14);
+  --elev-ground:0 1px 0 rgba(15,35,40,.05),0 1px 3px rgba(15,35,40,.05);   /* 카드 접지 그림자(depth R). 대 canvas 1.04. --shadow-card 는 기존 호환용(새 카드 금지) */
+  --shadow-lift:0 2px 4px rgba(15,35,40,.06),0 14px 28px -12px rgba(15,35,40,.22);
+  --shadow-pop:0 10px 28px rgba(15,35,40,.12),0 2px 6px rgba(15,35,40,.06);
+  --f-num:"IBM Plex Sans","Pretendard CL","Pretendard Variable",Pretendard,system-ui,sans-serif;
+  --f-ui:"Pretendard CL","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --r-control:8px; --r-panel:14px;
+  --dur:160ms; --ease:cubic-bezier(.16,1,.3,1);
+  --on-q-bad:#FFFFFF;                                                          /* 6.25 */
+  /* 표면층 · 시리즈 · 오버레이 (신규) */
+  --surface-0:var(--canvas); --surface-1:var(--surface); --surface-2:var(--surface); --surface-sunk:var(--sunk);
+  --series-deposit:#4C9E91;
+  /* 트리맵 등락 발산 스케일 — 손익색(kr/global)을 따라 바뀐다. 단계 = |등락률|/기간 범위 P 의 1/4씩, P 초과는 4단계 포화 */
+  --div-zero:var(--sunk);
+  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 40%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 70%,var(--div-zero));
+  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 40%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 70%,var(--div-zero));
+  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:var(--ink); --on-div-4:#FFFFFF;   /* 라벨 최저 4.82 */
+  --scrim:rgba(0,0,0,.36);
+  --drop-sm:drop-shadow(0 1px 1.5px rgba(15,35,40,.22)); --drop-md:drop-shadow(0 2px 4px rgba(15,35,40,.2));
+  --row-alt:color-mix(in srgb,var(--ink) 3.5%,var(--surface));
+  --accent-area:color-mix(in srgb,var(--accent) 14%,transparent);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]):not([data-theme="dark"]){
+    --canvas:#060B0D; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70. canvas #0A1214 → #060B0D(depth DK5: 대 surface 1.08 → 1.13) */
+    --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */
+    --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;
+    --hero:#111B1E; --hero-line:#1F2E31;
+    --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;
+    --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
+    --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
+    --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
+    --st-warn:#EE8857; --st-warn-wash:rgba(238,136,87,.12); --on-st-warn:#0A1214;
+    --ink-wash:rgba(230,240,239,.07);
+    --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;
+    --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */
+    --a-pension-non:#7288CF; --a-dc:#DF9ED9;
+    --on-a-invest:#0A1214; --on-a-crypto:#0A1214; --on-a-isa:#0A1214; --on-a-cash:#0A1214; --on-a-pension:#0A1214; --on-a-retire:#0A1214;
+    --on-a-pension-non:#0A1214; --on-a-dc:#0A1214;
+    --l-free:#9ED5E3; --l-cond:#72A8B6; --l-lock:#3F7582; --on-l-free:#0A1214; --on-l-cond:#0A1214; --on-l-lock:#FFFFFF;
+    --g-market:#9BC4E1; --g-account:#A18FB7; --g-dividend:#DFBDA0;
+    --g-market-bg:#171F25; --g-account-bg:#201C24; --g-dividend-bg:#241C16; --edge:#5F7779;
+    --gloss:rgba(255,255,255,.14); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);
+    --trough:inset 0 1px 3px rgba(0,0,0,.5); --shadow-card:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px -12px rgba(0,0,0,.7);
+    --elev-ground:inset 0 1px 0 rgba(255,255,255,.05);                          /* depth DK5: 다크는 그림자 대신 윗변 빛. 윗변 대 면 1.14 */
+    --shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 32px -12px rgba(0,0,0,.8);
+    --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px #2E4245;
+    color-scheme:dark;
+    --on-q-bad:#0A1214;                                                         /* 7.62 */
+    --accent-fill:#1FB5A3;                                                      /* 큰 채움 면 전용(07 B1): 대 surface 6.83, on-accent 6.67 */
+    --surface-2:#18262A;
+    --series-deposit:#2A7A70;
+    --tooltip-line:var(--hair-strong);
+    --div-zero:#2E4245;                                                       /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
+    --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
+    --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
+    --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */
+    --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); --drop-md:drop-shadow(0 2px 4px rgba(0,0,0,.5));
+    --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
+    --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
+    --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+  }
+}
+:root[data-theme="dark"]{
+  --canvas:#060B0D; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70. canvas #0A1214 → #060B0D(depth DK5: 대 surface 1.08 → 1.13) */
+  --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */
+  --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;
+  --hero:#111B1E; --hero-line:#1F2E31;
+  --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;
+  --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
+  --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
+  --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
+  --st-warn:#EE8857; --st-warn-wash:rgba(238,136,87,.12); --on-st-warn:#0A1214;
+  --ink-wash:rgba(230,240,239,.07);
+  --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;
+  --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */
+  --a-pension-non:#7288CF; --a-dc:#DF9ED9;
+  --on-a-invest:#0A1214; --on-a-crypto:#0A1214; --on-a-isa:#0A1214; --on-a-cash:#0A1214; --on-a-pension:#0A1214; --on-a-retire:#0A1214;
+  --on-a-pension-non:#0A1214; --on-a-dc:#0A1214;
+  --l-free:#9ED5E3; --l-cond:#72A8B6; --l-lock:#3F7582; --on-l-free:#0A1214; --on-l-cond:#0A1214; --on-l-lock:#FFFFFF;
+  --g-market:#9BC4E1; --g-account:#A18FB7; --g-dividend:#DFBDA0;
+  --g-market-bg:#171F25; --g-account-bg:#201C24; --g-dividend-bg:#241C16; --edge:#5F7779;
+  --gloss:rgba(255,255,255,.14); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);
+  --trough:inset 0 1px 3px rgba(0,0,0,.5); --shadow-card:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px -12px rgba(0,0,0,.7);
+  --elev-ground:inset 0 1px 0 rgba(255,255,255,.05);                          /* depth DK5: 다크는 그림자 대신 윗변 빛. 윗변 대 면 1.14 */
+  --shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 32px -12px rgba(0,0,0,.8);
+  --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px #2E4245;
+  color-scheme:dark;
+  --on-q-bad:#0A1214;                                                         /* 7.62 */
+  --accent-fill:#1FB5A3;                                                      /* 큰 채움 면 전용(07 B1): 대 surface 6.83, on-accent 6.67 */
+  --surface-2:#18262A;
+  --series-deposit:#2A7A70;
+  --tooltip-line:var(--hair-strong);
+  --div-zero:#2E4245;                                                       /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
+  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
+  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
+  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */
+  --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); --drop-md:drop-shadow(0 2px 4px rgba(0,0,0,.5));
+  --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
+  --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
+  --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+}
+
+/* 호환 이름 — base·controls·standalone 과 일부 화면 CSS 가 쓴다. 값은 위 토큰에서 */
+:root {
+  color-scheme: light;
+  --paper:var(--canvas); --paper-sunk:var(--sunk); --surface-hover:var(--sunk);
+  --rule-strong:var(--hair-strong); --rule-ink:var(--body);
+  --ink-body:var(--body); --ink-muted:var(--muted); --ink-faint:var(--faint);
+  --font-display:var(--f-ui); --font-body:var(--f-ui);
+  --radius-xs:4px; --radius-sm:var(--r-control); --radius-full:999px;
+  --dur-fast:var(--dur);
+  --fs-xs:12px;  --fs-sm:13px;   --lh-sm:1.55;
+  --fs-md:15px;  --lh-md:1.6;
+  --fs-lg:16px;  --lh-lg:1.6;
+  --fs-xl:20px;  --lh-xl:1.4;
+  --fs-2xl:24px; --lh-2xl:1.3;
+  --tracking-tight:-0.02em; --tracking-normal:0; --tracking-label:0;
+  --fw-medium:500; --fw-bold:700;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px;
+}
+
+/* 손익 색 — 컴포넌트는 --rise/--fall(+-wash)만 쓴다. kr = 상승 적·하락 청(기본), global = 상승 녹·하락 적 */
+:root,
+:root[data-sign="kr"] {
+  --rise: var(--red); --rise-wash: var(--red-wash);
+  --fall: var(--blue); --fall-wash: var(--blue-wash);
+}
+:root[data-sign="global"] {
+  --rise: var(--green); --rise-wash: var(--green-wash);
+  --fall: var(--red); --fall-wash: var(--red-wash);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; }
+}
+
+/* 셸·카드·차트 component 토큰 — 값은 위 semantic 별칭뿐. 근거 .omc/design/03-color.md §5-3, §6 */
+:root{
+  --side-bg:var(--surface-1); --side-line:var(--hair); --side-brand-fg:var(--ink);
+  --side-find-bg:var(--sunk); --side-find-fg:var(--muted); --side-find-line:var(--hair-strong);
+  --side-group-label:var(--muted);
+  --side-fg:var(--muted); --side-fg-hover:var(--ink); --side-item-hover:var(--ink-wash);
+  --side-fg-active:var(--accent); --side-item-active:var(--accent-wash); --side-indicator:var(--accent);
+  --side-badge-warn-bg:var(--st-warn); --side-badge-warn-fg:var(--on-st-warn);
+  --side-badge-bad-bg:transparent; --side-badge-bad-fg:var(--q-bad); --side-badge-bad-line:var(--q-bad);   /* §12-7 외곽선형: 빨강 면 대신 ✖ + 1px 테두리. 글자 6.25/7.05 */
+  --side-badge-dot-warn:var(--st-warn); --side-badge-dot-bad:var(--q-bad); --side-badge-dot-ring:var(--side-bg);
+  --rail-icon:var(--muted); --rail-icon-active:var(--accent);
+  --head-bg:var(--surface-1); --head-line:var(--hair);
+  --head-crumb:var(--muted); --head-title:var(--ink); --head-asof:var(--body); --head-sub:var(--muted);
+  --skeleton:var(--sunk);
+  --foot-bg:var(--surface-1); --foot-line:var(--hair); --foot-fg-strong:var(--ink); --foot-fg:var(--muted);
+  --foot-dot-ok:var(--q-ok); --foot-dot-part:var(--q-part); --foot-dot-bad:var(--q-bad);
+  --chip-neutral-bg:var(--sunk); --chip-neutral-fg:var(--body);
+  --chip-part-bg:var(--q-part-wash); --chip-part-fg:var(--q-part);
+  --chip-bad-bg:transparent; --chip-bad-fg:var(--q-bad); --chip-bad-line:var(--q-bad);   /* §12-7 외곽선형 */
+  --tag-sample-bg:var(--sunk); --tag-sample-fg:var(--body);   /* [샘플] 조건부 — 운영 빌드는 슬롯 미렌더 */
+  --card-bg:var(--surface-1); --card-line:var(--hair); --card-shadow:var(--elev-ground); --card-row-alt:var(--row-alt);   /* depth R + DK5: 라이트 접지 그림자 · 다크 윗변 빛. --shadow-card 는 기존 화면 호환용으로만 남김(새 카드 금지) */
+  --card-hero-bg:var(--hero); --card-hero-line:var(--hero-line);
+  --series-primary:var(--accent); --series-area:var(--accent-area); --series-gloss:var(--gloss);   /* 이름만 남는다. 데이터 마크에 쓰지 않는다(depth) */
+  --focus-ring:var(--accent); --focus-halo:var(--accent-soft);
+  /* 호버 카드(11-hover.md, §11-8) — 별칭만 */
+  --tooltip-hero:var(--tooltip-fg); --link-ring:var(--accent); --on-link-ring:var(--on-accent);
+  --scrub-pill-bg:var(--ink); --scrub-pill-fg:var(--surface);
+  --accent-fill:var(--accent);   /* 큰 채움 면(약 24×24 초과) 전용. 다크는 위 다크 블록에서 #1FB5A3. 글자·선·링은 --accent */
+  /* 툴팁 한 벌 — 레일 이름 툴팁 + 차트 데이터 툴팁(.cl-tip). 다크 line 만 위 다크 블록에서 hair-strong */
+  --tooltip-bg:var(--surface-2); --tooltip-fg:var(--ink); --tooltip-label:var(--muted); --tooltip-note:var(--body);
+  --tooltip-line:var(--hair); --tooltip-shadow:var(--shadow-pop);
+}
+/* 차트(06-viz) component 토큰 — 근거 03-color.md §11. 손익 의미가 아닌 값(입금·출금·매수·매도·배당)에는 rise/fall 금지 */
+:root{
+  --div-rise-4:var(--rise); --div-fall-4:var(--fall); --div-gap:var(--surface); --div-other-line:var(--hair-strong);
+  --div-top-ring:var(--ink); --div-top-ring-inner:var(--surface);   /* H-05 상위 5 칸: inset 0 0 0 2px ring, inset 0 0 0 3px inner. ink 단독은 4단계 면 위 1.62~2.89 미달 → 이중 테두리로 16.26/15.07 */
+  --bar-rise:var(--rise); --bar-fall:var(--fall); --ref-line:var(--muted);
+  --band-ok:var(--sunk); --band-part:color-mix(in srgb,var(--q-part) 18%,var(--surface)); --band-warn:color-mix(in srgb,var(--st-warn) 40%,var(--surface)); --bullet-value:var(--ink);   /* 이름만 남음: A-02 경고 기준 대비 % 막대의 현재 값(불릿 폐기) */
+  --db-track:var(--sunk); --db-band:color-mix(in srgb,var(--accent) 18%,var(--surface)); --db-now:var(--ink); --db-after:var(--accent); --db-link:var(--muted); --db-target:var(--ink); --db-out:var(--st-warn);
+  --flow-in:var(--accent); --flow-out:var(--faint); --flow-net:var(--ink); --flow-net-ring:var(--surface);
+  --line-mine:var(--accent); --line-index:var(--faint);
+  --line-index-rest:color-mix(in oklab,var(--line-index) 55%,var(--surface)); --line-index-hover:var(--ink);   /* H-07 v3: 기본 연하게(보조선 1.88), 호버·포커스 ink 2px */
+  --spark-grid:var(--faint);               /* H-07 스파크 가로 격자선, 1px 점선. y값 가늠용 읽기 보조 → 1.4.11 대상, 3.48/3.76. 데이터 선(ink 1.25 실선)과 대비 4.68/4.00 */
+  --spark-grid-label:var(--muted);         /* 격자선 값 라벨 9px, 5.77/6.60 */
+  --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
+  --trade-buy:var(--accent); --trade-sell:var(--faint);
+  --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
+  --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
+  --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */
+  --dd-line:var(--ink);                    /* P-04f 하락 폭 선 1.25px. 16.26/15.07 */
+  --dd-area:color-mix(in srgb,var(--ink) 8%,transparent);   /* P-04f 단색 폴백(지금 그리는 면은 --dd-area-op 그라데이션) */
+  /* 꺾은선 면 세로 그라데이션 진한 끝 불투명도(숫자, stop-opacity:var()). 기준 쪽 끝은 0. 03 §3-6 · 다크 값은 위 다크 블록 */
+  --series-area-op:.18;   /* H-06 평가금 면 B: --accent, 평가금 최댓값 → 플롯 바닥 0 */
+  --pl-area-op:.18;       /* P-02f 누적선 면 D: --rise/--fall, 극값 → 0선 0 */
+  --dd-area-op:.12;       /* P-04f 하락 폭 면 D: --ink, 0선 0 → 최대 저점 */
+  --price-area-op:.16;    /* O2a 가격 드로어 면 D: --rise/--fall, 극값 → 평단 0 */
+  --dd-mark:var(--ink);                    /* P-04f 고점 ○ · 최대 저점 ● */
+}
+
+</style>
+<style>
+/* 제안 토큰(정본에 없음, 별칭만) — 매매 띠 · 핀. 새 색은 없다 */
+:root{
+  --trade-lane-base:var(--hair-strong);   /* 띠 기준선 */
+  --trade-guide:var(--ink);                /* 선택한 매매의 띠 → 가격선 안내선 */
+  --trade-dot:var(--ink);                  /* D 체결점 링 */
+}
+*{box-sizing:border-box}
+html{background:var(--canvas)}
+body{margin:0;font:14px/1.5 var(--f-ui);color:var(--ink);background:var(--canvas)}
+.page{max-width:1440px;margin:0 auto;padding:20px 32px 56px}
+.card{background:var(--surface);border:1px solid var(--hair);border-radius:12px;box-shadow:var(--card-shadow, none);padding:16px 18px}
+h1{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:15px;margin:0 0 10px}
+.lead{color:var(--body);margin:0 0 12px;font-size:13px;max-width:1100px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;font-size:12px;color:var(--muted)}
+.ctl .g{display:flex;align-items:center;gap:8px}
+.seg{display:inline-flex;background:var(--sunk);border-radius:999px;padding:2px}
+.seg button{font:inherit;font-size:12px;border:0;background:none;padding:3px 10px;border-radius:999px;color:var(--body);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--hair-strong)}
+.seg button:focus-visible,.dr :focus-visible{outline:2px solid var(--focus-ring, var(--accent));outline-offset:2px}
+.rec{font-size:10px;font-weight:600;color:var(--accent);margin-left:3px}
+.main{display:grid;grid-template-columns:520px 1fr;gap:16px;margin-top:16px;align-items:start}
+.stage{padding:20px}
+.notes h3{font-size:13px;margin:14px 0 4px}
+.notes h3:first-child{margin-top:0}
+.notes ul{margin:0;padding-left:18px;font-size:12.5px;color:var(--body)}
+.notes li{margin:2px 0}
+.notes p{font-size:12.5px;color:var(--body);margin:4px 0}
+.notes table{border-collapse:collapse;font-size:12px;margin-top:6px;width:100%}
+.notes th,.notes td{border-bottom:1px solid var(--hair);padding:3px 6px;text-align:left;font-weight:500}
+.notes th{color:var(--muted);font-weight:600}
+.notes td.n{font-family:var(--f-num);font-variant-numeric:tabular-nums;text-align:right}
+.bad{color:var(--q-bad);font-weight:600}
+.ok{color:var(--q-ok);font-weight:600}
+.cmpw{margin-top:16px}
+.cmp{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.cmp3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.cmp .cell,.cmp3 .cell{background:var(--surface-2);border:1px solid var(--hair);border-radius:10px;padding:12px 14px;min-width:0}
+.cell h4{margin:0 0 6px;font-size:12.5px}
+.foot{font-size:12px;color:var(--muted);margin-top:16px}
+
+/* ── 드로어 모형(06 O2a, 480) ── */
+.dr{width:480px;background:var(--surface-2);border:1px solid var(--hair);border-radius:12px;box-shadow:var(--shadow-pop);overflow:hidden}
+.dr-h{display:flex;justify-content:space-between;align-items:flex-start;padding:12px 12px 10px 20px;border-bottom:1px solid var(--hair)}
+.dr-h h2{font-size:17px;font-weight:650;margin:0}
+.dr-h p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.dr-x{width:32px;height:32px;border:0;background:none;border-radius:8px;color:var(--muted)}
+.dr-b{padding:14px 20px 20px}
+.kpi .now{font:600 24px/1.2 var(--f-num);font-variant-numeric:tabular-nums}
+.kpi .pl{font-size:13px;font-weight:600;margin-left:8px}
+.kpi .sub{font-size:12px;color:var(--muted);margin-top:2px}
+.up{color:var(--rise)} .dn{color:var(--fall)}
+.per{margin-top:14px}
+.readout{font-size:12px;color:var(--body);min-height:20px;margin:8px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink);font-weight:600}
+.pin{display:inline-block;font-size:10px;font-weight:600;line-height:14px;padding:0 5px;border:1px solid var(--accent);color:var(--accent);border-radius:7px;margin-left:4px;vertical-align:1px}
+.chart{outline:none;border-radius:6px;cursor:crosshair}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--body);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.legend svg{flex:none}
+.sec{margin-top:18px}
+.sec h3{display:flex;align-items:baseline;gap:8px;font-size:14px;margin:0 0 6px}
+.sec h3 .aux{font-size:12px;color:var(--muted);font-weight:500}
+.sec h3 a{margin-left:auto;font-size:12px;color:var(--accent);text-decoration:none;font-weight:600}
+.note{font-size:12px;color:var(--muted);margin:6px 0 0}
+
+/* 차트 요소 */
+.ax{font:11px var(--f-num);fill:var(--muted);font-variant-numeric:tabular-nums}
+.ax-ui{font:10.5px var(--f-ui);fill:var(--muted)}
+.grid-l{stroke:var(--hair);stroke-width:1}
+.base{stroke:var(--hair-strong);stroke-width:1}
+.ref{stroke:var(--ref-line, var(--muted));stroke-width:1;stroke-dasharray:4 3}
+.ln{fill:none;stroke-width:1.75;stroke-linejoin:round}
+.ln-up{stroke:var(--rise)} .ln-dn{stroke:var(--fall)}
+.end-up{fill:var(--rise)} .end-dn{fill:var(--fall)}
+.pill rect{stroke:none} .pill text{font:600 10px var(--f-num);font-variant-numeric:tabular-nums}
+.pill-up rect{fill:var(--rise)} .pill-dn rect{fill:var(--fall)} .pill-up text,.pill-dn text{fill:var(--surface-2)}
+.pill-ref rect{fill:var(--surface-2);stroke:var(--muted);stroke-width:1} .pill-ref text{fill:var(--body)}
+.cross{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3}
+.dot{fill:var(--surface-2);stroke:var(--ink);stroke-width:1.75}
+.flag rect{fill:var(--scrub-pill-bg, var(--ink))} .flag text{fill:var(--scrub-pill-fg, var(--surface));font:600 10.5px var(--f-num)}
+/* A 현행 */
+.ev-buy{fill:var(--trade-buy);stroke:var(--surface-2);stroke-width:1.5}
+.ev-sell{fill:var(--ink);stroke:var(--surface-2);stroke-width:1.5}
+/* B 방향 핀 */
+.pin-stem{stroke:var(--ink);stroke-width:1}
+.pin-anchor{fill:var(--surface-2);stroke:var(--ink);stroke-width:1.25}
+.pin-buy{fill:var(--trade-buy);stroke:var(--surface-2);stroke-width:1}
+.pin-sell{fill:var(--surface-2);stroke:var(--trade-sell);stroke-width:2}
+/* C · D 매매 띠 */
+.lane-base{stroke:var(--trade-lane-base);stroke-width:1}
+.bar-buy{fill:var(--trade-buy)}
+.bar-sell{fill:var(--trade-sell)}
+.guide{stroke:var(--trade-guide);stroke-width:1;stroke-dasharray:2 2}
+.tdot{fill:var(--surface-2);stroke:var(--trade-dot);stroke-width:1.25}
+.sel-ring{fill:none;stroke:var(--ink);stroke-width:1.5}
+.dim{opacity:.38}
+
+/* 매매 표 */
+.tx{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.tx th{font-size:12px;color:var(--muted);font-weight:500;text-align:left;padding:4px 6px;border-bottom:1px solid var(--hair-strong)}
+.tx td{padding:0 6px;height:30px;border-bottom:1px solid var(--hair);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .r{text-align:right}
+.tx .n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.tx tr.on td{background:var(--accent-wash)}
+.tx tr.on td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
+.side{display:inline-block;height:18px;padding:0 7px;border-radius:9px;font-size:11px;line-height:18px;font-weight:600}
+.side.b{background:var(--accent-fill);color:var(--on-accent)}
+.side.s{box-shadow:inset 0 0 0 1px var(--trade-sell);color:var(--body)}
+.qd{display:flex;align-items:center;gap:6px}
+.qd .tr{position:relative;width:64px;height:10px;flex:none}
+.qd .tr::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--hair-strong)}
+.qd .tr i{position:absolute;top:2px;height:6px;border-radius:1px}
+.qd .tr i.b{left:calc(50% + 1px);background:var(--trade-buy)}
+.qd .tr i.s{right:calc(50% + 1px);background:var(--trade-sell)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* 보기 필터(색각 · 회색조 모의) — 드로어 · 비교 칸에만 */
+.v-gray .flt{filter:grayscale(1)}
+.v-protan .flt{filter:url(#f-protan)} .v-deutan .flt{filter:url(#f-deutan)} .v-tritan .flt{filter:url(#f-tritan)}
+
+/* 강제 색상(Windows 대비 테마) — 면은 그리지 않고(03 §3-6), 방향은 위치 · 채움 여부로 남긴다 */
+@media (forced-colors: active){
+  .area{display:none}
+  .ln,.ref,.cross,.pin-stem,.guide,.lane-base,.base{stroke:CanvasText}
+  .ev-buy,.pin-buy,.bar-buy{fill:CanvasText;stroke:Canvas}
+  .ev-sell{fill:Canvas;stroke:CanvasText}
+  .pin-sell,.bar-sell{fill:Canvas;stroke:CanvasText;stroke-width:1.25}
+  .tdot,.dot,.pin-anchor{fill:Canvas;stroke:CanvasText}
+  .side.b{border:2px solid CanvasText}
+  .side.s{border:1px dashed CanvasText}
+  .qd .tr i.b{background:CanvasText} .qd .tr i.s{background:Canvas;border:1px solid CanvasText}
+  .tx tr.on td{outline:2px solid Highlight;outline-offset:-2px}
+  .pill rect,.pill-ref rect{fill:Canvas;stroke:CanvasText;stroke-width:1} .pill text{fill:CanvasText}
+  .end-up,.end-dn{fill:CanvasText}
+}
+@media print{.ctl,.notes{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="f-protan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+  <filter id="f-deutan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.01182 0.04294 0.968881 0 0  0 0 0 1 0"/></filter>
+  <filter id="f-tritan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.3039 0 0  0 0 0 1 0"/></filter>
+</svg>
+<div class="page" id="page">
+  <header class="card">
+    <h1>제안 · 종목 드로어 매수 · 매도 구분</h1>
+    <p class="lead">가격 차트 위 매매 표식 4안(A 현행 · B 방향 핀 · C 매매 띠 · D 띠 + 체결점)과 매매 표 구분 열 3안을 같은 샘플 데이터로 비교한다. 색은 손익이 아니므로 상승 · 하락색과 ▲▼를 매매에 쓰지 않는다. 차트는 클릭으로 날짜를 고정하고, ↑ · ↓ 키로 이전 · 다음 매매로 옮긴다.</p>
+    <div class="ctl" id="ctl"></div>
+  </header>
+  <div class="main">
+    <section class="card stage" aria-label="드로어 시안"><div class="flt" id="drw"></div></section>
+    <aside class="card notes" id="notes" aria-label="안 설명과 실측"></aside>
+  </div>
+  <section class="card cmpw" aria-label="차트 4안 나란히"><h2>차트 4안 나란히 · 같은 데이터 · 같은 기간</h2><div class="cmp flt" id="cmpC"></div></section>
+  <section class="card cmpw" aria-label="표 3안 나란히"><h2>매매 표 3안 나란히 · 최근 5건</h2><div class="cmp3 flt" id="cmpT"></div></section>
+  <p class="foot">토큰은 빌드 때 src/styles/tokens.css 원문을 넣는다. 데이터는 public-sample/fixtures 시세 응답(KODEX 200 · SK하이닉스 · 엔비디아)이다. 합성 밀집은 KODEX 200 시세에 매매 12건만 덧붙인 것이고 보유 수량 · 평단은 원 데이터 그대로다.</p>
+</div>
+<script>
+const DATA = {"sets":{"kodex":{"code":"069500","name":"KODEX 200","cur":"KRW","unit":"원/주","src":"일봉(시세 수집)","accounts":["ISA","연금저축(세공)","연금저축(안세공)"],"now":{"price":38215,"avg":31388.72,"qty":209},"series":[["2025-09-01",29415,30922.04,143],["2025-09-02",29470,30922.04,143],["2025-09-03",29515,30922.04,143],["2025-09-04",29350,30922.04,143],["2025-09-05",29800,30922.04,143],["2025-09-08",30040,30922.04,143],["2025-09-09",30150,30922.04,143],["2025-09-10",30445,30899.78,150],["2025-09-11",30515,30899.78,150],["2025-09-12",30495,30899.78,150],["2025-09-15",31175,30899.78,150],["2025-09-16",31085,30899.78,150],["2025-09-17",30950,30899.78,150],["2025-09-18",30845,30899.78,150],["2025-09-19",30590,30899.78,150],["2025-09-22",30410,30899.78,150],["2025-09-23",30640,30899.78,150],["2025-09-24",29890,30899.78,150],["2025-09-25",29835,30899.78,150],["2025-09-26",29810,30899.78,150],["2025-09-29",30205,30899.78,150],["2025-09-30",30355,30899.78,150],["2025-10-01",30695,30899.78,150],["2025-10-02",30840,30899.78,150],["2025-10-10",31005,30904.47,157],["2025-10-13",31235,30904.47,157],["2025-10-14",31125,30904.47,157],["2025-10-15",31225,30904.47,157],["2025-10-16",31340,30904.47,157],["2025-10-17",31050,30904.47,157],["2025-10-20",30850,30904.47,157],["2025-10-21",30405,30904.47,157],["2025-10-22",30670,30904.47,157],["2025-10-23",30885,30904.47,157],["2025-10-24",30530,30904.47,157],["2025-10-27",31005,30904.47,157],["2025-10-28",30615,30904.47,157],["2025-10-29",30025,30904.47,157],["2025-10-30",30370,30904.47,157],["2025-10-31",31000,30904.47,157],["2025-11-03",30755,30904.47,157],["2025-11-04",31170,30904.47,157],["2025-11-05",31185,30904.47,157],["2025-11-06",31705,30904.47,157],["2025-11-07",31635,30904.47,157],["2025-11-10",31090,30912.39,164],["2025-11-11",31075,30912.39,164],["2025-11-12",31860,30912.39,164],["2025-11-13",31610,30912.39,164],["2025-11-14",31960,30912.39,164],["2025-11-17",31865,30912.39,164],["2025-11-18",32045,30912.39,164],["2025-11-19",32215,30912.39,164],["2025-11-20",32545,30912.39,164],["2025-11-21",32440,30912.39,164],["2025-11-24",32805,30912.39,164],["2025-11-25",32455,30912.39,164],["2025-11-26",31820,30912.39,164],["2025-11-27",31720,30912.39,164],["2025-11-28",31400,30912.39,164],["2025-12-01",31955,30912.39,164],["2025-12-02",31845,30912.39,164],["2025-12-03",31375,30912.39,164],["2025-12-04",31720,30912.39,164],["2025-12-05",31260,30912.39,164],["2025-12-08",30375,30912.39,164],["2025-12-09",31120,30912.39,164],["2025-12-10",31465,30935.01,171],["2025-12-11",31075,30935.01,171],["2025-12-12",31235,30935.01,171],["2025-12-15",30850,30935.01,171],["2025-12-16",30665,30935.01,171],["2025-12-17",30665,30935.01,171],["2025-12-18",30420,30935.01,171],["2025-12-19",30135,30935.01,171],["2025-12-22",31145,30935.01,171],["2025-12-23",30550,30935.01,171],["2025-12-24",30905,30935.01,171],["2025-12-26",30760,30935.01,171],["2025-12-29",30340,30935.01,171],["2025-12-30",30000,30935.01,171],["2026-01-02",30210,30935.01,171],["2026-01-05",29900,30935.01,171],["2026-01-06",29620,30935.01,171],["2026-01-07",29765,30935.01,171],["2026-01-08",30065,30935.01,171],["2026-01-09",30655,30935.01,171],["2026-01-12",30645,30923.61,178],["2026-01-13",30560,30923.61,178],["2026-01-14",30570,30923.61,178],["2026-01-15",30845,30923.61,178],["2026-01-16",30740,30923.61,178],["2026-01-19",31515,30923.61,178],["2026-01-20",31695,30923.61,178],["2026-01-21",31900,30923.61,178],["2026-01-22",31640,30923.61,178],["2026-01-23",31945,30923.61,178],["2026-01-26",31760,30923.61,178],["2026-01-27",31715,30923.61,178],["2026-01-28",31100,30923.61,178],["2026-01-29",30865,30923.61,178],["2026-01-30",31095,30923.61,178],["2026-02-02",30700,30923.61,178],["2026-02-03",30745,30923.61,178],["2026-02-04",30665,30923.61,178],["2026-02-05",30310,30923.61,178],["2026-02-06",30285,30923.61,178],["2026-02-09",30730,30923.61,178],["2026-02-10",31030,30927.63,185],["2026-02-11",30960,30927.63,185],["2026-02-12",30475,30927.63,185],["2026-02-13",30995,30927.63,185],["2026-02-19",31355,30927.63,185],["2026-02-20",31170,30927.63,185],["2026-02-23",31140,30927.63,185],["2026-02-24",31785,30927.63,185],["2026-02-25",31595,30927.63,185],["2026-02-26",31805,30927.63,185],["2026-02-27",31370,30927.63,185],["2026-03-03",31180,30927.63,185],["2026-03-04",31115,30927.63,185],["2026-03-05",30355,30927.63,185],["2026-03-06",29990,30927.63,185],["2026-03-09",29770,30927.63,185],["2026-03-10",29615,30879.78,192],["2026-03-11",29545,30879.78,192],["2026-03-12",29370,30879.78,192],["2026-03-13",29665,30879.78,192],["2026-03-16",30055,30879.78,192],["2026-03-17",30255,30879.78,192],["2026-03-18",30225,30879.78,192],["2026-03-19",30320,30879.78,192],["2026-03-20",30155,30879.78,192],["2026-03-23",31055,30879.78,192],["2026-03-24",31025,30879.78,192],["2026-03-25",31220,30879.78,192],["2026-03-26",31475,30879.78,192],["2026-03-27",31175,30879.78,192],["2026-03-30",31010,30879.78,192],["2026-03-31",30960,30879.78,192],["2026-04-01",31270,30879.78,192],["2026-04-02",31290,30879.78,192],["2026-04-03",31200,30879.78,192],["2026-04-06",31250,30879.78,192],["2026-04-07",30940,30879.78,192],["2026-04-08",31075,30879.78,192],["2026-04-09",31205,30879.78,192],["2026-04-10",30955,30882.42,199],["2026-04-13",31585,30882.42,199],["2026-04-14",31030,30882.42,199],["2026-04-15",31185,30882.42,199],["2026-04-16",30910,30882.42,199],["2026-04-17",30850,30882.42,199],["2026-04-20",30925,30882.42,199],["2026-04-21",30855,30882.42,199],["2026-04-22",30695,30882.42,199],["2026-04-23",30755,30882.42,199],["2026-04-24",30995,30882.42,199],["2026-04-27",31185,30882.42,199],["2026-04-28",30970,30882.42,199],["2026-04-29",30755,30882.42,199],["2026-04-30",30695,30882.42,199],["2026-05-04",30400,30882.42,199],["2026-05-06",30115,30882.42,199],["2026-05-07",30220,30882.42,199],["2026-05-08",30105,30882.42,199],["2026-05-11",29900,30849.04,206],["2026-05-12",29630,30849.04,206],["2026-05-13",29480,30849.04,206],["2026-05-14",29290,30849.04,206],["2026-05-15",29220,30849.04,206],["2026-05-18",29120,30849.04,206],["2026-05-19",29370,30849.04,206],["2026-05-20",29250,30849.04,206],["2026-05-21",29275,30849.04,206],["2026-05-22",29295,30849.04,206],["2026-05-26",28915,30849.04,206],["2026-05-27",29230,30849.04,206],["2026-05-28",29515,30849.04,206],["2026-05-29",29300,30849.04,206],["2026-06-01",29630,30849.04,206],["2026-06-02",29825,30849.04,206],["2026-06-04",30090,30849.04,206],["2026-06-05",30235,30849.04,206],["2026-06-08",30805,30849.04,206],["2026-06-09",31335,30849.04,206],["2026-06-10",32015,30887.36,213],["2026-06-11",31785,30887.36,213],["2026-06-12",31470,30887.36,213],["2026-06-15",32120,30914.42,187],["2026-06-16",32010,30914.42,187],["2026-06-17",31945,30914.42,187],["2026-06-18",32250,30914.42,187],["2026-06-19",32355,30914.42,187],["2026-06-22",32575,30914.42,187],["2026-06-23",32790,30914.42,187],["2026-06-24",32720,30914.42,187],["2026-06-25",32375,30914.42,187],["2026-06-26",32855,30914.42,187],["2026-06-29",32475,30914.42,187],["2026-06-30",31805,30914.42,187],["2026-07-01",32105,30914.42,187],["2026-07-02",31785,30914.42,187],["2026-07-03",32030,30914.42,187],["2026-07-06",31565,30914.42,187],["2026-07-07",31710,30914.42,187],["2026-07-08",31635,30914.42,187],["2026-07-09",31470,30914.42,187],["2026-07-10",31585,30938.62,194],["2026-07-13",32470,30938.62,194],["2026-07-14",33020,30938.62,194],["2026-07-15",33610,30938.62,194],["2026-07-16",33570,30938.62,194],["2026-07-20",33840,30938.62,194],["2026-07-21",33770,30938.62,194],["2026-07-22",34055,30938.62,194],["2026-07-23",34295,30938.62,194],["2026-07-24",34475,30938.62,194],["2026-07-27",34880,30938.62,194],["2026-07-28",35600,30938.62,194],["2026-07-29",35330,30938.62,194],["2026-07-30",34970,30938.62,194],["2026-07-31",35890,30938.62,194],["2026-08-03",35325,30938.62,194],["2026-08-04",35770,30938.62,194],["2026-08-05",35290,30938.62,194],["2026-08-06",35650,30938.62,194],["2026-08-07",35765,30938.62,194],["2026-08-10",35750,31059.51,199],["2026-08-11",35750,31059.51,199],["2026-08-12",36870,31059.51,199],["2026-08-13",36830,31059.51,199],["2026-08-14",37720,31059.51,199],["2026-08-18",37735,31059.51,199],["2026-08-19",36870,31059.51,199],["2026-08-20",36815,31059.51,199],["2026-08-21",36215,31059.51,199],["2026-08-24",36540,31059.51,199],["2026-08-25",36340,31059.51,199],["2026-08-26",36330,31059.51,199],["2026-08-27",36200,31059.51,199],["2026-08-28",35715,31059.51,199],["2026-08-31",35395,31059.51,199],["2026-09-01",35660,31059.51,199],["2026-09-02",36390,31059.51,199],["2026-09-03",36095,31059.51,199],["2026-09-04",35250,31059.51,199],["2026-09-07",35670,31059.51,199],["2026-09-08",35340,31059.51,199],["2026-09-09",35175,31059.51,199],["2026-09-10",35895,31178.02,204],["2026-09-11",36245,31178.02,204],["2026-09-14",36295,31178.02,204],["2026-09-15",35960,31178.02,204],["2026-09-16",35985,31178.02,204],["2026-09-17",37015,31178.02,204],["2026-09-18",36555,31178.02,204],["2026-09-21",36420,31178.02,204],["2026-09-22",37420,31178.02,204],["2026-09-23",38105,31178.02,204],["2026-09-28",38510,31178.02,204],["2026-09-29",38870,31178.02,204],["2026-09-30",39210,31178.02,204],["2026-10-01",38805,31178.02,204],["2026-10-02",39375,31178.02,204],["2026-10-06",39280,31178.02,204],["2026-10-07",39535,31178.02,204],["2026-10-08",40400,31178.02,204],["2026-10-12",39985,31388.72,209],["2026-10-13",39760,31388.72,209],["2026-10-14",38275,31388.72,209],["2026-10-15",38100,31388.72,209],["2026-10-16",37775,31388.72,209],["2026-10-19",38210,31388.72,209],["2026-10-20",38550,31388.72,209],["2026-10-21",38645,31388.72,209],["2026-10-22",38715,31388.72,209],["2026-10-23",38215,31388.72,209]],"events":[{"d":"2025-09-10","side":"buy","qty":7,"px":30445,"k":"est"},{"d":"2025-10-10","side":"buy","qty":7,"px":31005,"k":"est"},{"d":"2025-11-10","side":"buy","qty":7,"px":31090,"k":"est"},{"d":"2025-12-10","side":"buy","qty":7,"px":31465,"k":"est"},{"d":"2026-01-12","side":"buy","qty":7,"px":30645,"k":"est"},{"d":"2026-02-10","side":"buy","qty":7,"px":31030,"k":"est"},{"d":"2026-03-10","side":"buy","qty":7,"px":29615,"k":"est"},{"d":"2026-04-10","side":"buy","qty":7,"px":30955,"k":"est"},{"d":"2026-05-11","side":"buy","qty":7,"px":29900,"k":"est"},{"d":"2026-06-10","side":"buy","qty":7,"px":32015,"k":"est"},{"d":"2026-06-15","side":"sell","qty":26,"px":32120,"k":"close"},{"d":"2026-07-10","side":"buy","qty":7,"px":31585,"k":"est"},{"d":"2026-08-10","side":"buy","qty":5,"px":35750,"k":"est"},{"d":"2026-09-10","side":"buy","qty":5,"px":35895,"k":"est"},{"d":"2026-10-12","side":"buy","qty":5,"px":39985,"k":"est"}],"label":"KODEX 200 · 실제 샘플 15건"},"sk":{"code":"000660","name":"SK하이닉스","cur":"KRW","unit":"원/주","src":"일봉(시세 수집)","accounts":["위탁"],"now":{"price":265000,"avg":207031.25,"qty":11},"series":[["2025-09-01",195100,207031.25,15],["2025-09-02",202000,207031.25,15],["2025-09-03",202000,207031.25,15],["2025-09-04",193800,207031.25,15],["2025-09-05",195800,207031.25,15],["2025-09-08",199000,207031.25,15],["2025-09-09",211500,207031.25,15],["2025-09-10",209000,207031.25,15],["2025-09-11",210000,207031.25,15],["2025-09-12",216500,207031.25,15],["2025-09-15",213500,207031.25,15],["2025-09-16",221000,207031.25,15],["2025-09-17",219500,207031.25,15],["2025-09-18",223000,207031.25,15],["2025-09-19",217000,207031.25,15],["2025-09-22",218500,207031.25,15],["2025-09-23",220500,207031.25,15],["2025-09-24",214000,207031.25,15],["2025-09-25",210500,207031.25,15],["2025-09-26",205500,207031.25,15],["2025-09-29",201500,207031.25,15],["2025-09-30",202000,207031.25,15],["2025-10-01",199800,207031.25,15],["2025-10-02",196400,207031.25,15],["2025-10-10",199700,207031.25,15],["2025-10-13",208500,207031.25,15],["2025-10-14",202000,207031.25,15],["2025-10-15",203000,207031.25,15],["2025-10-16",204500,207031.25,15],["2025-10-17",201500,207031.25,15],["2025-10-20",198700,207031.25,15],["2025-10-21",191700,207031.25,15],["2025-10-22",204500,207031.25,15],["2025-10-23",203500,207031.25,15],["2025-10-24",201000,207031.25,15],["2025-10-27",204000,207031.25,15],["2025-10-28",200500,207031.25,15],["2025-10-29",196600,207031.25,15],["2025-10-30",205500,207031.25,15],["2025-10-31",209000,207031.25,15],["2025-11-03",205000,207031.25,15],["2025-11-04",209500,207031.25,15],["2025-11-05",209000,207031.25,15],["2025-11-06",214000,207031.25,15],["2025-11-07",223500,207031.25,15],["2025-11-10",218500,207031.25,15],["2025-11-11",210000,207031.25,15],["2025-11-12",212000,207031.25,15],["2025-11-13",212000,207031.25,15],["2025-11-14",218000,207031.25,15],["2025-11-17",228500,207031.25,15],["2025-11-18",230500,207031.25,15],["2025-11-19",233500,207031.25,15],["2025-11-20",227500,207031.25,15],["2025-11-21",225500,207031.25,15],["2025-11-24",222500,207031.25,15],["2025-11-25",228000,207031.25,15],["2025-11-26",222000,207031.25,15],["2025-11-27",219000,207031.25,15],["2025-11-28",213000,207031.25,15],["2025-12-01",218500,207031.25,15],["2025-12-02",212000,207031.25,15],["2025-12-03",213500,207031.25,15],["2025-12-04",215500,207031.25,15],["2025-12-05",220500,207031.25,15],["2025-12-08",219500,207031.25,15],["2025-12-09",226500,207031.25,15],["2025-12-10",216000,207031.25,15],["2025-12-11",213500,207031.25,15],["2025-12-12",218000,207031.25,15],["2025-12-15",226000,207031.25,15],["2025-12-16",228000,207031.25,15],["2025-12-17",227500,207031.25,15],["2025-12-18",232000,207031.25,15],["2025-12-19",235000,207031.25,15],["2025-12-22",239000,207031.25,15],["2025-12-23",230000,207031.25,15],["2025-12-24",235500,207031.25,15],["2025-12-26",246500,207031.25,15],["2025-12-29",245000,207031.25,15],["2025-12-30",237000,207031.25,15],["2026-01-02",241000,207031.25,15],["2026-01-05",229500,207031.25,15],["2026-01-06",226500,207031.25,15],["2026-01-07",240500,207031.25,15],["2026-01-08",232500,207031.25,15],["2026-01-09",234000,207031.25,15],["2026-01-12",228000,207031.25,15],["2026-01-13",230500,207031.25,15],["2026-01-14",237500,207031.25,15],["2026-01-15",243500,207031.25,15],["2026-01-16",243000,207031.25,15],["2026-01-19",251000,207031.25,15],["2026-01-20",256000,207031.25,15],["2026-01-21",258500,207031.25,15],["2026-01-22",259000,207031.25,15],["2026-01-23",265000,207031.25,15],["2026-01-26",267000,207031.25,15],["2026-01-27",266000,207031.25,15],["2026-01-28",263500,207031.25,15],["2026-01-29",263500,207031.25,15],["2026-01-30",264000,207031.25,15],["2026-02-02",259500,207031.25,15],["2026-02-03",246000,207031.25,15],["2026-02-04",254500,207031.25,15],["2026-02-05",252000,207031.25,15],["2026-02-06",251500,207031.25,15],["2026-02-09",249500,207031.25,15],["2026-02-10",256500,207031.25,15],["2026-02-11",254000,207031.25,15],["2026-02-12",254000,207031.25,15],["2026-02-13",264000,207031.25,15],["2026-02-19",267000,207031.25,15],["2026-02-20",267000,207031.25,15],["2026-02-23",258500,207031.25,15],["2026-02-24",268000,207031.25,15],["2026-02-25",260000,207031.25,15],["2026-02-26",261000,207031.25,15],["2026-02-27",250500,207031.25,15],["2026-03-03",247000,207031.25,15],["2026-03-04",248500,207031.25,15],["2026-03-05",249500,207031.25,15],["2026-03-06",243000,207031.25,15],["2026-03-09",235500,207031.25,15],["2026-03-10",222500,207031.25,15],["2026-03-11",226500,207031.25,15],["2026-03-12",227500,207031.25,15],["2026-03-13",228500,207031.25,15],["2026-03-16",227500,207031.25,11],["2026-03-17",232500,207031.25,11],["2026-03-18",240500,207031.25,11],["2026-03-19",237500,207031.25,11],["2026-03-20",239000,207031.25,11],["2026-03-23",259500,207031.25,11],["2026-03-24",254500,207031.25,11],["2026-03-25",243000,207031.25,11],["2026-03-26",243500,207031.25,11],["2026-03-27",234500,207031.25,11],["2026-03-30",240500,207031.25,11],["2026-03-31",237000,207031.25,11],["2026-04-01",235000,207031.25,11],["2026-04-02",230000,207031.25,11],["2026-04-03",236500,207031.25,11],["2026-04-06",233000,207031.25,11],["2026-04-07",236000,207031.25,11],["2026-04-08",242000,207031.25,11],["2026-04-09",244500,207031.25,11],["2026-04-10",241500,207031.25,11],["2026-04-13",246500,207031.25,11],["2026-04-14",241500,207031.25,11],["2026-04-15",243500,207031.25,11],["2026-04-16",243500,207031.25,11],["2026-04-17",239000,207031.25,11],["2026-04-20",240500,207031.25,11],["2026-04-21",240500,207031.25,11],["2026-04-22",244500,207031.25,11],["2026-04-23",249000,207031.25,11],["2026-04-24",240000,207031.25,11],["2026-04-27",256000,207031.25,11],["2026-04-28",255000,207031.25,11],["2026-04-29",256500,207031.25,11],["2026-04-30",265500,207031.25,11],["2026-05-04",260500,207031.25,11],["2026-05-06",260500,207031.25,11],["2026-05-07",245500,207031.25,11],["2026-05-08",242500,207031.25,11],["2026-05-11",240000,207031.25,11],["2026-05-12",232000,207031.25,11],["2026-05-13",235000,207031.25,11],["2026-05-14",236000,207031.25,11],["2026-05-15",232500,207031.25,11],["2026-05-18",225000,207031.25,11],["2026-05-19",227000,207031.25,11],["2026-05-20",217500,207031.25,11],["2026-05-21",221000,207031.25,11],["2026-05-22",219500,207031.25,11],["2026-05-26",222000,207031.25,11],["2026-05-27",223000,207031.25,11],["2026-05-28",222000,207031.25,11],["2026-05-29",219500,207031.25,11],["2026-06-01",223000,207031.25,11],["2026-06-02",220000,207031.25,11],["2026-06-04",235000,207031.25,11],["2026-06-05",233000,207031.25,11],["2026-06-08",239500,207031.25,11],["2026-06-09",241500,207031.25,11],["2026-06-10",245500,207031.25,11],["2026-06-11",243000,207031.25,11],["2026-06-12",239500,207031.25,11],["2026-06-15",253000,207031.25,11],["2026-06-16",251000,207031.25,11],["2026-06-17",254000,207031.25,11],["2026-06-18",262000,207031.25,11],["2026-06-19",264000,207031.25,11],["2026-06-22",270000,207031.25,11],["2026-06-23",255500,207031.25,11],["2026-06-24",258500,207031.25,11],["2026-06-25",256000,207031.25,11],["2026-06-26",252500,207031.25,11],["2026-06-29",246500,207031.25,11],["2026-06-30",234000,207031.25,11],["2026-07-01",232500,207031.25,11],["2026-07-02",239000,207031.25,11],["2026-07-03",241500,207031.25,11],["2026-07-06",244000,207031.25,11],["2026-07-07",250000,207031.25,11],["2026-07-08",252000,207031.25,11],["2026-07-09",245500,207031.25,11],["2026-07-10",247000,207031.25,11],["2026-07-13",258500,207031.25,11],["2026-07-14",262500,207031.25,11],["2026-07-15",271500,207031.25,11],["2026-07-16",272000,207031.25,11],["2026-07-20",274500,207031.25,11],["2026-07-21",279500,207031.25,11],["2026-07-22",290500,207031.25,11],["2026-07-23",305000,207031.25,11],["2026-07-24",310000,207031.25,11],["2026-07-27",315000,207031.25,11],["2026-07-28",323000,207031.25,11],["2026-07-29",316000,207031.25,11],["2026-07-30",308500,207031.25,11],["2026-07-31",311000,207031.25,11],["2026-08-03",314500,207031.25,11],["2026-08-04",321000,207031.25,11],["2026-08-05",319000,207031.25,11],["2026-08-06",326500,207031.25,11],["2026-08-07",323500,207031.25,11],["2026-08-10",319500,207031.25,11],["2026-08-11",324500,207031.25,11],["2026-08-12",326000,207031.25,11],["2026-08-13",336500,207031.25,11],["2026-08-14",350000,207031.25,11],["2026-08-18",360000,207031.25,11],["2026-08-19",348500,207031.25,11],["2026-08-20",364500,207031.25,11],["2026-08-21",353500,207031.25,11],["2026-08-24",361000,207031.25,11],["2026-08-25",359000,207031.25,11],["2026-08-26",367500,207031.25,11],["2026-08-27",359500,207031.25,11],["2026-08-28",355000,207031.25,11],["2026-08-31",344500,207031.25,11],["2026-09-01",346500,207031.25,11],["2026-09-02",350000,207031.25,11],["2026-09-03",344000,207031.25,11],["2026-09-04",332500,207031.25,11],["2026-09-07",324500,207031.25,11],["2026-09-08",313500,207031.25,11],["2026-09-09",310500,207031.25,11],["2026-09-10",318000,207031.25,11],["2026-09-11",321000,207031.25,11],["2026-09-14",311000,207031.25,11],["2026-09-15",309000,207031.25,11],["2026-09-16",306500,207031.25,11],["2026-09-17",308000,207031.25,11],["2026-09-18",304500,207031.25,11],["2026-09-21",299500,207031.25,11],["2026-09-22",303500,207031.25,11],["2026-09-23",310000,207031.25,11],["2026-09-28",312000,207031.25,11],["2026-09-29",317500,207031.25,11],["2026-09-30",309000,207031.25,11],["2026-10-01",308500,207031.25,11],["2026-10-02",309000,207031.25,11],["2026-10-06",290500,207031.25,11],["2026-10-07",290000,207031.25,11],["2026-10-08",287500,207031.25,11],["2026-10-12",285000,207031.25,11],["2026-10-13",288500,207031.25,11],["2026-10-14",268500,207031.25,11],["2026-10-15",267500,207031.25,11],["2026-10-16",261500,207031.25,11],["2026-10-19",266000,207031.25,11],["2026-10-20",260500,207031.25,11],["2026-10-21",264500,207031.25,11],["2026-10-22",271000,207031.25,11],["2026-10-23",265000,207031.25,11]],"events":[{"d":"2026-03-16","side":"sell","qty":4,"px":227500,"k":"close"}],"label":"SK하이닉스 · 매도 1건만"},"nvda":{"code":"NVDA","name":"엔비디아","cur":"USD","unit":"달러(USD)","src":"일봉(시세 수집)","accounts":["위탁"],"now":{"price":182.65,"avg":128.63,"qty":14},"series":[["2025-09-02",132.09,128.63,17],["2025-09-03",137.6,128.63,17],["2025-09-04",143.48,128.63,17],["2025-09-05",142.77,128.63,17],["2025-09-08",146.29,128.63,17],["2025-09-09",148.91,128.63,17],["2025-09-10",145.26,128.63,17],["2025-09-11",150.14,128.63,17],["2025-09-12",154.43,128.63,17],["2025-09-15",146.2,128.63,17],["2025-09-16",145.82,128.63,17],["2025-09-17",149.93,128.63,17],["2025-09-18",156.75,128.63,17],["2025-09-19",157.36,128.63,17],["2025-09-22",158.99,128.63,17],["2025-09-23",154.8,128.63,17],["2025-09-24",152.72,128.63,17],["2025-09-25",145.86,128.63,17],["2025-09-26",146.28,128.63,17],["2025-09-29",148.41,128.63,17],["2025-09-30",150.65,128.63,17],["2025-10-01",152.31,128.63,17],["2025-10-02",163.27,128.63,17],["2025-10-03",167.36,128.63,17],["2025-10-06",157.01,128.63,17],["2025-10-07",153.72,128.63,17],["2025-10-08",154.9,128.63,17],["2025-10-09",159.77,128.63,17],["2025-10-10",157.85,128.63,17],["2025-10-13",155.52,128.63,17],["2025-10-14",156.54,128.63,17],["2025-10-15",153.49,128.63,17],["2025-10-16",148.05,128.63,17],["2025-10-17",139.19,128.63,17],["2025-10-20",135.29,128.63,17],["2025-10-21",130.67,128.63,17],["2025-10-22",135.51,128.63,17],["2025-10-23",129.31,128.63,17],["2025-10-24",127.11,128.63,17],["2025-10-27",125.96,128.63,17],["2025-10-28",123.49,128.63,17],["2025-10-29",131.33,128.63,17],["2025-10-30",133.61,128.63,17],["2025-10-31",127.95,128.63,17],["2025-11-03",132.8,128.63,17],["2025-11-04",128.88,128.63,17],["2025-11-05",136.25,128.63,17],["2025-11-06",135.42,128.63,17],["2025-11-07",135.07,128.63,17],["2025-11-10",138.42,128.63,17],["2025-11-11",136.69,128.63,17],["2025-11-12",129.97,128.63,17],["2025-11-13",134.6,128.63,17],["2025-11-14",129.07,128.63,17],["2025-11-17",132.6,128.63,17],["2025-11-18",129.45,128.63,17],["2025-11-19",128.59,128.63,17],["2025-11-20",130.04,128.63,17],["2025-11-21",127.27,128.63,17],["2025-11-24",121.64,128.63,17],["2025-11-25",125.34,128.63,17],["2025-11-26",121.81,128.63,17],["2025-11-28",123.23,128.63,17],["2025-12-01",123.45,128.63,17],["2025-12-02",122.85,128.63,17],["2025-12-03",124.13,128.63,17],["2025-12-04",127.33,128.63,17],["2025-12-05",131.52,128.63,17],["2025-12-08",131.48,128.63,17],["2025-12-09",134.01,128.63,17],["2025-12-10",133.67,128.63,17],["2025-12-11",135.72,128.63,17],["2025-12-12",130.27,128.63,17],["2025-12-15",131,128.63,17],["2025-12-16",129.31,128.63,17],["2025-12-17",124.46,128.63,17],["2025-12-18",121.95,128.63,17],["2025-12-19",122.27,128.63,17],["2025-12-22",131.3,128.63,17],["2025-12-23",131.91,128.63,17],["2025-12-24",130.16,128.63,17],["2025-12-26",132.12,128.63,17],["2025-12-29",132.6,128.63,17],["2025-12-30",135.13,128.63,17],["2025-12-31",137.81,128.63,17],["2026-01-02",133.74,128.63,17],["2026-01-05",136.31,128.63,17],["2026-01-06",142.28,128.63,17],["2026-01-07",149.32,128.63,17],["2026-01-08",150.39,128.63,17],["2026-01-09",153.67,128.63,17],["2026-01-12",158.63,128.63,17],["2026-01-13",165.26,128.63,17],["2026-01-14",163.87,128.63,17],["2026-01-15",167.75,128.63,17],["2026-01-16",167.46,128.63,17],["2026-01-20",162.73,128.63,17],["2026-01-21",164.57,128.63,17],["2026-01-22",159.84,128.63,17],["2026-01-23",169.04,128.63,17],["2026-01-26",166.77,128.63,17],["2026-01-27",160.25,128.63,17],["2026-01-28",159.61,128.63,17],["2026-01-29",153.97,128.63,17],["2026-01-30",158.08,128.63,17],["2026-02-02",162.55,128.63,17],["2026-02-03",167.2,128.63,17],["2026-02-04",169.07,128.63,17],["2026-02-05",177.52,128.63,17],["2026-02-06",179.72,128.63,17],["2026-02-09",185.24,128.63,17],["2026-02-10",175.91,128.63,17],["2026-02-11",169.32,128.63,17],["2026-02-12",175.78,128.63,17],["2026-02-13",179.54,128.63,17],["2026-02-17",174.44,128.63,17],["2026-02-18",175.74,128.63,17],["2026-02-19",175.95,128.63,17],["2026-02-20",167.88,128.63,17],["2026-02-23",172.43,128.63,17],["2026-02-24",177.83,128.63,17],["2026-02-25",174.94,128.63,17],["2026-02-26",170.78,128.63,17],["2026-02-27",167.9,128.63,17],["2026-03-02",176.23,128.63,17],["2026-03-03",174.36,128.63,17],["2026-03-04",174.08,128.63,17],["2026-03-05",176.52,128.63,17],["2026-03-06",172.65,128.63,17],["2026-03-09",167.83,128.63,17],["2026-03-10",170.84,128.63,17],["2026-03-11",178.71,128.63,17],["2026-03-12",172.13,128.63,17],["2026-03-13",165.66,128.63,17],["2026-03-16",165.05,128.63,17],["2026-03-17",162.29,128.63,17],["2026-03-18",156.54,128.63,17],["2026-03-19",148.35,128.63,17],["2026-03-20",145.69,128.63,17],["2026-03-23",148.43,128.63,17],["2026-03-24",151.13,128.63,17],["2026-03-25",160.84,128.63,17],["2026-03-26",166.62,128.63,17],["2026-03-27",161.09,128.63,17],["2026-03-30",164.06,128.63,17],["2026-03-31",162.12,128.63,17],["2026-04-01",163.4,128.63,17],["2026-04-02",158.51,128.63,17],["2026-04-06",163.08,128.63,17],["2026-04-07",163.15,128.63,17],["2026-04-08",159.2,128.63,17],["2026-04-09",157.03,128.63,17],["2026-04-10",145.84,128.63,17],["2026-04-13",156.84,128.63,17],["2026-04-14",152.68,128.63,17],["2026-04-15",156.06,128.63,17],["2026-04-16",158.41,128.63,17],["2026-04-17",158.93,128.63,17],["2026-04-20",160.75,128.63,17],["2026-04-21",151.86,128.63,17],["2026-04-22",138.47,128.63,17],["2026-04-23",136.84,128.63,17],["2026-04-24",130.83,128.63,17],["2026-04-27",124.4,128.63,17],["2026-04-28",123.52,128.63,17],["2026-04-29",130.77,128.63,17],["2026-04-30",128.85,128.63,17],["2026-05-01",136.78,128.63,17],["2026-05-04",133.44,128.63,17],["2026-05-05",132.48,128.63,17],["2026-05-06",134.97,128.63,17],["2026-05-07",130.78,128.63,17],["2026-05-08",131.76,128.63,17],["2026-05-11",141.84,128.63,17],["2026-05-12",147.85,128.63,17],["2026-05-13",148.85,128.63,17],["2026-05-14",150.62,128.63,17],["2026-05-15",145.09,128.63,17],["2026-05-18",153.53,128.63,17],["2026-05-19",159.52,128.63,17],["2026-05-20",166,128.63,17],["2026-05-21",166.02,128.63,17],["2026-05-22",167.07,128.63,17],["2026-05-26",174.97,128.63,17],["2026-05-27",168.93,128.63,17],["2026-05-28",172.16,128.63,17],["2026-05-29",166.61,128.63,17],["2026-06-01",168.73,128.63,17],["2026-06-02",165.26,128.63,17],["2026-06-03",172.08,128.63,17],["2026-06-04",179.56,128.63,17],["2026-06-05",173.28,128.63,17],["2026-06-08",170.84,128.63,17],["2026-06-09",172.24,128.63,17],["2026-06-10",173.98,128.63,17],["2026-06-11",166.35,128.63,17],["2026-06-12",168.62,128.63,17],["2026-06-15",168.27,128.63,17],["2026-06-16",177.72,128.63,17],["2026-06-17",166.52,128.63,17],["2026-06-18",153.63,128.63,17],["2026-06-22",149.15,128.63,17],["2026-06-23",149.6,128.63,17],["2026-06-24",146.27,128.63,17],["2026-06-25",145.12,128.63,17],["2026-06-26",143.76,128.63,17],["2026-06-29",148.3,128.63,17],["2026-06-30",148.52,128.63,17],["2026-07-01",141.54,128.63,17],["2026-07-02",143.04,128.63,17],["2026-07-06",143.22,128.63,17],["2026-07-07",143.64,128.63,17],["2026-07-08",146.97,128.63,17],["2026-07-09",148.61,128.63,17],["2026-07-10",143.62,128.63,17],["2026-07-13",145.73,128.63,17],["2026-07-14",143.29,128.63,17],["2026-07-15",140.35,128.63,14],["2026-07-16",135.76,128.63,14],["2026-07-17",140.98,128.63,14],["2026-07-20",135.28,128.63,14],["2026-07-21",129.5,128.63,14],["2026-07-22",132.45,128.63,14],["2026-07-23",137.34,128.63,14],["2026-07-24",133.57,128.63,14],["2026-07-27",126.84,128.63,14],["2026-07-28",121.65,128.63,14],["2026-07-29",119.58,128.63,14],["2026-07-30",122.37,128.63,14],["2026-07-31",125.84,128.63,14],["2026-08-03",125.47,128.63,14],["2026-08-04",125.23,128.63,14],["2026-08-05",124.11,128.63,14],["2026-08-06",127.44,128.63,14],["2026-08-07",125.31,128.63,14],["2026-08-10",132.43,128.63,14],["2026-08-11",136.82,128.63,14],["2026-08-12",142.35,128.63,14],["2026-08-13",145.89,128.63,14],["2026-08-14",142.87,128.63,14],["2026-08-17",135.04,128.63,14],["2026-08-18",129.68,128.63,14],["2026-08-19",133.64,128.63,14],["2026-08-20",131.32,128.63,14],["2026-08-21",125.47,128.63,14],["2026-08-24",121.69,128.63,14],["2026-08-25",122.91,128.63,14],["2026-08-26",126.47,128.63,14],["2026-08-27",125.86,128.63,14],["2026-08-28",128.61,128.63,14],["2026-08-31",124.45,128.63,14],["2026-09-01",126.12,128.63,14],["2026-09-02",131.25,128.63,14],["2026-09-03",135.13,128.63,14],["2026-09-04",139.05,128.63,14],["2026-09-08",140.55,128.63,14],["2026-09-09",148.66,128.63,14],["2026-09-10",150.17,128.63,14],["2026-09-11",157.73,128.63,14],["2026-09-14",163.04,128.63,14],["2026-09-15",162.87,128.63,14],["2026-09-16",161.44,128.63,14],["2026-09-17",164.04,128.63,14],["2026-09-18",166.56,128.63,14],["2026-09-21",161.46,128.63,14],["2026-09-22",170.37,128.63,14],["2026-09-23",181.19,128.63,14],["2026-09-24",192.88,128.63,14],["2026-09-25",191.94,128.63,14],["2026-09-28",204.44,128.63,14],["2026-09-29",202.81,128.63,14],["2026-09-30",210.37,128.63,14],["2026-10-01",205.42,128.63,14],["2026-10-02",209.14,128.63,14],["2026-10-05",203.68,128.63,14],["2026-10-06",207.58,128.63,14],["2026-10-07",215.9,128.63,14],["2026-10-08",215.02,128.63,14],["2026-10-09",221.16,128.63,14],["2026-10-12",223.91,128.63,14],["2026-10-13",217.6,128.63,14],["2026-10-14",206.41,128.63,14],["2026-10-15",198.84,128.63,14],["2026-10-16",200,128.63,14],["2026-10-19",197.28,128.63,14],["2026-10-20",186.27,128.63,14],["2026-10-21",186.19,128.63,14],["2026-10-22",182.65,128.63,14]],"events":[{"d":"2026-07-15","side":"sell","qty":3,"px":143.29,"k":"close"}],"label":"엔비디아 · 매도 1건 · 달러"},"dense":{"code":"069500","name":"KODEX 200","cur":"KRW","unit":"원/주","src":"일봉(시세 수집)","accounts":["ISA","연금저축(세공)","연금저축(안세공)"],"now":{"price":38215,"avg":31388.72,"qty":209},"series":[["2025-09-01",29415,30922.04,143],["2025-09-02",29470,30922.04,143],["2025-09-03",29515,30922.04,143],["2025-09-04",29350,30922.04,143],["2025-09-05",29800,30922.04,143],["2025-09-08",30040,30922.04,143],["2025-09-09",30150,30922.04,143],["2025-09-10",30445,30899.78,150],["2025-09-11",30515,30899.78,150],["2025-09-12",30495,30899.78,150],["2025-09-15",31175,30899.78,150],["2025-09-16",31085,30899.78,150],["2025-09-17",30950,30899.78,150],["2025-09-18",30845,30899.78,150],["2025-09-19",30590,30899.78,150],["2025-09-22",30410,30899.78,150],["2025-09-23",30640,30899.78,150],["2025-09-24",29890,30899.78,150],["2025-09-25",29835,30899.78,150],["2025-09-26",29810,30899.78,150],["2025-09-29",30205,30899.78,150],["2025-09-30",30355,30899.78,150],["2025-10-01",30695,30899.78,150],["2025-10-02",30840,30899.78,150],["2025-10-10",31005,30904.47,157],["2025-10-13",31235,30904.47,157],["2025-10-14",31125,30904.47,157],["2025-10-15",31225,30904.47,157],["2025-10-16",31340,30904.47,157],["2025-10-17",31050,30904.47,157],["2025-10-20",30850,30904.47,157],["2025-10-21",30405,30904.47,157],["2025-10-22",30670,30904.47,157],["2025-10-23",30885,30904.47,157],["2025-10-24",30530,30904.47,157],["2025-10-27",31005,30904.47,157],["2025-10-28",30615,30904.47,157],["2025-10-29",30025,30904.47,157],["2025-10-30",30370,30904.47,157],["2025-10-31",31000,30904.47,157],["2025-11-03",30755,30904.47,157],["2025-11-04",31170,30904.47,157],["2025-11-05",31185,30904.47,157],["2025-11-06",31705,30904.47,157],["2025-11-07",31635,30904.47,157],["2025-11-10",31090,30912.39,164],["2025-11-11",31075,30912.39,164],["2025-11-12",31860,30912.39,164],["2025-11-13",31610,30912.39,164],["2025-11-14",31960,30912.39,164],["2025-11-17",31865,30912.39,164],["2025-11-18",32045,30912.39,164],["2025-11-19",32215,30912.39,164],["2025-11-20",32545,30912.39,164],["2025-11-21",32440,30912.39,164],["2025-11-24",32805,30912.39,164],["2025-11-25",32455,30912.39,164],["2025-11-26",31820,30912.39,164],["2025-11-27",31720,30912.39,164],["2025-11-28",31400,30912.39,164],["2025-12-01",31955,30912.39,164],["2025-12-02",31845,30912.39,164],["2025-12-03",31375,30912.39,164],["2025-12-04",31720,30912.39,164],["2025-12-05",31260,30912.39,164],["2025-12-08",30375,30912.39,164],["2025-12-09",31120,30912.39,164],["2025-12-10",31465,30935.01,171],["2025-12-11",31075,30935.01,171],["2025-12-12",31235,30935.01,171],["2025-12-15",30850,30935.01,171],["2025-12-16",30665,30935.01,171],["2025-12-17",30665,30935.01,171],["2025-12-18",30420,30935.01,171],["2025-12-19",30135,30935.01,171],["2025-12-22",31145,30935.01,171],["2025-12-23",30550,30935.01,171],["2025-12-24",30905,30935.01,171],["2025-12-26",30760,30935.01,171],["2025-12-29",30340,30935.01,171],["2025-12-30",30000,30935.01,171],["2026-01-02",30210,30935.01,171],["2026-01-05",29900,30935.01,171],["2026-01-06",29620,30935.01,171],["2026-01-07",29765,30935.01,171],["2026-01-08",30065,30935.01,171],["2026-01-09",30655,30935.01,171],["2026-01-12",30645,30923.61,178],["2026-01-13",30560,30923.61,178],["2026-01-14",30570,30923.61,178],["2026-01-15",30845,30923.61,178],["2026-01-16",30740,30923.61,178],["2026-01-19",31515,30923.61,178],["2026-01-20",31695,30923.61,178],["2026-01-21",31900,30923.61,178],["2026-01-22",31640,30923.61,178],["2026-01-23",31945,30923.61,178],["2026-01-26",31760,30923.61,178],["2026-01-27",31715,30923.61,178],["2026-01-28",31100,30923.61,178],["2026-01-29",30865,30923.61,178],["2026-01-30",31095,30923.61,178],["2026-02-02",30700,30923.61,178],["2026-02-03",30745,30923.61,178],["2026-02-04",30665,30923.61,178],["2026-02-05",30310,30923.61,178],["2026-02-06",30285,30923.61,178],["2026-02-09",30730,30923.61,178],["2026-02-10",31030,30927.63,185],["2026-02-11",30960,30927.63,185],["2026-02-12",30475,30927.63,185],["2026-02-13",30995,30927.63,185],["2026-02-19",31355,30927.63,185],["2026-02-20",31170,30927.63,185],["2026-02-23",31140,30927.63,185],["2026-02-24",31785,30927.63,185],["2026-02-25",31595,30927.63,185],["2026-02-26",31805,30927.63,185],["2026-02-27",31370,30927.63,185],["2026-03-03",31180,30927.63,185],["2026-03-04",31115,30927.63,185],["2026-03-05",30355,30927.63,185],["2026-03-06",29990,30927.63,185],["2026-03-09",29770,30927.63,185],["2026-03-10",29615,30879.78,192],["2026-03-11",29545,30879.78,192],["2026-03-12",29370,30879.78,192],["2026-03-13",29665,30879.78,192],["2026-03-16",30055,30879.78,192],["2026-03-17",30255,30879.78,192],["2026-03-18",30225,30879.78,192],["2026-03-19",30320,30879.78,192],["2026-03-20",30155,30879.78,192],["2026-03-23",31055,30879.78,192],["2026-03-24",31025,30879.78,192],["2026-03-25",31220,30879.78,192],["2026-03-26",31475,30879.78,192],["2026-03-27",31175,30879.78,192],["2026-03-30",31010,30879.78,192],["2026-03-31",30960,30879.78,192],["2026-04-01",31270,30879.78,192],["2026-04-02",31290,30879.78,192],["2026-04-03",31200,30879.78,192],["2026-04-06",31250,30879.78,192],["2026-04-07",30940,30879.78,192],["2026-04-08",31075,30879.78,192],["2026-04-09",31205,30879.78,192],["2026-04-10",30955,30882.42,199],["2026-04-13",31585,30882.42,199],["2026-04-14",31030,30882.42,199],["2026-04-15",31185,30882.42,199],["2026-04-16",30910,30882.42,199],["2026-04-17",30850,30882.42,199],["2026-04-20",30925,30882.42,199],["2026-04-21",30855,30882.42,199],["2026-04-22",30695,30882.42,199],["2026-04-23",30755,30882.42,199],["2026-04-24",30995,30882.42,199],["2026-04-27",31185,30882.42,199],["2026-04-28",30970,30882.42,199],["2026-04-29",30755,30882.42,199],["2026-04-30",30695,30882.42,199],["2026-05-04",30400,30882.42,199],["2026-05-06",30115,30882.42,199],["2026-05-07",30220,30882.42,199],["2026-05-08",30105,30882.42,199],["2026-05-11",29900,30849.04,206],["2026-05-12",29630,30849.04,206],["2026-05-13",29480,30849.04,206],["2026-05-14",29290,30849.04,206],["2026-05-15",29220,30849.04,206],["2026-05-18",29120,30849.04,206],["2026-05-19",29370,30849.04,206],["2026-05-20",29250,30849.04,206],["2026-05-21",29275,30849.04,206],["2026-05-22",29295,30849.04,206],["2026-05-26",28915,30849.04,206],["2026-05-27",29230,30849.04,206],["2026-05-28",29515,30849.04,206],["2026-05-29",29300,30849.04,206],["2026-06-01",29630,30849.04,206],["2026-06-02",29825,30849.04,206],["2026-06-04",30090,30849.04,206],["2026-06-05",30235,30849.04,206],["2026-06-08",30805,30849.04,206],["2026-06-09",31335,30849.04,206],["2026-06-10",32015,30887.36,213],["2026-06-11",31785,30887.36,213],["2026-06-12",31470,30887.36,213],["2026-06-15",32120,30914.42,187],["2026-06-16",32010,30914.42,187],["2026-06-17",31945,30914.42,187],["2026-06-18",32250,30914.42,187],["2026-06-19",32355,30914.42,187],["2026-06-22",32575,30914.42,187],["2026-06-23",32790,30914.42,187],["2026-06-24",32720,30914.42,187],["2026-06-25",32375,30914.42,187],["2026-06-26",32855,30914.42,187],["2026-06-29",32475,30914.42,187],["2026-06-30",31805,30914.42,187],["2026-07-01",32105,30914.42,187],["2026-07-02",31785,30914.42,187],["2026-07-03",32030,30914.42,187],["2026-07-06",31565,30914.42,187],["2026-07-07",31710,30914.42,187],["2026-07-08",31635,30914.42,187],["2026-07-09",31470,30914.42,187],["2026-07-10",31585,30938.62,194],["2026-07-13",32470,30938.62,194],["2026-07-14",33020,30938.62,194],["2026-07-15",33610,30938.62,194],["2026-07-16",33570,30938.62,194],["2026-07-20",33840,30938.62,194],["2026-07-21",33770,30938.62,194],["2026-07-22",34055,30938.62,194],["2026-07-23",34295,30938.62,194],["2026-07-24",34475,30938.62,194],["2026-07-27",34880,30938.62,194],["2026-07-28",35600,30938.62,194],["2026-07-29",35330,30938.62,194],["2026-07-30",34970,30938.62,194],["2026-07-31",35890,30938.62,194],["2026-08-03",35325,30938.62,194],["2026-08-04",35770,30938.62,194],["2026-08-05",35290,30938.62,194],["2026-08-06",35650,30938.62,194],["2026-08-07",35765,30938.62,194],["2026-08-10",35750,31059.51,199],["2026-08-11",35750,31059.51,199],["2026-08-12",36870,31059.51,199],["2026-08-13",36830,31059.51,199],["2026-08-14",37720,31059.51,199],["2026-08-18",37735,31059.51,199],["2026-08-19",36870,31059.51,199],["2026-08-20",36815,31059.51,199],["2026-08-21",36215,31059.51,199],["2026-08-24",36540,31059.51,199],["2026-08-25",36340,31059.51,199],["2026-08-26",36330,31059.51,199],["2026-08-27",36200,31059.51,199],["2026-08-28",35715,31059.51,199],["2026-08-31",35395,31059.51,199],["2026-09-01",35660,31059.51,199],["2026-09-02",36390,31059.51,199],["2026-09-03",36095,31059.51,199],["2026-09-04",35250,31059.51,199],["2026-09-07",35670,31059.51,199],["2026-09-08",35340,31059.51,199],["2026-09-09",35175,31059.51,199],["2026-09-10",35895,31178.02,204],["2026-09-11",36245,31178.02,204],["2026-09-14",36295,31178.02,204],["2026-09-15",35960,31178.02,204],["2026-09-16",35985,31178.02,204],["2026-09-17",37015,31178.02,204],["2026-09-18",36555,31178.02,204],["2026-09-21",36420,31178.02,204],["2026-09-22",37420,31178.02,204],["2026-09-23",38105,31178.02,204],["2026-09-28",38510,31178.02,204],["2026-09-29",38870,31178.02,204],["2026-09-30",39210,31178.02,204],["2026-10-01",38805,31178.02,204],["2026-10-02",39375,31178.02,204],["2026-10-06",39280,31178.02,204],["2026-10-07",39535,31178.02,204],["2026-10-08",40400,31178.02,204],["2026-10-12",39985,31388.72,209],["2026-10-13",39760,31388.72,209],["2026-10-14",38275,31388.72,209],["2026-10-15",38100,31388.72,209],["2026-10-16",37775,31388.72,209],["2026-10-19",38210,31388.72,209],["2026-10-20",38550,31388.72,209],["2026-10-21",38645,31388.72,209],["2026-10-22",38715,31388.72,209],["2026-10-23",38215,31388.72,209]],"events":[{"d":"2025-09-10","side":"buy","qty":7,"px":30445,"k":"est"},{"d":"2025-10-10","side":"buy","qty":7,"px":31005,"k":"est"},{"d":"2025-11-10","side":"buy","qty":7,"px":31090,"k":"est"},{"d":"2025-11-24","side":"sell","qty":5,"px":32805,"k":"close"},{"d":"2025-12-10","side":"buy","qty":7,"px":31465,"k":"est"},{"d":"2026-01-12","side":"buy","qty":7,"px":30645,"k":"est"},{"d":"2026-01-19","side":"buy","qty":12,"px":31515,"k":"close"},{"d":"2026-01-20","side":"buy","qty":4,"px":31695,"k":"close"},{"d":"2026-02-10","side":"buy","qty":7,"px":31030,"k":"est"},{"d":"2026-03-10","side":"buy","qty":7,"px":29615,"k":"est"},{"d":"2026-04-10","side":"buy","qty":7,"px":30955,"k":"est"},{"d":"2026-04-20","side":"sell","qty":12,"px":30925,"k":"close"},{"d":"2026-05-11","side":"buy","qty":7,"px":29900,"k":"est"},{"d":"2026-06-10","side":"buy","qty":7,"px":32015,"k":"est"},{"d":"2026-06-15","side":"sell","qty":26,"px":32120,"k":"close"},{"d":"2026-07-10","side":"buy","qty":7,"px":31585,"k":"est"},{"d":"2026-08-10","side":"buy","qty":5,"px":35750,"k":"est"},{"d":"2026-08-20","side":"buy","qty":3,"px":36815,"k":"close"},{"d":"2026-08-20","side":"sell","qty":10,"px":36815,"k":"close"},{"d":"2026-09-01","side":"buy","qty":2,"px":35660,"k":"close"},{"d":"2026-09-08","side":"buy","qty":2,"px":35340,"k":"close"},{"d":"2026-09-10","side":"buy","qty":5,"px":35895,"k":"est"},{"d":"2026-09-15","side":"buy","qty":2,"px":35960,"k":"close"},{"d":"2026-09-22","side":"sell","qty":6,"px":37420,"k":"close"},{"d":"2026-10-06","side":"sell","qty":8,"px":39280,"k":"close"},{"d":"2026-10-12","side":"buy","qty":5,"px":39985,"k":"est"},{"d":"2026-10-19","side":"buy","qty":20,"px":38210,"k":"close"}],"label":"합성 밀집 27건","synth":true}}};
+const $ = (s, r = document) => r.querySelector(s);
+const Q = new URLSearchParams(location.search);
+const pick = (list, v, d) => (list.some(([k]) => k === v) ? v : d);
+const THEMES = [["light", "라이트"], ["dark", "다크"]], SIGNS = [["kr", "kr"], ["global", "global"]];
+const CHARTS = [["A", "A 현행"], ["B", "B 방향 핀"], ["C", "C 매매 띠"], ["D", "D 띠 + 체결점"]];
+const TABLES = [["1", "1 현행 칩"], ["2", "2 칩 + 부호 수량"], ["3", "3 수량 막대"]];
+const SETS = Object.entries(DATA.sets).map(([k, s]) => [k, s.label]);
+const PERS = [["hold", "보유기간"], ["3m", "3개월"], ["1m", "1개월"]];
+const VIEWS = [["normal", "정상"], ["gray", "회색조"], ["protan", "제1색각"], ["deutan", "제2색각"], ["tritan", "제3색각"]];
+const REC = { C: 1, "2": 1 };
+const st = {
+  theme: pick(THEMES, Q.get("theme"), "light"), sign: pick(SIGNS, Q.get("sign"), "kr"), c: pick(CHARTS, Q.get("c"), "C"),
+  t: pick(TABLES, Q.get("t"), "2"), set: pick(SETS, Q.get("d"), "kodex"), per: pick(PERS, Q.get("p"), "hold"), view: pick(VIEWS, Q.get("v"), "normal"),
+};
+const MIN = "−", DAY = 864e5;
+const T = (iso) => Date.parse(iso + "T00:00:00Z");
+const ymd = (iso) => `${iso.slice(2, 4)}.${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
+const mdd = (iso) => `${iso.slice(5, 7)}/${iso.slice(8, 10)}`;
+const pxf = (v, S) => (S.cur === "USD" ? "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Math.round(v).toLocaleString("ko-KR") + "원");
+const axf = (v, S) => (S.cur === "USD" ? "$" + Math.round(v) : v >= 1e5 ? Math.round(v / 1e4) + "만" : Math.round(v).toLocaleString("ko-KR"));
+const amtf = (v, S) => (S.cur === "USD" ? "$" + v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : (v / 1e4).toFixed(1) + "만");
+const pct = (r) => `${r > 0 ? "▲ +" : r < 0 ? "▼ " + MIN : ""}${Math.abs(r * 100).toFixed(2)}%`;
+const dirc = (r) => (r > 0 ? "up" : r < 0 ? "dn" : "");
+const sideW = (s) => (s === "sell" ? "매도" : "매수");
+
+/* ── 모델: 기간 자르기 · 축 · 매매 위치 ── */
+function model(S, per, v, W) {
+  const all = S.series, lastD = all[all.length - 1][0];
+  const back = per === "3m" ? 92 : per === "1m" ? 31 : null;
+  const from = back ? new Date(T(lastD) - back * DAY).toISOString().slice(0, 10) : all[0][0];
+  const pts = all.filter((p) => p[0] >= from);
+  const lane = v === "C" || v === "D";
+  const H = 200, m = { l: 46, r: 62, t: 10 }, pb = lane ? 140 : 178;
+  const padY = v === "B" ? 24 : 4;
+  const xL = m.l, xR = W - m.r, t0 = T(pts[0][0]), t1 = T(pts[pts.length - 1][0]), span = t1 - t0;
+  const X = (d) => xL + ((T(d) - t0) / (span || 1)) * (xR - xL);
+  const avg = S.now.avg;
+  let lo = Math.min(avg, ...pts.map((p) => p[1])), hi = Math.max(avg, ...pts.map((p) => p[1]));
+  const ticks = nice(lo, hi);
+  lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+  const y0 = m.t + padY, y1 = pb - padY;
+  const Y = (val) => y0 + ((hi - val) / (hi - lo || 1)) * (y1 - y0);
+  const idxOn = (d) => { const i = pts.findIndex((p) => p[0] >= d); return i < 0 ? pts.length - 1 : i; };
+  const evs = S.events.filter((e) => e.d >= pts[0][0] && e.d <= lastD).map((e) => { const i = idxOn(e.d); return { ...e, i, x: X(pts[i][0]), y: Y(pts[i][1]), amt: e.qty * e.px }; });
+  return { S, pts, H, m, pb, xL, xR, X, Y, ticks, span, evs, lane, avg, lastD };
+}
+function nice(lo, hi) {
+  const raw = (hi - lo) / 3 || 1, p = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((k) => k * p).find((s) => s >= raw);
+  const out = []; for (let v = Math.floor(lo / step) * step; v <= hi + step * 0.001; v += step) out.push(+v.toFixed(6));
+  if (out[out.length - 1] < hi) out.push(out[out.length - 1] + step);
+  return out;
+}
+/* 묶음: A · B 는 100일 넘는 기간에 같은 달 · 같은 방향을 하나로(현행 groupEvents), C · D 띠는 4px 안 같은 방향을 합친다 */
+function groupMonth(evs, on) {
+  if (!on) return evs.map((e) => ({ ...e, n: 1, items: [e] }));
+  const g = new Map();
+  evs.forEach((e) => { const k = e.d.slice(0, 7) + "|" + e.side; const o = g.get(k) || { ...e, qty: 0, amt: 0, n: 0, items: [] }; o.qty += e.qty; o.amt += e.amt; o.n++; o.items.push(e); g.set(k, o); });
+  return [...g.values()];
+}
+function groupPx(evs) {
+  const out = [];
+  ["buy", "sell"].forEach((s) => evs.filter((e) => e.side === s).sort((a, b) => a.x - b.x).forEach((e) => {
+    const last = out.filter((o) => o.side === s).pop();
+    if (last && e.x - last.x1 < 4) { last.amt += e.amt; last.qty += e.qty; last.n++; last.items.push(e); last.x1 = e.x; last.x = (last.x0 + last.x1) / 2; }
+    else out.push({ ...e, n: 1, items: [e], x0: e.x, x1: e.x });
+  }));
+  return out;
+}
+
+/* ── 차트 SVG ── */
+function chartSvg(M, v, hl, id) {
+  const { S, pts, H, m, pb, xL, xR, X, Y, ticks, span, evs, avg } = M;
+  const yRef = Y(avg), W = xR + m.r;
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  const area = `${line}L${X(pts[pts.length - 1][0]).toFixed(1)},${yRef.toFixed(1)}L${X(pts[0][0]).toFixed(1)},${yRef.toFixed(1)}Z`;
+  const yMin = Math.min(...pts.map((p) => Y(p[1]))), yMax = Math.max(...pts.map((p) => Y(p[1])));
+  const hlD = hl?.d, hlI = hl?.i;
+  let s = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>
+    <clipPath id="cu${id}"><rect x="0" y="0" width="${W}" height="${yRef}"/></clipPath>
+    <clipPath id="cd${id}"><rect x="0" y="${yRef}" width="${W}" height="${H - yRef}"/></clipPath>
+    <linearGradient id="gu${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${yMin}" x2="0" y2="${yRef}"><stop offset="0" style="stop-color:var(--rise);stop-opacity:var(--price-area-op,.16)"/><stop offset="1" style="stop-color:var(--rise);stop-opacity:0"/></linearGradient>
+    <linearGradient id="gd${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${yMax}" x2="0" y2="${yRef}"><stop offset="0" style="stop-color:var(--fall);stop-opacity:var(--price-area-op,.16)"/><stop offset="1" style="stop-color:var(--fall);stop-opacity:0"/></linearGradient></defs>`;
+  ticks.forEach((t) => { const y = Y(t); if (y < m.t - 1 || y > pb + 1) return; s += `<line class="grid-l" x1="${xL}" x2="${xR}" y1="${y}" y2="${y}"/><text class="ax" x="${xL - 8}" y="${y + 4}" text-anchor="end">${axf(t, S)}</text>`; });
+  s += `<line class="base" x1="${xL}" x2="${xR}" y1="${pb}" y2="${pb}"/>`;
+  // x 눈금: 40일 이하 월요일 MM/DD, 그 이상 매월 1일(200일 넘으면 격월)
+  const xt = []; const long = span > 40 * DAY, bi = span > 200 * DAY;
+  pts.forEach((p, i) => { if (!i) return; const prev = pts[i - 1][0]; if (long ? p[0].slice(0, 7) !== prev.slice(0, 7) && (!bi || +p[0].slice(5, 7) % 2 === 1) : new Date(T(p[0])).getUTCDay() === 1) xt.push(p[0]); });
+  xt.forEach((d) => { const mo = +d.slice(5, 7); s += `<text class="ax" x="${X(d)}" y="${H - 6}" text-anchor="middle">${long ? (mo === 1 ? `'${d.slice(2, 4)}.` : "") + mo + "월" : mdd(d)}</text>`; });
+  if (yMin < yRef - 1) s += `<path class="area" d="${area}" fill="url(#gu${id})" clip-path="url(#cu${id})"/>`;
+  if (yMax > yRef + 1) s += `<path class="area" d="${area}" fill="url(#gd${id})" clip-path="url(#cd${id})"/>`;
+  s += `<line class="ref" x1="${xL}" x2="${xR}" y1="${yRef}" y2="${yRef}"/>`;
+  s += `<path class="ln ln-up" d="${line}" clip-path="url(#cu${id})"/><path class="ln ln-dn" d="${line}" clip-path="url(#cd${id})"/>`;
+  const on = (g) => hlD != null && g.items.some((e) => e.d === hlD);
+  const dimAll = hlD != null && evs.some((e) => e.d === hlD);
+  const cls = (g) => (dimAll && !on(g) ? " dim" : "");
+  if (v === "A") {
+    groupMonth(evs, span > 100 * DAY).forEach((g) => {
+      const r = g.n > 1 ? 5.5 : 4;
+      s += g.side === "sell" ? `<rect class="ev-sell${cls(g)}" x="${g.x - r}" y="${g.y - r}" width="${r * 2}" height="${r * 2}" rx="1"/>` : `<circle class="ev-buy${cls(g)}" cx="${g.x}" cy="${g.y}" r="${r}"/>`;
+      if (on(g)) s += `<circle class="sel-ring" cx="${g.x}" cy="${g.y}" r="${r + 3}"/>`;
+    });
+  } else if (v === "B") {
+    groupMonth(evs, span > 100 * DAY).forEach((g) => {
+      const up = g.side === "sell", L = 14, hs = g.n > 1 ? 9 : 7;
+      const y2 = up ? g.y - 3 - L : g.y + 3 + L, hy = up ? y2 - hs : y2;
+      s += `<g class="${cls(g).trim()}"><line class="pin-stem" x1="${g.x}" x2="${g.x}" y1="${up ? g.y - 3 : g.y + 3}" y2="${y2}"/><circle class="pin-anchor" cx="${g.x}" cy="${g.y}" r="2.5"/>`;
+      s += `<rect class="${up ? "pin-sell" : "pin-buy"}" x="${g.x - hs / 2}" y="${hy}" width="${hs}" height="${hs}" rx="2"/></g>`;
+      if (on(g)) s += `<rect class="sel-ring" x="${g.x - hs / 2 - 3}" y="${hy - 3}" width="${hs + 6}" height="${hs + 6}" rx="4"/>`;
+    });
+  } else {
+    const mid = 160, half = 16, gs = groupPx(evs), mx = Math.max(1, ...gs.map((g) => g.amt));
+    s += `<line class="lane-base" x1="${xL}" x2="${xR}" y1="${mid}" y2="${mid}"/><text class="ax-ui" x="${xL - 8}" y="${mid - 4}" text-anchor="end">매수</text><text class="ax-ui" x="${xL - 8}" y="${mid + 12}" text-anchor="end">매도</text>`;
+    if (v === "D") evs.forEach((e) => { s += `<circle class="tdot${dimAll && e.d !== hlD ? " dim" : ""}" cx="${e.x}" cy="${e.y}" r="2.5"/>`; });
+    gs.forEach((g) => {
+      const h = Math.max(3, (g.amt / mx) * half), w = Math.max(3, g.x1 - g.x0 + 3), x = g.x0 - 1.5;
+      s += g.side === "buy" ? `<rect class="bar-buy${cls(g)}" x="${x}" y="${mid - 1 - h}" width="${w}" height="${h}" rx="1"/>` : `<rect class="bar-sell${cls(g)}" x="${x}" y="${mid + 1}" width="${w}" height="${h}" rx="1"/>`;
+    });
+    if (hlD != null) evs.filter((e) => e.d === hlD).slice(0, 1).forEach((e) => { s += `<line class="guide" x1="${e.x}" x2="${e.x}" y1="${mid - half - 2}" y2="${e.y + 4}"/><circle class="sel-ring" cx="${e.x}" cy="${e.y}" r="4"/>`; });
+  }
+  // 끝값 점 · 알약, 평단 알약
+  const last = pts[pts.length - 1], yc = Y(last[1]), upNow = last[1] >= avg;
+  let dc = 0; if (Math.abs(yc - yRef) < 20) dc = yc <= yRef ? -10 : 10;
+  s += `<circle class="${upNow ? "end-up" : "end-dn"}" cx="${X(last[0])}" cy="${yc}" r="4"/>`;
+  s += `<g class="pill ${upNow ? "pill-up" : "pill-dn"}"><rect x="${xR + 4}" y="${yc - 9 + dc}" width="${m.r - 4}" height="18" rx="9"/><text x="${xR + 4 + (m.r - 4) / 2}" y="${yc + 4 + dc}" text-anchor="middle">${axf(last[1], S)}</text></g>`;
+  s += `<g class="pill pill-ref"><rect x="${xR + 4}" y="${yRef - 9 - dc}" width="${m.r - 4}" height="18" rx="9"/><text x="${xR + 4 + (m.r - 4) / 2}" y="${yRef + 4 - dc}" text-anchor="middle">평단 ${axf(avg, S)}</text></g>`;
+  if (hlI != null && hl.scrub) {
+    const p = pts[hlI], x = X(p[0]), fx = Math.min(Math.max(x - 26, xL), xR - 52), fy = M.lane ? H - 19 : pb + 4;
+    s += `<line class="cross" x1="${x}" x2="${x}" y1="${m.t}" y2="${M.lane ? 177 : pb}"/><circle class="dot" cx="${x}" cy="${Y(p[1])}" r="4"/>`;
+    s += `<g class="flag"><rect x="${fx}" y="${fy}" width="52" height="18" rx="4"/><text x="${fx + 26}" y="${fy + 13}" text-anchor="middle">${ymd(p[0])}</text></g>`;
+  }
+  return s + "</svg>";
+}
+function legendHtml(M, v) {
+  const hasB = M.evs.some((e) => e.side === "buy"), hasS = M.evs.some((e) => e.side === "sell");
+  const sw = (inner) => `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">${inner}</svg>`;
+  let h = `<span>${sw('<line x1="1" x2="13" y1="7" y2="7" style="stroke:var(--rise);stroke-width:1.75"/>')}종가(평단 위 · 아래)</span><span>${sw('<line class="ref" x1="1" x2="13" y1="7" y2="7"/>')}내 평단</span>`;
+  if (v === "A") {
+    if (hasB) h += `<span>${sw('<circle class="ev-buy" cx="7" cy="7" r="4"/>')}매수</span>`;
+    if (hasS) h += `<span>${sw('<rect class="ev-sell" x="3" y="3" width="8" height="8" rx="1"/>')}매도</span>`;
+  } else if (v === "B") {
+    if (hasB) h += `<span>${sw('<circle class="pin-anchor" cx="7" cy="2.5" r="2"/><line class="pin-stem" x1="7" x2="7" y1="4.5" y2="8"/><rect class="pin-buy" x="3.5" y="7.5" width="7" height="6" rx="2"/>')}매수 · 선 아래</span>`;
+    if (hasS) h += `<span>${sw('<circle class="pin-anchor" cx="7" cy="11.5" r="2"/><line class="pin-stem" x1="7" x2="7" y1="6" y2="9.5"/><rect class="pin-sell" x="3.5" y="1" width="7" height="6" rx="2"/>')}매도 · 선 위</span>`;
+  } else {
+    if (hasB) h += `<span>${sw('<line class="lane-base" x1="0" x2="14" y1="9" y2="9"/><rect class="bar-buy" x="5" y="1" width="4" height="7" rx="1"/>')}매수</span>`;
+    if (hasS) h += `<span>${sw('<line class="lane-base" x1="0" x2="14" y1="5" y2="5"/><rect class="bar-sell" x="5" y="6" width="4" height="7" rx="1"/>')}매도</span>`;
+    h += `<span>${sw('<line class="lane-base" x1="0" x2="14" y1="12" y2="12"/><rect class="bar-buy" x="2" y="8" width="3" height="3" rx="1"/><rect class="bar-buy" x="8" y="2" width="3" height="9" rx="1"/>')}매매 금액</span>`;
+    if (v === "D") h += `<span>${sw('<circle class="tdot" cx="7" cy="7" r="3"/>')}체결일 종가</span>`;
+  }
+  if (M.S.unit) h += `<span>단위 ${M.S.unit}</span>`;
+  return h;
+}
+
+/* ── 매매 표 ── */
+function tableHtml(M, t, hlD) {
+  const S = M.S, ev = [...S.events].sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, 5), u = "주";
+  const nB = S.events.filter((e) => e.side === "buy").length, nS = S.events.length - nB;
+  const star = (e) => (e.k === "close" ? " *" : "");
+  const cap = `<caption class="sr">${S.name} 최근 매매 ${ev.length}건, 매수 ${nB}건, 매도 ${nS}건</caption>`;
+  const chip = (e) => `<span class="side ${e.side === "sell" ? "s" : "b"}">${sideW(e.side)}</span>`;
+  const mq = Math.max(...ev.map((e) => e.qty));
+  let head, row;
+  if (t === "1") {
+    head = `<col style="width:84px"><col style="width:60px"><col><col style="width:120px"><thead><tr><th>날짜</th><th>구분</th><th class="r">수량</th><th class="r">가격</th></tr></thead>`;
+    row = (e) => `<td class="n">${ymd(e.d)}</td><td>${chip(e)}</td><td class="r n">${e.qty}${u}</td><td class="r n">${pxf(e.px, S)}${star(e)}</td>`;
+  } else if (t === "2") {
+    head = `<col style="width:76px"><col style="width:56px"><col><col style="width:104px"><col style="width:76px"><thead><tr><th>날짜</th><th>구분</th><th class="r">수량</th><th class="r">가격</th><th class="r">금액</th></tr></thead>`;
+    row = (e) => `<td class="n">${ymd(e.d)}</td><td>${chip(e)}</td><td class="r n">${e.side === "sell" ? MIN : "+"}${e.qty}${u}</td><td class="r n">${pxf(e.px, S)}${star(e)}</td><td class="r n">${amtf(e.qty * e.px, S)}</td>`;
+  } else {
+    head = `<col style="width:84px"><col><col style="width:120px"><thead><tr><th>날짜</th><th>매도 · 매수 수량</th><th class="r">가격</th></tr></thead>`;
+    row = (e) => { const w = Math.max(2, (e.qty / mq) * 31); return `<td class="n">${ymd(e.d)}</td><td><span class="qd"><span class="tr" aria-hidden="true"><i class="${e.side === "sell" ? "s" : "b"}" style="width:${w}px"></i></span><span class="n">${sideW(e.side)} ${e.qty}${u}</span></span></td><td class="r n">${pxf(e.px, S)}${star(e)}</td>`; };
+  }
+  const aux = t === "2" ? `보유기간 ${S.events.length}건 · 매수 ${nB} · 매도 ${nS}` : `보유기간 ${S.events.length}건`;
+  return `<div class="sec"><h3>매매<span class="aux">${aux}</span><a href="#" onclick="return false">매매 ›</a></h3>`
+    + (ev.length ? `<table class="tx">${cap}${head}<tbody>${ev.map((e) => `<tr data-d="${e.d}" class="${hlD === e.d ? "on" : ""}">${row(e)}</tr>`).join("")}</tbody></table>${ev.some((e) => e.k === "close") ? `<p class="note">* 그날 종가로 추정한 가격이다.</p>` : ""}` : `<p class="note">보유기간 매매 없음</p>`)
+    + `</div>`;
+}
+
+/* ── 드로어 ── */
+const ui = { idx: null, pin: false, link: null };
+function drawDrawer() {
+  const S = DATA.sets[st.set], W = 440, M = model(S, st.per, st.c, W);
+  const r = (S.now.price - S.now.avg) / S.now.avg, chg = (M.pts[M.pts.length - 1][1] - M.pts[0][1]) / M.pts[0][1];
+  const perName = PERS.find(([k]) => k === st.per)[1];
+  $("#drw").innerHTML = `<div class="dr" role="dialog" aria-labelledby="drT">
+    <div class="dr-h"><div><h2 id="drT">${S.name}</h2><p>${S.code} · ${S.accounts.join(" + ")} · ${S.src}${S.synth ? " · 합성 매매" : ""}</p></div><button class="dr-x" type="button" aria-label="닫기"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.75"/></svg></button></div>
+    <div class="dr-b">
+      <div class="kpi"><span class="now">${pxf(S.now.price, S)}</span><span class="pl ${dirc(r)}">평단 대비 ${pct(r)}</span>
+        <div class="sub">${mdd(M.lastD)} 종가 · ${perName} 등락 <span class="${dirc(chg)}">${pct(chg)}</span></div></div>
+      <div class="per"><span class="seg" role="group" aria-label="기간" id="perSeg"></span></div>
+      <div class="readout" id="ro" aria-live="polite"></div>
+      <div class="chart" id="ch" tabindex="0" role="img"></div>
+      <div class="legend" id="lg"></div>
+      <div id="tb"></div>
+    </div></div>`;
+  segs($("#perSeg"), PERS, st.per, (k) => { st.per = k; ui.idx = null; ui.pin = false; sync(); });
+  const nB = M.evs.filter((e) => e.side === "buy").length;
+  $("#ch").setAttribute("aria-label", `${S.name} 일별 종가 ${perName}, 마지막 ${pxf(M.pts[M.pts.length - 1][1], S)}, 내 평단 ${pxf(S.now.avg, S)}, 매수 ${nB}건, 매도 ${M.evs.length - nB}건. 좌우 화살표 날짜 이동, 위아래 화살표 이전 · 다음 매매`);
+  $("#lg").innerHTML = legendHtml(M, st.c);
+  wire(M);
+  paint(M);
+}
+function paint(M) {
+  const S = M.S, hl = ui.idx != null ? { i: ui.idx, d: M.pts[ui.idx][0], scrub: true } : ui.link ? { d: ui.link } : null;
+  $("#ch").innerHTML = chartSvg(M, st.c, hl, "m");
+  $("#tb").innerHTML = tableHtml(M, st.t, hl?.d);
+  const ro = $("#ro");
+  if (ui.idx == null) { ro.innerHTML = `기간 끝 ${mdd(M.lastD)} · 종가 <b>${pxf(M.pts[M.pts.length - 1][1], S)}</b> · 내 평단 <b>${pxf(S.now.avg, S)}</b>`; }
+  else {
+    const p = M.pts[ui.idx], r = (p[1] - S.now.avg) / S.now.avg, td = S.events.filter((e) => e.d === p[0]);
+    ro.innerHTML = `${ymd(p[0])}${ui.pin ? '<span class="pin">고정</span>' : ""} · 종가 <b>${pxf(p[1], S)}</b> · 평단 대비 <span class="${dirc(r)}">${pct(r)}</span> · 보유 <b>${p[3]}주</b>${td.map((e) => ` · <b>${sideW(e.side)} ${e.qty}주</b> ${pxf(e.px, S)}`).join("")}`;
+  }
+  // 표 행 머묾 200ms → 차트 연동(03 §4-5 데이터 마크 머무름). 행에는 클릭 동작이 없어 클릭 고정을 만들지 않는다
+  document.querySelectorAll("#tb tr[data-d]").forEach((tr) => {
+    let tm;
+    tr.onmouseenter = () => { tm = setTimeout(() => { if (ui.idx == null) { ui.link = tr.dataset.d; paint(M); } }, 200); };
+    tr.onmouseleave = () => { clearTimeout(tm); if (ui.link) { ui.link = null; paint(M); } };
+  });
+}
+/* 스크럽: 0.5px/ms 이하로 80ms 머물면 시작, 시작 뒤 즉시 따라감. 클릭 고정 · 다시 클릭 해제 · Esc · 바깥 누름 해제 */
+function wire(M) {
+  const ch = $("#ch");
+  let active = false, timer = null, lx = 0, lt = 0, sp = 9;
+  const at = (cx) => { const r = ch.querySelector("svg").getBoundingClientRect(), x = ((cx - r.left) / r.width) * (M.xR + M.m.r); let b = 0, bd = 1e9; M.pts.forEach((p, i) => { const d = Math.abs(M.X(p[0]) - x); if (d < bd) { bd = d; b = i; } }); return b; };
+  const show = (i) => { ui.idx = i; ui.link = null; paint(M); };
+  ch.onpointermove = (e) => {
+    if (e.pointerType !== "mouse" || ui.pin) return;
+    const now = performance.now(); sp = Math.abs(e.clientX - lx) / Math.max(1, now - lt); lx = e.clientX; lt = now;
+    if (active) { show(at(e.clientX)); return; }
+    clearTimeout(timer);
+    if (sp <= 0.5) timer = setTimeout(() => { active = true; show(at(lx)); }, 80);
+  };
+  ch.onpointerleave = () => { clearTimeout(timer); active = false; if (!ui.pin) { ui.idx = null; paint(M); } };
+  ch.onclick = (e) => { if (ui.pin) { ui.pin = false; active = true; show(at(e.clientX)); } else { ui.pin = true; show(at(e.clientX)); } };
+  ch.onkeydown = (e) => {
+    const n = M.pts.length, cur = ui.idx ?? n - 1, dates = [...new Set(M.evs.map((x) => x.i))].sort((a, b) => a - b);
+    let k = null;
+    if (e.key === "ArrowLeft") k = Math.max(0, cur - 1); else if (e.key === "ArrowRight") k = Math.min(n - 1, cur + 1);
+    else if (e.key === "Home") k = 0; else if (e.key === "End") k = n - 1;
+    else if (e.key === "ArrowUp") k = dates.filter((i) => i < cur).pop() ?? cur;
+    else if (e.key === "ArrowDown") k = dates.find((i) => i > cur) ?? cur;
+    else if (e.key === "Escape") { e.preventDefault(); ui.idx = null; ui.pin = false; paint(M); return; }
+    if (k == null) return;
+    e.preventDefault(); ui.pin = false; show(k);
+  };
+  ch.onfocus = () => { if (ch.matches(":focus-visible") && ui.idx == null) show(M.pts.length - 1); };
+  ch.onblur = () => { if (!ui.pin) { ui.idx = null; paint(M); } };
+  document.onpointerdown = (e) => { if (ui.pin && !ch.contains(e.target)) { ui.pin = false; ui.idx = null; paint(M); } };
+}
+
+/* ── 비교 칸 ── */
+function drawCompare() {
+  const S = DATA.sets[st.set];
+  $("#cmpC").innerHTML = CHARTS.map(([k, n]) => { const M = model(S, st.per, k, 440); return `<div class="cell"><h4>${n}${REC[k] ? '<span class="rec">권장</span>' : ""}</h4><div class="chart" style="width:440px;max-width:100%">${chartSvg(M, k, null, "c" + k)}</div><div class="legend">${legendHtml(M, k)}</div></div>`; }).join("");
+  const M = model(S, st.per, "C", 440);
+  $("#cmpT").innerHTML = TABLES.map(([k, n]) => `<div class="cell"><h4>${n}${REC[k] ? '<span class="rec">권장</span>' : ""}</h4>${tableHtml(M, k, null)}</div>`).join("");
+}
+
+/* ── 설명 · 실측(measure.mjs 2026-12-17, src/styles/tokens.css) ── */
+const NOTE_C = {
+  A: { t: "A 현행 · 선 위 ● 매수 · ■ 매도", d: ["체결일 종가 위치에 ● 매수(accent) · ■ 매도(ink 채움)를 얹는다. 100일 넘는 기간은 같은 달 · 같은 방향을 하나로 묶고 크기만 5.5로 키운다.", "정본 토큰은 매도 faint, 06 문서 그림은 ■, 오버레이 시안은 빈 □ ink, 코드는 ■ ink다. 같은 매도가 세 모양이다."],
+    p: ["체결 시점의 가격 위치를 그대로 보여 준다", "차트 높이를 더 쓰지 않는다"],
+    c: ["8px에서 ●와 ■는 모양 차가 작고, 끝값 점 ● · 스크럽 점 ● · 재산정 ○과 모양이 겹친다", "global 상승선(초록) 위 매수 ●은 색각 모의 최소 ΔE 4.35 · 4.87로 선과 구분되지 않는다", "묶음 크기 2단계는 수량 · 금액을 전달하지 않는다. 같은 달 매수 · 매도가 겹쳐 그려진다", "범례가 매수를 늘 그린다(매도만 있는 SK하이닉스에도 매수 견본)"] },
+  B: { t: "B 방향 핀 · 매수 선 아래 · 매도 선 위", d: ["체결일 종가에 작은 무채색 고리를 두고, 매수는 아래로 · 매도는 위로 깃대 14px를 뻗어 머리를 단다. 방향이 뜻을 전달하고 색은 보조다. 머리는 둥근 사각이다(삼각형은 손익 ▲▼와 겹친다)."],
+    p: ["체결 가격 위치와 방향을 함께 보여 준다", "회색조 · 색각 · 강제 색상에서도 위 · 아래로 읽힌다", "선 위 표식이 고리 r 2.5로 작아져 손익선을 덜 가린다"],
+    c: ["선이 가파른 곳에서 깃대가 선 · 면 · 평단선을 가로지른다", "같은 달 · 이웃 달 머리가 부딪친다(보유기간 KODEX 200 월 1회 매수에서 머리 간격 약 26px)", "위 · 아래 여백 24px를 플롯에서 뺀다", "매수 아래 · 매도 위 약속은 범례로 배워야 한다"] },
+  C: { t: "C 매매 띠 · 플롯 아래 30px", d: ["가격 플롯 아래 띠에 매수는 기준선 위쪽, 매도는 아래쪽 막대로 그린다. 막대 높이는 보이는 기간의 가장 큰 매매 금액 대비이고 최소 3px다. x는 가격 차트와 같고, 4px 안 같은 방향은 하나로 합친다.", "선택 · 스크럽 · 표 행 머묾 때만 띠에서 가격선까지 점선 안내선과 고리를 그린다."],
+    p: ["가격선 위에 아무것도 얹지 않는다. 손익색 · 면 · 끝값 점과 충돌이 없다", "방향은 위 · 아래, 크기는 높이로 색 없이 읽힌다(회색조 · 인쇄 · 강제 색상 유지)", "같은 날 매수 · 매도가 한 x에서 위 · 아래로 갈린다", "납입 · 리밸런싱 결과의 매도 ← · 매수 → 막대, 입출금 0 위 · 아래 막대와 같은 문법이다", "월 단위 묶음이 필요 없어 날짜 하나하나가 살아 있다"],
+    c: ["가격 플롯이 168 → 130px로 줄어든다(차트 전체 높이 200은 그대로)", "체결가와 가격선의 관계는 선택했을 때만 보인다", "막대 폭 3px라 하루 단위로 몰리면 합쳐진다(합성 밀집 9월)"] },
+  D: { t: "D 띠 + 선 위 체결점", d: ["C에 가격선 위 무채색 고리(ink 1.25px, r 2.5)를 매매마다 더한다."],
+    p: ["띠에서 방향 · 금액을, 선에서 체결 가격 위치를 동시에 본다", "점이 무채색이라 손익색과 겹치지 않는다"],
+    c: ["표식 수가 두 배가 된다. 월 1회 매수 종목은 선 위 점 14개가 늘 보인다", "고리 모양이 재산정 ○과 같아 범례 · 색(재산정은 주의색 링)으로 갈라야 한다", "점이 어느 방향인지 담지 않아 띠를 함께 읽어야 한다"] },
+};
+const NOTE_T = {
+  "1": { t: "표 1 현행 · 채운 칩 매수 · 빈 칩 매도", p: ["칩 글자가 뜻을 전달해 회색조 · 색각에서 통과", "매매 화면 구분 칩과 같다"], c: ["표에서 방향 합계가 보이지 않는다", "수량 열만으로 보유가 늘었는지 줄었는지 알 수 없다"] },
+  "2": { t: "표 2 칩 + 부호 수량 + 금액", p: ["수량에 + · − 부호(잉크, 손익색 아님)를 붙여 보유 증감을 숫자로도 읽는다", "금액 열로 매매 크기를 바로 대조한다(띠 막대 높이와 같은 값)", "머리 보조에 매수 · 매도 건수", "행 머묾 200ms → 차트 띠 막대 · 안내선 강조"], c: ["열이 하나 늘어 가격 열이 104px로 좁아진다(달러 · 10만 원대 가격은 들어감)", "부호가 손익처럼 읽힐 위험 — 색 없이 잉크로만 둔다"] },
+  "3": { t: "표 3 수량 막대 · 구분 열 없음", p: ["띠와 같은 위 · 아래 대신 왼쪽 · 오른쪽 방향 문법", "구분 글자를 수량 앞에 붙여 둔다"], c: ["5행 표에 막대는 정보에 비해 무겁다", "매매 화면 표(구분 열 + 칩)와 모양이 달라진다", "막대 길이는 최근 5건 안 상대값이라 기간 전체와 비교가 안 된다"] },
+};
+function drawNotes() {
+  const n = NOTE_C[st.c], tn = NOTE_T[st.t];
+  const li = (a) => `<ul>${a.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+  $("#notes").innerHTML = `<h3>${n.t}${REC[st.c] ? '<span class="rec">권장</span>' : ""}</h3>${n.d.map((x) => `<p>${x}</p>`).join("")}<h3>장점</h3>${li(n.p)}<h3>단점</h3>${li(n.c)}
+  <h3>${tn.t}${REC[st.t] ? '<span class="rec">권장</span>' : ""}</h3><h3>장점</h3>${li(tn.p)}<h3>단점</h3>${li(tn.c)}
+  <h3>색 실측 · 드로어 면 기준</h3>
+  <table><thead><tr><th>쌍</th><th class="n">라이트</th><th class="n">다크</th><th>판정</th></tr></thead><tbody>
+  <tr><td>매수 accent · 면 대비</td><td class="n">5.47</td><td class="n">8.36</td><td class="ok">통과</td></tr>
+  <tr><td>매도 faint · 면 대비</td><td class="n">3.48</td><td class="n">3.35</td><td class="ok">통과(3.0)</td></tr>
+  <tr><td>칩 링 hair-strong · 면 대비</td><td class="n">3.03</td><td class="n">2.69</td><td class="bad">다크 미달</td></tr>
+  <tr><td>매수 · 매도 색 ΔE 최소(색각 3종)</td><td class="n">11.53</td><td class="n">22.46</td><td class="ok">통과</td></tr>
+  <tr><td>매수 점 · global 상승선 ΔE 최소</td><td class="n">4.35</td><td class="n">4.87</td><td class="bad">구분 불가</td></tr>
+  <tr><td>매수 칩 글자 on accent-fill</td><td class="n">5.47</td><td class="n">6.67</td><td class="ok">통과</td></tr>
+  </tbody></table>`;
+}
+
+/* ── 조작 ── */
+function segs(el, list, val, on) {
+  el.innerHTML = list.map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="${k === val}">${n}${REC[k] && el.dataset.rec ? '<span class="rec">권장</span>' : ""}</button>`).join("");
+  el.onclick = (e) => { const b = e.target.closest("button"); if (b) on(b.dataset.k); };
+}
+function drawCtl() {
+  const g = (label, id, rec) => `<span class="g">${label}<span class="seg" role="group" aria-label="${label}" id="${id}"${rec ? ' data-rec="1"' : ""}></span></span>`;
+  $("#ctl").innerHTML = g("테마", "sTh") + g("상승색", "sSg") + g("차트", "sC", 1) + g("표", "sT", 1) + g("데이터", "sD") + g("보기", "sV");
+  const set = (key) => (k) => { st[key] = k; ui.idx = null; ui.pin = false; ui.link = null; sync(); };
+  segs($("#sTh"), THEMES, st.theme, set("theme")); segs($("#sSg"), SIGNS, st.sign, set("sign"));
+  segs($("#sC"), CHARTS, st.c, set("c")); segs($("#sT"), TABLES, st.t, set("t"));
+  segs($("#sD"), SETS, st.set, set("set")); segs($("#sV"), VIEWS, st.view, set("view"));
+}
+function sync() {
+  document.documentElement.dataset.theme = st.theme; document.documentElement.dataset.sign = st.sign;
+  $("#page").className = "page v-" + st.view;
+  const q = new URLSearchParams({ theme: st.theme, sign: st.sign, c: st.c, t: st.t, d: st.set, p: st.per, v: st.view });
+  if (Q.has("qa")) q.set("qa", "");
+  history.replaceState(null, "", "?" + q.toString().replace(/=(&|$)/g, "$1"));
+  drawCtl(); drawDrawer(); drawNotes(); drawCompare();
+}
+sync();
+</script>
+</body>
+</html>
