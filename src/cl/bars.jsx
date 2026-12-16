@@ -70,7 +70,7 @@ export function EqLine({ items, signOp = false, size = "md", className = "" }) {
   return (
     <div className={`vz-eq vz-eq-${size} ${className}`} role="group" aria-label={aria}>
       {items.map((x, k) => {
-        const neg = signOp && k > 0 && x.v < 0;
+        const neg = signOp && k > 1 && x.v < 0; // `=` 바로 뒤 첫 항은 연산자 자리가 없으니 부호를 값에 남긴다
         const op = k === 0 ? null : k === 1 ? "=" : neg ? MINUS : "+";
         const tone = x.tone === "pnl" ? ` cl-${dir(x.v)}` : "";
         return (
