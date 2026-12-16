@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>wireframe · 13화면 + 오버레이 3</title>
+<!-- 원천: .omc/design/wireframe.html(확정판 04). 정본: 02 §2 · §4, 04 홈, 05 성과, 06 오버레이.
+     화면 전환: #<화면> 또는 ?s=<화면>. ?qa = 카드 칸 · 높이 자체 검사(<pre class="qa-out">). -->
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{background:#eee}
+body{font:12px/1.4 system-ui,"Malgun Gothic",sans-serif;color:#222}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.app.fix{height:100vh;overflow:hidden}
+/* 좌측 패널 240 (02 §2.4 · §2.9) */
+.pn{position:sticky;top:0;height:100vh;background:#d9d9d9;border-right:1px solid #999;display:flex;flex-direction:column;z-index:30}
+.p1{height:56px;display:flex;align-items:center;gap:8px;padding:0 10px 0 16px;border-bottom:1px solid #b5b5b5}
+.logo{width:24px;height:24px;border-radius:7px;background:#777;flex:none}
+.p1 .nm{font-size:13px;font-weight:650;flex:1}
+.fold{width:22px;height:28px;border:1px solid #999;border-radius:4px;flex:none;display:grid;place-items:center;color:#666}
+.p2{height:44px;padding:4px 12px 8px}
+.find{height:32px;border:1px solid #999;border-radius:8px;background:#f4f4f4;display:flex;align-items:center;gap:8px;padding:0 8px 0 10px;color:#666}
+.find i{width:14px;height:14px;border:1.5px solid #777;border-radius:50%}
+.find em{margin-left:auto;font-style:normal;font-size:10px}
+.p3{flex:1;overflow:hidden;padding:0 0 4px}
+.grp{height:24px;padding:8px 20px 0;font-size:11px;color:#666;font-weight:600}
+.grp:not(:first-child){margin-top:6px}
+.it{height:30px;margin:0 8px;padding:0 8px 0 12px;display:flex;align-items:center;gap:10px;border-radius:8px;position:relative;font-size:13px}
+.it .ic{width:16px;height:16px;border:1.5px solid #777;border-radius:3px;flex:none}
+.it.on{background:#a9a9a9;color:#fff;font-weight:620}.it.on .ic{border-color:#fff}
+.it.on:before{content:"";position:absolute;left:-8px;top:6px;bottom:6px;width:3px;background:#444;border-radius:0 2px 2px 0}
+.bd{margin-left:auto;height:18px;padding:0 6px;border-radius:9px;background:#555;color:#fff;font-size:10px;display:flex;align-items:center}
+.pb{border-top:1px solid #b5b5b5;padding:8px 0 10px}.pb .it{height:36px}
+.pb .it.hot{outline:2px solid #444;outline-offset:-2px}
+/* 본문 열 */
+.mc{display:flex;flex-direction:column;min-width:0;min-height:100vh}
+.fix .mc{min-height:0;height:100vh}
+.hd{position:sticky;top:0;z-index:20;height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 32px;background:#f7f7f7;border-bottom:1px solid #999;white-space:nowrap}
+.hd .crumb{color:#777;font-size:13px}.hd h1{font-size:17px;font-weight:650}
+.asof{border-left:1px solid #bbb;padding-left:10px;display:flex;gap:6px;align-items:center}
+.sp{flex:1}
+.tg{font-size:9px;color:#777;border:1px solid #aaa;border-radius:3px;padding:0 3px;background:#fff}
+.seg{display:flex;align-items:center;gap:2px;padding:3px;border:1px solid #bbb;border-radius:999px;background:#e6e6e6}
+.seg i{height:24px;width:34px;border-radius:999px;background:#d0d0d0}.seg i.on{background:#666}
+.slot{display:flex;align-items:center;gap:4px}
+.bodyx{flex:1;padding:24px 32px 32px}
+.fix .bodyx{overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);column-gap:24px;row-gap:16px;max-width:1520px;margin:0 auto;align-items:start;position:relative}
+.cols{position:absolute;inset:0;display:none;grid-template-columns:repeat(12,1fr);gap:24px;pointer-events:none}
+.cols i{background:rgba(255,0,0,.05);border-left:1px dashed rgba(255,0,0,.3);border-right:1px dashed rgba(255,0,0,.3)}
+.showcols .cols{display:grid}
+.ft{position:sticky;bottom:0;z-index:20;height:32px;flex:none;display:flex;align-items:center;gap:16px;padding:0 32px;background:#d0d0d0;border-top:1px solid #888;font-size:11px;white-space:nowrap}
+.fl{display:flex;align-items:center;gap:6px;height:24px;padding:0 6px 0 4px;border-radius:6px;background:#c4c4c4}
+.dot{width:9px;height:9px;border-radius:50%;background:#555}
+.chip{height:20px;width:72px;border-radius:10px;border:1px solid #999;background:#e2e2e2}
+/* 카드 (02 §2.8: 여백 16 · 20, 머리 24, 머리–본문 8) */
+.c{background:#fafafa;border:1px solid #999;border-radius:14px;padding:16px 20px;position:relative;overflow:hidden}
+.c.cond{border-style:dashed;border-width:1.5px;background:#f1f1f1}
+.c.grp0{background:transparent;border:0;padding:0;border-radius:0;overflow:visible}
+.ch{height:24px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.ch b{font-size:12px;font-weight:650}.ch .ids{color:#666;font-size:10px}
+.ch .r{margin-left:auto;display:flex;gap:4px}
+.bg{font-size:9px;border:1px solid #999;border-radius:3px;padding:0 4px;color:#555;background:#fff;line-height:14px}
+.bg.u{border-style:dashed;color:#888}.bg.cd{background:#555;color:#fff;border-color:#555}
+.sk{position:absolute;left:20px;right:20px;top:48px;bottom:16px}
+.sk svg{display:block;width:100%;height:100%}
+.c.inl{padding:0 12px 0 20px;display:flex;align-items:center;gap:14px}
+.c.inl .ch{flex:none}.c.inl .ib{flex:1;display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden}
+.ib .t{height:7px;border-radius:2px;background:#cfcfcf;flex:none}
+.ib .g{width:12px;height:12px;background:#666;transform:rotate(45deg);flex:none}
+.ib .chev{width:9px;height:9px;border-right:1.5px solid #666;border-bottom:1.5px solid #666;transform:rotate(45deg);margin:0 6px -2px;flex:none}
+.ib .pill{height:24px;width:58px;border-radius:999px;background:#d6d6d6;flex:none}.ib .pill.on{background:#666}
+.ib .tab{height:30px;width:92px;border-bottom:2px solid transparent;display:flex;align-items:center;justify-content:center;flex:none}
+.ib .tab:after{content:"";width:54px;height:7px;background:#cfcfcf;border-radius:2px}.ib .tab.on{border-color:#444}
+.ib .dtag{height:18px;width:64px;border:1px dashed #888;border-radius:5px;flex:none}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;height:100%}
+.tile{border:1px solid #999;border-radius:12px;background:#fafafa;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.tile.on{border:2px solid #444}
+.tile i{display:block;height:7px;border-radius:2px;background:#cfcfcf}
+.grp0 .lab{position:absolute;left:0;top:-14px;font-size:9px;color:#666;display:flex;gap:6px}
+/* 오버레이 (06 §3 · §5) */
+.ov{position:fixed;background:#fff;border:1.5px solid #444;box-shadow:0 8px 28px rgba(0,0,0,.25);display:none}
+.ov.open{display:block}
+.ovt{position:absolute;right:48px;top:8px;display:flex;gap:4px}
+#dr{right:0;top:56px;bottom:32px;width:480px;z-index:35;border-width:0 0 0 1.5px;overflow:hidden}
+#sr{left:50%;top:15vh;width:640px;transform:translateX(-50%);z-index:45;border-radius:14px;overflow:hidden}
+#po{left:248px;bottom:46px;width:280px;z-index:40;border-radius:12px;padding:14px 16px}
+.scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:44}.scrim.open{display:block}
+.dh{height:65px;border-bottom:1px solid #bbb;padding:12px 12px 10px 20px;position:relative}
+.dx{position:absolute;right:12px;top:12px;width:32px;height:32px;border:1px solid #999;border-radius:8px;display:grid;place-items:center;color:#666}
+.dsec{padding:0 20px;margin-top:18px}
+.dsec .sl{font-size:10px;color:#777;margin-bottom:4px;display:flex;gap:6px}
+.r7{height:7px;border-radius:2px;background:#cfcfcf}
+.dev{position:fixed;right:24px;bottom:40px;z-index:60;display:flex;gap:4px}
+.dev button{font:11px system-ui;padding:3px 6px;border:1px solid #666;background:#fff;cursor:pointer}
+.shot .dev{display:none}
+pre.qa-out{position:fixed;left:250px;bottom:40px;z-index:70;background:#fff;border:1px solid #444;padding:8px;font:11px/1.3 monospace;max-height:60vh;overflow:auto}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="pn">
+    <div class="p1"><span class="logo"></span><span class="nm">자산 대시보드</span><span class="tg">P1 · G-02</span><span class="fold">⇤</span></div>
+    <div class="p2"><div class="find" data-go="ov-search"><i></i><span>찾기</span><span class="tg">P2 · G-03</span><em>⌘K</em></div></div>
+    <nav class="p3" id="nav"></nav>
+    <div class="pb">
+      <div class="it" id="p4" data-go="ov-popover"><span class="ic" style="border-radius:50%"></span><span>표시 설정</span><span class="tg" style="margin-left:auto">P4 · G-08 · G-09</span></div>
+      <div class="it"><span class="ic" style="border-radius:50%"></span><span>계정</span><span class="tg" style="margin-left:auto">P5 · G-11</span></div>
+    </div>
+  </aside>
+  <section class="mc">
+    <header class="hd" id="hd"></header>
+    <main class="bodyx" id="bodyx"><div class="grid" id="grid"></div></main>
+    <footer class="ft">
+      <span class="fl"><span class="dot"></span><span class="r7" style="width:56px;background:#999"></span><span style="font-size:9px">⌃</span></span><span class="tg">F-L · G-04 · G-06 → O4</span>
+      <span class="chip"></span><span class="chip" style="width:56px"></span><span class="tg">F-C · G-05 · G-07 · G-20</span>
+      <span class="sp"></span>
+      <span class="tg">F-R · G-07</span><span class="r7" style="width:96px;background:#aaa"></span>
+    </footer>
+  </section>
+</div>
+<!-- D 종목 드로어 480 (06 §5.1) -->
+<aside class="ov" id="dr">
+  <div class="dh"><div class="r7" style="width:150px;height:12px;background:#999"></div><div class="r7" style="width:210px;margin-top:10px"></div>
+    <div class="ovt"><span class="bg cd">D 480</span><span class="bg">O2a · X-01</span></div><span class="dx">×</span></div>
+  <div id="drb"></div>
+</aside>
+<!-- M 찾기 640 (06 §5.3) -->
+<div class="scrim" id="scrim"></div>
+<div class="ov" id="sr"><div id="srb"></div></div>
+<!-- P 표시 설정 280 (06 §5.4) -->
+<div class="ov" id="po"><div id="pob"></div></div>
+<div class="dev"><button id="gcol">12col</button></div>
+
+<script>
+// ── 그리기 기본 (회색조, 값·문구 없음) ──
+const K="#4a4a4a",M="#888",G="#aaa",LG="#c8c8c8",F="#e6e6e6",TX="#d2d2d2";
+const f=n=>Math.round(n*10)/10;
+const R=(x,y,w,h,c=TX,e="")=>`<rect x="${f(x)}" y="${f(y)}" width="${f(Math.max(0,w))}" height="${f(Math.max(0,h))}" fill="${c}" ${e}/>`;
+const RO=(x,y,w,h,c=M,e="")=>R(x,y,w,h,"none",`stroke="${c}" ${e}`);
+const L=(x1,y1,x2,y2,c=M,e="")=>`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="${c}" ${e}/>`;
+const pts=a=>a.map(([x,y])=>f(x)+","+f(y)).join(" ");
+const PL=(a,c=K,sw=1.5,e="")=>`<polyline points="${pts(a)}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linejoin="round" ${e}/>`;
+const PG=(a,c=F)=>`<polygon points="${pts(a)}" fill="${c}"/>`;
+const CI=(x,y,r,fill=K,st="")=>`<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="${fill}" ${st?`stroke="${st}" stroke-width="2"`:""}/>`;
+const DOT='stroke-dasharray="2 3"',DASH='stroke-dasharray="6 4"';
+const ser=(n,s,tr=.6)=>Array.from({length:n},(_,i)=>{const t=i/(n-1);return t*tr+.12*Math.sin(t*9+s)+.06*Math.sin(t*23+s*3)});
+const sc=(v,lo,hi,a,b)=>a+(v-lo)/((hi-lo)||1)*(b-a);
+const yAxis=(x0,y0,y1,n=4,lw=30)=>Array.from({length:n},(_,i)=>{const y=y0+(y1-y0)*i/(n-1);return R(x0,y-3,lw,6)}).join("");
+const grid=(x0,x1,y0,y1,n=4)=>Array.from({length:n},(_,i)=>{const y=y0+(y1-y0)*i/(n-1);return L(x0,y,x1,y,LG,DOT)}).join("");
+const xLab=(x0,x1,y,n=6)=>Array.from({length:n},(_,i)=>R(x0+(x1-x0)*i/(n-1)-12,y,24,6)).join("");
+const line=(x0,x1,y0,y1,v)=>{const lo=Math.min(...v),hi=Math.max(...v);return v.map((d,i)=>[sc(i,0,v.length-1,x0,x1),sc(d,lo,hi,y1,y0)])};
+const diamond=(x,y,s=5,c=K)=>`<polygon points="${pts([[x,y-s],[x+s,y],[x,y+s],[x-s,y]])}" fill="${c}"/>`;
+const tri=(x,y,s=5,c=K)=>`<polygon points="${pts([[x,y-s],[x+s,y+s*.7],[x-s,y+s*.7]])}" fill="${c}"/>`;
+const btn=(x,y,w,pri)=>R(x,y,w,28,pri?"#666":"#fff",`rx="7" stroke="${M}"`)+R(x+w/2-18,y+11,36,6,pri?"#ddd":TX);
+
+// ── 그래프 스케치 (w·h = 카드 본문 px, 02 §2.8) ──
+const SK={
+ kpi:(w,h)=>R(0,2,w*.5,30,G)+R(w*.5+6,18,22,12)+R(0,42,w*.6,7)+(h>=70?RO(0,58,w*.42,8,"#999",'stroke-dasharray="3 2"'):""),
+ kpi4:(w,h)=>{const cw=(w-48)/4;let o="";for(let i=0;i<4;i++){const x=i*(cw+16);o+=R(x,0,cw*.6,6)+R(x,14,cw*.85,20,G)+R(x,42,cw*.5,6)+(i?L(x-8,0,x-8,h,LG):"")}return o},
+ total:(w,h)=>{const lw=w*5/12-24,rx=lw+48,rw=w-rx,zx=rx+70+(rw-140)*.45;let o=R(0,0,70,7)+R(0,16,lw*.55,32,K)+R(lw-120,16,48,6)+R(lw-120,28,50,14,G)+R(lw-56,16,44,6)+R(lw-56,28,50,14,G)
+   +R(0,60,lw*.5,10,M)+R(lw*.5,60,lw*.22,10,G)+R(lw*.72,60,lw*.28,10,LG)+R(0,76,lw*.3,6)+L(lw+24,0,lw+24,h,LG)+R(rx,0,rw*.45,8,G);
+   [[1,.8],[-1,.3],[1,.18],[-1,.12]].forEach(([s,v],i)=>{const y=18+i*17;o+=R(rx,y+3,40,6)+R(s>0?zx:zx-v*(rw-150)*.55,y,v*(rw-150)*.55,12,s>0?M:LG)+R(w-60,y+3,60,6)});return o+L(zx,14,zx,h,K)},
+ area:(w,h)=>{const x0=40,y0=30,y1=h-18,a=line(x0,w,y0,y1,ser(48,1,.8));return R(w-96,0,96,22,F,'rx="11"')+R(w-94,2,46,18,"#fff",'rx="9" stroke="#999"')+yAxis(0,y0,y1)+grid(x0,w,y0,y1)+PG([[x0,y1],...a,[w,y1]],F)+PL(a)+xLab(x0+12,w-12,h-6)},
+ treemap2:(w,h)=>{const hw=(w-8)/2,y0=20,mh=Math.min(240,h-40);let o=diamond(5,8,5)+R(14,5,50,6)+diamond(hw+13,8,5,M)+R(hw+22,5,50,6);
+   const lay=[[0,0,.58,.62,1],[.58,0,.42,.38,1],[.58,.38,.42,.24,1],[0,.62,.36,.38,0],[.36,.62,.34,.38,0],[.7,.62,.3,.38,0]];
+   [[0,[M,G,G,LG,LG,F]],[hw+8,[G,LG,LG,F,F,F]]].forEach(([ox,cs],s)=>lay.forEach(([x,y,ww,hh,top],i)=>{const X=ox+x*hw,Y=y0+y*mh,W=ww*hw,H=hh*mh;o+=R(X,Y,W,H,cs[i],'stroke="#fafafa" stroke-width="2"')+(top&&!(s&&i==2)?RO(X+2,Y+2,W-4,H-4,K,'stroke-width="2"')+R(X+8,Y+8,Math.min(60,W-16),6,"#f6f6f6")+R(X+8,Y+18,Math.min(44,W-16),6,"#eee"):R(X+W/2-14,Y+H/2-3,28,6,"#f4f4f4"))}));
+   return o+R(0,h-10,w*.45,6)},
+ market:(w,h)=>{const lw=w*8/12-12,tw=(lw-16)/3,th=(h-10)/2;let o="";for(let i=0;i<6;i++){const x=(i%3)*(tw+8),y=Math.floor(i/3)*(th+10),sx=x+112,sw=tw-112-28;
+   o+=R(x,y,tw,th,"#f0f0f0",'rx="8" stroke="#ccc"')+R(x+10,y+10,56,6)+R(x+10,y+24,78,16,G)+R(x+10,y+48,46,6)+[.3,.55,.8].map(g=>L(sx,y+th*g,sx+sw,y+th*g,"#bbb",DOT)+R(sx+sw+4,y+th*g-3,22,6)).join("")+PL(line(sx,sx+sw,y+12,y+th-10,ser(20,i,.4-i*.1)),K,1.25)}
+   const rx=lw+24;o+=L(rx-12,0,rx-12,h,LG)+L(rx,h*.55,w,h*.55,M,DASH);[0,1,2,3].forEach(i=>o+=PL(line(rx,w-40,10+i*6,h-14-i*4,ser(30,i*2,.6-i*.3)),LG,1.25));return o+PL(line(rx,w-40,8,h-30,ser(30,7,.9)),K,2)+R(w-34,4,34,10,K)},
+ mirror:(w,h)=>{let o=R(0,0,w*.45,10,G)+R(w*.5,2,w*.3,6);const cx=110+(w-110-60)/2;for(let i=0;i<5;i++){const y=26+i*24,b=[.9,.6,.45,.3,.2][i],s=[.4,0,.25,0,.1][i];o+=R(0,y+5,90,6)+R(cx-b*(cx-110),y,b*(cx-110),14,M)+R(cx,y,s*(cx-110),14,LG)+R(w-52,y+5,52,6)}return o+L(cx,22,cx,h-10,K)},
+ stack:(w,h)=>R(0,0,w*.5,26,G)+R(w*.5+6,14,40,10)+R(0,40,w*.72,8,M)+R(w*.72,40,w*.28,8,LG,'stroke="#999" stroke-dasharray="2 2"')+[0,1,2,3].map(i=>R(0,64+i*22,i%2?60:80,6)+R(w-70,64+i*22,70,6)).join(""),
+ goal:(w,h)=>[0,1,2,3].map(i=>{const y=i*34,p=[.62,.3,.85,.45][i],q=[.7,.7,.7,.7][i];return R(0,y,90,6)+R(w-80,y,80,6)+R(0,y+12,w,6,F,'rx="3"')+R(0,y+12,w*p,6,M,'rx="3"')+R(w*q-1,y+9,2,12,K)}).join(""),
+ bars100:(w,h)=>{const seg=(y,ws)=>{let x=0;return ws.map((v,i)=>{const r=R(x,y,w*v-2,14,[K,M,G,LG,F][i]);x+=w*v;return r}).join("")};return R(0,0,60,6)+seg(10,[.34,.22,.2,.14,.1])+R(0,30,60,6)+seg(40,[.7,.3])},
+ table:(w,h,o={})=>{const rh=o.rh||36;let s=R(0,0,w,28,F)+[.02,.36,.52,.66,.8,.92].map(x=>R(w*x,11,40,6,G)).join("");const n=Math.floor((h-28)/rh);
+   for(let i=0;i<n;i++){const y=28+i*rh;s+=L(0,y+rh,w,y+rh,"#ddd")+R(w*.02,y+rh/2-4,w*.16,7,G)+[.36,.52,.66,.8,.92].map((x,k)=>o.mini&&k==2?R(w*x,y+rh/2-4,w*.1*((i*37%10)/10+.2),8,M):o.strip&&k>=3?"":R(w*x,y+rh/2-3,38,6)).join("")
+     +(o.strip?Array.from({length:14},(_,j)=>R(w*.66+j*12,y+rh/2-5,9,10,(i<2&&j>10)?K:LG)).join(""):"")+(o.bar?R(w*.36+44,y+rh/2-4,(w*.13)*((i*29%10)/10+.2),8,M):"")}return s},
+ donut2:(w,h)=>{const r=Math.min(h/2-26,w/4-24),cy=r+10;let o="";[w/4,w*3/4].forEach((cx,k)=>{let a=0;[.42,.26,.18,.14].forEach((v,i)=>{const C=2*Math.PI*r;o+=`<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="none" stroke="${[K,M,G,LG][i]}" stroke-width="18" stroke-dasharray="${f(C*v-2)} ${f(C)}" stroke-dashoffset="${f(-C*a)}" transform="rotate(-90 ${f(cx)} ${f(cy)})"/>`;a+=v});o+=R(cx-24,cy-10,48,8,G)+R(cx-18,cy+4,36,6)+[0,1,2,3].map(i=>R(cx-60+(i%2)*64,cy+r+18+Math.floor(i/2)*14,8,8,[K,M,G,LG][i])+R(cx-48+(i%2)*64,cy+r+19+Math.floor(i/2)*14,40,6)).join("")});return o},
+ perfline:(w,h)=>{const x0=44,x1=w-100,y0=28,y1=h-20;let o=[0,1,2,3].map(i=>L(i*110,10,i*110+16,10,[K,M,G,M][i],'stroke-width="2" '+["",DASH,DOT,""][i])+R(i*110+22,7,56,6)).join("");
+   o+=yAxis(0,y0,y1,5,30)+grid(x0,x1,y0,y1,5)+L(x0,sc(0,-.2,1,y1,y0),x1,sc(0,-.2,1,y1,y0),M)+PL(line(x0,x1,y0+60,y1-30,ser(60,4,.3)),G,1.5,DOT);
+   const a=line(x0,x1,y0+6,y1-10,ser(60,2,.9)),b=line(x0,x1,y0+30,y1-16,ser(60,2.4,.7)),c=line(x0,x1,y0+20,y1-20,ser(60,3,.85));o+=PL(c,M,1.25)+PL(b,M,1.5,DASH)+PL(a,K,2);
+   return o+[a,b,c].map((s,i)=>R(x1+10,s[s.length-1][1]-4+i*2,[60,52,44][i],8,i?TX:G)).join("")+xLab(x0+10,x1-10,h-6)},
+ diverge8:(w,h)=>{const x0=72,x1=w-64,zx=x0+(x1-x0)*.3;let o="";[.5,.62,.05,.8,-.35,.55,.2,-.9].forEach((v,i)=>{const y=i*32;o+=R(0,y+6,50,7)+R(0,y+18,34,5,"#e0e0e0")+R(v<0?zx+v*(zx-x0):zx,y+8,Math.abs(v)*(v<0?(zx-x0):(x1-zx)),14,i<1?K:v<0?LG:M)+R(w-48,y+11,48,6)+(i==0?L(0,y+31,w,y+31,LG):"")});
+   return o+L(zx,0,zx,256,K)+R(0,268,60,7,M)+L(0,278,60,278,M)},
+ factors:(w,h)=>{let o=R(0,8,60,8,G)+R(68,10,8,4,K)+[0,1,2,3].map(i=>R(84+i*82,8,58,8)+(i<3?R(146+i*82,8,8,8,"#bbb"):"")).join("");const x0=54,x1=w-78,zx=(x0+x1)/2;
+   [.8,-.25,.15,.04].forEach((v,i)=>{const y=34+i*34;o+=R(0,y+9,32,6)+R(x0,y+5,x1-x0,14,F)+R(v<0?zx+v*(zx-x0):zx,y+7,Math.abs(v)*(zx-x0),10,v<0?LG:M)+R(w-60,y+9,60,6)});return o+L(zx,30,zx,30+4*34,K)},
+ contrib:(w,h)=>{const nw=(w-88)*1.3/2.3,x0=nw+10,x1=w-78,zx=(x0+x1)/2;let o="";[.9,.55,.4,-.3,-.5,-.8,.08].forEach((v,i)=>{const y=i*30;o+=R(0,y+9,nw*(i==6?.4:.7),6,i==6?"#e0e0e0":G)+R(x0,y+5,x1-x0,14,F)+R(v<0?zx+v*(zx-x0):zx,y+7,Math.abs(v)*(zx-x0),10,i==6?F:v<0?LG:M)+R(w-60,y+9,60,6)});return o+L(zx,0,zx,7*30,K)},
+ // P-04f A안: 선 + 0선 아래 면 + 고점 ○ · 최대 ● · 회복 세로선 + 요약 줄 (05 §3.7)
+ drawdown:(w,h)=>{const x0=44,x1=w-10,y0=6,y1=140,X=t=>x0+t*(x1-x0),Y=d=>sc(d,0,-1,y0,y1);
+   const s=[[0,0],[.04,-.08],[.08,0],[.17,0],[.22,-.22],[.28,-.5],[.33,-.78],[.37,-1],[.42,-.74],[.48,-.5],[.55,-.22],[.62,-.06],[.66,0],[.72,-.1],[.76,0],[.84,-.16],[.9,-.34],[.95,-.22],[1,-.28]].map(([t,d])=>[X(t),Y(d)]);
+   let o=[0,1,2,3].map(i=>R(0,y0+(y1-y0)*i/3-3,30,6)).join("")+grid(x0,x1,y0,y1,4)+L(x0,y0,x1,y0,M)+PG([[x0,y0],...s,[x1,y0]],"#e8e8e8")+PL(s,K,1.25);
+   o+=L(X(.66),y0,X(.66),y1,"#999")+R(X(.66)+6,y1-12,60,6,"#e0e0e0")+CI(X(.17),y0,3.5,"#fff",K)+CI(X(.37),Y(-1),3,K)+R(X(.37)+8,Y(-1)-16,96,8,G)+xLab(x0+10,x1-10,y1+10,8);
+   return o+[0,1,2].map(i=>R(i*190,172,40,6)+R(i*190+46,171,96,8,G)).join("")},
+ monthly:(w,h)=>{const zy=h*.62,bw=(w-20)/12;let o="";for(let i=0;i<12;i++){const a=(18+((i*37)%50))/70*(zy-6),b=((i*23)%25)/35*(h-zy-20);o+=R(10+i*bw+bw*.2,zy-a,bw*.6,a,M)+R(10+i*bw+bw*.2,zy,bw*.6,b,LG)+R(10+i*bw+bw/2-10,h-6,20,6)}return o+L(0,zy,w,zy,K)+RO(10+8*bw+bw*.12,2,bw*.76,h-12,K,DASH)},
+ timeline:(w,h)=>{let o="",y=0;for(let m=0;m<9&&y<h-40;m++){o+=`<path d="M6 ${y+16} l5 5 5 -5" fill="none" stroke="${K}" stroke-width="1.5" ${m==0?`transform="rotate(0)"`:""}/>`+R(26,y+16,60,7,G)+R(110,y+16,90,6)+R(220,y+16,90,6)+R(w-90,y+16,90,6)+L(0,y+40,w,y+40,"#ddd");y+=40;
+   if(m==0)for(let k=0;k<4;k++){o+=R(40,y+12,36,10,k==2?"none":LG,k==2?'stroke="#888" stroke-dasharray="2 2"':"")+R(90,y+13,120,6)+(k==2?RO(220,y+10,60,14,M,'stroke-dasharray="3 2" rx="4"'):"")+R(w-90,y+13,70,6)+L(40,y+32,w,y+32,"#eee");y+=32}}return o},
+ divTrend:(w,h)=>{const x0=40,y1=h-18,bw=(w-x0)/12;let o=yAxis(0,10,y1)+grid(x0,w,10,y1);for(let i=0;i<12;i++){const v=(.25+((i*41)%60)/100)*(y1-20),x=x0+i*bw+bw*.2;o+=i<9?R(x,y1-v,bw*.6,v*.6,M)+R(x,y1-v,bw*.6,v*.4,G):RO(x,y1-v,bw*.6,v,M,DOT);o+=R(x+bw*.3-10,h-6,20,6)}return o+tri(x0+5*bw+bw*.5,y1-(.25+((5*41)%60)/100)*(y1-20)-10,5)},
+ list7:(w,h)=>Array.from({length:7},(_,i)=>{const y=i*Math.min(34,(h-4)/7);return R(0,y+6,40,14,F,'rx="7"')+R(50,y+10,w*.45,6)+R(w-60,y+10,60,6)+L(0,y+30,w,y+30,"#eee")}).join(""),
+ heatmap:(w,h)=>{const x0=110,cw=(w-x0)/12,n=Math.floor((h-48)/26);let o=R(w-104,0,104,24,F,'rx="12"')+R(w-102,2,50,20,"#fff",'rx="10" stroke="#999"');for(let j=0;j<12;j++)o+=R(x0+j*cw+cw/2-10,36,20,6);
+   for(let i=0;i<n;i++){o+=R(0,52+i*26+8,80,6);for(let j=0;j<12;j++){const v=(i*7+j*5)%9;o+=R(x0+j*cw+1,52+i*26,cw-2,22,v>6?M:v>3?G:v>1?LG:F)}}return o+tri(x0+6*cw+cw/2,52+26+11,4,"#fff")},
+ bullet:(w,h)=>{let o=R(0,0,w,28,F)+[0,.12,.45,.82].map(x=>R(w*x+8,11,40,6,G)).join("");[95,82,70,55,40,28,15,8].forEach((v,i)=>{const y=28+i*44;if(y+44>h)return;const X=w*.45,W=w*.32;
+   o+=(v>=90?diamond(16,y+22,6):CI(16,y+22,5,v>=70?M:"#fff",M))+R(w*.12,y+19,w*.24,7,G)+R(X,y+14,W*.7,16,F)+R(X+W*.7,y+14,W*.3,16,"#ddd")+R(X,y+19,W*v/100,6,v>=90?K:M)+L(X+W,y+10,X+W,y+34,K,'stroke-dasharray="2 2"')+R(w*.82,y+19,90,6)+L(0,y+44,w,y+44,"#e2e2e2")});return o},
+ track:(w,h)=>{const x0=100,x1=w-80;let o="";[[.32,.3,.42,1],[.2,.25,.21,0],[.15,.18,.1,1],[.12,.12,.13,0],[.1,.1,.09,0],[.11,.05,.05,0]].forEach(([b,t,c,out],i)=>{const y=i*44,s=v=>x0+v/.5*(x1-x0);
+   o+=R(0,y+16,70,7,G)+R(x0,y+14,x1-x0,12,F)+R(s(t-.05),y+14,s(t+.05)-s(t-.05),12,LG)+L(s(t),y+8,s(t),y+32,K,'stroke-width="2"')+(out?diamond(s(c),y+20,6):CI(s(c),y+20,5,M))+R(w-60,y+16,60,6)});return o+RO(0,h-14,w*.55,12,M,'stroke-dasharray="3 2"')},
+ cta:(w,h)=>R(0,0,w*.5,24,G)+R(0,34,w*.7,6)+[0,1,2].map(i=>diamond(6,62+i*24,5)+R(18,59+i*24,w*.5,6)+R(w-56,59+i*24,56,6)).join("")+btn(0,h-76,w,1)+btn(0,h-38,w,0),
+ stepper:(w,h)=>Array.from({length:Math.floor(h/46)},(_,i)=>{const y=i*46;return R(0,y+18,110,7,G)+R(140,y+14,w-400,14,F)+R(140,y+14,(w-400)*((i*31%10)/12+.1),14,M)+L(140+(w-400)*((i*17%10)/12+.1),y+8,140+(w-400)*((i*17%10)/12+.1),y+34,K,'stroke-width="2"')+R(w-232,y+8,32,28,"#fff",'rx="6" stroke="#999"')+R(w-196,y+8,90,28,"#fff",'rx="6" stroke="#999"')+R(w-102,y+8,32,28,"#fff",'rx="6" stroke="#999"')+R(w-60,y+18,60,6)+L(0,y+46,w,y+46,"#eee")}).join(""),
+ sumSave:(w,h)=>R(0,0,w*.5,24,G)+R(0,36,w,12,F)+R(0,36,w*.96,12,M)+L(w,30,w,54,K,'stroke-width="2"')+[0,1].map(i=>R(0,66+i*20,80,6)+R(w-60,66+i*20,60,6)).join("")+RO(0,h-84,w,22,M,'stroke-dasharray="3 2" rx="5"')+btn(0,h-30,w*.42,0)+btn(w*.46,h-30,w*.54,1),
+ stepChart:(w,h)=>{const x0=40,y0=10,y1=h-18;let o=yAxis(0,y0,y1)+grid(x0,w,y0,y1),s=[[x0,y1]];let y=y1;for(let i=1;i<=9;i++){const x=x0+(w-x0)*i/12;s.push([x,y]);y-=(y1-y0)*(.04+((i*13)%7)/80);s.push([x,y])}
+   return o+PL(s,K,2)+L(x0,y1,w,y0+20,M,DASH)+L(x0,y0+6,w,y0+6,K,'stroke-dasharray="1 3" stroke-width="2"')+R(w-60,y0+10,60,8,G)+xLab(x0+10,w-10,h-6)},
+ form:(w,h)=>Array.from({length:Math.min(5,Math.floor((h-50)/56))},(_,i)=>R(0,i*56,90,6,G)+R(0,i*56+14,w,30,"#fff",'rx="7" stroke="#999"')).join("")+btn(w-110,h-30,110,1)+btn(w-230,h-30,110,0),
+ dumbbell:(w,h,o={})=>{const n=6,lw=w*.46,zx=lw*.5,dx=lw+48+(w-lw-48)*.5;let s=R(0,0,w,26,F)+R(8,10,60,6,G)+R(lw+48,10,60,6,G);
+   [[.8,-.06,-.01],[-.5,.05,.01],[.3,-.03,0],[-.2,.04,.02],[.45,-.02,0],[-.1,.01,0]].forEach(([a,d0,d1],i)=>{const y=26+i*26+13;s+=R(0,y-3,50,6)+R(a<0?zx+a*(zx-60):zx,y-6,Math.abs(a)*(zx-60),12,a<0?LG:M)+R(dx+d0*900,y-1,Math.abs(d1-d0)*900,2,G)+(i==0?diamond(dx+d0*900,y,5):CI(dx+d0*900,y,4,K))+CI(dx+d1*900,y,4,"#fff",K)});
+   s+=L(zx,26,zx,26+n*26,K)+L(dx,26,dx,26+n*26,K,'stroke-dasharray="3 2"');const ty=26+n*26+12,tb=h-ty-(o.tax?70:44);s+=`<g transform="translate(0 ${ty})">${SK.table(w,tb,{rh:30})}</g>`;
+   return s+(o.tax?RO(0,h-66,w*.6,20,M,'rx="5"'):"")+btn(w-140,h-30,140,1)+R(0,h-18,w*.4,6)},
+ radios:(w,h)=>[0,1].map(i=>CI(9,12+i*30,7,i?"#fff":K,K)+R(24,9+i*30,90,7,G)).join("")+R(0,86,90,6,G)+R(0,100,w,30,"#fff",'rx="7" stroke="#999"')+btn(0,h-30,w,1),
+ progress:(w,h)=>{let o="";for(let i=0;i<4;i++){const y=10+i*((h-40)/3);o+=CI(12,y,8,i<2?K:"#fff",i<2?"":M)+(i<3?L(12,y+10,12,y+(h-40)/3-10,i<1?K:LG,'stroke-width="2"'):"")+R(32,y-7,w*.4,7,G)+R(32,y+6,w*.25,6)+R(w-70,y-3,70,6)}return o},
+ dag:(w,h)=>{const lanes=5,lw=w/lanes;let o=R(0,0,w,28,"none")+[0,1,2,3,4].map(i=>R(i*86,2,78,24,i?F:"#666",'rx="12"')).join("");const N=[];
+   for(let l=0;l<lanes;l++){o+=R(l*lw+8,40,70,7,G)+(l?L(l*lw,36,l*lw,h,LG,DASH):"");const k=[4,5,3,4,3][l];for(let j=0;j<k;j++){const x=l*lw+18,y=64+j*((h-80)/k);N.push([l,x,y]);}}
+   N.forEach(([l,x,y],i)=>{N.filter(n=>n[0]==l+1&&(Math.abs(n[2]-y)<150)).forEach(([,x2,y2])=>o+=`<path d="M${f(x+lw-40)} ${f(y+14)} C${f(x+lw-10)} ${f(y+14)} ${f(x2-30)} ${f(y2+14)} ${f(x2)} ${f(y2+14)}" fill="none" stroke="${i==6?K:LG}" stroke-width="${i==6?2:1.2}"/>`)});
+   return o+N.map(([l,x,y],i)=>R(x,y,lw-58,28,i==6?"#fff":"#f2f2f2",`rx="7" stroke="${i==6?K:"#999"}" stroke-width="${i==6?2.5:1}"`)+R(x+10,y+11,(lw-58)*.55,6,i==6?K:G)).join("")},
+};
+
+// ── 화면 정의 (02 §4, 04, 05) ──
+// 칸: [칸 번호, span, 이름, 기능 ID, 높이(px), 옵션]
+// 옵션: v=스케치, inl=한 줄형(band·filter·tool·tabs·strip), cond=조건부(점선), u=h 미정, ap=h≈, hl=높이 표기 덮어쓰기, grp=외곽 없는 카드 묶음, d=종목 → O2a, nd=노드 → O2b
+const S={
+ home:{g:"개요",t:"홈",h:{per:[8,1]},r:[
+  [["1.1",12,"점검 띠","H-02",40,{inl:"band",cond:1}]],
+  [["2.1",12,"총자산 카드","H-03 · H-04",150,{v:"total"}]],
+  [["3.1",7,"자산 추이","H-06",320,{v:"area"}],["3.2",5,"등락","H-05",320,{v:"treemap2",d:1}]],
+  [["4.1",12,"시장","H-07 · P-07f",210,{v:"market"}]],
+  [["5.1",4,"기간 매매","H-08",216,{v:"mirror",d:1}],["5.2",4,"이번 달 배당","H-09",216,{v:"stack",cond:1}],["5.3",4,"납입 목표","H-10",216,{v:"goal"}]]]},
+ holdings:{g:"포트폴리오",t:"보유",h:{scope:6},r:[
+  [["1.1",5,"전체 요약","O-01",118,{v:"kpi4"}],["1.2",7,"계좌 · 유동성 비중","O-02",118,{v:"bars100"}]],
+  [["2.1",12,"보유 종목 표","O-03",540,{v:"table",u:1,d:1}]],
+  [["3.1",8,"계좌별 손익","O-04",300,{v:"table",o:{mini:1},u:1}],["3.2",4,"자산 구성","O-05",300,{v:"donut2",u:1}]]]},
+ performance:{g:"포트폴리오",t:"성과",h:{scope:6,per:[6,5]},r:[
+  [["1.1",4,"총자산 수익률","P-01f · P-06f",136,{v:"kpi"}],["1.2",4,"투자 수익률 · 하락 폭","P-07f",136,{v:"kpi"}],["1.3",4,"내 돈 수익률","P-01f",136,{v:"kpi"}]],
+  [["띠",12,"재산정 알림","P-02f 보조",40,{inl:"band",cond:1}]],
+  [["2.1",8,"수익률","P-02f · P-08f",352,{v:"perfline"}],["2.2",4,"묶음별 수익률","P-03f",352,{v:"diverge8"}]],
+  [["3.1",6,"요인 #causes","P-05f",268,{v:"factors"}],["3.2",6,"종목 기여","P-05f",268,{v:"contrib",d:1}]],
+  [["4.1",12,"하락 폭","P-04f",252,{v:"drawdown"}]]]},
+ flows:{g:"포트폴리오",t:"입출금",h:{scope:6,per:[6,2]},r:[
+  [["1.1",12,"종류 필터 · 기간 요약","A-09",48,{inl:"filter",ap:1}]],
+  [["2.1",12,"월별 입출금","A-09",180,{v:"monthly",ap:1}]],
+  [["3.1",12,"월별 타임라인","A-09",520,{v:"timeline",u:1}]]]},
+ trades:{g:"포트폴리오",t:"매매",h:{scope:6,per:[6,1]},r:[
+  [["1.1",3,"매수","T-01",118,{v:"kpi"}],["1.2",3,"매도","T-01",118,{v:"kpi"}],["1.3",3,"순매수","T-01",118,{v:"kpi"}],["1.4",3,"실현손익(추정)","T-01",118,{v:"kpi"}]],
+  [["2.1",12,"툴바","T-02",48,{inl:"tool",u:1}]],
+  [["3.1",12,"매매 내역","T-03",520,{v:"table",u:1,d:1}]]]},
+ dividend:{g:"포트폴리오",t:"배당",h:{scope:5,tog:1},r:[
+  [["1.1",3,"받은 배당","D-02",118,{v:"kpi"}],["1.2",3,"예상 연배당","D-02",118,{v:"kpi"}],["1.3",3,"시가배당률","D-02",118,{v:"kpi"}],["1.4",3,"매입가 대비","D-02",118,{v:"kpi"}]],
+  [["2.1",8,"배당 추이","D-03",300,{v:"divTrend",u:1}],["2.2",4,"지급 예정","D-04",300,{v:"list7",u:1}]],
+  [["3.1",12,"종목별 배당","D-05",400,{v:"table",o:{bar:1},u:1,d:1}]],
+  [["4.1",12,"지급 내역 히트맵","D-06",300,{v:"heatmap",u:1}]]]},
+ concentration:{g:"포트폴리오",t:"쏠림 점검",h:{},r:[
+  [["1.1",12,"규칙 표","A-02",420,{v:"bullet",u:1}]]]},
+ allocation:{g:"계획",t:"목표 대비",h:{sub:1},r:[
+  [["1.1",12,"관리 묶음 카드 5","A-01 · A-08",88,{grp:1,ap:1}]],
+  [["2.1",12,"목표 없음 줄","A-10",24,{inl:"strip",cond:1,ap:1}]],
+  [["3.1",8,"목표 대비 트랙","A-01 · A-11",360,{v:"track",u:1}],["3.2",4,"범위 밖 요약","A-01",240,{v:"cta",u:1}]]]},
+ settings:{g:"계획",t:"목표 설정",h:{scope:5},r:[
+  [["1.1",8,"카테고리 비중","A-03",460,{v:"stepper",u:1}],["1.2",4,"합계 · 차이","A-03",260,{v:"sumSave",u:1,tag:"sticky"}]]]},
+ contrib:{g:"계획",t:"납입",h:{scope:5},r:[
+  [["1.1",8,"납입 차트","A-04",280,{v:"stepChart",u:1}],["1.2",4,"납입 목표","A-04",280,{v:"goal",u:1}]],
+  [["2.1",4,"금액 입력","A-05",260,{v:"form",u:1}],["2.2",8,"배분 결과","A-05",480,{v:"dumbbell",hl:"h 26×n+26 + 표"}]],
+  [["3.1",12,"지난 계획","A-07",300,{v:"table",u:1}]]]},
+ rebal:{g:"계획",t:"리밸런싱",h:{scope:5},r:[
+  [["1.1",4,"옵션","A-06",260,{v:"radios",u:1}],["1.2",8,"리밸런싱 결과","A-06",500,{v:"dumbbell",o:{tax:1},hl:"h 26×n+26 + 표"}]],
+  [["2.1",12,"지난 계획","A-07",300,{v:"table",u:1}]]]},
+ data:{g:"데이터",t:"수기 입력",h:{sub:1},r:[
+  [["1.1",12,"계좌 탭","M-01",48,{inl:"tabs",u:1}]],
+  [["2.1",7,"적재 시간대 차단 안내","M-01",40,{inl:"band",cond:1,u:1}]],
+  [["3.1",7,"입력 폼 · 확인 창","M-01",400,{v:"form",u:1}],["3.2",5,"실행 진행","M-02",400,{v:"progress",cond:1,u:1}]],
+  [["4.1",12,"입력 내역","M-03",456,{v:"table",u:1}]]]},
+ lineage:{g:"데이터",t:"흐름",h:{sub:1},r:[
+  [["1.1",12,"점검 띠","L-01",40,{inl:"band",cond:1}]],
+  [["2.1",3,"수집 성공","L-02",118,{v:"kpi"}],["2.2",3,"최근 저장","L-02",118,{v:"kpi"}],["2.3",3,"계산 갱신","L-02",118,{v:"kpi"}],["2.4",3,"영향 화면","L-02",118,{v:"kpi"}]],
+  [["3.1",12,"전체 흐름 그래프","L-03",480,{v:"dag",ap:1,nd:1}]],
+  [["4.1",12,"단계별 상태","L-04",400,{v:"table",o:{strip:1},u:1}]]]},
+};
+const OV={"ov-drawer":"dr","ov-search":"sr","ov-popover":"po"}; // 오버레이 상태 3장: 홈 위에 연다
+const NAV=[["개요",["home"]],["포트폴리오",["holdings","performance","flows","trades","dividend","concentration"]],["계획",["allocation","settings","contrib","rebal"]],["데이터",["data","lineage"]]];
+const BADGE={allocation:"◆ n",lineage:"✖ n"}; // 02 §2.4 배지 2개만
+const SUB={allocation:"A-12",data:"M-05",lineage:"L-07"};
+const $=s=>document.querySelector(s),app=$("#app"),qs=new URLSearchParams(location.search);
+const pick=()=>{const k=location.hash.slice(1)||qs.get("s")||"home";return S[k]||OV[k]?k:"home"};
+let cur=pick();
+const W1440=1136,colW=(W1440-11*24)/12; // 1440 펼침 본문 안쪽 1136 (02 §2.1)
+const spanW=sp=>sp*colW+(sp-1)*24;
+
+function nav(scr){
+  $("#nav").innerHTML=NAV.map(([g,ks])=>`<div class="grp">${g}</div>`+ks.map(k=>`<div class="it ${k===scr?"on":""}" data-go="${k}"><span class="ic"></span><span>${S[k].t}</span>${BADGE[k]?`<span class="bd">${BADGE[k]}</span>`:""}</div>`).join("")).join("");
+}
+const seg=(n,on)=>`<span class="seg">${Array.from({length:n},(_,i)=>`<i class="${i===on?"on":""}"></i>`).join("")}</span>`;
+function hd(scr){
+  const s=S[scr],h=s.h;
+  $("#hd").innerHTML=`<span class="crumb">${s.g} /</span><h1>${s.t}</h1><span class="asof"><span class="r7" style="width:64px;background:#bbb"></span><span class="tg">G-04</span>${h.sub?`<span class="r7" style="width:96px"></span><span class="tg">${SUB[scr]}</span>`:""}</span><span class="tg">H-L · G-17</span><span class="sp"></span>`+
+   (h.scope?`<span class="slot"><span class="tg">H-R1 묶음</span>${seg(h.scope,0)}</span>`:"")+
+   (h.tog?`<span class="slot"><span class="tg">H-R2 · D-01</span>${seg(2,0)}</span>`:"")+
+   (h.per?`<span class="slot"><span class="tg">H-R3 기간</span>${seg(h.per[0],h.per[1])}</span>`:"");
+}
+const INL={
+ band:()=>`<i class="g"></i><i class="t" style="width:200px"></i><i class="t" style="width:140px"></i><i class="t" style="width:110px;background:#e0e0e0"></i><span class="sp"></span><i class="chev"></i>`,
+ filter:()=>`<i class="pill on"></i><i class="pill"></i><i class="pill"></i><span style="width:24px"></span><i class="t" style="width:120px"></i><i class="t" style="width:120px"></i><i class="t" style="width:120px"></i><span class="sp"></span><i class="dtag"></i>`,
+ tool:()=>`<span class="seg"><i class="on"></i><i></i></span><span class="seg"><i class="on"></i><i></i><i></i></span><span class="sp"></span>`,
+ tabs:()=>`<i class="tab on"></i><i class="tab"></i><i class="tab"></i><i class="tab"></i><span class="sp"></span>`,
+ strip:()=>`<i class="t" style="width:60px;background:#999"></i><i class="t" style="width:140px"></i><i class="t" style="width:140px"></i><i class="t" style="width:100px"></i>`,
+};
+function head(k,sp,col,t,id,h,o){
+  const hl=o.hl||(o.u?"h 미정":(o.ap?"h≈":"h")+h);
+  return `<div class="ch"><b>${t}</b><span class="ids">${id}${o.d?" · 종목 → O2a":""}${o.nd?" · 노드 → O2b":""}</span><span class="r">${o.cond?'<span class="bg cd">조건부</span>':""}${o.tag?`<span class="bg">${o.tag}</span>`:""}<span class="bg">${k}</span><span class="bg">c${col}–${col+sp-1}</span><span class="bg ${o.u||o.hl?"u":""}">${hl}</span></span></div>`;
+}
+function body(scr){
+  let html='<div class="cols">'+"<i></i>".repeat(12)+"</div>",row=1;
+  S[scr].r.forEach(r=>{let col=1;r.forEach(([k,sp,t,id,h,o={}])=>{
+    const st=`grid-column:${col}/span ${sp};grid-row:${row};height:${h}px`,da=`data-k="${k}" data-sp="${sp}" data-col="${col}" data-h="${h}"`;
+    if(o.grp) html+=`<div class="c grp0" ${da} style="${st}"><div class="tiles">${[0,1,2,3,4].map(i=>`<div class="tile ${i?"":"on"}"><i style="width:60%;background:#aaa"></i><i style="width:40%"></i><i style="width:70%;height:12px;background:#bbb"></i></div>`).join("")}</div><div class="lab">${head(k,sp,col,t,id,h,o).replace('class="ch"','class="ch" style="height:12px"')}</div></div>`;
+    else if(o.inl) html+=`<div class="c inl ${o.cond?"cond":""}" ${da} style="${st}">${head(k,sp,col,t,id,h,o).replace(/<span class="r">/,'</div><div class="ib">'+INL[o.inl]()+'</div><div class="ch"><span class="r">')}</div>`;
+    else{const w=spanW(sp)-40,bh=h-64;html+=`<div class="c ${o.cond?"cond":""}" ${da} style="${st}">${head(k,sp,col,t,id,h,o)}<div class="sk"><svg viewBox="0 0 ${f(w)} ${bh}" preserveAspectRatio="none" aria-hidden="true">${SK[o.v](w,bh,o.o||{})}</svg></div></div>`;}
+    col+=sp;});row++;});
+  $("#grid").innerHTML=html;
+}
+// ── 오버레이 내용 (06 §5.1 · §5.3 · §5.4) ──
+const svgB=(w,h,inner)=>`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true" style="display:block">${inner}</svg>`;
+const sl=(t,h)=>`<div class="sl"><span>${t}</span><span class="bg">${h}</span></div>`;
+function drawer(){
+  const w=440,plot=line(46,w-62,10,190,ser(60,5,.9));
+  $("#drb").innerHTML=
+   `<div class="dsec" style="margin-top:14px">${sl("현재가","51")}${svgB(w,40,R(0,0,150,22,G)+R(160,8,110,10,M)+R(0,30,220,6))}</div>`+
+   `<div class="dsec">${sl("기간 · 차트","281")}${svgB(w,262,[0,1,2,3,4].map(i=>R(i*62,0,58,24,i?F:"#666",'rx="12"')).join("")+R(0,36,260,6)+`<g transform="translate(0 50)">`+yAxis(0,10,180,3,36)+grid(46,w-62,10,180,3)+L(46,140,w-62,140,M,DASH)+PL(plot,K,1.75)+CI(plot[12][0],plot[12][1],4,K)+R(plot[40][0]-4,plot[40][1]-4,8,8,"#fff",'stroke="#4a4a4a" stroke-width="2"')+R(w-58,plot[59][1]-9,56,18,"#666",'rx="9"')+`</g>`+[0,1,2,3].map(i=>R(i*100,252,80,6)).join(""))}</div>`+
+   `<div class="dsec">${sl("보유","127")}${svgB(w,96,[0,1,2,3,4,5].map(i=>R((i%3)*150,Math.floor(i/3)*48,60,6)+R((i%3)*150,Math.floor(i/3)*48+16,100,12,G)).join(""))}</div>`+
+   `<div class="dsec">${sl("매매 · 최근 5","107~227")}${svgB(w,90,R(0,0,w,24,F)+[0,1].map(i=>R(0,32+i*30,60,6)+R(80,28+i*30,40,14,i?"#fff":M,'rx="7" stroke="#888"')+R(150,32+i*30,40,6)+R(260,32+i*30,80,6)).join("")+R(0,86,240,4))}</div>`+
+   `<div class="dsec">${sl("배당","126")}${svgB(w,80,[0,1,2,3,4].map(i=>R((i%3)*150,Math.floor(i/3)*40,70,6)+R((i%3)*150,Math.floor(i/3)*40+14,90,12,G)).join(""))}</div>`;
+}
+function search(){
+  const row=(sel,w1)=>`<div style="height:36px;display:flex;align-items:center;gap:10px;padding:0 16px;${sel?"background:#eee;box-shadow:inset 3px 0 #444":""}"><i class="r7" style="width:${w1}px;background:#aaa"></i><span class="sp"></span><i class="r7" style="width:110px"></i></div>`;
+  const gh=()=>`<div style="padding:10px 16px 4px"><i class="r7" style="display:block;width:56px;background:#bbb"></i></div>`;
+  $("#srb").innerHTML=`<div style="height:52px;border-bottom:1px solid #bbb;display:flex;align-items:center;gap:10px;padding:0 16px"><i style="width:14px;height:14px;border:1.5px solid #666;border-radius:50%"></i><i class="r7" style="width:220px"></i><span class="sp"></span><span class="bg cd">M 640</span><span class="bg">O1 · G-03 · X-05 · X-07</span><span class="bg">Esc</span></div>`
+   +gh()+row(1,120)+row(0,90)+row(0,140)+gh()+row(0,70)+row(0,100)+gh()+row(0,110)+`<div style="padding:0 16px 10px 32px"><i class="r7" style="display:block;width:420px"></i></div>`
+   +`<div style="height:32px;border-top:1px solid #bbb;display:flex;align-items:center;gap:16px;padding:0 16px">${[0,1,2].map(()=>'<i class="r7" style="width:60px"></i>').join("")}</div>`;
+}
+function popover(){
+  $("#pob").innerHTML=`<div style="display:flex;gap:6px;align-items:center;margin-bottom:10px"><i class="r7" style="width:64px;background:#999"></i><span class="sp"></span><span class="bg cd">P 280</span><span class="bg">O3 · G-08 · G-09</span></div>`
+   +`<div style="height:36px;display:flex;align-items:center;gap:8px"><i class="r7" style="width:34px"></i><span class="sp"></span>${seg(3,0)}</div><div style="height:36px;display:flex;align-items:center;gap:8px"><i class="r7" style="width:46px"></i><span class="sp"></span>${seg(2,0)}</div>`;
+}
+function render(){
+  const ov=OV[cur],scr=ov?"home":cur;
+  nav(scr);hd(scr);body(scr);
+  app.classList.toggle("fix",!!ov); // 오버레이 장은 1440 × 900 한 화면
+  document.querySelectorAll(".ov,.scrim").forEach(x=>x.classList.remove("open"));
+  $("#p4").classList.toggle("hot",ov==="po");
+  if(ov){$("#"+ov).classList.add("open");if(ov==="sr")$("#scrim").classList.add("open");({dr:drawer,sr:search,po:popover})[ov]();}
+  if(qs.has("qa"))requestAnimationFrame(qa);
+}
+// ?qa: 렌더된 카드 칸 · 높이를 정의와 대조 (1440 펼침 기준)
+function qa(){
+  const g=$("#grid").getBoundingClientRect();let fail=0;const out=[];
+  document.querySelectorAll("#grid [data-k]").forEach(e=>{const r=e.getBoundingClientRect(),c0=Math.round((r.left-g.left)/(colW+24))+1,c1=Math.round((r.right-g.left+24)/(colW+24));
+    const ok=c0==+e.dataset.col&&c1==c0+ +e.dataset.sp-1&&Math.round(r.height)==+e.dataset.h;if(!ok)fail++;out.push(`${ok?"ok  ":"FAIL"} ${e.dataset.k} c${c0}–${c1} h${Math.round(r.height)}`)});
+  out.push(`RESULT fail=${fail}`);let p=$("pre.qa-out");if(!p){p=document.createElement("pre");p.className="qa-out";document.body.append(p)}p.textContent=out.join("\n");
+}
+document.addEventListener("click",e=>{
+  const go=e.target.closest("[data-go]");if(go){location.hash=go.dataset.go;return;}
+  const c=e.target.closest(".c");if(c&&/O2a/.test(c.textContent)&&cur==="home"){location.hash="ov-drawer";return;}
+  if(OV[cur]&&(e.target.id==="scrim"||e.target.closest(".dx")||e.target.closest("main")))location.hash="home";
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&OV[cur])location.hash="home";if((e.metaKey||e.ctrlKey)&&e.key==="k"){e.preventDefault();location.hash="ov-search";}});
+addEventListener("hashchange",()=>{cur=pick();render();scrollTo(0,0);});
+$("#gcol").onclick=()=>$("#bodyx").classList.toggle("showcols");
+if(qs.has("shot"))document.body.classList.add("shot");
+render();
+// 자체 점검: 행 span 합 ≤ 12, 메뉴 13, 스케치 정의 존재
+for(const k in S)S[k].r.forEach((r,i)=>{console.assert(r.reduce((a,c)=>a+c[1],0)<=12,k+" row "+i);r.forEach(c=>console.assert(!c[5].v||SK[c[5].v],k+" "+c[0]+" sketch"))});
+console.assert(NAV.flatMap(n=>n[1]).length===13,"13화면");
+</script>
+</body>
+</html>
