@@ -15,6 +15,8 @@
 | `home/hover.v2.html` | 시안 hover 조각(툴팁 4틀, 연동, 키보드) | — | — |
 | `build-performance.mjs` | 성과 시안 빌드. 셸(토큰·패널·헤더·footer·툴팁 CSS)은 `home/` 원본의 표식 구간을 잘라 넣고 성과 본문·픽스처 값을 합친다. 자기 검사 6종 | `public-sample/fixtures/`, `home/home.tpl.html`, `home/hover.v2.html`, `performance/perf.tpl.html` | `../assets/performance.html` |
 | `performance/perf.tpl.html` | 성과 시안 원본(본문 마크업·CSS·그리기·hover·`?state=`·`?qa`). 규격은 `../05-performance.md` | — | — |
+| `build-overlays.mjs` | 오버레이 시안 빌드. 홈 시안(`../assets/home.html`) 위에 오버레이 조각과 픽스처 값을 얹는다. 홈 빌드 다음에 돌린다 | `../assets/home.html`, `overlays/overlays.frag.html`, `public-sample/fixtures/` | `../assets/overlays.html` |
+| `overlays/overlays.frag.html` | 오버레이 시안 원본(CSS · 팝오버 마크업 · 스크립트, `?ovqa`). 규격은 `../06-overlays.md` | — | — |
 | `wireframe/wireframe.html` | 13화면 + 오버레이 3장(D 드로어 · M 찾기 · P 표시 설정) 회색 와이어. 셸 02 §2, 칸 · 높이 02 §4 · 04 · 05 · 06. `#<화면>` 또는 `?s=<화면>`, `?qa` = 칸 · 높이 자체 검사(`RESULT fail=n`), `?shot` = 개발 버튼 숨김. 캡처: `page.mjs "…/wireframe.html?s=<화면>&shot" --full --shot ../assets/wireframe/wf-<화면>.png` | — | `../assets/wireframe/wf-*.png`(page.mjs로) |
 | `qa.sh` | 시안 `?qa` 결과 출력, 또는 뷰포트 크기 캡처 | `../assets/home.html` | 표준 출력 / PNG |
 | `page.mjs` | 아무 URL·HTML 파일을 headless 브라우저(CDP)로 열어 QA 프로브·렌더 DOM 덤프·캡처·영역 좌표를 뽑는다 | URL 또는 파일 경로 | 표준 출력 / HTML / PNG |
