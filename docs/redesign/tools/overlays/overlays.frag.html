@@ -1,0 +1,599 @@
+<!-- 오버레이 시안 조각(06-overlays.md). build-overlays.mjs 가 홈 시안 </body> 앞에 붙인다. 홈 셸·카드·hover 는 그대로 쓰고, 클릭 오버레이만 더한다.
+     분류: 드로어(오른쪽 슬롯 480, 비모달) · 모달(중앙, 초점 가둠) · 팝오버(앵커, 비모달) · 툴팁(hover, 홈 조각 소관)
+     URL 옵션: ?item=<코드>&ip=<hold|1m|3m|6m|1y>(종목 드로어 딥링크) · ?ov=item|node|find|o3|o4|acct|custom|confirm|relogin(열린 채 시작) · &q=(찾기 질의) · ?ovqa(키보드·겹침 자기 검사) -->
+<style>
+/* ── 오버레이 층 — 06 §2.3 (z: 셸 20 · 패널 겹침 30 · 드로어 35 · 팝오버 40 · 모달 scrim 44 · 모달 45 · 툴팁 50) ── */
+.ov-d{position:fixed;top:56px;bottom:32px;right:0;width:480px;z-index:35;display:flex;flex-direction:column;background:var(--surface-2);border-left:1px solid var(--tooltip-line);box-shadow:var(--shadow-pop)}
+.ov-head{flex:none;display:flex;align-items:flex-start;gap:12px;min-height:64px;padding:12px 12px 10px 20px;border-bottom:1px solid var(--hair)}
+.ov-tt{min-width:0;flex:1}
+.ov-tt h2{margin:0;font-size:17px;line-height:24px;font-weight:650;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-tt h2:focus-visible{outline-offset:1px}
+.ov-sub{margin-top:2px;font-size:12px;line-height:18px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-x{flex:none;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted)}
+.ov-x:hover{background:var(--ink-wash);color:var(--ink)}
+.ov-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 20px 24px;display:flex;flex-direction:column;gap:18px}
+.ov-sec h3{margin:0 0 6px;display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:20px;font-weight:650;color:var(--ink)}
+.ov-sec h3 .aux{font-size:12px;font-weight:500;color:var(--muted)}
+.ov-sec h3 a,.ov-lk{margin-left:auto;font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}
+.ov-val{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ov-val .bn{font:600 24px/30px var(--f-num);color:var(--ink);letter-spacing:-.01em}
+.ov-val .d{font-size:14px}
+.ov-val2{font-size:12px;line-height:18px;color:var(--muted);margin-top:2px}
+.ov-ro{height:20px;font-size:12px;line-height:20px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-ro b{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.ov-plot{display:block;width:100%;height:200px;overflow:visible;outline:none}
+.ov-plot:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:4px}
+.ov-plot text{font:500 10.5px var(--f-num);fill:var(--muted)}
+.ov-lg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:12px;color:var(--muted)}
+.ov-lg span{display:inline-flex;align-items:center;gap:5px}
+.ov-lg i{display:inline-block;width:14px;height:0;border-top:2px solid var(--rise)}
+.ov-lg i.ref{border-top:1.5px dashed var(--ref-line)}
+.ov-lg i.pre{border-top:1.5px solid var(--faint)}
+.ov-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px;margin:0}
+.ov-kv div{padding:6px 0 5px;border-top:1px solid var(--hair);min-width:0}
+.ov-kv dt{font-size:12px;line-height:18px;color:var(--muted)}
+.ov-kv dd{margin:0;font:500 14px/20px var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-tbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.ov-tbl th{height:26px;text-align:left;font-size:12px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--hair)}
+.ov-tbl td{height:30px;border-bottom:1px solid var(--hair);color:var(--ink);white-space:nowrap}
+.ov-tbl .r{text-align:right}
+.ov-tbl .n{font-family:var(--f-num)}
+.ov-side{display:inline-block;height:18px;padding:0 6px;border-radius:9px;font-size:11px;line-height:18px;font-weight:600}
+.ov-side.b{background:var(--trade-buy);color:var(--on-accent)}
+.ov-side.s{box-shadow:inset 0 0 0 1px var(--trade-sell);color:var(--body)}
+.ov-note{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
+.ov-empty{margin:0;font-size:13px;color:var(--body)}
+.ov-foot{flex:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 20px;border-top:1px solid var(--hair);font-size:12px;color:var(--muted)}
+.ov-btn{height:32px;padding:0 14px;border-radius:8px;font-size:13px;font-weight:600;background:var(--accent-fill);color:var(--on-accent);white-space:nowrap}
+.ov-btn.gh{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--hair-strong)}
+.ov-btn.gh:hover{background:var(--ink-wash)}
+.ov-lnk{color:var(--ink);text-decoration:underline;text-decoration-color:var(--hair-strong);text-underline-offset:3px}
+.ov-lnk:hover{text-decoration-color:var(--ink)}
+#trR li{cursor:pointer}
+/* 노드 상세 */
+.ov-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:4px;font-size:12px;color:var(--muted)}
+.ov-chip{height:20px;padding:0 8px;border-radius:10px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font-size:11px;font-weight:600;line-height:20px}
+.ov-state{display:flex;gap:8px;align-items:center;margin-top:4px;font-size:12px;color:var(--body)}
+.ov-strip{display:grid;grid-template-columns:repeat(14,1fr);gap:3px}
+.ov-strip i{height:18px;border-radius:3px;background:var(--sunk);font-style:normal;font-size:10px;line-height:18px;text-align:center}
+.ov-strip i.ok{background:color-mix(in oklab,var(--q-ok) 22%,var(--surface))}
+.ov-strip i.bad{background:var(--q-bad-wash);color:var(--q-bad)}
+.ov-axis{display:flex;justify-content:space-between;margin-top:3px;font:500 10.5px var(--f-num);color:var(--muted)}
+.ov-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ov-list{margin:0;padding:0;list-style:none}
+.ov-list li{border-top:1px solid var(--hair)}
+.ov-list button{width:100%;min-height:36px;display:flex;gap:6px;align-items:baseline;text-align:left;padding:4px 0;font-size:12px;color:var(--ink)}
+.ov-list button:hover{background:var(--ink-wash)}
+.ov-list small{display:block;color:var(--muted);font-size:11px}
+.ov-scr{display:flex;flex-wrap:wrap;gap:6px}
+.ov-scr a{height:24px;padding:0 8px;border-radius:6px;background:var(--sunk);font-size:12px;line-height:24px;color:var(--ink)}
+/* 모달 */
+.ov-scrim{position:fixed;inset:0;z-index:44;background:var(--scrim)}
+.ov-m{position:fixed;z-index:45;left:50%;transform:translateX(-50%);background:var(--surface-2);border:1px solid var(--tooltip-line);border-radius:14px;box-shadow:var(--shadow-pop);display:flex;flex-direction:column;overflow:hidden;color:var(--body)}
+.ov-m.fd{top:15vh;width:640px;max-height:70vh}
+.ov-m.cf{top:50%;transform:translate(-50%,-50%);width:440px;padding:20px 24px 18px}
+.ov-m.cf h2{margin:0 0 12px;font-size:17px;font-weight:650;color:var(--ink)}
+.ov-m.cf .ov-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.ov-rows{margin:0}
+.ov-rows div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--hair);font-size:14px}
+.ov-rows dt{color:var(--muted)}.ov-rows dd{margin:0;color:var(--ink);font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.ov-alert{margin:12px 0 0;padding:8px 10px;border-radius:8px;background:var(--q-part-wash);color:var(--q-part);font-size:13px}
+.ov-fh{flex:none;display:flex;align-items:center;gap:10px;height:52px;padding:0 10px 0 16px;border-bottom:1px solid var(--hair);color:var(--muted)}
+.ov-fh input{flex:1;min-width:0;height:50px;border:0;background:none;outline:none;font:400 16px var(--f-ui);color:var(--ink)}
+.ov-fh input::placeholder{color:var(--faint)}
+.ov-fh kbd,.ov-ff kbd{font:600 10px var(--f-num);padding:1px 5px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--hair-strong);color:var(--muted)}
+.ov-fl{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 0 8px}
+.ov-fg{padding:8px 16px 4px;font-size:12px;font-weight:600;color:var(--muted)}
+.ov-fo{padding:0 16px;cursor:pointer}
+.ov-fo .rw{display:flex;align-items:baseline;gap:12px;height:36px;line-height:36px}
+.ov-fo .nm{flex:1;min-width:0;color:var(--ink);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-fo .sb{flex:none;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ov-fo[aria-selected="true"]{background:var(--ink-wash);box-shadow:inset 3px 0 0 var(--accent)}
+.ov-fo mark{background:none;color:var(--accent);font-weight:650}
+.ov-fo .df{padding:0 0 10px;font-size:12.5px;line-height:1.55;color:var(--body)}
+.ov-fe{padding:14px 16px;font-size:13px;color:var(--body)}
+.ov-ff{flex:none;display:flex;gap:14px;height:32px;align-items:center;padding:0 16px;border-top:1px solid var(--hair);font-size:12px;color:var(--muted)}
+/* 팝오버 공통: 홈 .pop 재사용 */
+.pop{outline:none}
+.pop .ov-btn{width:100%}
+.pop label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px;font-size:13px;color:var(--muted)}
+.pop input[type=date]{height:30px;padding:0 8px;border-radius:7px;border:1px solid var(--hair-strong);background:var(--surface);color:var(--ink);font:500 13px var(--f-num)}
+.pop .ov-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.pop .ov-btns .ov-btn{width:auto}
+.ov-err{margin:6px 0 0;font-size:12px;color:var(--q-bad)}
+#ovqa{position:fixed;left:8px;bottom:40px;z-index:60;max-width:560px;max-height:60vh;overflow:auto;margin:0;padding:8px 10px;background:var(--ink);color:var(--surface);font:11px/1.45 ui-monospace,monospace;white-space:pre-wrap;border-radius:8px}
+@media (prefers-reduced-motion:no-preference){.ov-d{animation:ov-in var(--dur) var(--ease)}.ov-m.fd,.pop{animation:ov-fade var(--dur) var(--ease)}}
+@keyframes ov-in{from{transform:translateX(16px);opacity:0}}
+@keyframes ov-fade{from{opacity:0}}
+</style>
+
+<div class="pop" id="ovAcct" role="dialog" aria-label="계정" tabindex="-1" hidden style="width:220px">
+  <h3>계정</h3>
+  <button type="button" class="ov-btn gh" data-act="logout">로그아웃</button>
+</div>
+<div class="pop" id="ovCustom" role="dialog" aria-label="기간 직접 입력" tabindex="-1" hidden style="width:300px">
+  <h3>기간 직접 입력</h3>
+  <label>시작<input type="date" id="ovFrom" min="2025-09-01" max="2026-10-23" value="2026-07-01"></label>
+  <label>끝<input type="date" id="ovTo" min="2025-09-01" max="2026-10-23" value="2026-10-23"></label>
+  <p class="ov-err" id="ovCErr" hidden>시작이 끝보다 늦음</p>
+  <div class="ov-btns"><button type="button" class="ov-btn gh" data-act="cancel">취소</button><button type="button" class="ov-btn" data-act="apply">적용</button></div>
+</div>
+
+<script>
+/*__OV__*/
+(() => {
+const OQ = new URLSearchParams(location.search);
+const app = $("#app"), col = $(".col"), mainEl = $(".main");
+const TYPE = { PENSION_CREDIT: "연금저축(세공)", PENSION_NON_CREDIT: "연금저축(안세공)", IRP: "IRP", DC: "DC", ISA: "ISA", REGULAR: "위탁", CRYPTO: "가상자산", GOLD: "금현물", HOUSING_SUBSCRIPTION: "주택청약", INSTALLMENT_SAVINGS: "적금", CMA: "CMA" };
+const IP = [["hold", "보유기간"], ["1m", "1개월"], ["3m", "3개월"], ["6m", "6개월"], ["1y", "1년"]];
+const IPD = { "1m": 31, "3m": 92, "6m": 183, "1y": 366 };
+const xIcon = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const ymd = (d) => `${d.slice(2, 4)}.${d.slice(5, 7)}.${d.slice(8, 10)}`;
+const FOCUSABLE = 'button:not([disabled]),[href],input:not([disabled]),select,[tabindex]:not([tabindex="-1"])';
+const visible = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+
+/* ── 오버레이 관리(06 §2): 드로어 d 1 · 팝오버 p 1 · 모달 m 1. 툴팁은 열 때 닫는다 ── */
+const L = { d: null, p: null, m: null };
+let scrim = null;
+function hideTips() { try { tipHide(); unlink(); } catch (e) { /* 홈 조각 없음 */ } }
+function focusBack(o) {
+  const el = o.opener && o.opener.isConnected && visible(o.opener) ? o.opener : (o.fallback && o.fallback()) || $(".head h1");
+  if (el) { if (!el.matches(FOCUSABLE) && el.tabIndex < 0) el.tabIndex = -1; el.focus({ preventScroll: true }); }
+}
+function openLayer(k, o) {
+  hideTips();
+  if (k !== "p" && L.p) closeLayer("p", { restore: false });
+  if (k === "p" && L.p && L.p !== o) closeLayer("p", { restore: false });
+  L[k] = o;
+  if (k === "m") {
+    scrim = document.createElement("div"); scrim.className = "ov-scrim"; scrim.setAttribute("aria-hidden", "true");
+    document.body.appendChild(scrim);
+    app.inert = true; document.documentElement.style.overflow = "hidden";
+  }
+}
+function closeLayer(k, { restore = true } = {}) {
+  const o = L[k]; if (!o) return;
+  L[k] = null;
+  o.hide();
+  if (k === "m") { scrim?.remove(); scrim = null; app.inert = false; document.documentElement.style.overflow = ""; }
+  if (restore) focusBack(o);
+}
+const top = () => L.m || L.p || L.d;
+const kbOpener = () => (document.activeElement && document.activeElement !== document.body ? document.activeElement : $(".find")); // 단축키로 열면 지금 초점 자리로 돌아온다
+const kindOf = (o) => (o === L.m ? "m" : o === L.p ? "p" : "d");
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    const o = top(); if (!o || o.noEsc) return;
+    e.preventDefault(); closeLayer(kindOf(o));
+  } else if (e.key === "Tab" && L.m) { // 모달만 초점을 가둔다
+    const f = [...L.m.el.querySelectorAll(FOCUSABLE)].filter(visible); if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+  } else if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+    e.preventDefault(); if (L.m && L.m.find) closeLayer("m"); else if (!L.m) openFind(kbOpener());
+  } else if (e.key === "/" && !L.m && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) {
+    e.preventDefault(); openFind(kbOpener());
+  }
+});
+// 바깥 누름 규칙: 모달은 scrim 만(재로그인 제외), 팝오버는 팝오버·트리거 밖, 드로어는 본문(.main) 안의 트리거 아닌 곳
+document.addEventListener("pointerdown", (e) => {
+  const t = e.target;
+  if (L.m) { if (t === scrim && !L.m.noEsc) closeLayer("m"); return; }
+  if (L.p && !L.p.el.contains(t) && !L.p.opener?.contains(t)) closeLayer("p", { restore: false });
+  if (L.d && mainEl.contains(t) && !L.d.el.contains(t) && !t.closest("[data-ov-item],.tm-c,#trR li")) closeLayer("d", { restore: false });
+}, true);
+
+/* ── 트리거(클릭 캡처: 홈 시안의 기존 onclick 보다 먼저 받는다) ── */
+const moverList = (() => {
+  const rows = DATA.movers.filter((r) => Math.abs(r.p) >= 0.05 && Math.abs(r.k) >= 1);
+  return [...rows.filter((r) => r.k > 0).sort((a, b) => b.k - a.k), ...rows.filter((r) => r.k < 0).sort((a, b) => a.k - b.k)];
+})(); // 홈 조각 patchTreemap 과 같은 순서 = .tm-c 순서
+const tradeCodes = () => DATA.trades.rows.filter((r) => r.side === "buy").sort((a, b) => b.a - a.a).slice(0, 5).map((r) => OVD.tradeCode[r.n]);
+document.addEventListener("click", (e) => {
+  const t = e.target, stop = () => { e.preventDefault(); e.stopPropagation(); };
+  let el;
+  if ((el = t.closest(".tm-c"))) { stop(); openItem(moverList[[...$("#tm").querySelectorAll(".tm-c")].indexOf(el)]?.c, $("#tm")); }
+  else if ((el = t.closest("#trR li"))) { stop(); openItem(tradeCodes()[[...$("#trR").children].indexOf(el)], $("#trR")); }
+  else if ((el = t.closest("[data-ov-item]"))) { stop(); openItem(el.dataset.ovItem, el); }
+  else if ((el = t.closest(".side .find"))) { stop(); openFind(el); }
+  else if ((el = t.closest("#setBtn"))) { stop(); togglePop(O3, el); }
+  else if ((el = t.closest('.p45 [data-tip="계정"]'))) { stop(); togglePop(ACCT, el); }
+  else if ((el = t.closest("#fl"))) { stop(); togglePop(O4, el); }
+  else if ((el = t.closest("#fc .chip"))) { stop(); if (L.p !== O4) togglePop(O4, $("#fl")); O4.hit(el.dataset.row); }
+  else if ((el = t.closest('#period [data-k="custom"]'))) { stop(); togglePop(CUSTOM, el); }
+}, true);
+// Enter 는 클릭과 같다(트리맵·매매 행은 호스트에 포커스가 있고 .hl 이 현재 항목)
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  if (e.target.id === "tm") { const i = [...$("#tm").querySelectorAll(".tm-c")].findIndex((x) => x.classList.contains("hl")); if (i >= 0) { e.preventDefault(); openItem(moverList[i]?.c, $("#tm")); } }
+  if (e.target.id === "trR") { const i = [...$("#trR").children].findIndex((x) => x.classList.contains("hl")); if (i >= 0) { e.preventDefault(); openItem(tradeCodes()[i], $("#trR")); } }
+});
+// 이번 달 배당 '다음 지급' 종목 이름을 종목 링크로
+if (OVD.next) $("#dv")?.querySelectorAll("dd").forEach((dd) => { const s = dd.querySelector("span[title]") || dd; if (s.textContent.includes(OVD.next.product_name)) s.innerHTML = s.innerHTML.replace(OVD.next.product_name, `<button type="button" class="ov-lnk" data-ov-item="${OVD.next.product_code}" aria-haspopup="dialog">${OVD.next.product_name}</button>`); });
+$("#tm")?.setAttribute("aria-haspopup", "dialog");
+
+/* ── 팝오버: O3 표시 설정 · O4 데이터 상태 · 계정 · 기간 직접 입력 ── */
+function mkPop(el, place, first) {
+  const o = { el, opener: null, show() { el.hidden = false; place(o.opener); (first() || el).focus({ preventScroll: true }); o.opener?.setAttribute("aria-expanded", "true"); }, hide() { el.hidden = true; o.opener?.setAttribute("aria-expanded", "false"); } };
+  el.addEventListener("focusout", (e) => { if (L.p === o && e.relatedTarget && !el.contains(e.relatedTarget) && !o.opener?.contains(e.relatedTarget)) closeLayer("p", { restore: false }); }); // Tab 으로 벗어나면 닫는다
+  return o;
+}
+function togglePop(o, opener) {
+  if (L.p === o) { closeLayer("p"); return; }
+  o.opener = opener; opener.setAttribute("aria-haspopup", "dialog"); openLayer("p", o); o.show();
+}
+const besidePanel = (el, b) => { const r = b.getBoundingClientRect(); el.style.left = $(".side").getBoundingClientRect().right + 8 + "px"; // 패널 오른쪽 끝 + 8(레일·펼침 모두)
+  el.style.top = "auto"; el.style.bottom = innerHeight - r.bottom + "px"; };
+const O3 = mkPop($("#o3"), (b) => besidePanel($("#o3"), b), () => $("#thP [aria-pressed=true]"));
+const ACCT = mkPop($("#ovAcct"), (b) => besidePanel($("#ovAcct"), b), () => $("#ovAcct button"));
+const O4 = mkPop($("#o4"), (b) => { const r = b.getBoundingClientRect(), el = $("#o4"); el.style.left = r.left + "px"; el.style.top = "auto"; el.style.bottom = innerHeight - $(".foot").getBoundingClientRect().top + 6 + "px"; }, () => null);
+$("#o4").tabIndex = -1;
+O4.hit = (row) => $("#o4").querySelectorAll(".row").forEach((r) => r.classList.toggle("hit", r.firstElementChild.textContent === row));
+const CUSTOM = mkPop($("#ovCustom"), (b) => { const r = b.getBoundingClientRect(), el = $("#ovCustom"); el.style.top = r.bottom + 8 + "px"; el.style.bottom = "auto"; el.style.left = Math.min(r.right, innerWidth - 8) - 300 + "px"; }, () => $("#ovFrom"));
+$("#ovAcct").onclick = (e) => { if (e.target.closest("[data-act=logout]")) { closeLayer("p"); live.textContent = "로그아웃 [시안]"; } };
+$("#ovCustom").onclick = (e) => {
+  const a = e.target.closest("[data-act]")?.dataset.act; if (!a) return;
+  if (a === "cancel") { closeLayer("p"); return; }
+  const f = $("#ovFrom").value, t = $("#ovTo").value, bad = !f || !t || f > t;
+  $("#ovCErr").hidden = !bad; if (bad) return;
+  $("#period").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x.dataset.k === "custom"));
+  closeLayer("p"); live.textContent = `기간 직접 ${ymd(f)}–${ymd(t)} 적용`;
+};
+
+/* ── 드로어 공통(오른쪽 슬롯 480 하나, 새로 열면 교체) ── */
+const drawer = document.createElement("section");
+drawer.className = "ov-d"; drawer.setAttribute("role", "dialog"); drawer.hidden = true;
+col.insertBefore(drawer, $(".foot")); // DOM 순서: 본문 → 드로어 → footer(Tab 이 드로어 다음 footer 로 이어진다)
+const D = { el: drawer, opener: null, fallback: null, hide() { drawer.hidden = true; drawer.innerHTML = ""; D.kind = null; } };
+function showDrawer(kind, opener, fallback, render) {
+  const swap = L.d === D;
+  if (!swap) { D.opener = opener; D.fallback = fallback; openLayer("d", D); } else hideTips();
+  D.kind = kind; drawer.hidden = false; render();
+  drawer.querySelector("h2").focus({ preventScroll: true });
+}
+const urlSet = (patch, push) => {
+  const u = new URL(location.href);
+  for (const [k, v] of Object.entries(patch)) v == null ? u.searchParams.delete(k) : u.searchParams.set(k, v);
+  history[push ? "pushState" : "replaceState"]({ ...(history.state || {}), ov: push ? true : history.state?.ov }, "", u);
+};
+function closeDrawerUrl() { // 연 기록이 쌓여 있으면 뒤로, 주소로 바로 들어왔으면 키만 지운다
+  if (history.state?.ov) history.back(); else { urlSet({ item: null, ip: null, node: null }); closeLayer("d"); }
+}
+addEventListener("popstate", () => {
+  const it = new URL(location.href).searchParams.get("item");
+  if (it) openItem(it, null, { fromUrl: true }); else if (L.d && D.kind === "item") closeLayer("d");
+});
+drawer.addEventListener("click", (e) => {
+  if (e.target.closest(".ov-x")) { e.preventDefault(); D.kind === "item" ? closeDrawerUrl() : closeLayer("d"); }
+  const ip = e.target.closest("[data-ip]"); if (ip) { urlSet({ ip: ip.dataset.ip === "hold" ? null : ip.dataset.ip }); drawItemChart(ip.dataset.ip); }
+  if (e.target.closest("a[href='#']")) e.preventDefault();
+  const nb = e.target.closest("[data-node]"); if (nb) openNode(nb.dataset.node, null);
+});
+// 드로어가 열린 채 Esc 는 URL 도 함께 정리한다
+const escD = D.hide; D.hide = () => { if (D.kind === "item" && new URL(location.href).searchParams.has("item")) { if (history.state?.ov) { D._back = true; } else urlSet({ item: null, ip: null }); } escD(); if (D._back) { D._back = false; history.back(); } };
+
+/* ── X-01 종목 시세 드로어 ── */
+let cur = null; // { code, it, p }
+const unitQ = (at) => (at === "FUND" ? "좌" : at === "CRYPTO" ? "개" : at === "GOLD" ? "g" : "주");
+const nf2 = new Intl.NumberFormat("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pxf = (v, it) => v == null ? "—" : it.cur === "USD" ? "$" + nf2.format(v) : (v < 1e4 && v % 1 ? nf2.format(v) : nf.format(Math.round(v))) + "원";
+const qtyf = (q, at) => (at === "CRYPTO" ? (+q).toFixed(4) : nf.format(Math.round(q))) + unitQ(at);
+function openItem(code, opener, { fromUrl = false } = {}) {
+  if (!code) return;
+  const it = OVD.items[code], p = OVD.pos[code];
+  if (!it && !p) return;
+  const prev = new URL(location.href).searchParams;
+  if (!fromUrl) urlSet({ item: code, ip: null }, !(L.d === D && D.kind === "item") && prev.get("item") !== code);
+  const ip = new URL(location.href).searchParams.get("ip") || "hold";
+  cur = { code, it, p, ip };
+  showDrawer("item", opener, () => document.querySelector(`[data-ov-item="${code}"]`), renderItem);
+}
+function renderItem() {
+  const { code, it, p } = cur, name = (p || it).n, at = (p || it).at;
+  drawer.setAttribute("aria-labelledby", "ovT"); drawer.removeAttribute("aria-label");
+  const s = it?.s || [], last = s.at(-1), now = p?.px ?? last?.[1], avg = p?.avg ?? last?.[2];
+  const vsAvg = now != null && avg ? ((now - avg) / avg) * 100 : null;
+  const acc = (p?.acc || []).map((a) => TYPE[a] || a).join(" + ");
+  const sub = [code, acc, it?.src].filter(Boolean).join(" · ");
+  const ev = (it?.ev || []).slice().sort((a, b) => (a.d < b.d ? 1 : -1));
+  const plp = p && p.ev - p.pl ? (p.pl / (p.ev - p.pl)) * 100 : null;
+  const dvx = it?.dv;
+  let dvHtml;
+  if (at === "FUND") dvHtml = `<p class="ov-empty">재투자형 · 분배금은 기준가에 포함</p>`;
+  else if (at === "CRYPTO") dvHtml = `<p class="ov-empty">배당 없음 · 가상자산</p>`;
+  else if (!dvx || !dvx.ttm_dps) dvHtml = `<p class="ov-empty">분배 이력 없음</p>`;
+  else dvHtml = `<dl class="ov-kv"><div><dt>주당(최근 12개월)</dt><dd>${pxf(dvx.ttm_dps, { cur: dvx.currency_code })}</dd></div><div><dt>지급</dt><dd>연 ${dvx.pays_per_year}회</dd></div><div><dt>예상 연배당</dt><dd>${manU(dvx.expected_annual_krw)}원</dd></div><div><dt>시가 배당률</dt><dd>${dvx.yield_on_market_pct.toFixed(2)}%</dd></div><div><dt>매입가 대비</dt><dd>${dvx.yield_on_cost_pct.toFixed(2)}%</dd></div>${dvx.expected_is_reference ? `<div><dt>기준</dt><dd>참고치</dd></div>` : ""}</dl>`;
+  drawer.innerHTML = `
+  <div class="ov-head"><div class="ov-tt"><h2 id="ovT" tabindex="-1" title="${esc(name)}">${esc(name)}</h2><div class="ov-sub">${esc(sub)}</div></div>
+    <button type="button" class="ov-x" aria-label="닫기">${xIcon}</button></div>
+  <div class="ov-body">
+    <div class="ov-sec" aria-label="현재가">
+      <div class="ov-val"><span class="bn">${pxf(now, it || { cur: p.cur })}</span>${vsAvg != null ? `<span>평단 대비 ${delta(vsAvg, pct(vsAvg))}</span>` : ""}</div>
+      <div class="ov-val2" id="ovChg"></div>
+    </div>
+    <div class="ov-sec" aria-label="시세">
+      <div class="pills sm" role="group" aria-label="기간" id="ovIp">${IP.map(([k, l]) => `<button type="button" data-ip="${k}" aria-pressed="${k === cur.ip}">${l}</button>`).join("")}</div>
+      <div class="ov-ro" id="ovRo" aria-live="polite" style="margin-top:8px"></div>
+      <div id="ovPlot"></div>
+      <div class="ov-lg" id="ovLg"></div>
+    </div>
+    <div class="ov-sec"><h3>보유</h3>${p ? `<dl class="ov-kv">
+      <div><dt>수량</dt><dd>${qtyf(p.q, at)}</dd></div><div><dt>내 평단</dt><dd>${pxf(p.avg, { cur: p.cur })}</dd></div><div><dt>평가금</dt><dd>${manU(p.ev)}원</dd></div>
+      <div><dt>평가손익</dt><dd>${delta(p.pl, man1(p.pl))}</dd></div><div><dt>수익률</dt><dd>${plp == null ? "—" : delta(plp, pct(plp))}</dd></div><div><dt>비중</dt><dd>${p.w.toFixed(1)}%</dd></div></dl>` : `<p class="ov-empty">보유 없음</p>`}</div>
+    <div class="ov-sec"><h3>매매<span class="aux">보유기간 ${ev.length}건</span><a href="#" aria-label="매매 화면 이 종목">매매 ›</a></h3>${ev.length ? `<table class="ov-tbl"><thead><tr><th scope="col">날짜</th><th scope="col">구분</th><th scope="col" class="r">수량</th><th scope="col" class="r">가격</th></tr></thead><tbody>${ev.slice(0, 5).map((x) => `<tr><td class="n">${ymd(x.d)}</td><td><span class="ov-side ${x.side === "sell" ? "s" : "b"}">${x.side === "sell" ? "매도" : "매수"}</span></td><td class="r n">${qtyf(Math.abs(x.qty), at)}</td><td class="r n">${x.px ? pxf(x.px, it) + (x.px_kind === "close" ? " *" : "") : "—"}</td></tr>`).join("")}</tbody></table>${ev.some((x) => x.px_kind === "close") ? `<p class="ov-note" style="margin-top:6px">* 그날 종가로 추정한 가격이다.</p>` : ""}` : `<p class="ov-empty">보유기간 매매 없음</p>`}</div>
+    <div class="ov-sec"><h3>배당<a href="#" aria-label="배당 화면">배당 ›</a></h3>${dvHtml}</div>
+    <p class="ov-note">${it?.src === "일봉(시세 수집)" ? "" : "보유일 종가만 그린다. "}매수가는 원가 변화를 수량 변화로 나눈 추정값이다.${it?.cur === "USD" ? " 미국 종가는 하루 늦게 반영되는 날이 있다." : ""}</p>
+  </div>`;
+  drawer.setAttribute("aria-describedby", "ovRo");
+  drawItemChart(cur.ip);
+}
+function drawItemChart(ip) {
+  cur.ip = ip;
+  $("#ovIp")?.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ip === ip));
+  const { it } = cur, host = $("#ovPlot"), ro = $("#ovRo");
+  const all = it?.s || [];
+  if (!all.length) { host.innerHTML = `<p class="ov-empty" style="height:200px;display:grid;place-items:center">시세 없음</p>`; ro.textContent = ""; $("#ovLg").innerHTML = ""; $("#ovChg").textContent = ""; return; }
+  const endD = all.at(-1)[0], t1 = Date.parse(endD);
+  const t0 = ip === "hold" ? Date.parse(it.hf || all[0][0]) : t1 - IPD[ip] * 864e5;
+  const pts = all.filter((x) => Date.parse(x[0]) >= t0 && x[1] != null);
+  if (pts.length < 2) { host.innerHTML = `<p class="ov-empty" style="height:200px;display:grid;place-items:center">기간 내 시세 없음</p>`; return; }
+  const chg = ((pts.at(-1)[1] - pts[0][1]) / pts[0][1]) * 100;
+  $("#ovChg").innerHTML = `${md(endD)} 종가 · ${IP.find(([k]) => k === ip)[1]} 등락 ${delta(chg, pct(chg))}`;
+  const W = host.clientWidth || 440, H = 200, m = { l: 46, r: 62, t: 10, b: 22 };
+  const avgNow = cur.p?.avg ?? pts.at(-1)[2];
+  const vals = pts.map((x) => x[1]).concat(avgNow != null ? [avgNow] : []);
+  let lo = Math.min(...vals), hi = Math.max(...vals); const rg = hi - lo || hi * 0.02 || 1; lo -= rg * 0.1; hi += rg * 0.08;
+  const X = (d) => m.l + ((Date.parse(d) - t0) / (t1 - t0 || 1)) * (W - m.l - m.r), Y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+  const fmtA = (v) => it.cur === "USD" ? "$" + (v >= 100 ? Math.round(v) : v.toFixed(1)) : v >= 1e8 ? +(v / 1e8).toFixed(2) + "억" : v >= 1e6 ? nf.format(Math.round(v / 1e4)) + "만" : v >= 1e5 ? +(v / 1e4).toFixed(1) + "만" : nf.format(Math.round(v));
+  const raw = (hi - lo) / 3, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].find((x) => x * mag >= raw) * mag; // 반올림 눈금 3개 안팎
+  const ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
+  const held = (x) => x[3] > 0;
+  let dPre = "", dHeld = "", pen = 0;
+  pts.forEach((x, i) => { const seg = `${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`; if (held(x)) { dHeld += (pen === 2 ? "L" : i && !held(pts[i - 1]) ? `M${X(pts[i - 1][0]).toFixed(1)},${Y(pts[i - 1][1]).toFixed(1)}L` : "M") + seg; pen = 2; } else { dPre += (pen === 1 ? "L" : "M") + seg; pen = 1; } });
+  const yA = avgNow != null ? Y(avgNow) : null, lastY = Y(pts.at(-1)[1]), up = avgNow == null || pts.at(-1)[1] >= avgNow;
+  const evs = (it.ev || []).filter((e) => Date.parse(e.d) >= t0).map((e) => { const q = pts.find((x) => x[0] >= e.d) || pts.at(-1); return { ...e, x: X(q[0]), y: Y(q[1]) }; });
+  const xt = []; const span = t1 - t0;
+  for (let t = t0; t <= t1; t += 864e5) { const d = new Date(t + 9 * 36e5).toISOString().slice(0, 10); if (span <= 40 * 864e5 ? new Date(d).getUTCDay() === 1 : d.endsWith("-01") && (span < 200 * 864e5 || +d.slice(5, 7) % 2)) xt.push(d); }
+  const id = "ovc" + Math.random().toString(36).slice(2, 6);
+  host.innerHTML = `<svg class="ov-plot" viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="${esc((cur.p || it).n)} 일별 종가 ${ymd(pts[0][0])}–${ymd(endD)}, 마지막 ${fmtA(pts.at(-1)[1])}${avgNow != null ? `, 내 평단 ${fmtA(avgNow)}` : ""}">
+    <defs>${yA != null ? `<clipPath id="${id}u"><rect x="0" y="0" width="${W}" height="${yA}"/></clipPath><clipPath id="${id}d"><rect x="0" y="${yA}" width="${W}" height="${H}"/></clipPath>` : ""}</defs>
+    ${ticks.map((v) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--hair)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${fmtA(v)}</text>`).join("")}
+    ${xt.map((d) => `<text x="${X(d)}" y="${H - 6}" text-anchor="middle">${span <= 40 * 864e5 ? md(d) : +d.slice(5, 7) + "월"}</text>`).join("")}
+    ${dPre ? `<path d="${dPre}" fill="none" stroke="var(--faint)" stroke-width="1.5"/>` : ""}
+    ${yA != null ? `<line x1="${m.l}" x2="${W - m.r}" y1="${yA}" y2="${yA}" stroke="var(--ref-line)" stroke-dasharray="4 3"/>
+      <path d="${dHeld}" fill="none" stroke="var(--rise)" stroke-width="1.75" clip-path="url(#${id}u)"/><path d="${dHeld}" fill="none" stroke="var(--fall)" stroke-width="1.75" clip-path="url(#${id}d)"/>` : `<path d="${dHeld}" fill="none" stroke="var(--ink)" stroke-width="1.75"/>`}
+    ${evs.map((e) => e.side === "sell" ? `<rect x="${e.x - 4}" y="${e.y - 4}" width="8" height="8" rx="1" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.5"/>` : `<circle cx="${e.x}" cy="${e.y}" r="4" fill="var(--trade-buy)" stroke="var(--surface-2)" stroke-width="1.5"/>`).join("")}
+    <g><rect x="${W - m.r + 6}" y="${lastY - 9}" width="${m.r - 8}" height="18" rx="9" fill="var(--${up ? "rise" : "fall"})"/><text x="${W - m.r + 6 + (m.r - 8) / 2}" y="${lastY + 4}" text-anchor="middle" style="fill:var(--on-accent);font-weight:600">${fmtA(pts.at(-1)[1])}</text></g>
+    ${yA != null && Math.abs(yA - lastY) > 18 ? `<text x="${W - m.r + 8}" y="${yA + 4}">평단</text>` : ""}
+    <g id="${id}h" visibility="hidden"><line y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" stroke-dasharray="3 3"/><circle r="4" fill="var(--ink)" stroke="var(--surface-2)" stroke-width="1.5"/></g>
+  </svg>`;
+  $("#ovLg").innerHTML = `<span><i></i>종가(평단 위 · 아래)</span>${avgNow != null ? `<span><i class="ref"></i>내 평단</span>` : ""}${dPre ? `<span><i class="pre"></i>보유 전</span>` : ""}<span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="var(--trade-buy)"/></svg>매수</span>${evs.some((e) => e.side === "sell") ? `<span><svg width="10" height="10" aria-hidden="true"><rect x="1" y="1" width="8" height="8" rx="1" fill="none" stroke="var(--ink)" stroke-width="1.5"/></svg>매도</span>` : ""}${it.unit ? `<span>단위 ${esc(it.unit)}</span>` : ""}`;
+  // 스크럽(03 §4-1 원칙 3): 상자 없이 위 읽기 줄을 그 날짜 값으로 바꾼다. 떠나면 기간 끝 값
+  const svgEl = host.querySelector("svg"), hv = svgEl.querySelector(`#${id}h`);
+  const say = (i) => {
+    const x = pts[i ?? pts.length - 1], v = avgNow != null && held(x) && x[2] ? ((x[1] - x[2]) / x[2]) * 100 : null;
+    ro.innerHTML = i == null ? `기간 끝 ${md(endD)} · 종가 <b>${pxf(pts.at(-1)[1], it)}</b>${avgNow != null ? ` · 내 평단 <b>${pxf(avgNow, it)}</b>` : ""}`
+      : `${ymd(x[0])} · 종가 <b>${pxf(x[1], it)}</b>${v != null ? ` · 평단 대비 ${delta(v, pct(v))}` : ""} · ${held(x) ? `보유 <b>${qtyf(x[3], (cur.p || it).at)}</b>` : "보유 전"}`;
+    if (i == null) { hv.setAttribute("visibility", "hidden"); return; }
+    hv.setAttribute("visibility", "visible"); hv.querySelector("line").setAttribute("x1", X(x[0])); hv.querySelector("line").setAttribute("x2", X(x[0]));
+    hv.querySelector("circle").setAttribute("cx", X(x[0])); hv.querySelector("circle").setAttribute("cy", Y(x[1]));
+  };
+  let hi2 = null; const pick = (cx) => { const r = svgEl.getBoundingClientRect(), x = ((cx - r.left) / r.width) * W; let b = 0, bd = 1e9; pts.forEach((p, i) => { const d = Math.abs(X(p[0]) - x); if (d < bd) { bd = d; b = i; } }); hi2 = b; say(b); };
+  svgEl.onpointermove = (e) => pick(e.clientX); svgEl.onpointerleave = () => { hi2 = null; say(null); };
+  svgEl.onkeydown = (e) => { const n = pts.length; if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); hi2 = Math.max(0, Math.min(n - 1, (hi2 ?? n - 1) + (e.key === "ArrowLeft" ? -1 : 1))); say(hi2); } else if (e.key === "Home" || e.key === "End") { e.preventDefault(); hi2 = e.key === "Home" ? 0 : n - 1; say(hi2); } };
+  svgEl.onblur = () => { hi2 = null; say(null); };
+  say(null);
+}
+
+/* ── L-05 노드 상세(흐름 화면의 오른쪽 슬롯. 시안은 홈 위에 ?ov=node 로 연다) ── */
+const NUM = ["①", "②", "③", "④", "⑤"], QG = { ok: ["●", "ok", "정상"], part: ["◐", "part", "지연"], late: ["◐", "part", "지연"], bad: [BAD, "bad", "실패"], man: ["○", "", "수동"], unknown: ["—", "", "확인 불가"] };
+const SCR = { "/": "홈", "/portfolio": "보유", "/performance": "성과", "/dividend": "배당", "/allocation": "목표 대비", "/trades": "매매", "/data-health": "데이터 상태" };
+function openNode(id, opener) {
+  showDrawer("node", opener || D.opener, null, () => renderNode(id));
+}
+function renderNode(id) {
+  const N = OVD.node, det = id === N.id ? N.d : null, g = N.g[id];
+  const n = det?.node || { id, name: g?.[0], role: g?.[1], state: g?.[2], stage: g?.[3], group: g?.[4], fields: {}, history: [] };
+  const q = QG[n.state] || QG.unknown, f = n.fields || {};
+  const kpi = [["마지막 실행", f.last_start ? `${md(f.last_start.slice(0, 10))} ${f.last_start.slice(11, 16)}` : null], ["소요", f.duration_s != null ? `${Math.floor(f.duration_s / 60)}분 ${f.duration_s % 60}초` : null], ["14일 실행", f.runs_14d != null ? `${f.runs_14d}회` : null]].filter(([, v]) => v);
+  const list = (title, ids) => `<div class="ov-sec"><h3>${title}<span class="aux">${(ids || []).length}</span></h3><ul class="ov-list">${(ids || []).slice(0, 6).map((x) => { const y = N.g[x] || [x, "", "unknown", 0]; const yq = QG[y[2]] || QG.unknown; return `<li><button type="button" data-node="${esc(x)}"><span class="g ${yq[1]}" aria-hidden="true">${yq[0]}</span><span>${esc(y[0])}<small>${NUM[y[3]] || ""} ${esc(N.stages[y[3]] || "")}${y[1] ? " · " + esc(y[1]) : ""}</small></span></button></li>`; }).join("")}${(ids || []).length > 6 ? `<li><span class="ov-note" style="display:block;padding:6px 0">외 ${ids.length - 6}</span></li>` : ""}</ul></div>`;
+  drawer.setAttribute("aria-labelledby", "ovT");
+  drawer.innerHTML = `
+  <div class="ov-head"><div class="ov-tt">
+      <div class="ov-chips"><span class="ov-chip">${NUM[n.stage] || ""} ${esc(N.stages[n.stage] || "")}</span>${n.group ? `<span class="ov-chip">${esc(N.groups[n.group] || n.group)}</span>` : ""}<span>${esc(n.role || "")}${f.schedule ? ` · 매일 ${f.schedule}` : ""}</span></div>
+      <h2 id="ovT" tabindex="-1" title="${esc(n.name)}">${esc(n.name)}</h2>
+      <div class="ov-state"><span class="g ${q[1]}" aria-hidden="true">${q[0]}</span>${q[2]}${n.reason ? ` · ${esc(n.reason)}` : ""}</div></div>
+    <button type="button" class="ov-x" aria-label="닫기">${xIcon}</button></div>
+  <div class="ov-body">
+    ${kpi.length ? `<div class="ov-sec"><dl class="ov-kv">${kpi.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></div>` : ""}
+    ${(n.history || []).some((v) => v) ? `<div class="ov-sec"><h3>14일 기록<span class="aux">성공 ${n.history.filter((v) => v === "ok").length}${n.history.includes("bad") ? ` · 실패 ${n.history.filter((v) => v === "bad").length}` : ""}</span></h3>
+      <div class="ov-strip" role="img" aria-label="14일 기록 성공 ${n.history.filter((v) => v === "ok").length}">${n.history.map((v) => `<i class="${v || ""}" aria-hidden="true">${v === "bad" ? BAD : ""}</i>`).join("")}</div>
+      <div class="ov-axis"><span>${md(N.days[0])}</span><span>${md(N.days.at(-1))}</span></div></div>` : ""}
+    ${det?.runs?.length ? `<div class="ov-sec"><h3>실행 이력<span class="aux">최근 ${Math.min(5, det.runs.length)}</span></h3><table class="ov-tbl"><thead><tr><th scope="col">시작</th><th scope="col">구분</th><th scope="col">결과</th><th scope="col" class="r">소요</th></tr></thead><tbody>${det.runs.slice(0, 5).map((r) => { const s = (Date.parse(r.end) - Date.parse(r.start)) / 1e3; return `<tr><td class="n">${md(r.start.slice(0, 10))} ${r.start.slice(11, 16)}</td><td>${r.run_type === "scheduled" ? "정기" : "수동"}</td><td><span class="g ${r.state === "success" ? "ok" : "bad"}" aria-hidden="true">${r.state === "success" ? "●" : BAD}</span> ${r.state === "success" ? "성공" : "실패"}</td><td class="r n">${Math.floor(s / 60)}분 ${Math.round(s % 60)}초</td></tr>`; }).join("")}</tbody></table></div>` : ""}
+    ${det ? `<div class="ov-two">${list("이전 단계", det.upstream)}${list("이후 단계", det.downstream.filter((x) => !x.startsWith("screen:")))}</div>
+    <div class="ov-sec"><h3>영향 화면<span class="aux">${det.screens.length}</span></h3><div class="ov-scr">${det.screens.map((s) => `<a href="#">${SCR[s] || s}</a>`).join("")}</div></div>` : `<p class="ov-empty">상세 기록 없음 [시안]</p>`}
+  </div>
+  <div class="ov-foot"><button type="button" class="ov-btn gh">흐름 경로</button>${det?.airflow_path ? `<a class="ov-lk" href="#" style="margin-left:0">Airflow 상세</a><span>내부망 전용</span>` : ""}</div>`;
+}
+
+/* ── O1 찾기(중앙 모달 640, 위 15%) ── */
+const SCREENS = [["홈", "개요", "/"], ["보유", "포트폴리오", "/portfolio"], ["성과", "포트폴리오", "/performance"], ["입출금", "포트폴리오", "/flows"], ["매매", "포트폴리오", "/trades"], ["배당", "포트폴리오", "/dividend"], ["쏠림 점검", "포트폴리오", "/concentration"], ["목표 대비", "계획", "/allocation"], ["목표 설정", "계획", "/allocation/settings"], ["납입", "계획", "/allocation/contrib"], ["리밸런싱", "계획", "/allocation/rebal"], ["수기 입력", "데이터", "/data"], ["흐름", "데이터", "/data/lineage"], ["원인", "성과", "/performance#causes"], ["하락 폭", "성과", "/performance#drawdown"]];
+const TERMS = [["총자산 수익률", "현금·예적금까지 포함한 전체 자산의 기간 수익률(시간가중). 입출금의 시점과 금액 영향을 뺀다. 청약·적금 이자는 0%로 집계된다."], ["투자 수익률", "현금성 묶음(CMA·금현물·청약·적금)을 뺀 투자 계좌의 운용 수익률. 지수는 배당·환율을 뺀 가격지수라 직접 비교하면 내 쪽이 약간 유리하다."], ["내 돈 수익률", "입금 시점과 금액까지 반영한 수익률(금액가중). 돈을 넣은 뒤 오르면 총자산 수익률보다 높다."], ["운용 수익률", "고른 묶음 하나의 기간 수익률(시간가중). 총자산 수익률과 같은 방식이다."], ["하락 폭", "기간 중 가장 높았던 평가 지수 대비 떨어진 비율. 입출금 영향은 빼고, 가격 기준이다."]];
+const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const nz = (s) => String(s).toLowerCase().replace(/[\s()[\]&._\-/·]/g, "");
+const cho = (s) => [...s].map((c) => (c >= "가" && c <= "힣" ? CHO[Math.floor((c.charCodeAt(0) - 0xac00) / 588)] : c)).join("");
+const INDEX = [
+  ...Object.entries(OVD.pos).filter(([, p]) => p.at !== "CASH").sort((a, b) => b[1].ev - a[1].ev).map(([c, p]) => ({ g: "보유 종목", id: "h:" + c, nm: p.n, sub: `${c} · ${manU(p.ev)}`, code: c, keys: [c] })),
+  ...SCREENS.map(([nm, grp, url]) => ({ g: "화면", id: "s:" + url, nm, sub: `${grp} › ${nm}`, url })),
+  ...TERMS.map(([nm, df]) => ({ g: "용어", id: "t:" + nm, nm, sub: "용어", df })),
+  ...OVD.closed.map(([c, nm, a, z, n]) => ({ g: "매도한 종목", id: "c:" + c, nm, sub: `${c} · 보유 종료`, df: `${ymd(a)}–${ymd(z)} 보유(${n}일). 지금은 보유하지 않아 시세 드로어가 없다.`, keys: [c] })),
+];
+const GORDER = ["보유 종목", "화면", "용어", "매도한 종목"];
+function search(q) {
+  const n = nz(q); if (!n) return null;
+  const jamo = /[ㄱ-ㅎ]/.test(n), out = {};
+  for (const e of INDEX) {
+    const nm = nz(e.nm); let s = 0, hit = -1;
+    if ((e.keys || []).some((k) => nz(k) === n)) s = 5;
+    else if (!jamo && (hit = nm.indexOf(n)) >= 0) s = hit === 0 ? 4 : 2;
+    else if (jamo && (hit = cho(nm).indexOf(cho(n))) >= 0) s = 1;
+    if (s && !(e.g === "용어" && s < 2)) (out[e.g] ||= []).push({ ...e, s, hit, hl: n.length });
+  }
+  return GORDER.filter((g) => out[g]).map((g) => [g, out[g].sort((a, b) => b.s - a.s).slice(0, 5)]);
+}
+const RK = "ov-find-recent";
+const recent = () => { try { return JSON.parse(localStorage.getItem(RK) || "[]"); } catch (e) { return []; } };
+const pushRecent = (e) => { try { localStorage.setItem(RK, JSON.stringify([e.id, ...recent().filter((x) => x !== e.id)].slice(0, 5))); } catch (x) { /* 저장 실패해도 찾기는 된다 */ } };
+function openFind(opener, q0 = "") {
+  if (L.m) return;
+  const el = document.createElement("div");
+  el.className = "ov-m fd"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "찾기");
+  el.innerHTML = `<div class="ov-fh"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+    <input type="text" role="combobox" aria-expanded="true" aria-controls="ovFl" aria-autocomplete="list" aria-label="종목·화면·용어 찾기" placeholder="종목, 코드, 초성, 화면 이름" autocomplete="off" spellcheck="false">
+    <button type="button" class="ov-x" aria-label="닫기"><kbd>Esc</kbd></button></div>
+    <div class="ov-fl" id="ovFl" role="listbox" aria-label="찾은 항목"></div>
+    <div class="ov-ff" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> 이동</span><span><kbd>Enter</kbd> 열기</span><span><kbd>Esc</kbd> 닫기</span></div>
+    <div class="sr" aria-live="polite" id="ovFn"></div>`;
+  const o = { el, opener, find: true, hide() { el.remove(); } };
+  openLayer("m", o); document.body.appendChild(el);
+  const inp = el.querySelector("input"), list = el.querySelector("#ovFl");
+  let flat = [], act = 0, openDf = null;
+  const draw = () => {
+    const r = search(inp.value);
+    const groups = r || [["최근 연 항목", recent().map((id) => INDEX.find((e) => e.id === id)).filter(Boolean)], ["화면 바로가기", INDEX.filter((e) => e.g === "화면").slice(0, 6)]].filter(([, a]) => a.length);
+    flat = groups.flatMap(([, a]) => a); act = Math.min(act, Math.max(0, flat.length - 1));
+    let k = -1;
+    list.innerHTML = groups.map(([g, a]) => `<div role="group" aria-label="${g}"><div class="ov-fg" aria-hidden="true">${g}</div>${a.map((e) => { k++; const nm = e.hit >= 0 && e.s >= 2 ? esc(e.nm.slice(0, e.hit)) + "<mark>" + esc(e.nm.slice(e.hit, e.hit + e.hl)) + "</mark>" + esc(e.nm.slice(e.hit + e.hl)) : esc(e.nm); const ex = openDf === e.id; return `<div class="ov-fo" role="option" id="ovo${k}" data-k="${k}" aria-selected="${k === act}"${e.df ? ` aria-expanded="${ex}"` : ""}><div class="rw"><span class="nm">${nm}</span><span class="sb">${esc(e.sub)}</span></div>${ex ? `<div class="df">${esc(e.df)}</div>` : ""}</div>`; }).join("")}</div>`).join("")
+      + (r && !flat.length ? `<p class="ov-fe">‘${esc(inp.value.trim())}’ 결과 없음 · 종목 코드·초성 검색 가능</p>` : "");
+    inp.setAttribute("aria-activedescendant", flat.length ? "ovo" + act : "");
+    el.querySelector("#ovFn").textContent = r ? `결과 ${flat.length}개` : "";
+    list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  };
+  const choose = (e) => {
+    if (!e) return;
+    if (e.df) { openDf = openDf === e.id ? null : e.id; draw(); return; }
+    pushRecent(e); closeLayer("m", { restore: false });
+    if (e.code) openItem(e.code, opener);
+    else { live.textContent = `${e.sub} 화면으로 이동 [시안]`; opener.focus(); }
+  };
+  inp.addEventListener("input", () => { act = 0; openDf = null; draw(); });
+  inp.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); if (flat.length) { act = (act + (ev.key === "ArrowDown" ? 1 : -1) + flat.length) % flat.length; draw(); } }
+    else if (ev.key === "Enter" && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); choose(flat[act]); }
+  });
+  list.addEventListener("click", (ev) => { const r = ev.target.closest(".ov-fo"); if (r) { act = +r.dataset.k; choose(flat[act]); } });
+  list.addEventListener("mousemove", (ev) => { const r = ev.target.closest(".ov-fo"); if (r && +r.dataset.k !== act) { act = +r.dataset.k; list.querySelectorAll(".ov-fo").forEach((x) => x.setAttribute("aria-selected", x === r)); inp.setAttribute("aria-activedescendant", r.id); } });
+  el.querySelector(".ov-x").onclick = () => closeLayer("m");
+  inp.value = q0; draw(); inp.focus();
+}
+
+/* ── 확인 모달(수기 입력) · 재로그인 모달 ── */
+function openConfirm(opener) {
+  const el = document.createElement("div");
+  el.className = "ov-m cf"; el.setAttribute("role", "alertdialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "ovCt"); el.setAttribute("aria-describedby", "ovCd");
+  el.innerHTML = `<h2 id="ovCt">입력 확인</h2><dl class="ov-rows" id="ovCd"><div><dt>계좌</dt><dd>IRP</dd></div><div><dt>납입일</dt><dd>10/23</dd></div><div><dt>납입액</dt><dd>300,000원</dd></div><div><dt>총 납입액</dt><dd>1,200,000 → 1,500,000원 (+25.0%)</dd></div></dl>
+    <p class="ov-alert" role="note"><span class="g" aria-hidden="true">◐</span> 10/23 기록 덮어쓰기 · 이후 기록 2건 +300,000원</p>
+    <div class="ov-btns"><button type="button" class="ov-btn gh" data-act="no">취소</button><button type="button" class="ov-btn" data-act="yes">입력 반영</button></div>`;
+  const o = { el, opener, hide() { el.remove(); } };
+  openLayer("m", o); document.body.appendChild(el);
+  el.onclick = (e) => { const a = e.target.closest("[data-act]")?.dataset.act; if (a) { closeLayer("m"); if (a === "yes") live.textContent = "입력 반영 [시안]"; } };
+  el.querySelector("[data-act=no]").focus(); // 덜 위험한 쪽이 첫 초점
+}
+function openRelogin() {
+  const el = document.createElement("div");
+  el.className = "ov-m cf"; el.setAttribute("role", "alertdialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "ovRt"); el.setAttribute("aria-describedby", "ovRd");
+  el.innerHTML = `<h2 id="ovRt">세션 만료</h2><p id="ovRd" style="margin:0;font-size:14px">다시 로그인하면 지금 화면으로 돌아온다.</p><div class="ov-btns"><button type="button" class="ov-btn">다시 로그인</button></div>`;
+  const o = { el, opener: document.activeElement, noEsc: true, hide() { el.remove(); } };
+  openLayer("m", o); document.body.appendChild(el);
+  el.querySelector("button").onclick = () => { closeLayer("m"); live.textContent = "다시 로그인 [시안]"; };
+  el.querySelector("button").focus();
+}
+
+/* ── 시작 상태(?item= 딥링크 · ?ov= 데모) ── */
+const start = () => {
+  const ov = OQ.get("ov"), it = OQ.get("item");
+  if (it) openItem(it, null, { fromUrl: true });
+  else if (ov === "item") openItem("000660", $("#tm"));
+  if (ov === "node") openNode(OVD.node.id, $("#fl"));
+  if (ov === "find") openFind($(".find"), OQ.get("q") || "");
+  if (ov === "o3") $("#setBtn").click();
+  if (ov === "o4") $("#fl").click();
+  if (ov === "acct") $('.p45 [data-tip="계정"]').click();
+  if (ov === "custom") $('#period [data-k="custom"]').click();
+  if (ov === "confirm") openConfirm($(".head h1"));
+  if (ov === "relogin") openRelogin();
+  if (OQ.has("ovqa")) setTimeout(selfTest, 300);
+};
+requestAnimationFrame(() => setTimeout(start, 60));
+
+/* ── ?ovqa: 키보드·겹침·URL 자기 검사(06 §7.2) ── */
+async function selfTest() {
+  const out = [], ok = (c, m) => out.push(`${c ? "PASS" : "FAIL"} ${m}`), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const key = (k, o = {}) => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...o }));
+  const R = (e) => e.getBoundingClientRect(), over = (a, b) => !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
+  const side = () => R($(".side")), headB = () => R($(".head")).bottom, footT = () => R($(".foot")).top;
+  const inView = (r) => r.left >= 0 && r.right <= innerWidth + 0.5 && r.top >= 0 && r.bottom <= innerHeight + 0.5;
+  addEventListener("error", (e) => out.push(`ERR ${e.message} @${e.lineno}`));
+  const tm = $("#tm"), cells = () => tm.querySelectorAll(".tm-c"), h0 = history.length;
+  tm.focus(); cells()[0].click(); await sleep(30);
+  ok(L.d === D && !drawer.hidden, "트리맵 칸 클릭 → 종목 드로어");
+  ok(new URL(location.href).searchParams.get("item") === moverList[0].c, `URL ?item=${moverList[0].c}`);
+  ok(document.activeElement?.id === "ovT", `열면 초점: 드로어 제목 (${document.activeElement?.id})`);
+  await sleep(250);
+  const dr = R(drawer);
+  ok(Math.round(dr.width) === 480 && Math.round(dr.right) === innerWidth, `드로어 폭 480 · 오른쪽 붙음 (x=${Math.round(dr.left)})`);
+  ok(Math.round(dr.top) === Math.round(headB()) && Math.round(dr.bottom) === Math.round(footT()), `드로어 높이 : 헤더 아래 ~ footer 위 (${Math.round(dr.top)}–${Math.round(dr.bottom)})`);
+  ok(!over(dr, side()), "드로어가 좌측 패널을 가리지 않음");
+  const hl = history.length; cells()[1].click(); await sleep(30);
+  ok(L.d === D && $("#ovT").textContent === (OVD.pos[moverList[1].c] || OVD.items[moverList[1].c]).n && history.length === hl, "열린 채 다른 종목 → 교체(기록 늘지 않음)");
+  $("#ovIp [data-ip='3m']").click(); await sleep(10);
+  ok(new URL(location.href).searchParams.get("ip") === "3m" && history.length === hl, "기간 3개월 → URL ip 3m (replace)");
+  const body = drawer.querySelector(".ov-body"); ok(getComputedStyle(body).overflowY === "auto", `본문 스크롤 영역(내용 ${body.scrollHeight} / 보임 ${body.clientHeight})`);
+  key("Escape"); await sleep(60);
+  ok(L.d === null && drawer.hidden, "Esc → 드로어 닫힘");
+  await sleep(60); ok(!new URL(location.href).searchParams.has("item"), "닫으면 URL item 제거");
+  ok(document.activeElement === tm, "초점 복귀 : 트리맵 호스트");
+  // 뒤로 가기
+  cells()[2].click(); await sleep(30); history.back(); await sleep(250);
+  ok(L.d === null, "뒤로 가기 → 드로어 닫힘");
+  // 모달: 찾기
+  $(".find").click(); await sleep(20);
+  const fm = L.m?.el; ok(!!fm && document.activeElement?.tagName === "INPUT", "찾기 → 모달, 초점: 입력");
+  ok(app.inert === true && document.documentElement.style.overflow === "hidden", "모달 뒤 inert · 스크롤 잠금");
+  const fr = R(fm); ok(Math.round(fr.width) === 640 && Math.abs(fr.top - innerHeight * 0.15) < 1, `찾기 폭 640 · 위 15% (y=${Math.round(fr.top)})`);
+  const fx = [...fm.querySelectorAll(FOCUSABLE)].filter(visible); fx.at(-1).focus(); key("Tab"); ok(document.activeElement === fx[0], "Tab 가둠(끝 → 처음)");
+  key("Tab", { shiftKey: true }); ok(document.activeElement === fx.at(-1), "Shift+Tab 가둠(처음 → 끝)");
+  fx[0].focus(); fx[0].value = "ㅅㅅ"; fx[0].dispatchEvent(new Event("input")); await sleep(10);
+  ok(fm.querySelector(".ov-fo .nm")?.textContent === "삼성전자", `초성 'ㅅㅅ' → ${fm.querySelector(".ov-fo .nm")?.textContent}`);
+  key("Escape"); await sleep(20);
+  ok(L.m === null && document.activeElement === $(".find") && !app.inert, "Esc → 모달 닫힘 · 초점: 찾기 버튼");
+  // 찾기에서 종목을 고르면 드로어가 열리고, 닫으면 초점은 찾기 버튼
+  $(".find").click(); await sleep(20); const inp = document.activeElement; inp.value = "000660"; inp.dispatchEvent(new Event("input")); key("Enter"); await sleep(40);
+  ok(L.d === D && $("#ovT")?.textContent === "SK하이닉스", "찾기 Enter(코드) → 종목 드로어");
+  // 모달 위에 드로어 유지
+  $(".find").click(); await sleep(20);
+  ok(L.m && L.d === D, "드로어 열린 채 찾기 → 모달이 위, 드로어 유지");
+  key("Escape"); await sleep(20); ok(L.m === null && L.d === D, "Esc 한 번 → 모달만 닫힘");
+  key("Escape"); await sleep(60); ok(L.d === null && document.activeElement === $(".find"), "Esc 두 번 → 드로어 닫힘 · 초점: 찾기 버튼");
+  // 팝오버 하나
+  $("#setBtn").click(); await sleep(10); ok(L.p === O3 && !$("#o3").hidden, "표시 설정 → 팝오버");
+  const o3r = R($("#o3")); ok(o3r.left >= side().right && inView(o3r), `표시 설정 패널 오른쪽 (x=${Math.round(o3r.left)})`);
+  $("#fl").click(); await sleep(10); ok(L.p === O4 && $("#o3").hidden && !$("#o4").hidden, "데이터 상태 열면 표시 설정 닫힘(팝오버 하나)");
+  const o4r = R($("#o4")); ok(Math.abs(o4r.bottom - (footT() - 6)) < 1 && Math.abs(o4r.left - R($("#fl")).left) < 1 && inView(o4r), `데이터 상태 : 상태 버튼 위 6 · 왼쪽 맞춤 (x=${Math.round(o4r.left)})`);
+  key("Escape"); await sleep(10); ok(L.p === null && document.activeElement === $("#fl"), "Esc → 팝오버 닫힘 · 초점: 트리거");
+  $('#period [data-k="custom"]').click(); await sleep(10); const cr = R($("#ovCustom")); ok(L.p === CUSTOM && inView(cr) && document.activeElement?.id === "ovFrom", `기간 직접 입력 팝오버 (x=${Math.round(cr.left)})`);
+  key("Escape"); await sleep(10);
+  // 재로그인은 Esc 로 닫히지 않음
+  openRelogin(); await sleep(10); key("Escape"); await sleep(10); ok(!!L.m, "재로그인 모달: Esc 로 닫히지 않음"); L.m.el.querySelector("button").click(); await sleep(10);
+  // 확인 모달 첫 초점
+  openConfirm($(".head h1")); await sleep(10); ok(document.activeElement?.dataset.act === "no", "확인 모달 첫 초점: 취소"); key("Escape"); await sleep(10);
+  const fails = out.filter((l) => l.startsWith("FAIL")).length;
+  out.unshift(`ovqa viewport ${innerWidth}x${innerHeight} rail=${app.classList.contains("rail")} theme=${document.documentElement.dataset.theme}`);
+  out.push(`OVQA fail=${fails}`);
+  const pre = document.createElement("pre"); pre.id = "ovqa"; pre.textContent = out.join("\n"); document.body.appendChild(pre);
+  console.log(out.join("\n"));
+}
+})();
+</script>
