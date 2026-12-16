@@ -36,9 +36,9 @@
 .sh-chev{width:12px;height:12px;opacity:0;transition:transform var(--dur) var(--ease)}
 .sh-chev.sh-closed{opacity:1;transform:rotate(-90deg)}
 .sh-grp-h:hover .sh-chev,.sh-grp-h:focus-visible .sh-chev{opacity:1}
-.sh-app .sh-nav{position:relative;height:30px;margin:0 8px;padding:0 8px 0 12px;display:flex;align-items:center;gap:10px;border:0;background:none;border-radius:var(--r-control);color:var(--side-fg);font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;text-align:left}
-.sh-app .sh-nav:hover{background:var(--side-item-hover);color:var(--side-fg-hover)}
-.sh-app .sh-nav[aria-current="page"]{background:var(--side-item-active);color:var(--side-fg-active);font-weight:620}
+.sh-app .sh-nav,.sh-sheet .sh-nav{position:relative;height:30px;margin:0 8px;padding:0 8px 0 12px;display:flex;align-items:center;gap:10px;border:0;background:none;border-radius:var(--r-control);color:var(--side-fg);font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;text-align:left}
+.sh-app .sh-nav:hover,.sh-sheet .sh-nav:hover{background:var(--side-item-hover);color:var(--side-fg-hover)}
+.sh-app .sh-nav[aria-current="page"],.sh-sheet .sh-nav[aria-current="page"]{background:var(--side-item-active);color:var(--side-fg-active);font-weight:620}
 .sh-nav[aria-current="page"]::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 2px 2px 0;background:var(--side-indicator)}
 .sh-badge{margin-left:auto;height:18px;padding:0 6px;border-radius:9px;font:600 11px/18px var(--f-ui);display:inline-flex;gap:3px;align-items:center;font-variant-emoji:text}
 .sh-badge.warn{background:var(--side-badge-warn-bg);color:var(--side-badge-warn-fg)}
@@ -86,7 +86,7 @@
 .sh-fl .sh-i{width:14px;height:14px;color:var(--muted);transition:transform var(--dur) var(--ease)}
 .sh-fl[aria-expanded="true"] .sh-i{transform:rotate(180deg)}
 .sh-fc{display:flex;gap:6px;min-width:0;overflow:hidden}
-.sh-app .sh-chip{border:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:10px;font:500 11px/20px var(--f-ui);white-space:nowrap;flex:none}
+.sh-app .sh-chip,.sh-sheet .sh-chip{border:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:10px;font:500 11px/20px var(--f-ui);white-space:nowrap;flex:none}
 .sh-chip.part{background:var(--chip-part-bg);color:var(--chip-part-fg)}
 .sh-chip.bad{background:var(--chip-bad-bg);color:var(--chip-bad-fg);box-shadow:inset 0 0 0 1px var(--chip-bad-line)}
 .sh-chip.neu{background:var(--chip-neutral-bg);color:var(--chip-neutral-fg)}
@@ -106,17 +106,45 @@ span.sh-chip{cursor:default}
 .sh-pop[tabindex="-1"]:focus{outline:none}
 .sh-pop[tabindex="-1"]:focus-visible{outline:1px solid var(--hair-strong);outline-offset:-1px}
 .sh-acct{padding:8px}
-.sh-app .sh-btn{display:block;width:160px;height:32px;padding:0 8px;border:0;background:none;border-radius:6px;font-size:13px;text-align:left;color:var(--ink);cursor:pointer}
+.sh-app .sh-btn,.sh-sheet .sh-btn{display:block;width:160px;height:32px;padding:0 8px;border:0;background:none;border-radius:6px;font-size:13px;text-align:left;color:var(--ink);cursor:pointer}
 .sh-btn:hover{background:var(--ink-wash)}
 .sh-pills{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--sunk);border:1px solid var(--hair)}
-.sh-app .sh-pills button{height:28px;padding:0 12px;border:0;background:none;border-radius:999px;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;cursor:pointer}
-.sh-app .sh-pills button:hover{color:var(--ink)}
-.sh-app .sh-pills button[aria-pressed="true"]{background:var(--accent-fill);color:var(--on-accent);font-weight:600}
-.sh-app .sh-pills.sh-sm button{height:22px;padding:0 9px;font-size:12px}
-.sh-app .sh-pills.sh-sm button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--hair-strong)}
+.sh-app .sh-pills button,.sh-sheet .sh-pills button{height:28px;padding:0 12px;border:0;background:none;border-radius:999px;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;cursor:pointer}
+.sh-app .sh-pills button:hover,.sh-sheet .sh-pills button:hover{color:var(--ink)}
+.sh-app .sh-pills button[aria-pressed="true"],.sh-sheet .sh-pills button[aria-pressed="true"]{background:var(--accent-fill);color:var(--on-accent);font-weight:600}
+.sh-app .sh-pills.sh-sm button,.sh-sheet .sh-pills.sh-sm button{height:22px;padding:0 9px;font-size:12px}
+.sh-app .sh-pills.sh-sm button[aria-pressed="true"],.sh-sheet .sh-pills.sh-sm button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--hair-strong)}
 .sh-tip{position:fixed;z-index:50;pointer-events:none;transform:translateY(-50%);background:var(--tooltip-bg);color:var(--tooltip-fg);border:1px solid var(--tooltip-line);box-shadow:var(--tooltip-shadow);border-radius:10px;padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap;font-variant-emoji:text}
 
-/* 760 이하: 패널·footer 를 숨기고 현행 하단 탭만(모바일 설계 전 임시) */
+/* ≤760 더보기 시트(M 층 z 44 · body 포털, overlay.css 의 M 과 같은 층). 아래에서 올라오는 시트, 높이는 내용만큼(최대 화면 − 48) */
+.cl-app.sh-sheet-layer{position:fixed;inset:0;z-index:44;min-height:0;background:none;display:flex;flex-direction:column;justify-content:flex-end}
+.sh-sheet-scrim{position:absolute;inset:0;background:var(--scrim);animation:sh-fade var(--dur) var(--ease)}
+.sh-sheet{position:relative;z-index:45;max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain;background:var(--surface-2);border-top:1px solid var(--tooltip-line);
+  border-radius:16px 16px 0 0;box-shadow:var(--shadow-pop);padding:8px 16px calc(16px + env(safe-area-inset-bottom,0px));font-size:14px;color:var(--body);animation:sh-up var(--dur) var(--ease)}
+.sh-sheet:focus{outline:none}
+.sh-sheet-h{display:flex;align-items:center;justify-content:space-between;height:48px}
+.cl-app .sh-sheet h2{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
+.cl-app .sh-sheet h3{margin:0 0 4px;font-size:12px;font-weight:600;line-height:24px;color:var(--side-group-label)}
+.cl-app .sh-sheet-x{min-height:44px;padding:0 4px 0 12px;border:0;background:none;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer}
+.cl-app .sh-sheet-find{width:100%;height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:var(--r-control);background:var(--side-find-bg);border:1px solid var(--side-find-line);color:var(--side-find-fg);font-size:14px;cursor:pointer}
+.sh-sheet-find .cl-find-ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+.sh-sheet-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px;margin-top:12px}
+.sh-sheet-grp{display:flex;flex-direction:column}
+.sh-sheet-grp h3{padding-left:4px}
+.cl-app .sh-sheet .sh-nav{height:44px;margin:0;padding:0 8px;text-decoration:none}
+.sh-sheet-sec{margin-top:12px;padding-top:12px;border-top:1px solid var(--hair)}
+.sh-sheet-st{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;color:var(--ink);font-weight:500}
+.sh-sheet-sub{color:var(--muted);font-weight:400;font-size:13px}
+.sh-sheet-chips{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.sh-sheet-chips .sh-chip{cursor:default}
+.cl-app .sh-sheet .sh-btn{width:100%;height:44px}
+.cl-app .sh-sheet .sh-pills.sh-sm button{height:32px;padding:0 12px;font-size:13px}
+.cl-tabbar .sh-more-on{color:var(--accent);font-weight:650}
+@keyframes sh-up{from{transform:translateY(24px);opacity:0}}
+@keyframes sh-fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.sh-sheet,.sh-sheet-scrim{animation:none}}
+
+/* 760 이하: 패널·footer 를 숨기고 하단 탭 + 더보기 시트(모바일 설계 전 임시, 01 §6 D1) */
 @media (max-width:760px){
   .sh-app,.sh-app.sh-rail{grid-template-columns:minmax(0,1fr)}
   .sh-side,.sh-foot,.sh-scrim{display:none}
