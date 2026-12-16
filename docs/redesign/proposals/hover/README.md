@@ -1,6 +1,6 @@
 # 제안 · hover 개선: 지나가는 손에는 뜨지 않게
 
-상태: **채택 — D안(사용자 결정 2026-12-16)**. 값은 §7.1 그대로다. 정본 03 반영은 **적용 대기**(§8 초안, 03을 다른 작업이 고치는 중이라 ④ hover 2단계에서 넣는다). 구현 진행은 §10.
+상태: **채택 — D안(사용자 결정 2026-12-16)**. 값은 §7.1 그대로다. 정본 **03 §4 · 결정 기록은 반영함**(④ hover 2단계). 01 §3.6 · 04 · 05의 같은 문구는 아직 적용 대기(§8). 구현 진행은 §10.
 
 | 파일 | 내용 |
 |---|---|
@@ -168,7 +168,7 @@ export const HOVER = {
 - `charts.js`의 `pointermove → show(i)`는 `intent(host, "mark" | "scrub", { onOpen: show, onMove: show, onClose: hide })`로 바뀐다. 키 처리(`onkeydown`)는 그대로 둔다.
 - `prefers-reduced-motion`: 지연은 움직임이 아니라 그대로 둔다. 흐림 120ms 전환만 0(현행 규칙).
 
-## 8. 정본 변경 초안 — 적용 대기(D 채택, ④ hover 2단계에서 03 · 01 · 04 · 05에 넣는다)
+## 8. 정본 변경 초안 — 03은 반영함(2단계), 01 · 04 · 05는 적용 대기
 
 **03 §4-1 #5 (위치 · 시간 규칙) 교체**
 
@@ -246,4 +246,19 @@ BROWSER=<chrome> node docs/redesign/proposals/hover/measure-home.mjs
 
 실측(`npm run dev:sample`, headless Chromium 1440×900, CDP 실제 마우스, `measure-home.mjs`와 같은 궤적 5구간 × 빠름 · 느긋): `/` · `/performance`에서 지나가기 새 툴팁 **0**(`/performance` 세로 구간 1은 시작점이 `?` 누름 영역 위에 500ms 머문 경우). 읽기 성공: H-02 요약줄 멈춘 뒤 201ms, footer 칩 194ms, 배지 131ms, 용어 `?` 317ms(진입부터 300 · 450ms, 감속 중에 이미 흐름). 키보드 포커스 0~7ms(측정 왕복 포함). 레일: 지나가기 0, 첫 이름 314ms, 이웃 0ms, 떠난 뒤 154ms에 닫힘, warm 재진입 10ms, Esc 뒤 머물러도 다시 안 열림, 배지 카드 위로 옮겨도 유지. `page.mjs --qa` 1280 · 1440 · 1920 fail=0.
 
-**2단계(남음)**: 데이터 마크 상자 툴팁 · 스크럽 · 연동 250ms 지연을 `intent`에 연결(`charts.js` · `perf-chart.js` · `HomeTrend` · `PriceDrawer`, 시계열은 상자 없이 스크럽 — `drawTrend2` · `returnsChart`가 상자와 리드아웃을 둘 다 그리는 문제), 터치 고정, 03 §4 반영(§8), 07 갱신. 같이 정할 것: 지금 홈 데이터 마크 연동(트리맵 칸 · H-04 행 · 목표 행 → 다른 카드 테두리)은 부품 `onActive`로 **0ms** 즉시다(`Treemap.jsx` · `bars.jsx`는 1단계 파일 밖). H-05 맵 머리 · 보조 줄 UI 카드도 `Treemap.jsx` 안이라 2단계. 01 §3.6이 `.cl-tip`으로 바꾸라 한 네이티브 `title` 6곳(O-02 `Holdings.jsx:67-68`, O-05 `Donut.jsx:98`, A-01 `Allocation.jsx:53`, `GoalBars` `parts.jsx:46`, D-06 `Dividend.jsx:193 · 197`, `contrib-chart.js`)은 모두 1단계 허용 파일 밖(또는 `parts.jsx` InfoTip 외 부분)이라 손대지 않았다.
+**구현 2단계(④ hover, 미커밋)**
+
+| 곳 | 한 일 |
+|---|---|
+| `tip.js` | 터치: 마크 첫 탭 = 고정 + 그 탭의 `click`을 삼킴(칸 · 행의 드로어가 바로 열리지 않게), 같은 마크 다시 탭 = 해제 + 동작. 용어 툴팁은 버튼 자신의 토글이 맡는다. `tip.css`(형제 흐림 .38 · 행 베일 · 4단 조각 보조) |
+| `tip.jsx` | `useMarkHost(attr)`(호스트 하나 + 포인터 아래 마크 번호, 연동은 250ms 뒤 `link`) · `useDataTips(attr, content)`(네이티브 title 대신) |
+| 트리맵(`Treemap.jsx`) | 칸 = 틀 A 상자(03 §4-8 H-05: 방향 안 순위 · 금액 · 비중 · 영향 순위 · 주석), 큰 칸은 커서 추종. 형제 흐림 · `onActive` 연동은 250ms 뒤. 맵 머리 · 보조 줄 = UI 카드 |
+| `bars.jsx` | `ZeroRows` · `DevRows` 행 = 데이터 마크 상자(기본 내용: 이름 · 값 · 변동 크기 중 몫, `tip(row, i)`로 바꿈), 넓은 행 커서 추종 · 키보드 행 아래. 베일 · `onActive`는 250ms 뒤, 키보드는 즉시 |
+| `charts.js` | `drawTrend2` 상자 제거(리드아웃 줄에 그날 입금 · 품질 · 재산정), `lineChart` 상자 제거 + 스크럽 · 포커스 즉시, `divBars` = 마크(`floatTip` 상자, 키보드 Home/End), 모두 `intent` |
+| `perf-chart.js` | `bindScrub` → `intent("scrub")`, 터치 누른 채 끌기 |
+| `HomeTrend.jsx` · `PriceDrawer.jsx` | 스크럽을 `useIntent("scrub")`로. 시세 드로어 상자(`.hd-tip`) 제거 — 매매 이벤트는 리드아웃 줄로. 포커스 즉시 · Esc |
+| title 교체 | O-02 `Holdings.jsx` 조각 · O-05 `Donut.jsx`(가운데 값 교체) · A-01 `Allocation.jsx` 트랙 · `GoalBars` · D-06 `Dividend.jsx` 칸. `drawContrib`에는 title이 없다(키보드 스크럽은 남음) |
+
+실측 2단계(같은 방법): `/` · `/performance` 지나가기 5구간 × 2속도 = 상자 0 · 연동 0 · 흐림 0(1단계 홈 연동 12 → 0), 스크럽은 `/performance` 느긋 가로 1회(D 예상대로). 읽기: 트리맵 칸 209ms · H-04 '환' 199ms · P-05f 행 221ms · H-06 스크럽 37ms · P-02f 스크럽 21ms(멈춘 뒤). 트리맵 상자 → 연동 · 흐림 +231ms, 이웃 칸 즉시. 키보드 트리맵 · 4행 · H-06 · P-02f 1~7ms. 터치(CDP 터치 에뮬레이션): 첫 탭 고정 · 드로어 안 열림, 다시 탭 해제 + 드로어, 다른 칸 탭 전환, 바깥 탭 해제. `/portfolio` 도넛 가운데 값 교체, `/dividend` D-06 칸 상자, `/allocation` A-01 · `/allocation/contrib` 목표 막대 상자. 13경로 콘솔 오류 0.
+
+**2단계 전에 적어 둔 남은 것(처리 결과는 위 표)**: 데이터 마크 상자 툴팁 · 스크럽 · 연동 250ms 지연을 `intent`에 연결(`charts.js` · `perf-chart.js` · `HomeTrend` · `PriceDrawer`, 시계열은 상자 없이 스크럽 — `drawTrend2` · `returnsChart`가 상자와 리드아웃을 둘 다 그리는 문제), 터치 고정, 03 §4 반영(§8), 07 갱신. 같이 정할 것: 지금 홈 데이터 마크 연동(트리맵 칸 · H-04 행 · 목표 행 → 다른 카드 테두리)은 부품 `onActive`로 **0ms** 즉시다(`Treemap.jsx` · `bars.jsx`는 1단계 파일 밖). H-05 맵 머리 · 보조 줄 UI 카드도 `Treemap.jsx` 안이라 2단계. 01 §3.6이 `.cl-tip`으로 바꾸라 한 네이티브 `title` 6곳(O-02 `Holdings.jsx:67-68`, O-05 `Donut.jsx:98`, A-01 `Allocation.jsx:53`, `GoalBars` `parts.jsx:46`, D-06 `Dividend.jsx:193 · 197`, `contrib-chart.js`)은 모두 1단계 허용 파일 밖(또는 `parts.jsx` InfoTip 외 부분)이라 손대지 않았다.
