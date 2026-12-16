@@ -22,12 +22,12 @@
 | [assets/home.html](assets/home.html) | 홈 하이파이 시안 v2.2(단일 파일, 브라우저로 연다). 표시 설정에서 테마·상승색, 패널 접힘, hover·키보드, `?state=` 상태 변형 |
 | assets/home-1440-first.png · home-1440-dark.png | 1440×900 첫 화면 라이트·다크 |
 | [assets/tokens.diff](assets/tokens.diff) | 운영 `src/styles/tokens.css` 적용 diff 원문(03 §1-12) |
-| assets/icons/ | 좌측 패널·레일 아이콘 SVG 13개 |
+| assets/icons/ | 좌측 패널 화면 아이콘 13개 + 셸 아이콘 4개(표시 설정·계정·패널 접기·펼치기) SVG |
 | [tools/](tools/README.md) | 시안 빌드(build-home.mjs, home/ 원본), 시안·구현 화면 공용 검사(page.mjs: --qa 겹침·넘침, --dom 문구 덤프, --shot, --rect), 문구 검사(textcheck.mjs), 대비·토큰 검사(color-audit.mjs), 유채색 면적(chroma-area.mjs). 사용법은 tools/README.md |
 
 ## 작업 방식 (확정)
 
-- 코드는 별도 refactor 디렉터리 없이 `redesign` 브랜치(워크트리)에서 `src`를 단계별로 고친다. 단계마다 커밋하고, 운영 레포에 같은 순서로 옮긴다(01 §3).
+- 코드는 별도 refactor 디렉터리 없이 `redesign` 브랜치(현재 작업 폴더, 별도 워크트리 없음)에서 `src`를 단계별로 고친다. 단계마다 커밋하고, 운영 레포에 같은 순서로 옮긴다(01 §3).
 - 새 화면 시안은 04 홈 시안의 구조·검증 방법을 따른다. 만든 뒤 03 §6 시각 검증 절차와 03 §5 문구 체크리스트를 통과시킨다.
 - 규칙을 바꾸면 해당 문서를 먼저 고치고 결정 기록 표에 한 줄 남긴 뒤 화면에 반영한다.
 
