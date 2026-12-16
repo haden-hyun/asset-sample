@@ -9,6 +9,7 @@ import { Failed, Loading } from "./Shell.jsx";
 import { PeriodSeg, PERIODS_DRAWER, TYPE_LABEL, takeItemOpener } from "./parts.jsx";
 import { FREQ_NAME, dir, isFund, isoMs as T, md, pct, px, qtyNum, qtyUnit, shortName, won } from "./format.js";
 import { niceTicks, vGrid } from "./charts.js";
+import { useOverlay } from "./overlay.jsx";
 import "./holdings.css"; // hd-* 드로어 모양 — 다른 화면에서 열려도 실리게
 
 const DAY = 864e5;
@@ -280,10 +281,8 @@ function DividendLine({ code, a, ttm }) {
   );
 }
 
-const FOCUSABLE = 'button:not([disabled]),[href],input,select,[tabindex]:not([tabindex="-1"])';
-
 /** 드로어 본체. pos = 보유 합산 행(없으면 시세 응답만), scope = scope_code | null, accountsLabel = 부제의 계좌 유형 */
-function PriceDrawer({ code, period, onPeriod, onClose, pos, scope, accountsLabel }) {
+function PriceDrawer({ code, period, onPeriod, onClose, onReplaced, pos, scope, accountsLabel }) {
   const src = useSources();
   const ref = useRef(null);
   const titleRef = useRef(null);
@@ -294,23 +293,8 @@ function PriceDrawer({ code, period, onPeriod, onClose, pos, scope, accountsLabe
     retry: (n, e) => e?.status !== 404 && n < 2,
   });
 
-  // 열리면 제목으로 초점 · 본문 스크롤 잠금 · Esc 닫기 · Tab 가두기
-  useEffect(() => {
-    titleRef.current?.focus();
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e) => {
-      if (e.key === "Escape") { e.stopPropagation(); onClose(); return; }
-      if (e.key !== "Tab" || !ref.current) return;
-      const f = [...ref.current.querySelectorAll(FOCUSABLE)].filter((x) => x.offsetParent !== null);
-      if (!f.length) return;
-      const first = f[0], lastF = f[f.length - 1];
-      if (e.shiftKey && (document.activeElement === first || document.activeElement === titleRef.current)) { e.preventDefault(); lastF.focus(); }
-      else if (!e.shiftKey && document.activeElement === lastF) { e.preventDefault(); first.focus(); }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", onKey); };
-  }, [onClose]);
+  // 오버레이 공통(X-08): D 비모달 — 열면 제목으로 초점, Esc · 본문 바깥 클릭 = 닫기. 초점 복귀는 ItemDrawer 가 한다
+  useOverlay("D", { ref, onClose, onReplaced, initialFocus: titleRef });
 
   const d = q.data;
   const name = pos?.product_name || d?.product_name || code;
@@ -331,52 +315,50 @@ function PriceDrawer({ code, period, onPeriod, onClose, pos, scope, accountsLabe
   const unitNote = d?.unit_note || (isFund(a) ? "원/1,000좌" : null);
 
   return (
-    <div className="hd-scrim" onClick={onClose}>
-      <div className="hd-drawer" role="dialog" aria-modal="true" aria-labelledby={tid} ref={ref} onClick={(e) => e.stopPropagation()}>
-        <div className="hd-head">
-          <div className="hd-titles">
-            <h2 id={tid} ref={titleRef} tabIndex={-1} title={name}>{shortName(name)}</h2>
-            <p>{[accountsLabel, d?.source ? SOURCE_TEXT[d.source] || SOURCE_TEXT.asset_daily : null].filter(Boolean).join(" · ")}</p>
+    <div className="hd-drawer ov-d" role="dialog" aria-labelledby={tid} ref={ref}>
+      <div className="hd-head">
+        <div className="hd-titles">
+          <h2 id={tid} ref={titleRef} tabIndex={-1} title={name}>{shortName(name)}</h2>
+          <p>{[accountsLabel, d?.source ? SOURCE_TEXT[d.source] || SOURCE_TEXT.asset_daily : null].filter(Boolean).join(" · ")}</p>
+        </div>
+        <button type="button" className="hd-x" aria-label="닫기" onClick={onClose}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <div className="hd-body">
+        <PeriodSeg label="기간" items={PERIODS_DRAWER} value={period} onChange={onPeriod} />
+        {now != null && (
+          <div className="hd-kpi">
+            <div className="hd-kpi-main"><span className="hd-kpi-now">{px(now, a)}</span>{r != null && <span className={`hd-kpi-pl cl-delta cl-${dir(r)}`}>내 평단 대비 {pct(r)}</span>}
+              {chg != null && <span className="hd-kpi-chg">{period === "hold" ? "보유기간" : (PERIODS_DRAWER.find(([k]) => k === period) || [, ""])[1]} 등락 <b className={`cl-${dir(chg)}`}>{pct(chg)}</b></span>}</div>
+            <div className="hd-kpi-sub">
+              {avg != null && <span>내 평단 <b>{px(avg, a)}</b></span>}
+              {qty != null && <span>보유 <b>{qtyNum(qty, a)}</b>{qtyUnit(a)}</span>}
+              {pos?.eval_krw != null && <span>평가 <b>{won(pos.eval_krw)}</b>원</span>}
+            </div>
           </div>
-          <button type="button" className="hd-x" aria-label="닫기" onClick={onClose}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-          </button>
-        </div>
-        <div className="hd-body">
-          <PeriodSeg label="기간" items={PERIODS_DRAWER} value={period} onChange={onPeriod} />
-          {now != null && (
-            <div className="hd-kpi">
-              <div className="hd-kpi-main"><span className="hd-kpi-now">{px(now, a)}</span>{r != null && <span className={`hd-kpi-pl cl-delta cl-${dir(r)}`}>내 평단 대비 {pct(r)}</span>}
-                {chg != null && <span className="hd-kpi-chg">{period === "hold" ? "보유기간" : (PERIODS_DRAWER.find(([k]) => k === period) || [, ""])[1]} 등락 <b className={`cl-${dir(chg)}`}>{pct(chg)}</b></span>}</div>
-              <div className="hd-kpi-sub">
-                {avg != null && <span>내 평단 <b>{px(avg, a)}</b></span>}
-                {qty != null && <span>보유 <b>{qtyNum(qty, a)}</b>{qtyUnit(a)}</span>}
-                {pos?.eval_krw != null && <span>평가 <b>{won(pos.eval_krw)}</b>원</span>}
-              </div>
-            </div>
-          )}
-          {q.isLoading ? <div className="hd-chart"><Loading /></div>
-            : q.isError ? (q.error?.status === 404 ? <p className="hd-note">보유 중이 아닌 종목 · 시세 없음</p> : <Failed q={q} what="시세" />)
-            : d?.available === false ? <p className="hd-note">시세 없음</p>
-            : <PriceChart key={period} data={d} period={period} a={a} avgNow={avg} name={name} />}
-          {d && !q.isError && d.available !== false && (
-            <div className="cl-legend hd-legend">
-              <span><i className="hd-sw-updn" />종가(평단 위 · 아래)</span>
-              <span><i className="hd-sw-ref" />내 평단</span>
-              <span><svg viewBox="0 0 12 12" aria-hidden="true"><circle className="hd-ev-buy" cx="6" cy="6" r="4" /></svg>매수</span>
-              {(d.events || []).some((e) => e.side === "sell") && <span><svg viewBox="0 0 12 12" aria-hidden="true"><rect className="hd-ev-sell" x="2" y="2" width="8" height="8" rx="1" /></svg>매도</span>}
-              {series.some((p) => p.close != null && !(p.qty > 0)) && <span><i className="hd-sw-pre2" />보유 전</span>}
-              {(d.quality_events || []).length > 0 && <span><svg viewBox="0 0 12 12" aria-hidden="true"><circle className="hd-qring" cx="6" cy="6" r="4" /></svg>기준가 재산정</span>}
-              {unitNote && <span className="hd-unit">단위 {unitNote}</span>}
-            </div>
-          )}
-          {d && !q.isError && (
-            <p className="hd-note">
-              {d.source === "product_price" ? "" : "보유일 종가만 · "}매수가는 원가 변화 ÷ 수량 변화로 추정{a.cur === "USD" ? " · 미국 종가는 하루 밀린 날 있음" : ""}{a.crypto ? " · 가상자산은 아침 7시 시세" : ""}
-            </p>
-          )}
-          {src.dividend && d && <DividendLine code={code} a={a} ttm={d.dividend_ttm} />}
-        </div>
+        )}
+        {q.isLoading ? <div className="hd-chart"><Loading /></div>
+          : q.isError ? (q.error?.status === 404 ? <p className="hd-note">보유 중이 아닌 종목 · 시세 없음</p> : <Failed q={q} what="시세" />)
+          : d?.available === false ? <p className="hd-note">시세 없음</p>
+          : <PriceChart key={period} data={d} period={period} a={a} avgNow={avg} name={name} />}
+        {d && !q.isError && d.available !== false && (
+          <div className="cl-legend hd-legend">
+            <span><i className="hd-sw-updn" />종가(평단 위 · 아래)</span>
+            <span><i className="hd-sw-ref" />내 평단</span>
+            <span><svg viewBox="0 0 12 12" aria-hidden="true"><circle className="hd-ev-buy" cx="6" cy="6" r="4" /></svg>매수</span>
+            {(d.events || []).some((e) => e.side === "sell") && <span><svg viewBox="0 0 12 12" aria-hidden="true"><rect className="hd-ev-sell" x="2" y="2" width="8" height="8" rx="1" /></svg>매도</span>}
+            {series.some((p) => p.close != null && !(p.qty > 0)) && <span><i className="hd-sw-pre2" />보유 전</span>}
+            {(d.quality_events || []).length > 0 && <span><svg viewBox="0 0 12 12" aria-hidden="true"><circle className="hd-qring" cx="6" cy="6" r="4" /></svg>기준가 재산정</span>}
+            {unitNote && <span className="hd-unit">단위 {unitNote}</span>}
+          </div>
+        )}
+        {d && !q.isError && (
+          <p className="hd-note">
+            {d.source === "product_price" ? "" : "보유일 종가만 · "}매수가는 원가 변화 ÷ 수량 변화로 추정{a.cur === "USD" ? " · 미국 종가는 하루 밀린 날 있음" : ""}{a.crypto ? " · 가상자산은 아침 7시 시세" : ""}
+          </p>
+        )}
+        {src.dividend && d && <DividendLine code={code} a={a} ttm={d.dividend_ttm} />}
       </div>
     </div>
   );
@@ -413,6 +395,8 @@ export function ItemDrawer() {
     else setParams({ item: null, ip: null });
   };
   const close = useCallback(() => closeRef.current(), []);
+  // 다른 D(노드 상세)가 열려 슬롯을 내줄 때 — 기록을 되감지 않고 키만 지운다
+  const replaced = useCallback(() => setParams({ item: null, ip: null }), [setParams]);
 
   // 닫히면 연 자리로 초점을 돌려준다(스크롤 그대로)
   const opener = useRef(null);
@@ -439,6 +423,6 @@ export function ItemDrawer() {
   const accts = [...new Set((pq.data?.positions || []).filter((r) => r.product_code === item).map((r) => TYPE_LABEL[typeOf(r)]).filter(Boolean))].join(" + ");
   return (
     <PriceDrawer code={item} period={period} onPeriod={(k) => setParams({ ip: k === "hold" ? null : k })}
-      onClose={close} pos={pos} scope={null} accountsLabel={accts} />
+      onClose={close} onReplaced={replaced} pos={pos} scope={null} accountsLabel={accts} />
   );
 }

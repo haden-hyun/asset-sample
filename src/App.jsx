@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./lib/auth.jsx";
 import { Shell } from "./cl/Shell.jsx";
@@ -12,6 +13,8 @@ import { DividendPage } from "./cl/Dividend.jsx";
 import Data from "./cl/Data.jsx";
 import { FlowsPage } from "./cl/Ledger.jsx";
 import { legacyRedirect } from "./cl/routes.js";
+import { Relogin } from "./cl/session.jsx";
+import { clearReturn, peekReturn } from "./lib/session.js";
 
 /** 로그인 확인 후 셸 안에 화면을 그린다 */
 function RequireAuth({ children }) {
@@ -19,10 +22,24 @@ function RequireAuth({ children }) {
   if (status === "checking") return null;
   if (status === "out") return <Navigate to="/login" replace />;
   return (
-    <Shell>
-      <ErrorBoundary label="이 화면">{children}</ErrorBoundary>
-    </Shell>
+    <>
+      <Shell>
+        <ErrorBoundary label="이 화면">{children}</ErrorBoundary>
+      </Shell>
+      <Relogin />
+    </>
   );
+}
+
+/** 로그인 화면 — 로그인되면 재로그인(O6)이 맡긴 주소(쿼리 · 해시 포함), 없으면 홈으로 */
+function LoginRoute() {
+  const { status } = useAuth();
+  if (status === "in") return <BackTo />;
+  return <Login />;
+}
+function BackTo() {
+  useEffect(() => clearReturn(), []);
+  return <Navigate to={peekReturn() || "/"} replace />;
 }
 
 /** 13경로(02 §1.1). 구현 전 화면은 기존 화면을 그대로 그리고 하위 화면은 prop 으로 고른다(01 §3.5) */
@@ -49,7 +66,7 @@ export default function App() {
   if (moved) return <Navigate to={moved} replace />;
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
+      <Route path="/login" element={<LoginRoute />} />
       {PAGES.map(([path, element]) => (
         <Route key={path} path={path} element={<RequireAuth>{element}</RequireAuth>} />
       ))}

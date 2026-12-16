@@ -7,6 +7,7 @@ import { Failed, Loading } from "./Shell.jsx";
 import { EmptyState, Tabs } from "./parts.jsx";
 import { md, won } from "./format.js";
 import { at, collectStats, dur, failAt, kst, refDay } from "./lineageFmt.js";
+import { useOverlay } from "./overlay.jsx";
 import "./lineage.css";
 
 /** 상태 → 모양 · 색 · 글 (모양은 품질 색만) */
@@ -604,36 +605,18 @@ function MobileList({ d, m, stage, setStage, onOpen }) {
   );
 }
 
-const FOCUSABLE = 'button:not([disabled]),[href],input,select,[tabindex]:not([tabindex="-1"])';
-
-/** 노드 상세 창 — 머리는 그래프 노드, 본문은 /lineage/nodes/{id}. 초점 가둠 · Esc·배경으로 닫힘 */
-function NodeDrawer({ id, d, m, onClose, onPick, onPath }) {
+/** 노드 상세 창(O2b, D) — 머리는 그래프 노드, 본문은 /lineage/nodes/{id}. 비모달: Esc · 본문 바깥 클릭으로 닫힘(overlay.jsx) */
+function NodeDrawer({ id, d, m, onClose, onReplaced, onPick, onPath }) {
   const q = useLineageNode(id, { retry: (k, e) => e?.status !== 404 && k < 2 });
   const ref = useRef(null);
   const titleRef = useRef(null);
   const tid = useId();
-  const closeRef = useRef(onClose);
   const det = q.data;
   const n = det?.node || m.byId[id];
   const air = useManualEntry({ enabled: !!det?.airflow_path }).data?.airflow_ui;
 
-  useEffect(() => { closeRef.current = onClose; });
-  useEffect(() => {
-    titleRef.current?.focus();
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e) => {
-      if (e.key === "Escape") { e.stopPropagation(); closeRef.current(); return; }
-      if (e.key !== "Tab" || !ref.current) return;
-      const f = [...ref.current.querySelectorAll(FOCUSABLE)].filter((x) => x.offsetParent !== null);
-      if (!f.length) return;
-      const first = f[0], lastF = f[f.length - 1];
-      if (e.shiftKey && (document.activeElement === first || document.activeElement === titleRef.current)) { e.preventDefault(); lastF.focus(); }
-      else if (!e.shiftKey && document.activeElement === lastF) { e.preventDefault(); first.focus(); }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", onKey); };
-  }, []);
+  // 오버레이 공통(X-08): 열면 제목으로 초점. 초점 복귀는 Lineage 가 연 자리로 한다
+  useOverlay("D", { ref, onClose, onReplaced, initialFocus: titleRef });
   useEffect(() => { titleRef.current?.focus({ preventScroll: true }); }, [id]);
 
   const ref0 = m.ref;
@@ -673,91 +656,89 @@ function NodeDrawer({ id, d, m, onClose, onPick, onPath }) {
   };
 
   return (
-    <div className="hd-scrim" onClick={onClose}>
-      <div className="hd-drawer ln-dr" role="dialog" aria-modal="true" aria-labelledby={tid} ref={ref} onClick={(e) => e.stopPropagation()}>
-        <div className="hd-head">
-          <div className="hd-titles ln-dr-titles">
-            {n && (
-              <div className="ln-dr-chips">
-                <span className="ln-chip">{NUM[c]} {m.stages[c]}</span>
-                {n.group && <span className="ln-gchip" style={{ "--gk": gKey(n.group), "--gb": gBg(n.group) }}>{label[n.group] || n.group}</span>}
-                <span className="ln-dr-own">{n.role ? `${n.role} · ` : ""}담당 {OWNER[c]}{c === 1 ? ` · ${f.schedule ? `매일 ${f.schedule}` : "수동"}` : ""}</span>
-              </div>
-            )}
-            <h2 id={tid} ref={titleRef} tabIndex={-1}>{n ? <Name n={n} /> : id}</h2>
-            {n && (
-              <div className="ln-dr-state">
-                <span className="ln-pill" data-q={n.state}><span aria-hidden="true" style={{ color: qq.c }}>{qq.g}</span>{qq.t}{t ? <> · <span className="cl-num">{t}</span></> : null}</span>
-                {n.reason && <span className="ln-dr-why">{n.reason}</span>}
-              </div>
-            )}
-          </div>
-          <button type="button" className="hd-x" aria-label="닫기" onClick={onClose}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-          </button>
+    <div className="hd-drawer ln-dr ov-d" role="dialog" aria-labelledby={tid} ref={ref}>
+      <div className="hd-head">
+        <div className="hd-titles ln-dr-titles">
+          {n && (
+            <div className="ln-dr-chips">
+              <span className="ln-chip">{NUM[c]} {m.stages[c]}</span>
+              {n.group && <span className="ln-gchip" style={{ "--gk": gKey(n.group), "--gb": gBg(n.group) }}>{label[n.group] || n.group}</span>}
+              <span className="ln-dr-own">{n.role ? `${n.role} · ` : ""}담당 {OWNER[c]}{c === 1 ? ` · ${f.schedule ? `매일 ${f.schedule}` : "수동"}` : ""}</span>
+            </div>
+          )}
+          <h2 id={tid} ref={titleRef} tabIndex={-1}>{n ? <Name n={n} /> : id}</h2>
+          {n && (
+            <div className="ln-dr-state">
+              <span className="ln-pill" data-q={n.state}><span aria-hidden="true" style={{ color: qq.c }}>{qq.g}</span>{qq.t}{t ? <> · <span className="cl-num">{t}</span></> : null}</span>
+              {n.reason && <span className="ln-dr-why">{n.reason}</span>}
+            </div>
+          )}
         </div>
-        <div className="hd-body ln-dr-body">
-          {cells.length > 0 && (
-            <dl className="ln-dr-kpis">
-              {cells.map(([h, v, tail]) => <div key={h}><dt>{h}</dt><dd className={String(v).length > 12 ? "ln-dr-long" : "cl-num"}>{v}</dd>{tail && <dd className="ln-dr-k2">{tail.replace(/^ · /, "")}</dd>}</div>)}
-            </dl>
-          )}
-          {hist.some((v) => v != null) && (
-            <section className="ln-dr-sec">
-              <div className="ln-dr-sech"><h3>14일 기록</h3><span>{[okN && `성공 ${okN}`, badN && `실패 ${badN}`].filter(Boolean).join(" · ")}</span></div>
-              <Strip history={hist} days={d.days} big />
-              {d.days?.length > 0 && <div className="ln-dr-axis cl-num"><span>{md(d.days[0])}</span><span>{md(d.days[Math.floor(d.days.length / 2)])}</span><span>{md(d.days[d.days.length - 1])}</span></div>}
-            </section>
-          )}
-          {q.isLoading ? <Loading /> : q.isError ? (q.error?.status === 404 ? <p className="hd-note">흐름에서 사라진 항목</p> : <Failed q={q} what="상세" />) : det && (
-            <>
-              {det.runs?.length > 0 && (
-                <section className="ln-dr-sec">
-                  <h3>실행 이력</h3>
-                  <table className="ln-dr-runs">
-                    <thead><tr><th scope="col">날짜</th><th scope="col">구분</th><th scope="col">결과</th><th scope="col">실패 태스크</th><th scope="col" className="cl-n">소요</th></tr></thead>
-                    <tbody>
-                      {det.runs.map((r, i) => {
-                        const [k, txt] = RUN_STATE[r.state] || ["unknown", r.state || "—"];
-                        const s = kst(r.start);
-                        const t0 = Date.parse(r.start), t1 = Date.parse(r.end);
-                        const sec = t1 >= t0 ? (t1 - t0) / 1e3 : null;
-                        return (
-                          <tr key={i}>
-                            <td className="cl-num">{s ? `${md(s.d)} ${s.hm}` : "—"}</td>
-                            <td>{RUN_TYPE[r.run_type] || r.run_type || "—"}</td>
-                            <td><i aria-hidden="true" className="ln-g" style={{ color: qOf(k).c }}>{qOf(k).g}</i>{txt}</td>
-                            <td>{r.failed_task || ""}</td>
-                            <td className="cl-n cl-num">{dur(sec) || "—"}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </section>
-              )}
-              <section className="ln-dr-two">
-                {list("이전 단계", det.upstream)}
-                {list("이후 단계", det.downstream)}
+        <button type="button" className="hd-x" aria-label="닫기" onClick={onClose}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <div className="hd-body ln-dr-body">
+        {cells.length > 0 && (
+          <dl className="ln-dr-kpis">
+            {cells.map(([h, v, tail]) => <div key={h}><dt>{h}</dt><dd className={String(v).length > 12 ? "ln-dr-long" : "cl-num"}>{v}</dd>{tail && <dd className="ln-dr-k2">{tail.replace(/^ · /, "")}</dd>}</div>)}
+          </dl>
+        )}
+        {hist.some((v) => v != null) && (
+          <section className="ln-dr-sec">
+            <div className="ln-dr-sech"><h3>14일 기록</h3><span>{[okN && `성공 ${okN}`, badN && `실패 ${badN}`].filter(Boolean).join(" · ")}</span></div>
+            <Strip history={hist} days={d.days} big />
+            {d.days?.length > 0 && <div className="ln-dr-axis cl-num"><span>{md(d.days[0])}</span><span>{md(d.days[Math.floor(d.days.length / 2)])}</span><span>{md(d.days[d.days.length - 1])}</span></div>}
+          </section>
+        )}
+        {q.isLoading ? <Loading /> : q.isError ? (q.error?.status === 404 ? <p className="hd-note">흐름에서 사라진 항목</p> : <Failed q={q} what="상세" />) : det && (
+          <>
+            {det.runs?.length > 0 && (
+              <section className="ln-dr-sec">
+                <h3>실행 이력</h3>
+                <table className="ln-dr-runs">
+                  <thead><tr><th scope="col">날짜</th><th scope="col">구분</th><th scope="col">결과</th><th scope="col">실패 태스크</th><th scope="col" className="cl-n">소요</th></tr></thead>
+                  <tbody>
+                    {det.runs.map((r, i) => {
+                      const [k, txt] = RUN_STATE[r.state] || ["unknown", r.state || "—"];
+                      const s = kst(r.start);
+                      const t0 = Date.parse(r.start), t1 = Date.parse(r.end);
+                      const sec = t1 >= t0 ? (t1 - t0) / 1e3 : null;
+                      return (
+                        <tr key={i}>
+                          <td className="cl-num">{s ? `${md(s.d)} ${s.hm}` : "—"}</td>
+                          <td>{RUN_TYPE[r.run_type] || r.run_type || "—"}</td>
+                          <td><i aria-hidden="true" className="ln-g" style={{ color: qOf(k).c }}>{qOf(k).g}</i>{txt}</td>
+                          <td>{r.failed_task || ""}</td>
+                          <td className="cl-n cl-num">{dur(sec) || "—"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </section>
-              {det.screens?.length > 0 && (
-                <section className="ln-dr-screens">
-                  <h3>영향 화면 {det.screens.length}</h3>
-                  <div>{det.screens.map((p) => <Link key={p} to={p}>{screenName(p)}</Link>)}</div>
-                </section>
-              )}
-            </>
-          )}
-        </div>
-        <div className={`ln-dr-foot${air && det?.airflow_path ? "" : " ln-desk"}`}>
-          <button type="button" className="cl-btn-ghost ln-desk" onClick={onPath}>흐름 경로</button>
-          {air && det?.airflow_path && (
-            <>
-              <a href={`${air.replace(/\/$/, "")}${det.airflow_path}`} target="_blank" rel="noreferrer">Airflow 상세</a>
-              <span>내부망 전용</span>
-            </>
-          )}
-        </div>
+            )}
+            <section className="ln-dr-two">
+              {list("이전 단계", det.upstream)}
+              {list("이후 단계", det.downstream)}
+            </section>
+            {det.screens?.length > 0 && (
+              <section className="ln-dr-screens">
+                <h3>영향 화면 {det.screens.length}</h3>
+                <div>{det.screens.map((p) => <Link key={p} to={p}>{screenName(p)}</Link>)}</div>
+              </section>
+            )}
+          </>
+        )}
+      </div>
+      <div className={`ln-dr-foot${air && det?.airflow_path ? "" : " ln-desk"}`}>
+        <button type="button" className="cl-btn-ghost ln-desk" onClick={onPath}>흐름 경로</button>
+        {air && det?.airflow_path && (
+          <>
+            <a href={`${air.replace(/\/$/, "")}${det.airflow_path}`} target="_blank" rel="noreferrer">Airflow 상세</a>
+            <span>내부망 전용</span>
+          </>
+        )}
       </div>
     </div>
   );
@@ -805,7 +786,8 @@ export default function Lineage() {
     navigate({ search: `?${n}` }, { replace: !push, state: push ? { ...(loc.state || {}), node: true } : loc.state });
   }, [navigate, loc.state]);
   const open = useCallback((id, el) => {
-    opener.current = el || document.activeElement;
+    // 초점 복귀 대상은 처음 연 트리거(06 §3.2 D 교체) — 열린 채 다른 노드를 누르면 바꾸지 않는다
+    if (!nodeId) opener.current = el || document.activeElement;
     setSel(id);
     setNode(id, !nodeId);
   }, [nodeId, setNode]);
@@ -829,7 +811,7 @@ export default function Lineage() {
       <Graph {...sp2} sel={sel && m.byId[sel] ? sel : null} setSel={setSel} graphRef={graphRef} />
       <StageTable {...sp2} />
       <MobileList {...sp2} />
-      {nodeId && <NodeDrawer id={nodeId} d={d} m={m} onClose={close} onPick={(id) => { setSel(id); setNode(id, false); }}
+      {nodeId && <NodeDrawer id={nodeId} d={d} m={m} onClose={close} onReplaced={() => setNode(null, false)} onPick={(id) => { setSel(id); setNode(id, false); }}
         onPath={() => { close(); showPath(nodeId); }} />}
     </div>
   );

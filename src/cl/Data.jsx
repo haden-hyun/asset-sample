@@ -2,7 +2,7 @@
    수기 입력: 수기 계좌(IRP·DC 펀드, 적금·청약) 원장 입력 → 확인 창 → Airflow DAG 실행 → 단계별 진행 · 입력 내역. 원천은 /manual-entry.
    덮어쓰기·과거 날짜·이후 기록 조정은 계좌 원장 목록(ledger)으로 Airflow 와 같은 규칙을 미리 적용해 보여 준다.
    ?account=<id> 로 오면 그 계좌를 고른 채 연다(납입 목표·입출금 내역·신뢰 상세에서 오는 링크). */
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
@@ -11,6 +11,8 @@ import { EmptyState, PeriodSeg, ScopeTabs, Tabs } from "./parts.jsx";
 import Lineage, { LineageStamp, LineageSub } from "./Lineage.jsx";
 import { useManualEntry } from "../lib/queries.js";
 import { md, won } from "./format.js";
+import { ConfirmModal } from "./overlay.jsx";
+import { useSaveSlot } from "./save.jsx";
 import "./data.css";
 
 const STEP_GLYPH = { success: "✓", skipped: "–", failed: "✕", upstream_failed: "–", running: "…", queued: "…" };
@@ -81,40 +83,17 @@ function Field({ label, hint, value, onChange, id }) {
   );
 }
 
-/** 최종 확인 창 — 저장할 값을 다시 보여 주고 '저장'을 눌러야 Airflow 를 실행한다.
- *  처음 초점 = 취소(덜 위험한 쪽), Tab 은 창 안에서 돈다, Esc·바깥 누름 = 취소, 닫히면 초점은 폼의 저장 버튼으로 */
-function ConfirmDialog({ rows, notes, alerts, onCancel, onConfirm }) {
-  const ref = useRef(null);
-  const tid = useId();
-  useEffect(() => {
-    const opener = document.activeElement;
-    ref.current?.querySelector("button")?.focus();
-    const onKey = (e) => {
-      if (e.key === "Escape") { e.preventDefault(); onCancel(); }
-      if (e.key !== "Tab") return;
-      const bs = [...ref.current.querySelectorAll("button")];
-      const i = bs.indexOf(document.activeElement);
-      e.preventDefault();
-      bs[(i + (e.shiftKey ? bs.length - 1 : 1)) % bs.length].focus();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("keydown", onKey); opener?.focus?.(); };
-  }, [onCancel]);
+/** 최종 확인 창(O7, 공통 ConfirmModal) — 저장할 값을 다시 보여 주고 확정을 눌러야 Airflow 를 실행한다.
+ *  첫 초점 = 취소, Tab 은 창 안에서 돈다, Esc · 바깥 누름 = 취소, 닫히면 초점은 연 자리(폼)로. 문구 정리(입력 확인 · 입력 반영)는 ⑦ */
+function ConfirmDialog({ rows, notes, alerts, busy, onCancel, onConfirm }) {
   return (
-    <div className="cl-me-dlg-bg" onClick={onCancel}>
-      <div className="cl-me-dlg" role="alertdialog" aria-modal="true" aria-labelledby={tid} ref={ref} onClick={(e) => e.stopPropagation()}>
-        <h2 id={tid}>확인</h2>
-        <dl className="cl-me-dlg-rows">
-          {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="cl-num">{v}</dd></div>)}
-        </dl>
-        {alerts.map((n) => <p key={n} className="cl-me-warn cl-me-warn-x" role="alert">{n}</p>)}
-        {notes.map((n) => <p key={n} className="cl-me-warn">{n}</p>)}
-        <div className="cl-me-dlg-btns">
-          <button type="button" className="cl-btn-ghost" onClick={onCancel}>취소</button>
-          <button type="button" className="cl-btn" onClick={onConfirm}>저장</button>
-        </div>
-      </div>
-    </div>
+    <ConfirmModal title="확인" confirmLabel="저장" busy={busy} onCancel={onCancel} onConfirm={onConfirm}>
+      <dl className="cl-me-dlg-rows">
+        {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="cl-num">{v}</dd></div>)}
+      </dl>
+      {alerts.map((n) => <p key={n} className="cl-me-warn cl-me-warn-x" role="alert">{n}</p>)}
+      {notes.map((n) => <p key={n} className="cl-me-warn">{n}</p>)}
+    </ConfirmModal>
   );
 }
 
@@ -126,7 +105,8 @@ function EntryForm({ acct, disabled, pending, onSubmitted }) {
   const direct = mode === "total";
   const [backdate, setBackdate] = useState(false);
   const [err, setErr] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const slot = useSaveSlot();   // 제출 하나만 — 버튼 · Enter · 확정 연타를 막는다
+  const busy = slot.busy;
   const [confirm, setConfirm] = useState(null);   // 확인 창에 띄운 { body, rows, notes }
   const rid = useRef(null);   // 같은 입력을 다시 보내면 같은 id → run 은 하나
   if (rid.current === null) rid.current = newId();
@@ -151,6 +131,7 @@ function EntryForm({ acct, disabled, pending, onSubmitted }) {
   /** 폼 제출 → 값 검사 → 확인 창. 실제 전송은 send() */
   function submit(e) {
     e.preventDefault();
+    if (busy || pending) return;
     const body = { request_id: rid.current, account_id: acct.account_id, standard_date: day || null, allow_backdate: !!past && backdate };
     if (fund) Object.assign(body, { holding_quantity: num(v.qty), total_purchase_amount: num(v.total), evaluation_amount: num(v.evaluation) });
     else if (direct) body.total_purchase_amount = num(v.total);
@@ -182,22 +163,24 @@ function EntryForm({ acct, disabled, pending, onSubmitted }) {
     setConfirm({ body, rows, notes, alerts });
   }
 
-  async function send() {
+  function send() {
+    if (!confirm) return;
     const { body } = confirm;
-    setConfirm(null);
-    setBusy(true);
-    setErr(null);
-    try {
-      const r = await api.post("/manual-entry", body);
-      rid.current = newId();
-      setV({ qty: "", total: "", evaluation: "", deposit: "" });
-      setBackdate(false);
-      onSubmitted(r.run_id);
-    } catch (x) {
-      setErr(x.message);
-    } finally {
-      setBusy(false);
-    }
+    slot.run(async () => {
+      setErr(null);
+      try {
+        const r = await api.post("/manual-entry", body);
+        rid.current = newId();
+        setV({ qty: "", total: "", evaluation: "", deposit: "" });
+        setBackdate(false);
+        setConfirm(null);
+        onSubmitted(r.run_id);
+      } catch (x) {
+        // 401 = 재로그인 모달(O6)이 뜬다. 입력값은 그대로 두고 다시 보내지 않는다
+        setConfirm(null);
+        if (x?.status !== 401) setErr(x.message);
+      }
+    });
   }
 
   return (
@@ -239,7 +222,7 @@ function EntryForm({ acct, disabled, pending, onSubmitted }) {
         )}
         {err && <p className="cl-me-err" role="alert">{err}</p>}
       </div>
-      {confirm && <ConfirmDialog rows={confirm.rows} notes={confirm.notes} alerts={confirm.alerts} onCancel={cancelConfirm} onConfirm={send} />}
+      {confirm && <ConfirmDialog rows={confirm.rows} notes={confirm.notes} alerts={confirm.alerts} busy={busy} onCancel={cancelConfirm} onConfirm={send} />}
     </form>
   );
 }

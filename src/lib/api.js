@@ -1,4 +1,7 @@
-/* /api 호출 — 실패하면 ApiError(status, message=서버 detail, requestId) 를 던진다 */
+/* /api 호출 — 실패하면 ApiError(status, message=서버 detail, requestId) 를 던진다.
+   /auth/ 밖 요청의 401 은 세션 만료로 알린다(재로그인 모달 O6, lib/session.js). 다시 보내지는 않는다 */
+import { markExpired } from "./session.js";
+
 export class ApiError extends Error {
   constructor(status, message, requestId) {
     super(message);
@@ -8,6 +11,15 @@ export class ApiError extends Error {
 }
 
 async function request(path, options = {}) {
+  try {
+    return await send(path, options);
+  } catch (e) {
+    if (e?.status === 401 && !path.startsWith("/auth/")) markExpired();
+    throw e;
+  }
+}
+
+async function send(path, options) {
   // 샘플 빌드(--mode sample)만 픽스처를 읽는다. 운영 빌드에서는 상수 폴딩으로 이 줄과 api.sample.js 가 빠진다
   if (import.meta.env.VITE_SAMPLE) return (await import("./api.sample.js")).request(path, options);
   const res = await fetch(`/api${path}`, {
