@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <!-- 빌드: node docs/redesign/tools/build-performance.mjs (셸은 home/home.tpl.html · home/hover.v2.html 표식 구간, 본문은 이 파일 → docs/redesign/assets/performance.html).
-     URL 옵션: ?theme=system|light|dark · ?sign=global · ?rail · ?open=table · ?focus=<호스트 id>&k=n · ?dd=a|b|ab(P-04f 비교안) · ?qa
+     URL 옵션: ?theme=system|light|dark · ?sign=global · ?rail · ?open=table · ?focus=<호스트 id>&k=n · ?qa
      ?state= loading · error · empty · recalc · invested · cpi(+ &p=1m) · scope -->
 <style>
 /* ── 1. semantic 토큰 — 03 §9 운영 적용 diff 적용 후 값(라이트) ── */
@@ -486,12 +486,6 @@ svg.ch-svg{display:block;overflow:visible}
         <div class="ch"><h2 id="dH">하락 폭</h2><b class="fig" id="ddFig"></b><span class="sub" id="dSub"></span><span class="sub" style="margin-left:auto" id="ddNote"></span></div>
         <div class="plot4 host" id="dd" tabindex="0" role="img"></div>
         <div class="dsum" id="dsum"></div>
-      </section>
-      <!-- [시안] P-04f 비교안 B 언더워터(?dd=b · ?dd=ab) -->
-      <section class="card h252 c1-12" id="ddCardB" aria-labelledby="dHB" hidden>
-        <div class="ch"><h2 id="dHB">하락 폭</h2><b class="fig" id="ddFigB"></b><span class="sub" id="dSubB"></span><span class="tag">B 언더워터안</span><span class="sub" style="margin-left:auto" id="ddNoteB"></span></div>
-        <div class="plot4 host" id="ddB" tabindex="0" role="img"></div>
-        <div class="dsum" id="dsumB"></div>
       </section>
 
     </div></div></main>
@@ -1058,60 +1052,61 @@ function ddMarks(d) { // 현행 Performance.jsx ddMarks 와 같은 규칙: 최�
   return { pk, lo, ri: r, peak: d[pk][0], low: d[lo][0], rec: r < 0 ? null : d[r][0] };
 }
 const ddNoteDef = "고점 대비 · 가격 기준";
-const DDM = ["b", "ab"].includes(Q.get("dd")) ? Q.get("dd") : "a"; // [시안] P-04f 비교: a = 현행안 · b = 언더워터안 · ab = 둘 다
 const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
-/** P-04f. B 언더워터안: 0선 = 고점 기준선(맨 위), 5%p 고정 눈금, 중립 faint 면, 요약 줄에 낙폭 기간 */
-function drawDD(vb) {
-  const k = vb ? "B" : "", $k = (id) => $("#" + id + k);
-  const host = $k("dd"); host.innerHTML = "";
+/** P-04f. 표식 라벨 위치 규칙(05 §3.7): 최대 저점은 시계열 최솟값이라 그 아래(화면) 띠에는 선·면이 없다.
+ *  y 도메인 아래쪽을 늘려 저점 밑에 라벨 줄 18px를 확보하고, 라벨은 저점 바로 아래(위 끝 = 저점 + 4)에 둔다.
+ *  가로는 저점 x에서 오른쪽으로, 플롯 오른쪽을 넘으면 왼쪽으로 뒤집는다. 회복 라벨과 겹치면 회복 라벨을 눈금 왼쪽으로 옮긴다 */
+function drawDD() {
+  const host = $("#dd"); host.innerHTML = "";
   const d = V.dd, n = d.length, mk = ddMarks(d), lo = mk ? d[mk.lo][1] : 0;
-  $k("ddFig").innerHTML = ST === "loading" ? '<span class="skel" style="width:48px"></span>' : ST === "error" ? "—" : `${M}${Math.abs(S.ddNow).toFixed(2)}%`; // 머리 숫자 = 요약 응답
-  $k("dSub").textContent = period;
-  $k("ddNote").textContent = ddNoteDef; $k("ddNote").classList.remove("ro");
+  $("#ddFig").innerHTML = ST === "loading" ? '<span class="skel" style="width:48px"></span>' : ST === "error" ? "—" : `${M}${Math.abs(S.ddNow).toFixed(2)}%`; // 머리 숫자는 요약 응답에서 온다
+  $("#dSub").textContent = period;
+  $("#ddNote").textContent = ddNoteDef; $("#ddNote").classList.remove("ro");
   const ddP = (v) => `${M}${Math.abs(v).toFixed(2)}%`;
-  $k("dsum").innerHTML = !mk ? "하락 없음" : vb
-    ? `최대 하락 폭 <b>${ddP(lo)}</b><span class="sep">·</span>고점 <b>${fd(mk.peak)}</b> → 저점 <b>${fd(mk.low)}</b><span class="sep">·</span>${mk.rec ? `회복 <b>${fd(mk.rec)}</b>` : "<b>미회복</b>"}<span class="sep">·</span>낙폭 기간 <b>${days(mk.peak, mk.rec || d.at(-1)[0])}일</b>`
-    : `고점 <b>${fd(mk.peak)}</b><span class="sep">·</span>최대 <b>${ddP(lo)}</b> <b>${fd(mk.low)}</b><span class="sep">·</span>${mk.rec ? `회복 <b>${fd(mk.rec)}</b>` : "<b>회복 전</b>"}`;
-  const W = host.clientWidth, H = host.clientHeight, L = 44, Rr = vb ? 40 : 10, T = vb ? 10 : 6, B = 20;
+  $("#dsum").innerHTML = !mk ? "하락 없음"
+    : `고점 <b>${fd(mk.peak)}</b><span class="sep">·</span>최대 <b>${ddP(lo)}</b> <b>${fd(mk.low)}</b><span class="sep">·</span>${mk.rec ? `회복 <b>${fd(mk.rec)}</b>` : "<b>회복 전</b>"}<span class="sep">·</span>낙폭 기간 <b>${days(mk.peak, mk.rec || d.at(-1)[0])}일</b>`;
+  const W = host.clientWidth, H = host.clientHeight, L = 44, Rr = 10, T = 6, B = 20, LAB = 18, ph = H - T - B;
   const mn = Math.min(...d.map((p) => p[1]));
-  let a, b, t, st;
-  if (vb) { st = [5, 10, 20].find((x) => Math.floor((mn - 0.5) / x) >= -5) || 25; a = Math.min(-st, Math.floor((mn - 0.5) / st) * st); b = 0; t = []; for (let v = 0; v >= a - 1e-9; v -= st) t.push(v); } // 0% · −5% · −10% 식 고정 간격(5 · 10 · 20%p 중 0 아래 눈금 5개 이하)
-  else ({ a, b, t, st } = pctTicks(mn, 0, 4));
+  const { a, b, t, st } = pctTicks(mn < 0 ? (mn * ph) / (ph - LAB) : mn, 0, 4); // 저점 아래 라벨 줄 확보
   const X = (i) => L + (i / (n - 1)) * (W - L - Rr), Y = (v) => T + (1 - (v - a) / (b - a)) * (H - T - B);
   const s = svg("svg", { width: W, height: H, class: "ch-svg", "aria-hidden": "true" }, host);
-  t.forEach((v) => { svg("line", { x1: L, x2: W - Rr, y1: Y(v), y2: Y(v), stroke: v === 0 ? (vb ? "var(--ink)" : "var(--hair-strong)") : "var(--hair)", "stroke-width": v === 0 && vb ? 1.25 : 1, "stroke-dasharray": v === 0 || vb ? null : "2 3" }, s); const tx = svg("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "ax" }, s); tx.textContent = axP(v, st); });
-  if (vb) { const gt = svg("text", { x: W - Rr + 4, y: Y(0) + 4, class: "mk-lab m" }, s); gt.textContent = "고점"; }
+  t.forEach((v) => { svg("line", { x1: L, x2: W - Rr, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--hair-strong)" : "var(--hair)", "stroke-dasharray": v === 0 ? null : "2 3" }, s); const tx = svg("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "ax" }, s); tx.textContent = axP(v, st); });
   monthLabs(d.map((p) => p[0]), X, s, H);
   const pth = d.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
-  svg("path", { d: pth + `L${X(n - 1)},${Y(0)}L${X(0)},${Y(0)}Z`, fill: vb ? "color-mix(in srgb,var(--faint) 32%,transparent)" : "color-mix(in srgb,var(--ink) 8%,transparent)" }, s);
-  svg("path", { d: pth, fill: "none", stroke: vb ? "var(--muted)" : "var(--ink)", "stroke-width": 1.25, "stroke-linejoin": "round" }, s);
+  svg("path", { d: pth + `L${X(n - 1)},${Y(0)}L${X(0)},${Y(0)}Z`, fill: "color-mix(in srgb,var(--ink) 8%,transparent)" }, s);
+  svg("path", { d: pth, fill: "none", stroke: "var(--ink)", "stroke-width": 1.25, "stroke-linejoin": "round" }, s);
   if (mk) {
-    if (mk.rec) { svg("line", { x1: X(mk.ri), x2: X(mk.ri), y1: Y(0) - 4, y2: H - B, stroke: "var(--hair-strong)", "stroke-dasharray": vb ? "3 2" : null }, s); const rt = svg("text", { x: X(mk.ri) + 4, y: H - B - 4, class: "mk-lab m" }, s); rt.textContent = `회복 ${fd(mk.rec)}`; }
-    else if (vb) { const rt = svg("text", { x: W - Rr - 2, y: H - B - 4, "text-anchor": "end", class: "mk-lab m" }, s); rt.textContent = "미회복"; }
-    if (!vb) svg("circle", { cx: X(mk.pk), cy: Y(0), r: 3.5, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 2 }, s);
+    svg("circle", { cx: X(mk.pk), cy: Y(0), r: 3.5, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 2 }, s);
     svg("circle", { cx: X(mk.lo), cy: Y(lo), r: 3, fill: "var(--ink)" }, s);
-    const ly = Y(lo), lt = svg("text", { x: X(mk.lo) + 7, y: ly > H - B - 14 ? ly - 6 : ly + 4, class: "mk-lab" }, s); /* 플롯 바닥이면 점 위로 */
-    lt.textContent = vb ? `최대 ${ddP(lo)}` : `최대 ${ddP(lo)} · ${fd(mk.low)}`;
+    const lt = svg("text", { x: X(mk.lo), y: Y(lo) + 4 + 10, class: "mk-lab" }, s);
+    lt.textContent = `최대 ${ddP(lo)} · ${fd(mk.low)}`;
+    const lw = lt.getComputedTextLength();
+    if (X(mk.lo) + lw > W - Rr) { lt.setAttribute("text-anchor", "end"); }
+    if (mk.rec) {
+      svg("line", { x1: X(mk.ri), x2: X(mk.ri), y1: Y(0) - 4, y2: H - B, stroke: "var(--hair-strong)" }, s);
+      const rt = svg("text", { x: X(mk.ri) + 4, y: H - B - 4, class: "mk-lab m" }, s); rt.textContent = `회복 ${fd(mk.rec)}`;
+      const A = lt.getBBox(), R = rt.getBBox();
+      if (!(A.x + A.width <= R.x || R.x + R.width <= A.x || A.y + A.height <= R.y || R.y + R.height <= A.y)) { rt.setAttribute("x", X(mk.ri) - 4); rt.setAttribute("text-anchor", "end"); }
+    }
   }
   const cross = svg("line", { y1: T, y2: H - B, stroke: "var(--ink)", "stroke-dasharray": "3 3", visibility: "hidden" }, s);
   const dot = svg("circle", { r: 3.5, fill: "var(--ink)", stroke: "var(--surface)", "stroke-width": 1.5, visibility: "hidden" }, s);
-  let pl = [];
+  let pl = null;
   const peakOf = (i) => { let j = i; while (j > 0 && d[j][1] < -1e-9) j--; return d[j][0]; };
   const tag = (i) => (mk ? (i === mk.lo ? " · 최대 하락" : i === mk.pk ? " · 고점" : i === mk.ri ? " · 회복" : "") : "");
   const show = (i) => {
     cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
     dot.setAttribute("cx", X(i)); dot.setAttribute("cy", Y(d[i][1])); dot.setAttribute("visibility", "visible");
-    pl.forEach((x) => x.remove()); pl = [pill(s, Math.min(Math.max(X(i), L + 30), W - Rr - 30), H - 9, fd(d[i][0]))];
+    pl && pl.remove(); pl = pill(s, Math.min(Math.max(X(i), L + 30), W - Rr - 30), H - 9, fd(d[i][0]));
     const v = d[i][1];
-    if (vb) pl.push(pill(s, 4, Y(v), v ? ddP(v) : "0%", "start"));
-    $k("ddNote").innerHTML = `<span class="n">${fd(d[i][0])}</span> · 고점 대비 <span class="n">${v ? ddP(v) : "0.00%"}</span> · 고점 <span class="n">${fd(peakOf(i))}</span>${tag(i)}`; $k("ddNote").classList.add("ro");
+    $("#ddNote").innerHTML = `<span class="n">${fd(d[i][0])}</span> · 고점 대비 <span class="n">${v ? ddP(v) : "0.00%"}</span> · 고점 <span class="n">${fd(peakOf(i))}</span>${tag(i)}`; $("#ddNote").classList.add("ro");
     live.textContent = `${fd(d[i][0])} 고점 대비 ${v ? ddP(v) : "0%"}, 고점 ${fd(peakOf(i))}`;
   };
-  const clear = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); pl.forEach((x) => x.remove()); pl = []; $k("ddNote").textContent = ddNoteDef; $k("ddNote").classList.remove("ro"); };
+  const clear = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); pl && pl.remove(); pl = null; $("#ddNote").textContent = ddNoteDef; $("#ddNote").classList.remove("ro"); };
   s.onmousemove = (e) => { const rx = e.clientX - host.getBoundingClientRect().left; show(Math.max(0, Math.min(n - 1, Math.round(((rx - L) / (W - L - Rr)) * (n - 1))))); };
   s.onmouseleave = clear;
   keyNav2(host, n, show, clear);
-  host.setAttribute("aria-label", `하락 폭 ${period} · 현재 ${ddP(S.ddNow)} · ${mk ? `최대 ${ddP(lo)} ${fd(mk.low)} · 회복 ${mk.rec ? fd(mk.rec) : vb ? "미회복" : "회복 전"}` : "하락 없음"} · ←/→ 날짜 이동`);
+  host.setAttribute("aria-label", `하락 폭 ${period} · 현재 ${ddP(S.ddNow)} · ${mk ? `최대 ${ddP(lo)} ${fd(mk.low)} · ${mk.rec ? `회복 ${fd(mk.rec)}` : "회복 전"} · 낙폭 기간 ${days(mk.peak, mk.rec || d.at(-1)[0])}일` : "하락 없음"} · ←/→ 날짜 이동`);
 }
 
 /* ── footer: 재산정 칩(맥락, 상태 아님) ── */
@@ -1123,7 +1118,7 @@ function footPerf() {
 }
 
 /* ── 시작 ── */
-function drawAll() { drawRet(); if (DDM !== "b") drawDD(false); if (DDM !== "a") drawDD(true); }
+function drawAll() { drawRet(); drawDD(); }
 setTheme(Q.get("theme") || "system");
 if (Q.get("sign")) setSign(Q.get("sign"));
 drawNav(); applyRail(); drawFoot(); footPerf();
@@ -1155,9 +1150,6 @@ function applyState() {
   }
 }
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
-  if (DDM !== "a") $("#ddCardB").hidden = false;
-  if (DDM === "b") $("#ddCard").hidden = true;
-  if (DDM === "ab") $("#dSub").insertAdjacentHTML("afterend", '<span class="tag">A 현행안</span>');
   if (ST !== "empty") { drawKpis(); drawBand(); drawScopes(); drawFactors(); drawContrib(); drawAll(); }
   applyState();
   if (Q.has("qa")) runQA();
@@ -1189,9 +1181,12 @@ function runQA() {
     });
   });
   // 차트 글자(축·끝 라벨·표식 라벨)가 플롯 호스트 안, 끝 라벨끼리 안 겹침
-  ["#ret", "#dd", "#ddB"].filter((h) => $(h) && !$(h).closest("[hidden]")).forEach((h) => { const hr = Rc($(h)); const ts = [...$(h).querySelectorAll("text")].filter((t) => t.textContent); ts.forEach((t) => { if (!inside(Rc(t), hr, 1)) { bad++; out.push(`FAIL ${h} 글자 플롯 밖 '${t.textContent}'`); } }); });
+  ["#ret", "#dd"].filter((h) => $(h)).forEach((h) => { const hr = Rc($(h)); const ts = [...$(h).querySelectorAll("text")].filter((t) => t.textContent); ts.forEach((t) => { if (!inside(Rc(t), hr, 1)) { bad++; out.push(`FAIL ${h} 글자 플롯 밖 '${t.textContent}'`); } }); });
   const el = [...document.querySelectorAll("#ret .ln-lab")].map(Rc); el.forEach((a, i) => el.slice(i + 1).forEach((b) => { if (over(a, b)) { bad++; out.push("FAIL 끝 라벨 겹침"); } }));
-  ["#dd", "#ddB"].forEach((h) => { const ml = [...document.querySelectorAll(h + " .mk-lab")].map(Rc); ml.forEach((a, i) => ml.slice(i + 1).forEach((b) => { if (over(a, b)) { bad++; out.push(`FAIL ${h} 표식 라벨 겹침`); } })); });
+  const ml = [...document.querySelectorAll("#dd .mk-lab")].map(Rc); ml.forEach((a, i) => ml.slice(i + 1).forEach((b) => { if (over(a, b)) { bad++; out.push("FAIL 표식 라벨 겹침"); } }));
+  // 표식 라벨이 선을 가로지르지 않는다: 라벨 상자 안에 선 꼭짓점이 없어야 한다(꼭짓점 간격 ≤ 3px라 꼭짓점 검사로 충분)
+  const ddPath = $("#dd path:nth-of-type(2)");
+  if (ddPath) { const sv = $("#dd svg").getBoundingClientRect(), pts = ddPath.getAttribute("d").slice(1).split("L").map((q) => q.split(",").map(Number)); document.querySelectorAll("#dd .mk-lab").forEach((t) => { const b2 = Rc(t); const hit = pts.some(([x, y]) => x + sv.left >= b2.left && x + sv.left <= b2.right && y + sv.top >= b2.top - 1 && y + sv.top <= b2.bottom + 1); if (hit) { bad++; out.push(`FAIL 표식 라벨 선 겹침 '${t.textContent}'`); } }); out.push("dd labels: " + [...document.querySelectorAll("#dd .mk-lab")].map((t) => `${t.textContent}@${Math.round(Rc(t).left)},${Math.round(Rc(t).top)}`).join(" | ")); }
   // P-03f: 라벨 2줄이 64 칸 안, 값이 56 칸 안
   document.querySelectorAll("#sc li").forEach((li) => { const l = li.querySelector(".sl"), v = li.querySelector(".sv"); if (!l) return; [...l.children].forEach((x) => { if (x.scrollWidth > 64.5) { bad++; out.push(`FAIL 묶음 라벨 64 넘침 '${x.textContent}' ${x.scrollWidth}`); } }); if (v && v.scrollWidth > v.clientWidth + 0.5) { bad++; out.push(`FAIL 묶음 값 56 넘침 '${v.textContent}'`); } });
   out.push("p03 rows: " + [...document.querySelectorAll("#sc li")].map((li) => `${li.querySelector("b").textContent}=${li.querySelector(".sv")?.textContent || li.querySelector(".sprep")?.textContent}`).join(", "));
