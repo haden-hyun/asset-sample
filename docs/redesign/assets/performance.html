@@ -1,0 +1,1213 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>성과 · 자산 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<!-- 빌드: node docs/redesign/tools/build-performance.mjs (셸은 home/home.tpl.html · home/hover.v2.html 표식 구간, 본문은 이 파일 → docs/redesign/assets/performance.html).
+     URL 옵션: ?theme=system|light|dark · ?sign=global · ?rail · ?open=table · ?focus=<호스트 id>&k=n · ?dd=a|b|ab(P-04f 비교안) · ?qa
+     ?state= loading · error · empty · recalc · invested · cpi(+ &p=1m) · scope -->
+<style>
+/* ── 1. semantic 토큰 — 03 §9 운영 적용 diff 적용 후 값(라이트) ── */
+:root{
+  --canvas:#F2F6F6; --surface:#FFFFFF; --sunk:#E8EFEF; --hair:#DCE5E4; --hair-strong:#C1CFCD;
+  --ink:#0F2328; --body:#2F4449; --muted:#56696E; --faint:#7A8D90;
+  --accent:#0F766E; --accent-hover:#0B5F58; --accent-wash:#E3F3F0; --accent-soft:#9FD3CB; --on-accent:#FFFFFF;
+  --hero:#FFFFFF; --hero-line:#DCE5E4;
+  --red:#C8213A; --blue:#1F5FCC; --green:#2A7330;
+  --red-wash:rgba(200,33,58,.14); --blue-wash:rgba(31,95,204,.14); --green-wash:rgba(42,115,48,.14);
+  --q-ok:#2A7330; --q-part:#8C5A00; --q-bad:#B8243F;
+  --q-part-wash:rgba(140,90,0,.09); --q-bad-wash:rgba(184,36,63,.09);
+  --st-warn:#8A3208; --st-warn-wash:rgba(138,50,8,.08); --on-st-warn:#FFFFFF; --on-q-bad:#FFFFFF;
+  --ink-wash:rgba(15,35,40,.06);
+  --shadow-card:0 1px 2px rgba(15,35,40,.04),0 8px 18px -10px rgba(15,35,40,.14);
+  --shadow-pop:0 10px 28px rgba(15,35,40,.12),0 2px 6px rgba(15,35,40,.06);
+  --surface-0:var(--canvas); --surface-1:var(--surface); --surface-2:var(--surface); --surface-sunk:var(--sunk);
+  --series-deposit:#4C9E91;
+  --div-zero:var(--sunk);
+  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 40%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 70%,var(--div-zero));
+  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 40%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 70%,var(--div-zero));
+  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:var(--ink); --on-div-4:#FFFFFF;
+  --scrim:rgba(0,0,0,.36);
+  --accent-area:color-mix(in srgb,var(--accent) 14%,transparent);
+  --f-num:"IBM Plex Sans","Pretendard Variable",Pretendard,system-ui,sans-serif;
+  --f-ui:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --r-control:8px; --r-panel:14px; --dur:160ms; --ease:cubic-bezier(.16,1,.3,1);
+  color-scheme:light;
+}
+/* 다크 — 03 §9 다크 블록(시안은 data-theme 로만 전환하므로 OS 다크 블록은 생략, 값은 같다) */
+:root[data-theme="dark"]{
+  --canvas:#0A1214; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#2E4245;
+  --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;
+  --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;
+  --hero:#111B1E; --hero-line:#1F2E31;
+  --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;
+  --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
+  --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
+  --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
+  --st-warn:#EE8857; --st-warn-wash:rgba(238,136,87,.12); --on-st-warn:#0A1214; --on-q-bad:#0A1214;
+  --ink-wash:rgba(230,240,239,.07);
+  --shadow-card:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px -12px rgba(0,0,0,.7);
+  --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px #2E4245;
+  --accent-fill:#1FB5A3; --surface-2:#18262A; --series-deposit:#2A7A70; --tooltip-line:var(--hair-strong);
+  --div-zero:var(--hair-strong);
+  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
+  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
+  --on-div-3:#0A1214; --on-div-4:#0A1214;
+  --scrim:rgba(0,0,0,.5); /* 00 미결 #4: 다크 scrim .36 → .5 */
+  --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
+  color-scheme:dark;
+}
+/* 손익색 — kr: 상승 빨강·하락 파랑 / global: 상승 초록·하락 빨강 */
+:root,:root[data-sign="kr"]{--rise:var(--red);--rise-wash:var(--red-wash);--fall:var(--blue);--fall-wash:var(--blue-wash)}
+:root[data-sign="global"]{--rise:var(--green);--rise-wash:var(--green-wash);--fall:var(--red);--fall-wash:var(--red-wash)}
+
+/* ── 2. component 토큰 — 03 §9 파일 끝 블록 그대로(테마 공통 별칭) ── */
+:root{
+  --side-bg:var(--surface-1); --side-line:var(--hair); --side-brand-fg:var(--ink);
+  --side-find-bg:var(--sunk); --side-find-fg:var(--muted); --side-find-line:var(--hair-strong);
+  --side-group-label:var(--muted);
+  --side-fg:var(--muted); --side-fg-hover:var(--ink); --side-item-hover:var(--ink-wash);
+  --side-fg-active:var(--accent); --side-item-active:var(--accent-wash); --side-indicator:var(--accent);
+  --side-badge-warn-bg:var(--st-warn); --side-badge-warn-fg:var(--on-st-warn);
+  --side-badge-bad-bg:transparent; --side-badge-bad-fg:var(--q-bad); --side-badge-bad-line:var(--q-bad); /* 03 §12-7: 실패 = 테두리 + ✖, 면 투명 */
+  --side-badge-dot-warn:var(--st-warn); --side-badge-dot-bad:var(--q-bad); --side-badge-dot-ring:var(--side-bg);
+  --rail-icon:var(--muted); --rail-icon-active:var(--accent);
+  --head-bg:var(--surface-1); --head-line:var(--hair);
+  --head-crumb:var(--muted); --head-title:var(--ink); --head-asof:var(--body); --head-sub:var(--muted);
+  --skeleton:var(--sunk);
+  --foot-bg:var(--surface-1); --foot-line:var(--hair); --foot-fg-strong:var(--ink); --foot-fg:var(--muted);
+  --foot-dot-ok:var(--q-ok); --foot-dot-part:var(--q-part); --foot-dot-bad:var(--q-bad);
+  --chip-neutral-bg:var(--sunk); --chip-neutral-fg:var(--body);
+  --chip-part-bg:var(--q-part-wash); --chip-part-fg:var(--q-part);
+  --chip-bad-bg:transparent; --chip-bad-fg:var(--q-bad); --chip-bad-line:var(--q-bad);
+  --tag-sample-bg:var(--sunk); --tag-sample-fg:var(--body);
+  --card-bg:var(--surface-1); --card-line:var(--hair); --card-shadow:var(--shadow-card);
+  --card-hero-bg:var(--hero); --card-hero-line:var(--hero-line);
+  --series-primary:var(--accent); --series-area:var(--accent-area);
+  --focus-ring:var(--accent); --focus-halo:var(--accent-soft);
+  --tooltip-bg:var(--surface-2); --tooltip-fg:var(--ink); --tooltip-label:var(--muted); --tooltip-note:var(--body);
+  --tooltip-shadow:var(--shadow-pop); --tooltip-hero:var(--tooltip-fg);
+  --link-ring:var(--accent); --on-link-ring:var(--on-accent); --scrub-pill-bg:var(--ink); --scrub-pill-fg:var(--surface); /* 03 §11-8 hover */
+  --div-rise-4:var(--rise); --div-fall-4:var(--fall); --div-gap:var(--surface); --div-other-line:var(--hair-strong);
+  --div-top-ring:var(--ink); --div-top-ring-inner:var(--surface);
+  --bar-rise:var(--rise); --bar-fall:var(--fall); --ref-line:var(--muted);
+  --trade-buy:var(--accent); --trade-sell:var(--faint);
+  --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
+  --line-mine:var(--accent); --line-index:var(--faint);
+  --line-index-rest:color-mix(in oklab,var(--line-index) 55%,var(--surface)); --line-index-hover:var(--ink);
+  --spark-grid:var(--faint); --spark-grid-label:var(--muted);
+}
+/* 라이트 전용 기본값(다크는 위 다크 블록이 덮음) */
+:root:not([data-theme="dark"]){--accent-fill:var(--accent);--tooltip-line:var(--hair)}
+
+/* ── 3. 셸 ── */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--surface-0);color:var(--body);font:15px/1.6 var(--f-ui);word-break:keep-all;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:4px}
+.n{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.g{font-family:var(--f-ui);font-variant-emoji:text;font-style:normal}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.up{color:var(--rise)} .dn{color:var(--fall)} .flat{color:var(--muted)}
+.d .g{font-size:.85em;margin-right:.25em}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.app.rail{grid-template-columns:56px minmax(0,1fr)}
+.col{min-width:0;display:flex;flex-direction:column;min-height:100vh}
+
+/* 좌측 패널 240 / 레일 56 */
+.side{position:sticky;top:0;height:100vh;width:240px;z-index:30;background:var(--side-bg);border-right:1px solid var(--side-line);display:flex;flex-direction:column}
+.app.rail .side{width:56px}
+.app.rail.over .side{width:240px;box-shadow:var(--shadow-pop)}
+.app.over::after{content:"";position:fixed;inset:0 0 0 240px;background:var(--scrim);z-index:25}
+.p1{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px 0 16px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;color:var(--side-brand-fg);font-weight:650;font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+.mark{width:24px;height:24px;flex:none;border-radius:7px;background:var(--accent);position:relative}
+.mark::before,.mark::after{content:"";position:absolute;left:5px;height:4px;border-radius:2px;background:var(--on-accent)}
+.mark::after{right:5px;bottom:5px;opacity:.9}.mark::before{width:8px;bottom:11px;opacity:.55}
+.tag-s{height:18px;padding:0 6px;border-radius:5px;background:var(--tag-sample-bg);color:var(--tag-sample-fg);font:500 11px/18px var(--f-ui)}
+.ib{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--muted);margin-left:auto;flex:none}
+.ib:hover{background:var(--side-item-hover);color:var(--ink)}
+.p2{height:44px;flex:none;padding:4px 12px 8px}
+.find{width:100%;height:32px;display:flex;align-items:center;gap:8px;padding:0 8px 0 10px;border-radius:var(--r-control);background:var(--side-find-bg);border:1px solid var(--side-find-line);color:var(--side-find-fg);font-size:13px}
+.find svg.i{width:16px;height:16px}
+.find kbd{margin-left:auto;font:500 11px var(--f-num);color:var(--side-find-fg)}
+.p3{flex:1;min-height:0;overflow:auto;padding:4px 0}
+.grp{height:24px;display:flex;align-items:center;padding:0 20px;margin-top:6px;font-size:12px;font-weight:600;color:var(--side-group-label)}
+.grp:first-child{margin-top:0}
+.nav{position:relative;height:30px;margin:0 8px;padding:0 8px 0 12px;display:flex;align-items:center;gap:10px;border-radius:var(--r-control);color:var(--side-fg);font-size:14px;font-weight:500;white-space:nowrap}
+.nav:hover{background:var(--side-item-hover);color:var(--side-fg-hover)}
+.nav[aria-current="page"]{background:var(--side-item-active);color:var(--side-fg-active);font-weight:620}
+.nav[aria-current="page"]::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 2px 2px 0;background:var(--side-indicator)}
+.nav svg.i{width:18px;height:18px}
+.badge{margin-left:auto;height:18px;padding:0 6px;border-radius:9px;font:600 11px/18px var(--f-ui);display:inline-flex;gap:3px;align-items:center}
+.badge.warn{background:var(--side-badge-warn-bg);color:var(--side-badge-warn-fg)}
+.badge.bad{background:var(--side-badge-bad-bg);color:var(--side-badge-bad-fg);box-shadow:inset 0 0 0 1px var(--side-badge-bad-line)}
+.badge .n{font-weight:600}
+.dot{display:none;position:absolute;top:1px;left:26px;width:14px;height:14px;border-radius:50%;background:var(--side-badge-dot-ring);font-size:10px;line-height:14px;text-align:center}
+.dot.warn{color:var(--side-badge-dot-warn)}.dot.bad{color:var(--side-badge-dot-bad)}
+.p45{flex:none;border-top:1px solid var(--side-line);padding:8px 0 10px}
+.p45 .nav{height:36px;width:calc(100% - 16px)}
+/* 레일 */
+.app.rail:not(.over) .p1{padding:0 4px 0 8px;gap:2px}
+.app.rail:not(.over) .brand .lbl,.app.rail:not(.over) .tag-s{display:none}
+.app.rail:not(.over) .mark{width:22px;height:22px}
+.app.rail:not(.over) .ib{width:22px;height:28px}
+.app.rail:not(.over) .p2{padding:4px 8px 8px}
+.app.rail:not(.over) .find{justify-content:center;padding:0}
+.app.rail:not(.over) .find span,.app.rail:not(.over) .find kbd{display:none}
+.app.rail:not(.over) .grp{font-size:0;padding:0 18px}
+.app.rail:not(.over) .grp::after{content:"";flex:1;height:1px;background:var(--side-line)}
+.app.rail:not(.over) .nav{justify-content:center;padding:0;margin:0 6px}
+.app.rail:not(.over) .nav .lbl,.app.rail:not(.over) .nav .badge{display:none}
+.app.rail:not(.over) .nav .dot{display:block}
+.app.rail:not(.over) .nav{color:var(--rail-icon)}
+.app.rail:not(.over) .nav[aria-current="page"]{color:var(--rail-icon-active)}
+
+/* 헤더 56 */
+.wrap{width:100%;max-width:calc(1520px + 2 * var(--pad));margin-inline:auto;padding-inline:var(--pad)}
+:root{--pad:32px}
+@media (min-width:1920px){:root{--pad:40px}}
+.head{position:sticky;top:0;z-index:20;height:56px;flex:none;background:var(--head-bg);border-bottom:1px solid var(--head-line)}
+.head .wrap{height:100%;display:flex;align-items:center;gap:24px}
+.hdl{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap}
+.crumb{font-size:13px;color:var(--head-crumb)}
+.crumb-sep{color:var(--faint);font-size:13px}
+.hdl h1{margin:0;font-size:18px;font-weight:650;letter-spacing:-.01em;color:var(--head-title)}
+.asof{font-size:13px;color:var(--head-asof);padding-left:10px;margin-left:2px;border-left:1px solid var(--hair-strong);line-height:1}
+.hr{margin-left:auto;display:flex;align-items:center;gap:8px}
+.pills{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--sunk);border:1px solid var(--hair)}
+.pills button{height:28px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
+.pills button:hover{color:var(--ink)}
+.pills button[aria-pressed="true"]{background:var(--accent-fill);color:var(--on-accent);font-weight:600}
+.pills.sm button{height:22px;padding:0 9px;font-size:12px}
+.pills.sm button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--hair-strong)}
+
+/* 본문 12col */
+.main{flex:1;padding-block:24px 32px;container-type:inline-size}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:16px}
+@container (width < 1100px){.grid{column-gap:16px}}
+.c1-12{grid-column:1/-1}.c1-7{grid-column:1/8}.c8-12{grid-column:8/13}.c1-4{grid-column:1/5}.c5-8{grid-column:5/9}.c9-12{grid-column:9/13}
+
+/* footer 32 */
+.foot{position:sticky;bottom:0;z-index:20;height:32px;flex:none;background:var(--foot-bg);border-top:1px solid var(--foot-line);font-size:12px}
+.foot .wrap{height:100%;display:flex;align-items:center;gap:16px}
+.fl{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 6px 0 4px;margin-left:-4px;border-radius:6px;color:var(--foot-fg-strong);font-weight:600}
+.fl:hover{background:var(--ink-wash)}
+.fl .g{font-size:12px}
+.fl svg.i{width:14px;height:14px;color:var(--muted);transition:transform var(--dur) var(--ease)}
+.fl[aria-expanded="true"] svg.i{transform:rotate(180deg)}
+.fc{display:flex;gap:6px;min-width:0;overflow:hidden}
+.chip{border:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:10px;font:500 11px/20px var(--f-ui);white-space:nowrap}
+.chip.part{background:var(--chip-part-bg);color:var(--chip-part-fg)}
+.chip.bad{background:var(--chip-bad-bg);color:var(--chip-bad-fg);box-shadow:inset 0 0 0 1px var(--chip-bad-line)}
+.chip.neu{background:var(--chip-neutral-bg);color:var(--chip-neutral-fg)}
+.fr{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--foot-fg);white-space:nowrap}
+.ok{color:var(--foot-dot-ok)}.part{color:var(--foot-dot-part)}.bad{color:var(--foot-dot-bad)}.warn{color:var(--st-warn)}
+
+/* 오버레이(surface-2): 표시 설정 O3 · 신뢰 상세 O4 · 툴팁 */
+.pop{position:fixed;z-index:40;background:var(--surface-2);border:1px solid var(--tooltip-line);box-shadow:var(--shadow-pop);border-radius:12px;padding:14px 16px;font-size:13px;color:var(--body)}
+.pop h3{margin:0 0 8px;font-size:13px;font-weight:650;color:var(--ink)}
+.pop .row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:32px}
+.pop .row + .row{border-top:1px solid var(--hair)}
+.pop .row.hit{background:var(--ink-wash);margin:0 -8px;padding:0 8px;border-radius:6px}
+.pop dt{color:var(--muted)}.pop dd{margin:0;color:var(--ink);font-weight:500;display:flex;gap:6px;align-items:center}
+.tip{position:fixed;z-index:50;pointer-events:none;background:var(--tooltip-bg);color:var(--tooltip-fg);border:1px solid var(--tooltip-line);box-shadow:var(--tooltip-shadow);border-radius:10px;padding:10px 12px;font-size:12px;min-width:184px;max-width:280px}
+.tip.nm{min-width:0;max-width:none;width:auto;white-space:nowrap}
+.tip-d{font-weight:600;font-size:13px;color:var(--tooltip-fg);margin-bottom:4px}
+.tip-r{display:flex;justify-content:space-between;gap:16px;line-height:1.7}
+.tip-r span:first-child{color:var(--tooltip-label)}
+.tip-r span:last-child{color:var(--tooltip-fg);font-weight:500;font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tip-n{margin-top:4px;padding-top:6px;border-top:1px solid var(--tooltip-line);color:var(--tooltip-note);line-height:1.5}
+
+/* ── 4. 카드 공통 ── */
+.card{background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;min-width:0;position:relative}
+.ch{display:flex;align-items:center;gap:8px;height:24px;min-width:0;white-space:nowrap}
+.ch h2{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
+.ch .sub{font-size:12px;color:var(--muted)}
+.lnk{margin-left:auto;display:inline-flex;align-items:center;gap:1px;color:var(--accent);font-size:13px;font-weight:600;border-radius:6px;padding:2px 2px 2px 6px}
+.lnk svg.i{width:14px;height:14px}
+.lnk:hover{color:var(--accent-hover);background:var(--accent-wash)}
+.tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 11px/18px var(--f-ui);white-space:nowrap}
+.lab{font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
+.host{outline:none;position:relative}
+.host:focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px;border-radius:6px}
+svg.ch-svg{display:block;overflow:visible}
+.ax{font:500 11px var(--f-num);fill:var(--muted);font-variant-numeric:tabular-nums}
+
+/* 상태 변형 */
+.c1-6{grid-column:1/7}.c7-12{grid-column:7/13}
+.skel{display:inline-block;height:12px;border-radius:4px;background:var(--skeleton);vertical-align:middle}
+.is-loading .card{pointer-events:none}
+.is-loading .card > :not(.ch){visibility:hidden}
+.is-loading .card.chk > *{visibility:hidden}
+.is-loading .card::after{content:"";position:absolute;left:20px;right:20px;top:52px;bottom:16px;border-radius:8px;background:repeating-linear-gradient(180deg,var(--skeleton) 0 12px,transparent 12px 24px)}
+.is-loading .card.chk::after{top:14px;bottom:14px;right:40%}
+.is-loading .card.tot::after{top:20px}
+.card.is-err > :not(.ch):not(.err){visibility:hidden}
+.err{position:absolute;left:20px;right:20px;top:48px;bottom:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;border:1px dashed var(--hair-strong);border-radius:10px;font-size:13px;color:var(--body)}
+.err b{color:var(--ink);font-size:14px}
+.err small{font-size:11px;color:var(--muted)}
+.empty{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:24px;font-size:13px;color:var(--body)}
+.empty b{color:var(--ink);font-size:14px}
+.btn-text{border:0;background:none;color:var(--accent);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+/* 시안 전용 안내(운영 아님) */
+.qa-out{position:fixed;left:0;bottom:40px;z-index:99;max-width:640px;max-height:60vh;overflow:auto;background:#000;color:#0f0;font:11px/1.4 monospace;padding:8px;white-space:pre-wrap}
+
+
+/* 툴팁 v2: 같은 --tooltip-* 한 벌. 머리(무엇·맥락 칩) → 핵심 값 → 맥락 비교(미니 시각) → 주석 */
+.tip.v2{min-width:208px;max-width:300px;padding:10px 12px 11px}
+.tip.v2.w{width:300px}
+.tip.v2.hov{pointer-events:auto}
+.v2 .t-h{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;font-weight:600;color:var(--tooltip-fg);white-space:nowrap}
+.v2 .t-h > span:first-child{overflow:hidden;text-overflow:ellipsis}
+.v2 .t-chip{flex:none;height:18px;padding:0 6px;border-radius:5px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 11px/18px var(--f-ui)}
+.v2 .t-hero{display:flex;align-items:baseline;gap:8px;margin:3px 0 6px;white-space:nowrap}
+.v2 .t-hero b{font:600 20px/1.2 var(--f-num);letter-spacing:-.01em;color:var(--tooltip-hero);font-variant-numeric:tabular-nums}
+.v2 .t-hero span{font:500 13px var(--f-num);color:var(--tooltip-note);font-variant-numeric:tabular-nums}
+.v2 .up{color:var(--rise)!important}.v2 .dn{color:var(--fall)!important}
+.v2 .t-sub{font-size:11px;line-height:1.45;color:var(--tooltip-label);margin:0 0 4px}
+.v2 .t-row{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:22px;font-size:12px}
+.v2 .t-row > span:first-child{color:var(--tooltip-label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v2 .t-row .n{color:var(--tooltip-fg);font-weight:500;text-align:right;white-space:nowrap;font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.v2 .t-row.me > span:first-child{color:var(--tooltip-fg);font-weight:600}
+.v2 .t-row.me .n{font-weight:700}
+.v2 .t-m{display:block;height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}
+.v2 .t-m i{display:block;height:100%;border-radius:3px}
+.v2 .t-n{margin-top:6px;padding-top:6px;border-top:1px solid var(--tooltip-line);color:var(--tooltip-note);font-size:11.5px;line-height:1.5}
+.v2 .t-n kbd{font:600 10px var(--f-ui);border:1px solid var(--hair-strong);border-radius:3px;padding:0 3px;color:var(--tooltip-label)}
+.v2 .t-rng{position:relative;height:30px;margin:2px 0 0}
+.v2 .t-rng .bar{position:absolute;left:0;right:0;top:7px;height:4px;border-radius:2px;background:var(--sunk)}
+.v2 .t-rng .fill{position:absolute;top:0;bottom:0;border-radius:2px}
+.v2 .t-rng .st{position:absolute;top:-4px;width:2px;height:12px;margin-left:-1px;background:var(--tooltip-label);border-radius:1px}
+.v2 .t-rng .cur{position:absolute;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--tooltip-fg);box-shadow:0 0 0 2px var(--tooltip-bg)}
+.v2 .t-rng .lo,.v2 .t-rng .hi{position:absolute;bottom:0;font:500 10px var(--f-num);color:var(--tooltip-label);font-variant-numeric:tabular-nums}
+.v2 .t-rng .hi{right:0}
+.v2 .t-dv{position:relative;height:8px}
+.v2 .t-dv::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--hair-strong)}
+.v2 .t-dv i{position:absolute;top:1px;height:6px;border-radius:1px}
+.v2 .sw{display:inline-block;width:14px;vertical-align:middle;margin-right:5px}
+.v2 .t-comp{display:flex;gap:2px;height:8px;margin:2px 0 3px}
+.v2 .t-comp i{display:block;height:100%;border-radius:2px;background:var(--hair-strong);min-width:2px}
+.v2 .t-comp-l{display:flex;gap:2px;font-size:10px;color:var(--tooltip-label);margin-bottom:4px}
+.v2 .t-comp-l span{overflow:hidden;white-space:nowrap;min-width:2px}
+.v2 .t-eq{font:500 11.5px/1.6 var(--f-num);color:var(--tooltip-label);margin-top:2px}
+.v2 .t-eq b{white-space:nowrap;color:var(--tooltip-fg);font-weight:700;background:var(--ink-wash);padding:1px 4px;border-radius:3px}
+.v2 .t-ba{display:flex;align-items:center;gap:6px;margin:4px 0 6px;font:500 12px var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.v2 .t-ba span{padding:2px 6px;border-radius:5px;background:var(--sunk);color:var(--tooltip-note)}
+.v2 .t-ba span:last-child{background:var(--ink-wash);color:var(--tooltip-fg);font-weight:600}
+.v2 .t-band{position:relative;height:10px}
+.v2 .t-band .bg{position:absolute;left:0;right:0;top:3px;height:4px;border-radius:2px;background:var(--sunk)}
+.v2 .t-band .ok{position:absolute;top:1px;height:8px;border-radius:2px;background:var(--hair-strong)}
+.v2 .t-band .tg{position:absolute;top:0;width:1px;height:10px;background:var(--tooltip-label)}
+.v2 .t-band .cur{position:absolute;top:-3px;font-size:11px;line-height:14px;margin-left:-5px;color:var(--st-warn)}
+.v2 .t-grp{font-size:11px;font-weight:600;color:var(--tooltip-label);margin:6px 0 1px}
+.v2 .t-act{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid var(--tooltip-line);font-size:12px}
+.v2 .t-act a{color:var(--accent);font-weight:600;text-decoration:none}
+/* 연동 하이라이트 */
+.hv-link{outline:2px solid var(--link-ring);outline-offset:2px}
+.hv-cue{position:absolute;top:-10px;right:16px;z-index:5;height:20px;line-height:20px;padding:0 8px;border-radius:10px;background:var(--link-ring);color:var(--on-link-ring);font-size:11px;font-weight:600;pointer-events:none;white-space:nowrap}
+.tm-c{transition:opacity .12s}
+.tm-c.hv-dim{opacity:.38}
+.tile.hv-on{border-color:var(--link-ring)!important}
+.chip.hv-on,.nav.hv-on{outline:2px solid var(--link-ring);outline-offset:1px}
+.trows li.hv-dim,.gl.hv-dim{opacity:.45;transition:opacity .12s}
+/* 스크럽: 자산 추이 범례 = 읽기 값 */
+.lg.hv-ro{gap:14px;white-space:nowrap}
+.lg.hv-ro .ro-d{color:var(--ink);font-weight:600;font-family:var(--f-num);min-width:78px}
+.lg.hv-ro b{font:600 13px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.lg.hv-ro b.up{color:var(--rise)} .lg.hv-ro b.dn{color:var(--fall)}
+.hv-pill rect{fill:var(--scrub-pill-bg)} .hv-pill text{fill:var(--scrub-pill-fg);font:600 10.5px var(--f-num);font-variant-numeric:tabular-nums}
+/* 비교선 리드아웃(v2 (a)안): 오른쪽 라벨 칸이 그 날짜 순위표로 바뀐다 */
+.ro-nm{font:500 11px var(--f-ui);fill:var(--muted)}
+.ro-v{font:600 11px var(--f-num);font-variant-numeric:tabular-nums}
+.ro-me .ro-nm{fill:var(--line-mine);font-weight:700}
+#mkNote.ro{color:var(--ink);font-weight:600}
+#mkNote.ro .n{font-weight:700}
+@media (prefers-reduced-motion:reduce){.tm-c,.trows li,.gl{transition:none}}
+
+/* ── 성과 본문 (05-performance.md §2·§3) ── */
+.c1-8{grid-column:1/9}
+/* KPI 칸 136 (02 §2.8) */
+.kpi{height:136px}
+.kl{font-size:13px;font-weight:600;color:var(--ink)}
+.it{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;color:var(--muted)}
+.it:hover{color:var(--ink)}
+.it svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+.kv{height:36px;margin-top:8px;display:flex;align-items:baseline;gap:2px;line-height:36px;white-space:nowrap;width:max-content;max-width:100%}
+.kv .g{font-size:16px;margin-right:4px}
+.kv b{font:600 28px/36px var(--f-num);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kv .u{font-size:15px;font-weight:500;color:var(--body)}
+.kv .na{font:600 28px/36px var(--f-num);color:var(--muted)}
+.kv.dd b{color:var(--ink)}
+.kt,.ka{height:18px;line-height:18px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ka{color:var(--body)}
+/* 재산정 띠 40 */
+.rc{height:40px;padding:0 12px 0 20px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--body);white-space:nowrap}
+.rc .g{color:var(--q-part)}
+.rc b{font-weight:600}
+.rc .lnk{margin-left:auto}
+/* r2 h352 */
+.h352{height:352px}
+.lgr{height:20px;margin-top:8px;display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.lgr span{display:inline-flex;align-items:center;gap:5px}
+.lgr .ro-d{color:var(--ink);font-weight:600;font-family:var(--f-num);min-width:64px}
+.lgr b{font:600 13px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.lgr b.up{color:var(--rise)} .lgr b.dn{color:var(--fall)}
+.lgr svg{flex:none}
+.plot2{height:260px;margin-top:8px}
+.ln-lab{font:600 11px var(--f-num);font-variant-numeric:tabular-nums}
+/* P-03f 8행 */
+.srows{list-style:none;margin:8px 0 0;padding:0;position:relative;height:256px}
+.srows li{display:grid;grid-template-columns:64px minmax(0,1fr) 56px;column-gap:8px;align-items:center;height:32px;border-radius:4px;position:relative}
+.srows li.hl{background:var(--ink-wash)}
+.srows li[aria-current] .sl b{font-weight:700}
+.sl{min-width:0;display:flex;flex-direction:column;line-height:1}
+.sl b{font-size:12px;font-weight:500;color:var(--ink);line-height:16px;white-space:nowrap}
+.sl small{font:400 11px/14px var(--f-num);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.strk{position:relative;height:14px}
+.strk .ax0{position:absolute;top:-9px;bottom:-9px;width:1px;background:var(--hair-strong)}
+.strk i{position:absolute;top:2px;height:10px;border-radius:2px}
+.sv{font:600 12px var(--f-num);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sprep{grid-column:2/4;font-size:12px;color:var(--muted);white-space:nowrap}
+.sref{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--ref-line);pointer-events:none}
+.sfoot{height:24px;margin-top:8px;display:flex;align-items:center}
+.sfoot .btn-text{font-size:12px;padding:0 2px;text-decoration:none}
+.sfoot .btn-text:hover{text-decoration:underline}
+.stbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+.stbl th,.stbl td{height:28px;padding:0 3px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--hair)}
+.stbl th{font-weight:500;color:var(--muted);font-size:11px}
+.stbl th:first-child,.stbl td:first-child{text-align:left;color:var(--ink)}
+.stbl td{font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink)}
+.card.open{height:auto}
+/* r3 h268 · 원인 막대 목록(02 §4.3 수치 정본) */
+.h268{height:268px}
+.feq{height:24px;margin-top:8px;display:flex;align-items:baseline;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap;line-height:24px}
+.feq b{font:600 14px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.feq b.up{color:var(--rise)}.feq b.dn{color:var(--fall)}
+.feq .op{color:var(--muted)}
+.zl{list-style:none;margin:10px 0 0;padding:0;display:grid;row-gap:10px;font-size:13px}
+.zl.p{row-gap:6px;margin-top:8px}
+.zl li{display:grid;grid-template-columns:44px minmax(0,1fr) 68px;column-gap:10px;align-items:center;height:24px;border-radius:4px;position:relative}
+.zl.p li{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 68px}
+.zl li.hl{background:var(--ink-wash)}
+.zl li.veil{opacity:.4}
+.zn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--body)}
+.zl.p .zn{color:var(--ink)}
+.zl li.rest .zn{color:var(--muted)}
+.zt{position:relative;height:14px}
+.zt .ax0{position:absolute;top:-5px;bottom:-5px;width:1px;background:var(--hair-strong)}
+.zt i{position:absolute;top:2px;height:10px;border-radius:2px}
+.zt i.rest{background:none;border:1px dashed var(--div-other-line)}
+.zv{font:600 13px var(--f-num);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.zv.rest{color:var(--body);font-weight:500}
+/* r4 h252 */
+.h252{height:252px}
+.fig{font:600 15px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+#ddNote.ro{color:var(--ink);font-weight:600}
+.plot4{height:160px;margin-top:8px}
+.dsum{height:20px;margin-top:8px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap}
+.dsum b{font:500 12px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.dsum .sep{color:var(--faint)}
+.mk-lab{font:600 11px var(--f-num);fill:var(--ink);font-variant-numeric:tabular-nums}
+.mk-lab.m{fill:var(--muted);font-weight:500}
+/* hover 연동: 행 링크(이유 칩은 행 오른쪽 위) */
+.srows li.hv-link,.zl li.hv-link{outline-offset:1px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side" aria-label="주 메뉴">
+    <div class="p1">
+      <a class="brand" href="#" aria-label="홈"><span class="mark" aria-hidden="true"></span><span class="lbl">자산 대시보드</span><span class="tag-s">샘플</span></a>
+      <button class="ib" id="railBtn" aria-label="패널 접기" aria-expanded="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16"/><path d="M20 12H9M13 8l-4 4 4 4"/></svg></button>
+    </div>
+    <div class="p2"><button class="find" data-tip="찾기 · Ctrl K"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>찾기</span><kbd>Ctrl K</kbd></button></div>
+    <nav class="p3" id="nav"></nav>
+    <div class="p45">
+      <button class="nav" id="setBtn" aria-haspopup="dialog" aria-expanded="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" stroke="none"/></svg><span class="lbl">표시 설정</span></button>
+      <button class="nav" data-tip="계정"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span class="lbl">계정</span></button>
+    </div>
+  </aside>
+
+  <div class="col">
+    <header class="head"><div class="wrap">
+      <div class="hdl"><span class="crumb">포트폴리오</span><span class="crumb-sep" aria-hidden="true">/</span><h1>성과</h1><span class="asof" id="asof"></span></div>
+      <div class="hr"><div class="pills" role="group" aria-label="묶음" id="scopeP"></div><div class="pills" role="group" aria-label="기간" id="period"></div></div>
+    </div></header>
+
+    
+    <main class="main"><div class="wrap"><div class="grid" id="grid">
+
+      <!-- r1 KPI 3칸 · P-01f · P-07f -->
+      <section class="card kpi c1-4" id="k1" aria-labelledby="k1L"></section>
+      <section class="card kpi c5-8" id="k2" aria-labelledby="k2L"></section>
+      <section class="card kpi c9-12" id="k3" aria-labelledby="k3L"></section>
+
+      <!-- 띠: 재산정(기간 안 재산정이 있을 때만) -->
+      <section class="card rc c1-12" id="rc" aria-label="재산정" hidden></section>
+
+      <!-- r2 P-02f 수익률 · P-03f 묶음별 -->
+      <section class="card h352 c1-8" aria-labelledby="retH">
+        <div class="ch"><h2 id="retH">수익률</h2><span class="sub" id="retSub"></span></div>
+        <div class="lgr" id="retLg" aria-hidden="true"></div>
+        <div class="plot2 host" id="ret" tabindex="0" role="img"></div>
+      </section>
+      <section class="card h352 c9-12" id="scCard" aria-labelledby="scH">
+        <div class="ch"><h2 id="scH">묶음별 수익률</h2><span class="sub" id="scSub"></span></div>
+        <ul class="srows host" id="sc" tabindex="0"></ul>
+        <div class="stbl-w" id="scT" hidden></div>
+        <div class="sfoot"><button type="button" class="btn-text" id="scBtn" aria-expanded="false" aria-controls="scT">표로 보기</button></div>
+        <div class="sr" id="scSr"></div>
+      </section>
+
+      <!-- r3 P-05f 요인 · 종목 기여 (#causes) -->
+      <section class="card h268 c1-6" id="causes" aria-labelledby="fH">
+        <div class="ch"><h2 id="fH">요인</h2><span class="sub" id="fSub"></span></div>
+        <div class="feq" id="feq" role="group"></div>
+        <ul class="zl host" id="fz" tabindex="0" role="img"></ul>
+      </section>
+      <section class="card h268 c7-12" id="ctCard" aria-labelledby="cH">
+        <div class="ch"><h2 id="cH">종목 기여</h2><span class="sub" id="cSub"></span></div>
+        <ul class="zl p host" id="cz" tabindex="0"></ul>
+      </section>
+
+      <!-- r4 P-04f 하락 폭 -->
+      <section class="card h252 c1-12" id="ddCard" aria-labelledby="dH">
+        <div class="ch"><h2 id="dH">하락 폭</h2><b class="fig" id="ddFig"></b><span class="sub" id="dSub"></span><span class="sub" style="margin-left:auto" id="ddNote"></span></div>
+        <div class="plot4 host" id="dd" tabindex="0" role="img"></div>
+        <div class="dsum" id="dsum"></div>
+      </section>
+      <!-- [시안] P-04f 비교안 B 언더워터(?dd=b · ?dd=ab) -->
+      <section class="card h252 c1-12" id="ddCardB" aria-labelledby="dHB" hidden>
+        <div class="ch"><h2 id="dHB">하락 폭</h2><b class="fig" id="ddFigB"></b><span class="sub" id="dSubB"></span><span class="tag">B 언더워터안</span><span class="sub" style="margin-left:auto" id="ddNoteB"></span></div>
+        <div class="plot4 host" id="ddB" tabindex="0" role="img"></div>
+        <div class="dsum" id="dsumB"></div>
+      </section>
+
+    </div></div></main>
+</main>
+
+    <footer class="foot"><div class="wrap">
+      <button class="fl" id="fl" aria-expanded="false" aria-controls="o4"></button>
+      <div class="fc" id="fc"></div>
+      <div class="fr"><span id="agg"></span><span class="tag-s">가상 데이터</span></div>
+    </div></footer>
+  </div>
+</div>
+
+<div class="pop" id="o3" role="dialog" aria-label="표시 설정" hidden style="width:280px">
+  <h3>표시 설정</h3>
+  <div class="row"><span>테마</span><div class="pills sm" role="group" aria-label="테마" id="thP"></div></div>
+  <div class="row"><span>상승색</span><div class="pills sm" role="group" aria-label="상승색" id="sgP"></div></div>
+</div>
+<div class="pop" id="o4" role="dialog" aria-label="데이터 상태 상세" hidden style="width:480px"></div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="sr" aria-live="polite" id="live"></div>
+
+
+<script>
+const DATA = {"asOf":"2026-10-23","loadedAt":"2026-10-23T07:05:11","outScopes":2,"all":{"sum":{"r1":10.83,"r1p":9.96,"price":9.96,"divp":0.87,"basis":"total","r3":11.28,"r3y":9.81,"r3flag":null,"ddNow":-2.86,"ddMax":-6.49,"ddMaxDate":"2026-05-18","events":[],"exR1":10.83,"gain":8461029.880504996,"priceK":7219653.99295,"fxK":413985.1376,"divK":604810,"start":57015986.769,"end":100000000,"flow":34522983.350495,"days":418},"ret":[["2025-09-01",0,0,null,0],["2025-09-02",0.47,0.47,0.4738,0],["2025-09-03",0.84,0.84,0.3675,0],["2025-09-04",0.53,0.53,-0.3124,0],["2025-09-05",1.51,1.51,0.9732,0],["2025-09-06",1.37,1.37,-0.1381,0],["2025-09-07",1.49,1.49,0.1233,0],["2025-09-08",1.69,1.69,0.1939,0],["2025-09-09",2.32,2.32,0.6202,0],["2025-09-10",2.39,2.39,0.0651,0],["2025-09-11",2.24,2.24,-0.1381,0],["2025-09-12",2.74,2.74,0.4886,0],["2025-09-13",2.82,2.82,0.0753,0],["2025-09-14",2.77,2.77,-0.0522,0],["2025-09-15",2.96,2.96,0.1862,0],["2025-09-16",3.33,3.33,0.3571,0],["2025-09-17",3.23,3.23,-0.093,0],["2025-09-18",3.41,3.41,0.1777,0],["2025-09-19",3.61,3.61,0.1919,0],["2025-09-20",3.74,3.74,0.1241,0],["2025-09-21",3.83,3.83,0.0908,0],["2025-09-22",3.88,3.88,0.0397,0],["2025-09-23",4.1,4.1,0.214,0],["2025-09-24",3.65,3.65,-0.4329,0],["2025-09-25",3.33,3.33,-0.3079,0],["2025-09-26",2.57,2.57,-0.7372,0],["2025-09-27",2.5,2.5,-0.0608,0],["2025-09-28",2.43,2.43,-0.0695,0],["2025-09-29",2.36,2.3,-0.1316,0],["2025-09-30",2.58,2.52,0.2183,0],["2025-10-01",2.71,2.64,0.1194,0],["2025-10-02",2.18,2.12,-0.5096,0],["2025-10-03",2.66,2.6,0.465,0],["2025-10-04",2.81,2.75,0.1467,0],["2025-10-05",2.85,2.79,0.0413,0],["2025-10-06",2.88,2.82,0.0313,0],["2025-10-07",2.67,2.61,-0.2032,0],["2025-10-08",2.44,2.38,-0.2241,0],["2025-10-09",2.37,2.31,-0.0715,0],["2025-10-10",2.83,2.77,0.4498,0],["2025-10-11",2.9,2.84,0.0717,0],["2025-10-12",3.07,3.01,0.1621,0],["2025-10-13",3.88,3.81,0.7803,0],["2025-10-14",3.19,3.13,-0.6612,0],["2025-10-15",3.04,2.98,-0.1456,0],["2025-10-16",2.91,2.85,-0.1234,0],["2025-10-17",2.27,2.21,-0.6259,0],["2025-10-18",1.75,1.69,-0.5061,0],["2025-10-19",1.7,1.64,-0.0462,0],["2025-10-20",1.36,1.3,-0.3356,0],["2025-10-21",0.69,0.63,-0.662,0],["2025-10-22",1.36,1.3,0.6681,0],["2025-10-23",1.37,1.31,0.003,0],["2025-10-24",0.78,0.72,-0.576,0],["2025-10-25",0.54,0.48,-0.2369,0],["2025-10-26",0.59,0.53,0.0458,0],["2025-10-27",1.27,1.21,0.6734,0],["2025-10-28",0.97,0.91,-0.2907,0],["2025-10-29",-0.11,-0.17,-1.0689,0],["2025-10-30",0.76,0.58,0.7521,0],["2025-10-31",1.31,1.14,0.55,0],["2025-11-01",1.17,1,-0.1394,0],["2025-11-02",1.25,1.08,0.0817,0],["2025-11-03",0.94,0.77,-0.3063,0],["2025-11-04",1.47,1.29,0.5183,0],["2025-11-05",1.53,1.35,0.061,0],["2025-11-06",2.24,2.07,0.7037,0],["2025-11-07",2.29,2.11,0.0413,0],["2025-11-08",2.41,2.23,0.1172,0],["2025-11-09",2.42,2.24,0.011,0],["2025-11-10",2.03,1.85,-0.3837,0],["2025-11-11",1.5,1.32,-0.5143,0],["2025-11-12",2.13,1.95,0.6161,0],["2025-11-13",1.21,1.03,-0.9023,0],["2025-11-14",1.96,1.78,0.7404,0],["2025-11-15",1.91,1.73,-0.0454,0],["2025-11-16",1.84,1.66,-0.0697,0],["2025-11-17",2.1,1.92,0.2533,0],["2025-11-18",2.07,1.89,-0.0299,0],["2025-11-19",2.05,1.87,-0.0192,0],["2025-11-20",2.24,2.06,0.1917,0],["2025-11-21",2.13,1.95,-0.1098,0],["2025-11-22",2.06,1.88,-0.0688,0],["2025-11-23",2.01,1.83,-0.0472,0],["2025-11-24",2.6,2.41,0.5705,0],["2025-11-25",2.59,2.4,-0.0092,0],["2025-11-26",1.94,1.75,-0.6341,0],["2025-11-27",1.72,1.52,-0.2251,0],["2025-11-28",1.28,1.09,-0.4275,0],["2025-11-29",1.21,1.01,-0.0757,0],["2025-11-30",1.1,0.9,-0.1095,0],["2025-12-01",1.77,1.57,0.6628,0],["2025-12-02",1.48,1.29,-0.2772,0],["2025-12-03",1.25,1.06,-0.2258,0],["2025-12-04",1.42,1.23,0.1659,0],["2025-12-05",1.75,1.56,0.3239,0],["2025-12-06",2.09,1.9,0.3331,0],["2025-12-07",1.87,1.68,-0.2157,0],["2025-12-08",1.55,1.35,-0.3162,0],["2025-12-09",2.16,1.97,0.6073,0],["2025-12-10",2.1,1.91,-0.0627,0],["2025-12-11",1.49,1.29,-0.6023,0],["2025-12-12",1.55,1.36,0.0642,0],["2025-12-13",1.08,0.89,-0.4619,0],["2025-12-14",1.16,0.97,0.0759,0],["2025-12-15",1.06,0.87,-0.0966,0],["2025-12-16",0.98,0.78,-0.0845,0],["2025-12-17",1.04,0.84,0.0595,0],["2025-12-18",0.8,0.61,-0.234,0],["2025-12-19",0.86,0.67,0.0584,0],["2025-12-20",1.04,0.84,0.1779,0],["2025-12-21",0.95,0.75,-0.091,0],["2025-12-22",1.44,1.24,0.4851,0],["2025-12-23",1.14,0.95,-0.2901,0],["2025-12-24",1.46,1.27,0.3153,0],["2025-12-25",1.41,1.21,-0.0539,0],["2025-12-26",1.82,1.62,0.4076,0],["2025-12-27",1.97,1.77,0.1436,0],["2025-12-28",1.94,1.74,-0.0292,0],["2025-12-29",1.59,1.33,-0.4012,0],["2025-12-30",0.75,0.49,-0.8269,0],["2025-12-31",0.93,0.67,0.173,0],["2026-01-01",1.14,0.88,0.2062,0],["2026-01-02",1.18,0.92,0.0402,0],["2026-01-03",1.09,0.83,-0.0884,0],["2026-01-04",1.07,0.81,-0.0136,0],["2026-01-05",0.71,0.45,-0.3587,0],["2026-01-06",0.09,-0.17,-0.6175,0],["2026-01-07",0.95,0.69,0.8646,0],["2026-01-08",1.1,0.84,0.1473,0],["2026-01-09",1.16,0.9,0.0572,0],["2026-01-10",1.47,1.21,0.3082,0],["2026-01-11",1.5,1.24,0.0283,0],["2026-01-12",1.34,1.08,-0.1606,0],["2026-01-13",1.66,1.4,0.3171,0],["2026-01-14",2.61,2.35,0.9396,0],["2026-01-15",3.24,2.98,0.6103,0],["2026-01-16",3.29,3.02,0.0462,0],["2026-01-17",3.19,2.93,-0.0927,0],["2026-01-18",3.3,3.03,0.104,0],["2026-01-19",4.03,3.77,0.7099,0],["2026-01-20",4.24,3.97,0.1989,0],["2026-01-21",4.15,3.89,-0.0835,0],["2026-01-22",4.1,3.83,-0.0544,0],["2026-01-23",4.28,4.01,0.1764,0],["2026-01-24",4.6,4.33,0.3077,0],["2026-01-25",4.56,4.29,-0.0417,0],["2026-01-26",4.97,4.7,0.3967,0],["2026-01-27",4.55,4.28,-0.4058,0],["2026-01-28",4.18,3.91,-0.3549,0],["2026-01-29",4.07,3.7,-0.2016,0],["2026-01-30",4.27,3.9,0.1904,0],["2026-01-31",4.58,4.21,0.3029,0],["2026-02-01",4.52,4.15,-0.0541,0],["2026-02-02",4.23,3.86,-0.2833,0],["2026-02-03",4.04,3.67,-0.1849,0],["2026-02-04",4.69,4.32,0.6292,0],["2026-02-05",4.34,3.97,-0.3347,0],["2026-02-06",4.39,4.02,0.0468,0],["2026-02-07",4.37,4,-0.0144,0],["2026-02-08",4.5,4.13,0.1175,0],["2026-02-09",4.61,4.24,0.1115,0],["2026-02-10",5.08,4.7,0.4432,0],["2026-02-11",4.52,4.14,-0.5354,0],["2026-02-12",4.05,3.67,-0.4504,0],["2026-02-13",5.28,4.9,1.185,0],["2026-02-14",5.58,5.2,0.2856,0],["2026-02-15",5.64,5.26,0.0522,0],["2026-02-16",5.57,5.19,-0.0598,0],["2026-02-17",5.52,5.15,-0.0467,0],["2026-02-18",5.32,4.94,-0.1951,0],["2026-02-19",5.91,5.52,0.5558,0],["2026-02-20",5.71,5.33,-0.1852,0],["2026-02-21",5.47,5.09,-0.2294,0],["2026-02-22",5.45,5.07,-0.0175,0],["2026-02-23",5.19,4.81,-0.2436,0],["2026-02-24",6.37,5.99,1.1241,0],["2026-02-25",6.65,6.26,0.2551,0],["2026-02-26",6.86,6.46,0.189,0],["2026-02-27",5.83,5.44,-0.9588,0],["2026-02-28",5.85,5.46,0.016,0],["2026-03-01",5.82,5.42,-0.032,0],["2026-03-02",5.74,5.35,-0.0715,0],["2026-03-03",5.74,5.35,0.0044,0],["2026-03-04",5.17,4.78,-0.5451,0],["2026-03-05",4.72,4.33,-0.4298,0],["2026-03-06",4.3,3.91,-0.4002,0],["2026-03-07",4.09,3.71,-0.1946,0],["2026-03-08",4.16,3.77,0.0619,0],["2026-03-09",3.5,3.12,-0.6278,0],["2026-03-10",2.52,2.14,-0.953,0],["2026-03-11",2.63,2.25,0.1129,0],["2026-03-12",2.77,2.39,0.1365,0],["2026-03-13",2.82,2.44,0.0418,0],["2026-03-14",2.6,2.22,-0.207,0],["2026-03-15",2.56,2.18,-0.0435,0],["2026-03-16",2.66,2.28,0.1012,0],["2026-03-17",2.9,2.52,0.2315,0],["2026-03-18",2.97,2.59,0.07,0],["2026-03-19",2.97,2.59,-0.0022,0],["2026-03-20",2.53,2.15,-0.427,0],["2026-03-21",2.43,2.05,-0.1021,0],["2026-03-22",2.62,2.24,0.1864,0],["2026-03-23",3.59,3.21,0.947,0],["2026-03-24",3.58,3.2,-0.01,0],["2026-03-25",3.07,2.68,-0.4958,0],["2026-03-26",3.51,3.13,0.4333,0],["2026-03-27",3,2.62,-0.4958,0],["2026-03-28",2.76,2.37,-0.2381,0],["2026-03-29",2.81,2.42,0.0453,0],["2026-03-30",3.09,2.65,0.2245,0],["2026-03-31",2.7,2.26,-0.3836,0],["2026-04-01",2.44,2,-0.2497,0],["2026-04-02",2.18,1.74,-0.2514,0],["2026-04-03",1.84,1.41,-0.3301,0],["2026-04-04",1.88,1.44,0.0357,0],["2026-04-05",1.83,1.39,-0.0517,0],["2026-04-06",1.86,1.42,0.0293,0],["2026-04-07",2.04,1.6,0.1803,0],["2026-04-08",2.25,1.81,0.2029,0],["2026-04-09",1.95,1.51,-0.2923,0],["2026-04-10",1.72,1.29,-0.221,0],["2026-04-11",1.47,1.04,-0.2464,0],["2026-04-12",1.46,1.03,-0.0118,0],["2026-04-13",1.98,1.54,0.5075,0],["2026-04-14",1.81,1.38,-0.1608,0],["2026-04-15",2.03,1.59,0.212,0],["2026-04-16",2.15,1.71,0.1202,0],["2026-04-17",2.01,1.58,-0.134,0],["2026-04-18",1.98,1.54,-0.0369,0],["2026-04-19",2.08,1.64,0.1004,0],["2026-04-20",1.86,1.43,-0.2101,0],["2026-04-21",1.72,1.29,-0.1395,0],["2026-04-22",1.71,1.27,-0.0173,0],["2026-04-23",1.47,1.03,-0.2347,0],["2026-04-24",1.36,0.93,-0.1017,0],["2026-04-25",1.25,0.82,-0.1091,0],["2026-04-26",1.45,1.02,0.1998,0],["2026-04-27",1.6,1.16,0.142,0],["2026-04-28",0.95,0.51,-0.6418,0],["2026-04-29",1.31,0.77,0.2539,0],["2026-04-30",2.04,1.5,0.727,0],["2026-05-01",1.76,1.21,-0.283,0],["2026-05-02",2.01,1.47,0.2526,0],["2026-05-03",2.02,1.48,0.0092,0],["2026-05-04",1.86,1.32,-0.1579,0],["2026-05-05",1.53,0.99,-0.3244,0],["2026-05-06",1.12,0.59,-0.4002,0],["2026-05-07",1.01,0.47,-0.1141,0],["2026-05-08",0.95,0.42,-0.0546,0],["2026-05-09",0.9,0.37,-0.0502,0],["2026-05-10",1.06,0.52,0.152,0],["2026-05-11",0.83,0.3,-0.2226,0],["2026-05-12",0.79,0.25,-0.0427,0],["2026-05-13",0.91,0.37,0.1199,0],["2026-05-14",1.22,0.67,0.3004,0],["2026-05-15",1.03,0.49,-0.1796,0],["2026-05-16",0.69,0.15,-0.3447,0],["2026-05-17",0.57,0.03,-0.1153,0],["2026-05-18",0.08,-0.45,-0.4835,0],["2026-05-19",0.54,0,0.4587,0],["2026-05-20",0.67,0.13,0.1253,0],["2026-05-21",0.78,0.24,0.1052,0],["2026-05-22",0.56,0.02,-0.2162,0],["2026-05-23",0.6,0.06,0.0373,0],["2026-05-24",0.57,0.03,-0.0277,0],["2026-05-25",0.66,0.12,0.091,0],["2026-05-26",0.63,0.09,-0.0331,0],["2026-05-27",1.43,0.88,0.7949,0],["2026-05-28",1.55,0.99,0.1068,0],["2026-05-29",1.63,1.07,0.081,0],["2026-05-30",1.4,0.84,-0.2243,0],["2026-05-31",1.39,0.83,-0.0095,0],["2026-06-01",1.87,1.31,0.4748,0],["2026-06-02",2.24,1.68,0.3568,0],["2026-06-03",2.4,1.84,0.1602,0],["2026-06-04",3.48,2.91,1.0528,0],["2026-06-05",4.08,3.51,0.5782,0],["2026-06-06",3.93,3.36,-0.1359,0],["2026-06-07",3.87,3.31,-0.0573,0],["2026-06-08",4.48,3.91,0.5873,0],["2026-06-09",4.77,4.2,0.2757,0],["2026-06-10",5.55,4.97,0.7386,0],["2026-06-11",5.03,4.45,-0.4938,0],["2026-06-12",4.16,3.59,-0.8205,0],["2026-06-13",3.99,3.42,-0.1628,0],["2026-06-14",3.9,3.33,-0.0895,0],["2026-06-15",5.1,4.53,1.1552,0],["2026-06-16",4.9,4.33,-0.1889,0],["2026-06-17",5.66,5.08,0.7181,0],["2026-06-18",5.57,4.99,-0.0821,0],["2026-06-19",4.91,4.34,-0.6235,0],["2026-06-20",4.93,4.36,0.0191,0],["2026-06-21",4.79,4.22,-0.132,0],["2026-06-22",5.01,4.43,0.2034,0],["2026-06-23",4.25,3.68,-0.7228,0],["2026-06-24",4.8,4.22,0.5303,0],["2026-06-25",4.28,3.7,-0.4994,0],["2026-06-26",4.48,3.91,0.1963,0],["2026-06-27",4.29,3.72,-0.1848,0],["2026-06-28",4.25,3.68,-0.0341,0],["2026-06-29",3.45,2.84,-0.8064,0],["2026-06-30",2.63,2.02,-0.7993,0],["2026-07-01",2.88,2.27,0.242,0],["2026-07-02",2.39,1.78,-0.4765,0],["2026-07-03",2.85,2.24,0.4523,0],["2026-07-04",2.74,2.13,-0.1086,0],["2026-07-05",2.68,2.07,-0.0566,0],["2026-07-06",2.99,2.38,0.2987,0],["2026-07-07",3.66,3.05,0.6544,0],["2026-07-08",3.63,3.02,-0.031,0],["2026-07-09",3.66,3.04,0.0232,0],["2026-07-10",4.37,3.75,0.6871,0],["2026-07-11",4.03,3.42,-0.3194,0],["2026-07-12",4.25,3.63,0.2055,0],["2026-07-13",4.71,4.08,0.4392,0],["2026-07-14",4.88,4.26,0.1692,0],["2026-07-15",5.24,4.61,0.3382,0],["2026-07-16",5.26,4.64,0.0224,0],["2026-07-17",5.2,4.57,-0.0594,0],["2026-07-18",5.56,4.93,0.3442,0],["2026-07-19",5.56,4.94,0.0039,0],["2026-07-20",5.53,4.91,-0.0305,0],["2026-07-21",5.09,4.47,-0.4174,0],["2026-07-22",5.42,4.8,0.3151,0],["2026-07-23",5.93,5.3,0.483,0],["2026-07-24",5.87,5.24,-0.0627,0],["2026-07-25",5.83,5.2,-0.0345,0],["2026-07-26",5.81,5.18,-0.0216,0],["2026-07-27",6.53,5.9,0.6869,0],["2026-07-28",6.63,6,0.0884,0],["2026-07-29",6.3,5.67,-0.3047,0],["2026-07-30",5.9,5.15,-0.4963,0],["2026-07-31",6.48,5.72,0.5489,0],["2026-08-01",6.75,5.99,0.2541,0],["2026-08-02",6.83,6.07,0.0753,0],["2026-08-03",6.27,5.52,-0.5212,0],["2026-08-04",6.3,5.54,0.0208,0],["2026-08-05",6.01,5.26,-0.2665,0],["2026-08-06",6.5,5.74,0.4595,0],["2026-08-07",6.74,5.99,0.2289,0],["2026-08-08",6.66,5.91,-0.0772,0],["2026-08-09",6.72,5.96,0.0546,0],["2026-08-10",6.43,5.68,-0.27,0],["2026-08-11",6.61,5.85,0.1615,0],["2026-08-12",7.19,6.42,0.545,0],["2026-08-13",7.81,7.05,0.5848,0],["2026-08-14",8.98,8.2,1.082,0],["2026-08-15",8.93,8.15,-0.0486,0],["2026-08-16",8.78,8.01,-0.1351,0],["2026-08-17",8.82,8.04,0.0346,0],["2026-08-18",8.6,7.83,-0.1995,0],["2026-08-19",7.7,6.93,-0.8298,0],["2026-08-20",8.55,7.78,0.7897,0],["2026-08-21",7.77,7,-0.7189,0],["2026-08-22",7.56,6.8,-0.1941,0],["2026-08-23",7.64,6.87,0.0697,0],["2026-08-24",7.94,7.17,0.2763,0],["2026-08-25",7.53,6.76,-0.3802,0],["2026-08-26",7.87,7.1,0.3181,0],["2026-08-27",7.55,6.78,-0.2982,0],["2026-08-28",6.73,5.95,-0.7732,0],["2026-08-29",6.81,6.03,0.0714,0],["2026-08-30",6.8,6.02,-0.0113,0],["2026-08-31",6.76,5.98,-0.0327,0],["2026-09-01",6.62,5.84,-0.1362,0],["2026-09-02",7.33,6.55,0.6717,0],["2026-09-03",7.36,6.57,0.0205,0],["2026-09-04",6.79,6.01,-0.5263,0],["2026-09-05",6.66,5.87,-0.1266,0],["2026-09-06",6.47,5.69,-0.1739,0],["2026-09-07",6.68,5.9,0.1996,0],["2026-09-08",6.62,5.84,-0.0625,0],["2026-09-09",6.57,5.79,-0.0446,0],["2026-09-10",7.59,6.8,0.956,0],["2026-09-11",8.04,7.25,0.4225,0],["2026-09-12",8.21,7.42,0.1604,0],["2026-09-13",8.37,7.58,0.1468,0],["2026-09-14",8.63,7.83,0.2333,0],["2026-09-15",8.73,7.93,0.0947,0],["2026-09-16",8.43,7.64,-0.2726,0],["2026-09-17",8.88,8.08,0.4077,0],["2026-09-18",8.98,8.18,0.0972,0],["2026-09-19",9.02,8.23,0.0392,0],["2026-09-20",8.99,8.19,-0.0329,0],["2026-09-21",9.24,8.44,0.2324,0],["2026-09-22",9.73,8.92,0.4434,0],["2026-09-23",10.62,9.81,0.8123,0],["2026-09-24",10.97,10.16,0.3174,0],["2026-09-25",11.42,10.6,0.408,0],["2026-09-26",11.41,10.59,-0.0115,0],["2026-09-27",11.37,10.55,-0.0384,0],["2026-09-28",12.05,11.23,0.6183,0],["2026-09-29",13.1,12.22,0.8897,0],["2026-09-30",13,12.12,-0.0931,0],["2026-10-01",12.83,11.95,-0.1526,0],["2026-10-02",13.14,12.26,0.281,0],["2026-10-03",13.48,12.59,0.294,0],["2026-10-04",13.44,12.56,-0.0297,0],["2026-10-05",13.31,12.43,-0.115,0],["2026-10-06",13.03,12.15,-0.2489,0],["2026-10-07",13.77,12.88,0.6532,0],["2026-10-08",14.07,13.18,0.2635,0],["2026-10-09",13.91,13.02,-0.1405,0],["2026-10-10",14.08,13.19,0.1523,0],["2026-10-11",14.09,13.2,0.0048,0],["2026-10-12",13.68,12.79,-0.36,0],["2026-10-13",13.44,12.56,-0.2085,0],["2026-10-14",12.18,11.31,-1.1071,0],["2026-10-15",11.54,10.67,-0.5731,0],["2026-10-16",11.05,10.18,-0.4413,0],["2026-10-17",11.09,10.22,0.037,0],["2026-10-18",11.16,10.29,0.0619,0],["2026-10-19",11.64,10.77,0.4354,0],["2026-10-20",11.51,10.64,-0.1165,0],["2026-10-21",11.13,10.26,-0.3445,0],["2026-10-22",11.38,10.51,0.2253,0],["2026-10-23",10.83,9.96,-0.4959,0]],"dd":[["2025-09-01",0],["2025-09-02",0],["2025-09-03",0],["2025-09-04",-0.31],["2025-09-05",0],["2025-09-06",-0.14],["2025-09-07",-0.01],["2025-09-08",0],["2025-09-09",0],["2025-09-10",0],["2025-09-11",-0.14],["2025-09-12",0],["2025-09-13",0],["2025-09-14",-0.05],["2025-09-15",0],["2025-09-16",0],["2025-09-17",-0.09],["2025-09-18",0],["2025-09-19",0],["2025-09-20",0],["2025-09-21",0],["2025-09-22",0],["2025-09-23",0],["2025-09-24",-0.43],["2025-09-25",-0.74],["2025-09-26",-1.47],["2025-09-27",-1.53],["2025-09-28",-1.6],["2025-09-29",-1.73],["2025-09-30",-1.51],["2025-10-01",-1.4],["2025-10-02",-1.9],["2025-10-03",-1.44],["2025-10-04",-1.3],["2025-10-05",-1.26],["2025-10-06",-1.23],["2025-10-07",-1.43],["2025-10-08",-1.65],["2025-10-09",-1.72],["2025-10-10",-1.28],["2025-10-11",-1.21],["2025-10-12",-1.05],["2025-10-13",-0.27],["2025-10-14",-0.93],["2025-10-15",-1.08],["2025-10-16",-1.2],["2025-10-17",-1.82],["2025-10-18",-2.31],["2025-10-19",-2.36],["2025-10-20",-2.69],["2025-10-21",-3.33],["2025-10-22",-2.69],["2025-10-23",-2.68],["2025-10-24",-3.24],["2025-10-25",-3.47],["2025-10-26",-3.43],["2025-10-27",-2.78],["2025-10-28",-3.06],["2025-10-29",-4.1],["2025-10-30",-3.38],["2025-10-31",-2.84],["2025-11-01",-2.98],["2025-11-02",-2.9],["2025-11-03",-3.2],["2025-11-04",-2.7],["2025-11-05",-2.64],["2025-11-06",-1.95],["2025-11-07",-1.91],["2025-11-08",-1.8],["2025-11-09",-1.79],["2025-11-10",-2.16],["2025-11-11",-2.67],["2025-11-12",-2.07],["2025-11-13",-2.95],["2025-11-14",-2.23],["2025-11-15",-2.28],["2025-11-16",-2.34],["2025-11-17",-2.1],["2025-11-18",-2.13],["2025-11-19",-2.14],["2025-11-20",-1.96],["2025-11-21",-2.06],["2025-11-22",-2.13],["2025-11-23",-2.18],["2025-11-24",-1.62],["2025-11-25",-1.63],["2025-11-26",-2.25],["2025-11-27",-2.47],["2025-11-28",-2.89],["2025-11-29",-2.96],["2025-11-30",-3.07],["2025-12-01",-2.43],["2025-12-02",-2.7],["2025-12-03",-2.92],["2025-12-04",-2.76],["2025-12-05",-2.44],["2025-12-06",-2.12],["2025-12-07",-2.33],["2025-12-08",-2.64],["2025-12-09",-2.04],["2025-12-10",-2.11],["2025-12-11",-2.7],["2025-12-12",-2.63],["2025-12-13",-3.08],["2025-12-14",-3.01],["2025-12-15",-3.1],["2025-12-16",-3.18],["2025-12-17",-3.13],["2025-12-18",-3.35],["2025-12-19",-3.3],["2025-12-20",-3.13],["2025-12-21",-3.21],["2025-12-22",-2.74],["2025-12-23",-3.03],["2025-12-24",-2.72],["2025-12-25",-2.77],["2025-12-26",-2.38],["2025-12-27",-2.24],["2025-12-28",-2.26],["2025-12-29",-2.66],["2025-12-30",-3.46],["2025-12-31",-3.29],["2026-01-01",-3.1],["2026-01-02",-3.06],["2026-01-03",-3.14],["2026-01-04",-3.16],["2026-01-05",-3.5],["2026-01-06",-4.1],["2026-01-07",-3.27],["2026-01-08",-3.13],["2026-01-09",-3.07],["2026-01-10",-2.77],["2026-01-11",-2.75],["2026-01-12",-2.9],["2026-01-13",-2.59],["2026-01-14",-1.68],["2026-01-15",-1.08],["2026-01-16",-1.03],["2026-01-17",-1.12],["2026-01-18",-1.02],["2026-01-19",-0.32],["2026-01-20",-0.12],["2026-01-21",-0.2],["2026-01-22",-0.26],["2026-01-23",-0.08],["2026-01-24",0],["2026-01-25",-0.04],["2026-01-26",0],["2026-01-27",-0.41],["2026-01-28",-0.76],["2026-01-29",-0.96],["2026-01-30",-0.77],["2026-01-31",-0.47],["2026-02-01",-0.52],["2026-02-02",-0.81],["2026-02-03",-0.99],["2026-02-04",-0.37],["2026-02-05",-0.7],["2026-02-06",-0.65],["2026-02-07",-0.67],["2026-02-08",-0.55],["2026-02-09",-0.44],["2026-02-10",0],["2026-02-11",-0.54],["2026-02-12",-0.98],["2026-02-13",0],["2026-02-14",0],["2026-02-15",0],["2026-02-16",-0.06],["2026-02-17",-0.11],["2026-02-18",-0.3],["2026-02-19",0],["2026-02-20",-0.19],["2026-02-21",-0.41],["2026-02-22",-0.43],["2026-02-23",-0.67],["2026-02-24",0],["2026-02-25",0],["2026-02-26",0],["2026-02-27",-0.96],["2026-02-28",-0.94],["2026-03-01",-0.97],["2026-03-02",-1.05],["2026-03-03",-1.04],["2026-03-04",-1.58],["2026-03-05",-2],["2026-03-06",-2.4],["2026-03-07",-2.59],["2026-03-08",-2.53],["2026-03-09",-3.14],["2026-03-10",-4.06],["2026-03-11",-3.95],["2026-03-12",-3.82],["2026-03-13",-3.78],["2026-03-14",-3.98],["2026-03-15",-4.02],["2026-03-16",-3.92],["2026-03-17",-3.7],["2026-03-18",-3.63],["2026-03-19",-3.64],["2026-03-20",-4.05],["2026-03-21",-4.15],["2026-03-22",-3.97],["2026-03-23",-3.06],["2026-03-24",-3.07],["2026-03-25",-3.55],["2026-03-26",-3.13],["2026-03-27",-3.61],["2026-03-28",-3.84],["2026-03-29",-3.8],["2026-03-30",-3.58],["2026-03-31",-3.95],["2026-04-01",-4.19],["2026-04-02",-4.43],["2026-04-03",-4.75],["2026-04-04",-4.71],["2026-04-05",-4.76],["2026-04-06",-4.73],["2026-04-07",-4.56],["2026-04-08",-4.37],["2026-04-09",-4.65],["2026-04-10",-4.86],["2026-04-11",-5.09],["2026-04-12",-5.1],["2026-04-13",-4.62],["2026-04-14",-4.78],["2026-04-15",-4.57],["2026-04-16",-4.46],["2026-04-17",-4.59],["2026-04-18",-4.62],["2026-04-19",-4.53],["2026-04-20",-4.73],["2026-04-21",-4.86],["2026-04-22",-4.88],["2026-04-23",-5.1],["2026-04-24",-5.2],["2026-04-25",-5.3],["2026-04-26",-5.11],["2026-04-27",-4.98],["2026-04-28",-5.59],["2026-04-29",-5.35],["2026-04-30",-4.66],["2026-05-01",-4.93],["2026-05-02",-4.69],["2026-05-03",-4.68],["2026-05-04",-4.83],["2026-05-05",-5.14],["2026-05-06",-5.52],["2026-05-07",-5.63],["2026-05-08",-5.68],["2026-05-09",-5.73],["2026-05-10",-5.58],["2026-05-11",-5.79],["2026-05-12",-5.83],["2026-05-13",-5.72],["2026-05-14",-5.44],["2026-05-15",-5.61],["2026-05-16",-5.93],["2026-05-17",-6.04],["2026-05-18",-6.49],["2026-05-19",-6.07],["2026-05-20",-5.95],["2026-05-21",-5.85],["2026-05-22",-6.05],["2026-05-23",-6.02],["2026-05-24",-6.04],["2026-05-25",-5.96],["2026-05-26",-5.99],["2026-05-27",-5.24],["2026-05-28",-5.14],["2026-05-29",-5.06],["2026-05-30",-5.28],["2026-05-31",-5.29],["2026-06-01",-4.84],["2026-06-02",-4.5],["2026-06-03",-4.34],["2026-06-04",-3.34],["2026-06-05",-2.78],["2026-06-06",-2.91],["2026-06-07",-2.96],["2026-06-08",-2.39],["2026-06-09",-2.13],["2026-06-10",-1.4],["2026-06-11",-1.89],["2026-06-12",-2.69],["2026-06-13",-2.85],["2026-06-14",-2.94],["2026-06-15",-1.82],["2026-06-16",-2],["2026-06-17",-1.3],["2026-06-18",-1.38],["2026-06-19",-2],["2026-06-20",-1.98],["2026-06-21",-2.11],["2026-06-22",-1.91],["2026-06-23",-2.62],["2026-06-24",-2.1],["2026-06-25",-2.59],["2026-06-26",-2.4],["2026-06-27",-2.58],["2026-06-28",-2.61],["2026-06-29",-3.4],["2026-06-30",-4.17],["2026-07-01",-3.94],["2026-07-02",-4.4],["2026-07-03",-3.96],["2026-07-04",-4.07],["2026-07-05",-4.12],["2026-07-06",-3.84],["2026-07-07",-3.21],["2026-07-08",-3.24],["2026-07-09",-3.21],["2026-07-10",-2.55],["2026-07-11",-2.86],["2026-07-12",-2.66],["2026-07-13",-2.23],["2026-07-14",-2.07],["2026-07-15",-1.74],["2026-07-16",-1.71],["2026-07-17",-1.77],["2026-07-18",-1.43],["2026-07-19",-1.43],["2026-07-20",-1.46],["2026-07-21",-1.87],["2026-07-22",-1.56],["2026-07-23",-1.09],["2026-07-24",-1.15],["2026-07-25",-1.18],["2026-07-26",-1.2],["2026-07-27",-0.53],["2026-07-28",-0.44],["2026-07-29",-0.74],["2026-07-30",-1.23],["2026-07-31",-0.69],["2026-08-01",-0.44],["2026-08-02",-0.36],["2026-08-03",-0.88],["2026-08-04",-0.86],["2026-08-05",-1.13],["2026-08-06",-0.67],["2026-08-07",-0.45],["2026-08-08",-0.52],["2026-08-09",-0.47],["2026-08-10",-0.74],["2026-08-11",-0.58],["2026-08-12",-0.04],["2026-08-13",0],["2026-08-14",0],["2026-08-15",-0.05],["2026-08-16",-0.18],["2026-08-17",-0.15],["2026-08-18",-0.35],["2026-08-19",-1.18],["2026-08-20",-0.39],["2026-08-21",-1.11],["2026-08-22",-1.3],["2026-08-23",-1.23],["2026-08-24",-0.96],["2026-08-25",-1.34],["2026-08-26",-1.02],["2026-08-27",-1.32],["2026-08-28",-2.08],["2026-08-29",-2.01],["2026-08-30",-2.02],["2026-08-31",-2.06],["2026-09-01",-2.19],["2026-09-02",-1.53],["2026-09-03",-1.51],["2026-09-04",-2.03],["2026-09-05",-2.15],["2026-09-06",-2.32],["2026-09-07",-2.13],["2026-09-08",-2.19],["2026-09-09",-2.23],["2026-09-10",-1.3],["2026-09-11",-0.88],["2026-09-12",-0.72],["2026-09-13",-0.58],["2026-09-14",-0.35],["2026-09-15",-0.25],["2026-09-16",-0.52],["2026-09-17",-0.12],["2026-09-18",-0.02],["2026-09-19",0],["2026-09-20",-0.03],["2026-09-21",0],["2026-09-22",0],["2026-09-23",0],["2026-09-24",0],["2026-09-25",0],["2026-09-26",-0.01],["2026-09-27",-0.05],["2026-09-28",0],["2026-09-29",0],["2026-09-30",-0.09],["2026-10-01",-0.25],["2026-10-02",0],["2026-10-03",0],["2026-10-04",-0.03],["2026-10-05",-0.14],["2026-10-06",-0.39],["2026-10-07",0],["2026-10-08",0],["2026-10-09",-0.14],["2026-10-10",0],["2026-10-11",0],["2026-10-12",-0.36],["2026-10-13",-0.57],["2026-10-14",-1.67],["2026-10-15",-2.23],["2026-10-16",-2.66],["2026-10-17",-2.63],["2026-10-18",-2.57],["2026-10-19",-2.14],["2026-10-20",-2.26],["2026-10-21",-2.59],["2026-10-22",-2.37],["2026-10-23",-2.86]],"ctb":[{"k":"069500","n":"KODEX 200","v":1679310,"ex":1679310,"ev":false,"p":84.6,"e":7986935},{"k":"NVDA","n":"엔비디아","v":1126630.2025,"ex":1126630.2025,"ev":false,"p":34.7,"e":3528798},{"k":"000660","n":"SK하이닉스","v":898500,"ex":898500,"ev":false,"p":28.1,"e":2915000},{"k":"360750","n":"TIGER 미국S&P500","v":725360,"ex":725360,"ev":false,"p":20.8,"e":4993560},{"k":"005930","n":"삼성전자","v":613900,"ex":613900,"ev":false,"p":20.6,"e":3998400},{"k":"133690","n":"TIGER 미국나스닥100","v":572900,"ex":572900,"ev":false,"p":31.2,"e":2954350},{"k":"379800","n":"KODEX 미국S&P500","v":453390,"ex":453390,"ev":false,"p":22.4,"e":2996190},{"k":"MSFT","n":"마이크로소프트","v":352025.2166,"ex":352025.2166,"ev":false,"p":18,"e":2827896},{"k":"VOO","n":"VANGUARD S&P 500 ETF","v":313714.0844,"ex":313714.0844,"ev":false,"p":22.5,"e":2476341},{"k":"AAPL","n":"애플","v":298436.3767,"ex":298436.3767,"ev":false,"p":13.8,"e":2961549},{"k":"SMPL00000002","n":"TDF2050 펀드(샘플)","v":241388.45821,"ex":241388.45821,"ev":false,"p":4,"e":8000001},{"k":"279530","n":"KODEX 고배당","v":215760,"ex":215760,"ev":false,"p":16,"e":1193280},{"k":"BTC","n":"비트코인","v":198704.30958,"ex":198704.30958,"ev":false,"p":10.5,"e":2600000},{"k":"379810","n":"KODEX 미국나스닥100","v":175175,"ex":175175,"ev":false,"p":14,"e":1990275},{"k":"132030","n":"KODEX 골드선물(H)","v":170325,"ex":170325,"ev":false,"p":22.8,"e":806400},{"k":"SMPL00000001","n":"TDF2045 펀드(샘플)","v":106676.44824,"ex":106676.44824,"ev":false,"p":9.5,"e":1500000},{"k":"148070","n":"KIWOOM 국고채10년","v":20790,"ex":20790,"ev":false,"p":1.1,"e":2471700},{"k":"DEPOSIT_USD","n":"외화예수금(USD)","v":14631.7697,"ex":14631.7697,"ev":false,"p":1.6,"e":1000017},{"k":"005380","n":"현대차","v":7700,"ex":7700,"ev":false,"p":0.4,"e":0},{"k":"CMA","n":"CMA","v":0,"ex":0,"ev":false,"p":0,"e":6000351},{"k":"DEPOSIT","n":"예수금","v":0,"ex":0,"ev":false,"p":0,"e":3538432},{"k":"GOLD","n":"KRX 금현물","v":0,"ex":0,"ev":false,"p":0,"e":1999648},{"k":"HOUSING_SUBSCRIPTION","n":"주택청약","v":0,"ex":0,"ev":false,"p":0,"e":3000000},{"k":"INSTALLMENT_SAVINGS","n":"적금","v":0,"ex":0,"ev":false,"p":0,"e":5000000},{"k":"261240","n":"KODEX 미국달러선물","v":-15480,"ex":-15480,"ev":false,"p":-2.6,"e":597270},{"k":"458730","n":"TIGER 미국배당다우존스","v":-27735,"ex":-27735,"ev":false,"p":-1.8,"e":1500270},{"k":"305080","n":"TIGER 미국채10년선물","v":-34860,"ex":-34860,"ev":false,"p":-1.7,"e":1999470},{"k":"SMPL00000003","n":"글로벌자산배분 펀드(샘플)","v":-39934.33051,"ex":-39934.33051,"ev":false,"p":-0.5,"e":12000000},{"k":"035720","n":"카카오","v":-52800,"ex":-52800,"ev":false,"p":-6,"e":990000},{"k":"035420","n":"NAVER","v":-54200,"ex":-54200,"ev":false,"p":-4,"e":1458400},{"k":"ETH","n":"이더리움","v":-84922.39467,"ex":-84922.39467,"ev":false,"p":-8.7,"e":1200000},{"k":"TSLA","n":"테슬라","v":-100116.01019999999,"ex":-100116.0102,"ev":false,"p":-9.9,"e":1415052},{"k":"329200","n":"TIGER 리츠부동산인프라","v":-141630,"ex":-141630,"ev":false,"p":-16.9,"e":2100415}]},"sc":{"code":"CRYPTO","sum":{"r1":null,"r1p":1.04,"price":1.04,"divp":null,"basis":"price","r3":3.58,"r3y":3.12,"r3flag":null,"ddNow":-17.48,"ddMax":-40.02,"ddMaxDate":"2025-12-28","events":[],"exR1":1.04,"gain":113782.24737,"priceK":113781.91490999999,"fxK":0,"divK":0,"start":2466217,"end":4000000,"flow":1420000.75263,"days":418},"ret":[["2025-09-01",0,0,null,0],["2025-09-02",1.58,1.58,1.5848,0],["2025-09-03",3.37,3.37,1.7569,0],["2025-09-04",5.05,5.05,1.6301,0],["2025-09-05",8.11,8.11,2.9098,0],["2025-09-06",7.32,7.32,-0.7341,0],["2025-09-07",10.21,10.21,2.6935,0],["2025-09-08",9.77,9.77,-0.3976,0],["2025-09-09",9.19,9.19,-0.5276,0],["2025-09-10",11.85,11.85,2.4393,0],["2025-09-11",9.75,9.75,-1.8854,0],["2025-09-12",9.57,9.57,-0.1569,0],["2025-09-13",5.53,5.53,-3.6892,0],["2025-09-14",4.33,4.33,-1.1415,0],["2025-09-15",5.78,5.78,1.3887,0],["2025-09-16",7.96,7.96,2.0699,0],["2025-09-17",8.37,8.37,0.3767,0],["2025-09-18",10.42,10.42,1.8876,0],["2025-09-19",12.69,12.69,2.056,0],["2025-09-20",15.18,15.18,2.2091,0],["2025-09-21",17.29,17.29,1.834,0],["2025-09-22",22.44,22.44,4.39,0],["2025-09-23",19.86,19.86,-2.1065,0],["2025-09-24",21.06,21.06,1.0025,0],["2025-09-25",20.99,20.99,-0.0579,0],["2025-09-26",18.64,18.64,-1.9427,0],["2025-09-27",17.04,17.04,-1.3488,0],["2025-09-28",15.39,15.39,-1.4108,0],["2025-09-29",12.26,12.26,-2.7121,0],["2025-09-30",9.72,9.72,-2.2624,0],["2025-10-01",4.91,4.91,-4.3794,0],["2025-10-02",0.72,0.72,-4.0013,0],["2025-10-03",-0.1,-0.1,-0.809,0],["2025-10-04",-0.65,-0.65,-0.5511,0],["2025-10-05",0.33,0.33,0.9889,0],["2025-10-06",1.08,1.08,0.7424,0],["2025-10-07",5.74,5.74,4.6139,0],["2025-10-08",2.91,2.91,-2.6768,0],["2025-10-09",0.95,0.95,-1.9065,0],["2025-10-10",0.31,0.31,-0.6376,0],["2025-10-11",3.4,3.4,3.0869,0],["2025-10-12",7.12,7.12,3.5919,0],["2025-10-13",7.68,7.68,0.5304,0],["2025-10-14",7.9,7.9,0.1969,0],["2025-10-15",7.24,7.24,-0.6069,0],["2025-10-16",4.97,4.97,-2.1182,0],["2025-10-17",3.12,3.12,-1.7663,0],["2025-10-18",-0.08,-0.08,-3.0954,0],["2025-10-19",-1.13,-1.13,-1.0593,0],["2025-10-20",0.14,0.14,1.2865,0],["2025-10-21",-1.18,-1.18,-1.3179,0],["2025-10-22",-1.93,-1.93,-0.7596,0],["2025-10-23",-1.42,-1.42,0.5259,0],["2025-10-24",-3.18,-3.18,-1.7902,0],["2025-10-25",-6.02,-6.02,-2.936,0],["2025-10-26",-4.98,-4.98,1.1071,0],["2025-10-27",-6.66,-6.66,-1.7654,0],["2025-10-28",-4.59,-4.59,2.2188,0],["2025-10-29",-4.14,-4.14,0.4678,0],["2025-10-30",-9.68,-9.68,-5.7785,0],["2025-10-31",-11.73,-11.73,-2.2696,0],["2025-11-01",-8.88,-8.88,3.2347,0],["2025-11-02",-6.96,-6.96,2.1101,0],["2025-11-03",-8.12,-8.12,-1.2527,0],["2025-11-04",-8.65,-8.65,-0.5709,0],["2025-11-05",-12.21,-12.21,-3.8968,0],["2025-11-06",-10.46,-10.46,1.9832,0],["2025-11-07",-14.52,-14.52,-4.5321,0],["2025-11-08",-12.85,-12.85,1.9599,0],["2025-11-09",-12.58,-12.58,0.3017,0],["2025-11-10",-10.95,-10.95,1.8672,0],["2025-11-11",-10.15,-10.15,0.8994,0],["2025-11-12",-8.3,-8.3,2.0584,0],["2025-11-13",-9.9,-9.9,-1.7457,0],["2025-11-14",-5.66,-5.66,4.7109,0],["2025-11-15",-3.04,-3.04,2.7699,0],["2025-11-16",-4.68,-4.68,-1.6861,0],["2025-11-17",-7.86,-7.86,-3.3357,0],["2025-11-18",-9.19,-9.19,-1.4504,0],["2025-11-19",-7.43,-7.43,1.9424,0],["2025-11-20",-4.03,-4.03,3.6705,0],["2025-11-21",-5.09,-5.09,-1.1034,0],["2025-11-22",-6.44,-6.44,-1.4201,0],["2025-11-23",-7.55,-7.55,-1.1874,0],["2025-11-24",-3.82,-3.82,4.0378,0],["2025-11-25",-3.54,-3.54,0.2934,0],["2025-11-26",-2.08,-2.08,1.5095,0],["2025-11-27",-5.97,-5.97,-3.9677,0],["2025-11-28",-6.03,-6.03,-0.073,0],["2025-11-29",-6.42,-6.42,-0.4099,0],["2025-11-30",-9.04,-9.04,-2.8062,0],["2025-12-01",-6.02,-6.02,3.3213,0],["2025-12-02",-7.85,-7.85,-1.9384,0],["2025-12-03",-9.29,-9.29,-1.5654,0],["2025-12-04",-10.99,-10.99,-1.8789,0],["2025-12-05",-9.91,-9.91,1.2179,0],["2025-12-06",-6.66,-6.66,3.6009,0],["2025-12-07",-11.88,-11.88,-5.5929,0],["2025-12-08",-11.44,-11.44,0.5074,0],["2025-12-09",-12.76,-12.76,-1.4983,0],["2025-12-10",-13,-13,-0.2665,0],["2025-12-11",-14.98,-14.98,-2.276,0],["2025-12-12",-16.14,-16.14,-1.3649,0],["2025-12-13",-21.23,-21.23,-6.0679,0],["2025-12-14",-19.46,-19.46,2.2398,0],["2025-12-15",-18.97,-18.97,0.6123,0],["2025-12-16",-19.02,-19.02,-0.0631,0],["2025-12-17",-22.27,-22.27,-4.0088,0],["2025-12-18",-22.15,-22.15,0.1554,0],["2025-12-19",-23.54,-23.54,-1.7874,0],["2025-12-20",-21.8,-21.8,2.2703,0],["2025-12-21",-23.92,-23.92,-2.7041,0],["2025-12-22",-25.43,-25.43,-1.985,0],["2025-12-23",-24.66,-24.66,1.0326,0],["2025-12-24",-22.38,-22.38,3.0194,0],["2025-12-25",-22.09,-22.09,0.3722,0],["2025-12-26",-23.97,-23.97,-2.4158,0],["2025-12-27",-25.86,-25.86,-2.4808,0],["2025-12-28",-26.56,-26.56,-0.9465,0],["2025-12-29",-25.32,-25.32,1.6927,0],["2025-12-30",-25.58,-25.58,-0.3528,0],["2025-12-31",-24.27,-24.27,1.767,0],["2026-01-01",-23.83,-23.83,0.5767,0],["2026-01-02",-22.25,-22.25,2.0708,0],["2026-01-03",-22.96,-22.96,-0.9094,0],["2026-01-04",-23.29,-23.29,-0.4212,0],["2026-01-05",-22.99,-22.99,0.3816,0],["2026-01-06",-25.33,-25.33,-3.0302,0],["2026-01-07",-24.77,-24.77,0.7413,0],["2026-01-08",-24.15,-24.15,0.8286,0],["2026-01-09",-22.1,-22.1,2.6991,0],["2026-01-10",-18.58,-18.58,4.5235,0],["2026-01-11",-17.93,-17.93,0.7998,0],["2026-01-12",-17.64,-17.64,0.3463,0],["2026-01-13",-18.37,-18.37,-0.8889,0],["2026-01-14",-19.11,-19.11,-0.8973,0],["2026-01-15",-19.29,-19.29,-0.2201,0],["2026-01-16",-21.1,-21.1,-2.2522,0],["2026-01-17",-22.87,-22.87,-2.2445,0],["2026-01-18",-20.4,-20.4,3.2023,0],["2026-01-19",-19.07,-19.07,1.6706,0],["2026-01-20",-18.97,-18.97,0.1233,0],["2026-01-21",-20.24,-20.24,-1.5677,0],["2026-01-22",-20.26,-20.26,-0.0247,0],["2026-01-23",-19.76,-19.76,0.629,0],["2026-01-24",-19.27,-19.27,0.6151,0],["2026-01-25",-20.28,-20.28,-1.2461,0],["2026-01-26",-16.83,-16.83,4.3249,0],["2026-01-27",-16.03,-16.03,0.9559,0],["2026-01-28",-12.14,-12.14,4.6372,0],["2026-01-29",-12.92,-12.92,-0.8927,0],["2026-01-30",-11.84,-11.84,1.2435,0],["2026-01-31",-9.37,-9.37,2.8027,0],["2026-02-01",-10.7,-10.7,-1.4718,0],["2026-02-02",-10.48,-10.48,0.2521,0],["2026-02-03",-9.83,-9.83,0.7217,0],["2026-02-04",-7.04,-7.04,3.098,0],["2026-02-05",-3.59,-3.59,3.7141,0],["2026-02-06",-3.96,-3.96,-0.3869,0],["2026-02-07",-5.45,-5.45,-1.5563,0],["2026-02-08",-2.56,-2.56,3.0631,0],["2026-02-09",-0.22,-0.22,2.3979,0],["2026-02-10",3.85,3.85,4.0823,0],["2026-02-11",1.93,1.93,-1.8468,0],["2026-02-12",4.99,4.99,2.9986,0],["2026-02-13",4.53,4.53,-0.4438,0],["2026-02-14",6.42,6.42,1.8109,0],["2026-02-15",7.7,7.7,1.2021,0],["2026-02-16",6.23,6.23,-1.3611,0],["2026-02-17",5.09,5.09,-1.0778,0],["2026-02-18",3.49,3.49,-1.5155,0],["2026-02-19",1.49,1.49,-1.9347,0],["2026-02-20",0.08,0.08,-1.3901,0],["2026-02-21",-1.2,-1.2,-1.2843,0],["2026-02-22",-1.63,-1.63,-0.4352,0],["2026-02-23",-5,-5,-3.4212,0],["2026-02-24",-3.78,-3.78,1.2847,0],["2026-02-25",-1.16,-1.16,2.7244,0],["2026-02-26",-1.5,-1.5,-0.3512,0],["2026-02-27",-2.62,-2.62,-1.136,0],["2026-02-28",-1.82,-1.82,0.8238,0],["2026-03-01",-2.63,-2.63,-0.8199,0],["2026-03-02",-4.43,-4.43,-1.8484,0],["2026-03-03",-5.16,-5.16,-0.7708,0],["2026-03-04",-9.08,-9.08,-4.1329,0],["2026-03-05",-9.34,-9.34,-0.2825,0],["2026-03-06",-10.17,-10.17,-0.9137,0],["2026-03-07",-11.39,-11.39,-1.3654,0],["2026-03-08",-9.86,-9.86,1.7278,0],["2026-03-09",-9.65,-9.65,0.2327,0],["2026-03-10",-6.92,-6.92,3.0216,0],["2026-03-11",-7.75,-7.75,-0.8852,0],["2026-03-12",-8.65,-8.65,-0.9824,0],["2026-03-13",-10.07,-10.07,-1.549,0],["2026-03-14",-6.81,-6.81,3.6277,0],["2026-03-15",-7.84,-7.84,-1.105,0],["2026-03-16",-7.11,-7.11,0.7919,0],["2026-03-17",-6.57,-6.57,0.5743,0],["2026-03-18",-5.08,-5.08,1.5961,0],["2026-03-19",-3.55,-3.55,1.61,0],["2026-03-20",-3.9,-3.9,-0.3627,0],["2026-03-21",-1.09,-1.09,2.9311,0],["2026-03-22",3.27,3.27,4.4025,0],["2026-03-23",1.05,1.05,-2.147,0],["2026-03-24",-1.3,-1.3,-2.3304,0],["2026-03-25",-2.74,-2.74,-1.4539,0],["2026-03-26",-2,-2,0.7553,0],["2026-03-27",-2.68,-2.68,-0.6881,0],["2026-03-28",-2.23,-2.23,0.4606,0],["2026-03-29",-1.14,-1.14,1.1132,0],["2026-03-30",1.02,1.02,2.1863,0],["2026-03-31",-3.01,-3.01,-3.9857,0],["2026-04-01",-5.05,-5.05,-2.1065,0],["2026-04-02",-3.45,-3.45,1.6828,0],["2026-04-03",-7,-7,-3.6738,0],["2026-04-04",-6.15,-6.15,0.9141,0],["2026-04-05",-7.38,-7.38,-1.3117,0],["2026-04-06",-8.2,-8.2,-0.8808,0],["2026-04-07",-5.7,-5.7,2.7184,0],["2026-04-08",-8.09,-8.09,-2.5338,0],["2026-04-09",-12.35,-12.35,-4.6305,0],["2026-04-10",-13.2,-13.2,-0.975,0],["2026-04-11",-11.19,-11.19,2.3129,0],["2026-04-12",-11.46,-11.46,-0.3043,0],["2026-04-13",-8.82,-8.82,2.9861,0],["2026-04-14",-8.08,-8.08,0.8068,0],["2026-04-15",-8.78,-8.78,-0.7556,0],["2026-04-16",-8.66,-8.66,0.1247,0],["2026-04-17",-5.05,-5.05,3.9568,0],["2026-04-18",-7.13,-7.13,-2.1855,0],["2026-04-19",-4.78,-4.78,2.5233,0],["2026-04-20",-7.43,-7.43,-2.7778,0],["2026-04-21",-6.32,-6.32,1.2004,0],["2026-04-22",-2.32,-2.32,4.2672,0],["2026-04-23",-4.88,-4.88,-2.6237,0],["2026-04-24",-5.77,-5.77,-0.9322,0],["2026-04-25",-3.63,-3.63,2.2657,0],["2026-04-26",1.01,1.01,4.8138,0],["2026-04-27",-1.98,-1.98,-2.9592,0],["2026-04-28",-1.53,-1.53,0.4585,0],["2026-04-29",-1.65,-1.65,-0.1141,0],["2026-04-30",-2.07,-2.07,-0.4301,0],["2026-05-01",-2.45,-2.45,-0.3907,0],["2026-05-02",-2.08,-2.08,0.3841,0],["2026-05-03",-1.86,-1.86,0.2256,0],["2026-05-04",-1.09,-1.09,0.7754,0],["2026-05-05",-2.74,-2.74,-1.6686,0],["2026-05-06",-3.72,-3.72,-1.0043,0],["2026-05-07",0.17,0.17,4.0408,0],["2026-05-08",1.78,1.78,1.6038,0],["2026-05-09",0.53,0.53,-1.2263,0],["2026-05-10",4.12,4.12,3.5785,0],["2026-05-11",4.53,4.53,0.3929,0],["2026-05-12",7.06,7.06,2.416,0],["2026-05-13",6.86,6.86,-0.1842,0],["2026-05-14",10.22,10.22,3.1396,0],["2026-05-15",4.8,4.8,-4.9162,0],["2026-05-16",3.85,3.85,-0.9081,0],["2026-05-17",1.15,1.15,-2.5958,0],["2026-05-18",-1.07,-1.07,-2.1998,0],["2026-05-19",-1.75,-1.75,-0.6788,0],["2026-05-20",-0.48,-0.48,1.2904,0],["2026-05-21",-1.27,-1.27,-0.8012,0],["2026-05-22",0.52,0.52,1.8173,0],["2026-05-23",2.17,2.17,1.6441,0],["2026-05-24",1.52,1.52,-0.6334,0],["2026-05-25",3.65,3.65,2.0949,0],["2026-05-26",4.03,4.03,0.3675,0],["2026-05-27",4.43,4.43,0.3786,0],["2026-05-28",1.21,1.21,-3.0819,0],["2026-05-29",3.92,3.92,2.6837,0],["2026-05-30",5.19,5.19,1.2172,0],["2026-05-31",4.96,4.96,-0.2178,0],["2026-06-01",3.04,3.04,-1.826,0],["2026-06-02",2.5,2.5,-0.5236,0],["2026-06-03",6.31,6.31,3.7098,0],["2026-06-04",5.05,5.05,-1.1799,0],["2026-06-05",5.34,5.34,0.2778,0],["2026-06-06",5.62,5.62,0.2579,0],["2026-06-07",4.2,4.2,-1.3429,0],["2026-06-08",5.12,5.12,0.8822,0],["2026-06-09",5.61,5.61,0.4674,0],["2026-06-10",9.42,9.42,3.6107,0],["2026-06-11",4.5,4.5,-4.4948,0],["2026-06-12",3.59,3.59,-0.8719,0],["2026-06-13",0.09,0.09,-3.3763,0],["2026-06-14",-2.09,-2.09,-2.1779,0],["2026-06-15",1.63,1.63,3.7959,0],["2026-06-16",1.44,1.44,-0.1872,0],["2026-06-17",-0.63,-0.63,-2.0399,0],["2026-06-18",-2.6,-2.6,-1.9859,0],["2026-06-19",-0.41,-0.41,2.2502,0],["2026-06-20",0.06,0.06,0.4701,0],["2026-06-21",-3.17,-3.17,-3.2306,0],["2026-06-22",-4.81,-4.81,-1.6849,0],["2026-06-23",-1.41,-1.41,3.5689,0],["2026-06-24",0.79,0.79,2.2251,0],["2026-06-25",1.18,1.18,0.3888,0],["2026-06-26",-0.09,-0.09,-1.2501,0],["2026-06-27",2.33,2.33,2.4149,0],["2026-06-28",1.48,1.48,-0.828,0],["2026-06-29",-2.17,-2.17,-3.5941,0],["2026-06-30",-3.52,-3.52,-1.379,0],["2026-07-01",-4.84,-4.84,-1.3737,0],["2026-07-02",-5.26,-5.26,-0.4327,0],["2026-07-03",-7.74,-7.74,-2.6248,0],["2026-07-04",-10.41,-10.41,-2.8864,0],["2026-07-05",-11.79,-11.79,-1.5471,0],["2026-07-06",-9.21,-9.21,2.9298,0],["2026-07-07",-6.13,-6.13,3.3839,0],["2026-07-08",-6.19,-6.19,-0.0629,0],["2026-07-09",-7.34,-7.34,-1.2176,0],["2026-07-10",-5.25,-5.25,2.2459,0],["2026-07-11",-5.86,-5.86,-0.6394,0],["2026-07-12",-0.9,-0.9,5.2721,0],["2026-07-13",-0.56,-0.56,0.3382,0],["2026-07-14",-3.04,-3.04,-2.4924,0],["2026-07-15",-3.49,-3.49,-0.4675,0],["2026-07-16",-3.22,-3.22,0.2881,0],["2026-07-17",1.34,1.34,4.7039,0],["2026-07-18",4.27,4.27,2.8944,0],["2026-07-19",4.36,4.36,0.0905,0],["2026-07-20",2.75,2.75,-1.5434,0],["2026-07-21",0.94,0.94,-1.7687,0],["2026-07-22",-4.3,-4.3,-5.1868,0],["2026-07-23",-7.73,-7.73,-3.5866,0],["2026-07-24",-8.45,-8.45,-0.7751,0],["2026-07-25",-6.62,-6.62,1.9976,0],["2026-07-26",-7.15,-7.15,-0.5651,0],["2026-07-27",-6.35,-6.35,0.8614,0],["2026-07-28",-5.4,-5.4,1.015,0],["2026-07-29",-5.85,-5.85,-0.4858,0],["2026-07-30",-8.95,-8.95,-3.2872,0],["2026-07-31",-10.54,-10.54,-1.7424,0],["2026-08-01",-8.31,-8.31,2.487,0],["2026-08-02",-6.42,-6.42,2.0629,0],["2026-08-03",-10.68,-10.68,-4.5553,0],["2026-08-04",-11.17,-11.17,-0.5478,0],["2026-08-05",-11.7,-11.7,-0.593,0],["2026-08-06",-11.47,-11.47,0.26,0],["2026-08-07",-11.35,-11.35,0.1294,0],["2026-08-08",-12.74,-12.74,-1.5616,0],["2026-08-09",-11.37,-11.37,1.5724,0],["2026-08-10",-13.35,-13.35,-2.2397,0],["2026-08-11",-15.49,-15.49,-2.4666,0],["2026-08-12",-16.08,-16.08,-0.7046,0],["2026-08-13",-15.9,-15.9,0.2158,0],["2026-08-14",-16.92,-16.92,-1.2143,0],["2026-08-15",-14.76,-14.76,2.6022,0],["2026-08-16",-18.14,-18.14,-3.9623,0],["2026-08-17",-17.28,-17.28,1.0557,0],["2026-08-18",-18.21,-18.21,-1.135,0],["2026-08-19",-20.71,-20.71,-3.0527,0],["2026-08-20",-18.92,-18.92,2.2607,0],["2026-08-21",-18.8,-18.8,0.1511,0],["2026-08-22",-18.42,-18.42,0.4637,0],["2026-08-23",-16.7,-16.7,2.1113,0],["2026-08-24",-17.75,-17.75,-1.2667,0],["2026-08-25",-16.63,-16.63,1.3603,0],["2026-08-26",-14.68,-14.68,2.3391,0],["2026-08-27",-15.89,-15.89,-1.4174,0],["2026-08-28",-16.29,-16.29,-0.4753,0],["2026-08-29",-14.61,-14.61,2.0068,0],["2026-08-30",-14.9,-14.9,-0.33,0],["2026-08-31",-13.95,-13.95,1.1084,0],["2026-09-01",-12.45,-12.45,1.7458,0],["2026-09-02",-11.47,-11.47,1.1154,0],["2026-09-03",-8.4,-8.4,3.468,0],["2026-09-04",-6.46,-6.46,2.1169,0],["2026-09-05",-6.01,-6.01,0.4888,0],["2026-09-06",-10.36,-10.36,-4.6266,0],["2026-09-07",-10.62,-10.62,-0.297,0],["2026-09-08",-7.82,-7.82,3.1296,0],["2026-09-09",-6.69,-6.69,1.233,0],["2026-09-10",-4.73,-4.73,2.1034,0],["2026-09-11",-3.01,-3.01,1.7995,0],["2026-09-12",-4.97,-4.97,-2.016,0],["2026-09-13",-1.33,-1.33,3.8253,0],["2026-09-14",-1.29,-1.29,0.0418,0],["2026-09-15",0.37,0.37,1.6807,0],["2026-09-16",-2.94,-2.94,-3.3016,0],["2026-09-17",-3.11,-3.11,-0.1754,0],["2026-09-18",-4.43,-4.43,-1.3565,0],["2026-09-19",-5.7,-5.7,-1.3311,0],["2026-09-20",-6.52,-6.52,-0.8705,0],["2026-09-21",-5.91,-5.91,0.6584,0],["2026-09-22",-7.22,-7.22,-1.3928,0],["2026-09-23",-9.05,-9.05,-1.9737,0],["2026-09-24",-9.09,-9.09,-0.0462,0],["2026-09-25",-6.33,-6.33,3.0339,0],["2026-09-26",-6,-6,0.3578,0],["2026-09-27",-6.98,-6.98,-1.0431,0],["2026-09-28",-4.11,-4.11,3.0775,0],["2026-09-29",-1.17,-1.17,3.0684,0],["2026-09-30",-4.95,-4.95,-3.8194,0],["2026-10-01",-7.54,-7.54,-2.726,0],["2026-10-02",-2.94,-2.94,4.9748,0],["2026-10-03",-0.34,-0.34,2.6799,0],["2026-10-04",-1.12,-1.12,-0.7885,0],["2026-10-05",-4.16,-4.16,-3.0748,0],["2026-10-06",-3.99,-3.99,0.178,0],["2026-10-07",-1.91,-1.91,2.1699,0],["2026-10-08",-0.51,-0.51,1.4276,0],["2026-10-09",-0.96,-0.96,-0.4559,0],["2026-10-10",0.33,0.33,1.3013,0],["2026-10-11",0.45,0.45,0.1228,0],["2026-10-12",1.18,1.18,0.7228,0],["2026-10-13",-1.96,-1.96,-3.099,0],["2026-10-14",-0.08,-0.08,1.9217,0],["2026-10-15",-3.47,-3.47,-3.3981,0],["2026-10-16",-3.73,-3.73,-0.264,0],["2026-10-17",-5.21,-5.21,-1.5442,0],["2026-10-18",-3.65,-3.65,1.6519,0],["2026-10-19",2.36,2.36,6.2299,0],["2026-10-20",2.64,2.64,0.2765,0],["2026-10-21",0.76,0.76,-1.8265,0],["2026-10-22",3.05,3.05,2.2677,0],["2026-10-23",1.04,1.04,-1.9496,0]],"dd":[["2025-09-01",0],["2025-09-02",0],["2025-09-03",0],["2025-09-04",0],["2025-09-05",0],["2025-09-06",-0.73],["2025-09-07",0],["2025-09-08",-0.4],["2025-09-09",-0.92],["2025-09-10",0],["2025-09-11",-1.89],["2025-09-12",-2.04],["2025-09-13",-5.65],["2025-09-14",-6.73],["2025-09-15",-5.44],["2025-09-16",-3.48],["2025-09-17",-3.11],["2025-09-18",-1.29],["2025-09-19",0],["2025-09-20",0],["2025-09-21",0],["2025-09-22",0],["2025-09-23",-2.11],["2025-09-24",-1.13],["2025-09-25",-1.18],["2025-09-26",-3.1],["2025-09-27",-4.41],["2025-09-28",-5.76],["2025-09-29",-8.31],["2025-09-30",-10.39],["2025-10-01",-14.31],["2025-10-02",-17.74],["2025-10-03",-18.41],["2025-10-04",-18.86],["2025-10-05",-18.05],["2025-10-06",-17.45],["2025-10-07",-13.64],["2025-10-08",-15.95],["2025-10-09",-17.55],["2025-10-10",-18.08],["2025-10-11",-15.55],["2025-10-12",-12.51],["2025-10-13",-12.05],["2025-10-14",-11.88],["2025-10-15",-12.41],["2025-10-16",-14.27],["2025-10-17",-15.78],["2025-10-18",-18.39],["2025-10-19",-19.25],["2025-10-20",-18.21],["2025-10-21",-19.29],["2025-10-22",-19.9],["2025-10-23",-19.48],["2025-10-24",-20.92],["2025-10-25",-23.25],["2025-10-26",-22.4],["2025-10-27",-23.77],["2025-10-28",-22.08],["2025-10-29",-21.71],["2025-10-30",-26.23],["2025-10-31",-27.91],["2025-11-01",-25.58],["2025-11-02",-24.01],["2025-11-03",-24.96],["2025-11-04",-25.39],["2025-11-05",-28.29],["2025-11-06",-26.87],["2025-11-07",-30.19],["2025-11-08",-28.82],["2025-11-09",-28.6],["2025-11-10",-27.27],["2025-11-11",-26.62],["2025-11-12",-25.11],["2025-11-13",-26.41],["2025-11-14",-22.95],["2025-11-15",-20.81],["2025-11-16",-22.15],["2025-11-17",-24.74],["2025-11-18",-25.84],["2025-11-19",-24.4],["2025-11-20",-21.62],["2025-11-21",-22.48],["2025-11-22",-23.59],["2025-11-23",-24.49],["2025-11-24",-21.44],["2025-11-25",-21.21],["2025-11-26",-20.02],["2025-11-27",-23.2],["2025-11-28",-23.25],["2025-11-29",-23.57],["2025-11-30",-25.71],["2025-12-01",-23.25],["2025-12-02",-24.73],["2025-12-03",-25.91],["2025-12-04",-27.3],["2025-12-05",-26.42],["2025-12-06",-23.77],["2025-12-07",-28.03],["2025-12-08",-27.67],["2025-12-09",-28.75],["2025-12-10",-28.94],["2025-12-11",-30.56],["2025-12-12",-31.51],["2025-12-13",-35.66],["2025-12-14",-34.22],["2025-12-15",-33.82],["2025-12-16",-33.86],["2025-12-17",-36.51],["2025-12-18",-36.41],["2025-12-19",-37.55],["2025-12-20",-36.13],["2025-12-21",-37.86],["2025-12-22",-39.09],["2025-12-23",-38.46],["2025-12-24",-36.61],["2025-12-25",-36.37],["2025-12-26",-37.91],["2025-12-27",-39.45],["2025-12-28",-40.02],["2025-12-29",-39],["2025-12-30",-39.22],["2025-12-31",-38.15],["2026-01-01",-37.79],["2026-01-02",-36.5],["2026-01-03",-37.08],["2026-01-04",-37.34],["2026-01-05",-37.1],["2026-01-06",-39.01],["2026-01-07",-38.56],["2026-01-08",-38.05],["2026-01-09",-36.38],["2026-01-10",-33.5],["2026-01-11",-32.97],["2026-01-12",-32.74],["2026-01-13",-33.33],["2026-01-14",-33.93],["2026-01-15",-34.08],["2026-01-16",-35.56],["2026-01-17",-37.01],["2026-01-18",-34.99],["2026-01-19",-33.9],["2026-01-20",-33.82],["2026-01-21",-34.86],["2026-01-22",-34.88],["2026-01-23",-34.47],["2026-01-24",-34.06],["2026-01-25",-34.89],["2026-01-26",-32.07],["2026-01-27",-31.42],["2026-01-28",-28.24],["2026-01-29",-28.88],["2026-01-30",-28],["2026-01-31",-25.98],["2026-02-01",-27.07],["2026-02-02",-26.88],["2026-02-03",-26.36],["2026-02-04",-24.07],["2026-02-05",-21.25],["2026-02-06",-21.56],["2026-02-07",-22.78],["2026-02-08",-20.41],["2026-02-09",-18.51],["2026-02-10",-15.18],["2026-02-11",-16.75],["2026-02-12",-14.25],["2026-02-13",-14.63],["2026-02-14",-13.08],["2026-02-15",-12.04],["2026-02-16",-13.24],["2026-02-17",-14.17],["2026-02-18",-15.47],["2026-02-19",-17.11],["2026-02-20",-18.26],["2026-02-21",-19.31],["2026-02-22",-19.66],["2026-02-23",-22.41],["2026-02-24",-21.41],["2026-02-25",-19.27],["2026-02-26",-19.55],["2026-02-27",-20.47],["2026-02-28",-19.81],["2026-03-01",-20.47],["2026-03-02",-21.94],["2026-03-03",-22.54],["2026-03-04",-25.74],["2026-03-05",-25.95],["2026-03-06",-26.63],["2026-03-07",-27.63],["2026-03-08",-26.38],["2026-03-09",-26.21],["2026-03-10",-23.98],["2026-03-11",-24.65],["2026-03-12",-25.39],["2026-03-13",-26.55],["2026-03-14",-23.88],["2026-03-15",-24.73],["2026-03-16",-24.13],["2026-03-17",-23.69],["2026-03-18",-22.48],["2026-03-19",-21.23],["2026-03-20",-21.51],["2026-03-21",-19.21],["2026-03-22",-15.66],["2026-03-23",-17.47],["2026-03-24",-19.39],["2026-03-25",-20.56],["2026-03-26",-19.96],["2026-03-27",-20.51],["2026-03-28",-20.15],["2026-03-29",-19.26],["2026-03-30",-17.49],["2026-03-31",-20.78],["2026-04-01",-22.45],["2026-04-02",-21.15],["2026-04-03",-24.04],["2026-04-04",-23.35],["2026-04-05",-24.35],["2026-04-06",-25.02],["2026-04-07",-22.98],["2026-04-08",-24.93],["2026-04-09",-28.41],["2026-04-10",-29.11],["2026-04-11",-27.47],["2026-04-12",-27.69],["2026-04-13",-25.53],["2026-04-14",-24.93],["2026-04-15",-25.5],["2026-04-16",-25.4],["2026-04-17",-22.45],["2026-04-18",-24.15],["2026-04-19",-22.23],["2026-04-20",-24.39],["2026-04-21",-23.48],["2026-04-22",-20.22],["2026-04-23",-22.31],["2026-04-24",-23.04],["2026-04-25",-21.29],["2026-04-26",-17.5],["2026-04-27",-19.95],["2026-04-28",-19.58],["2026-04-29",-19.67],["2026-04-30",-20.02],["2026-05-01",-20.33],["2026-05-02",-20.02],["2026-05-03",-19.84],["2026-05-04",-19.22],["2026-05-05",-20.57],["2026-05-06",-21.37],["2026-05-07",-18.19],["2026-05-08",-16.88],["2026-05-09",-17.9],["2026-05-10",-14.96],["2026-05-11",-14.62],["2026-05-12",-12.56],["2026-05-13",-12.72],["2026-05-14",-9.98],["2026-05-15",-14.41],["2026-05-16",-15.18],["2026-05-17",-17.39],["2026-05-18",-19.2],["2026-05-19",-19.75],["2026-05-20",-18.72],["2026-05-21",-19.37],["2026-05-22",-17.9],["2026-05-23",-16.55],["2026-05-24",-17.08],["2026-05-25",-15.34],["2026-05-26",-15.03],["2026-05-27",-14.71],["2026-05-28",-17.34],["2026-05-29",-15.12],["2026-05-30",-14.09],["2026-05-31",-14.27],["2026-06-01",-15.84],["2026-06-02",-16.28],["2026-06-03",-13.17],["2026-06-04",-14.2],["2026-06-05",-13.96],["2026-06-06",-13.74],["2026-06-07",-14.9],["2026-06-08",-14.15],["2026-06-09",-13.75],["2026-06-10",-10.63],["2026-06-11",-14.65],["2026-06-12",-15.39],["2026-06-13",-18.25],["2026-06-14",-20.03],["2026-06-15",-16.99],["2026-06-16",-17.15],["2026-06-17",-18.84],["2026-06-18",-20.45],["2026-06-19",-18.66],["2026-06-20",-18.28],["2026-06-21",-20.92],["2026-06-22",-22.25],["2026-06-23",-19.48],["2026-06-24",-17.68],["2026-06-25",-17.36],["2026-06-26",-18.4],["2026-06-27",-16.43],["2026-06-28",-17.12],["2026-06-29",-20.1],["2026-06-30",-21.2],["2026-07-01",-22.28],["2026-07-02",-22.62],["2026-07-03",-24.65],["2026-07-04",-26.82],["2026-07-05",-27.96],["2026-07-06",-25.85],["2026-07-07",-23.34],["2026-07-08",-23.38],["2026-07-09",-24.32],["2026-07-10",-22.62],["2026-07-11",-23.11],["2026-07-12",-19.06],["2026-07-13",-18.79],["2026-07-14",-20.81],["2026-07-15",-21.18],["2026-07-16",-20.95],["2026-07-17",-17.23],["2026-07-18",-14.84],["2026-07-19",-14.76],["2026-07-20",-16.08],["2026-07-21",-17.56],["2026-07-22",-21.84],["2026-07-23",-24.64],["2026-07-24",-25.22],["2026-07-25",-23.73],["2026-07-26",-24.16],["2026-07-27",-23.51],["2026-07-28",-22.73],["2026-07-29",-23.11],["2026-07-30",-25.64],["2026-07-31",-26.93],["2026-08-01",-25.11],["2026-08-02",-23.57],["2026-08-03",-27.05],["2026-08-04",-27.45],["2026-08-05",-27.88],["2026-08-06",-27.69],["2026-08-07",-27.6],["2026-08-08",-28.73],["2026-08-09",-27.61],["2026-08-10",-29.23],["2026-08-11",-30.98],["2026-08-12",-31.46],["2026-08-13",-31.31],["2026-08-14",-32.15],["2026-08-15",-30.38],["2026-08-16",-33.14],["2026-08-17",-32.44],["2026-08-18",-33.2],["2026-08-19",-35.24],["2026-08-20",-33.78],["2026-08-21",-33.68],["2026-08-22",-33.37],["2026-08-23",-31.96],["2026-08-24",-32.83],["2026-08-25",-31.91],["2026-08-26",-30.32],["2026-08-27",-31.31],["2026-08-28",-31.63],["2026-08-29",-30.26],["2026-08-30",-30.49],["2026-08-31",-29.72],["2026-09-01",-28.49],["2026-09-02",-27.7],["2026-09-03",-25.19],["2026-09-04",-23.61],["2026-09-05",-23.23],["2026-09-06",-26.78],["2026-09-07",-27],["2026-09-08",-24.72],["2026-09-09",-23.79],["2026-09-10",-22.19],["2026-09-11",-20.78],["2026-09-12",-22.38],["2026-09-13",-19.41],["2026-09-14",-19.38],["2026-09-15",-18.02],["2026-09-16",-20.73],["2026-09-17",-20.87],["2026-09-18",-21.94],["2026-09-19",-22.98],["2026-09-20",-23.65],["2026-09-21",-23.15],["2026-09-22",-24.22],["2026-09-23",-25.72],["2026-09-24",-25.75],["2026-09-25",-23.5],["2026-09-26",-23.22],["2026-09-27",-24.02],["2026-09-28",-21.69],["2026-09-29",-19.28],["2026-09-30",-22.37],["2026-10-01",-24.48],["2026-10-02",-20.73],["2026-10-03",-18.6],["2026-10-04",-19.24],["2026-10-05",-21.73],["2026-10-06",-21.59],["2026-10-07",-19.89],["2026-10-08",-18.74],["2026-10-09",-19.11],["2026-10-10",-18.06],["2026-10-11",-17.96],["2026-10-12",-17.37],["2026-10-13",-19.93],["2026-10-14",-18.39],["2026-10-15",-21.16],["2026-10-16",-21.37],["2026-10-17",-22.58],["2026-10-18",-21.3],["2026-10-19",-16.4],["2026-10-20",-16.17],["2026-10-21",-17.7],["2026-10-22",-15.84],["2026-10-23",-17.48]],"ctb":[{"k":"BTC","n":"비트코인","v":198704.30958,"ex":198704.30958,"ev":false,"p":10.5,"e":2600000},{"k":"DEPOSIT","n":"예수금","v":0,"ex":0,"ev":false,"p":0,"e":200000},{"k":"ETH","n":"이더리움","v":-84922.39467,"ex":-84922.39467,"ev":false,"p":-8.7,"e":1200000}]},"avgValue":78101834.50135233,"scopes":[{"c":"all","l":"전체","ev":100000000,"r":10.83,"basis":"total","r3":11.28,"note":null,"cost":74231177.2354,"bev":81461200},{"c":"ISA","l":"ISA","ev":18000000,"r":19.94,"basis":"total","r3":21.37,"note":null,"cost":14707473,"bev":16925445},{"c":"BROKERAGE","l":"위탁","ev":25000000,"r":17.96,"basis":"total","r3":17.99,"note":null,"cost":19759923.235400002,"bev":22571436},{"c":"PENSION_SAVINGS","l":"연금저축","ev":17000000,"r":14.44,"basis":"total","r3":14.29,"note":null,"cost":14536069,"bev":16164670},{"c":"RETIREMENT","l":"퇴직연금","ev":20000001,"r":-0.64,"basis":"price","r3":1.38,"note":"분배금이 기준가에 재투자","cost":19990182,"bev":20000001},{"c":"CRYPTO","l":"가상자산","ev":4000000,"r":1.04,"basis":"price","r3":3.58,"note":null,"cost":3542913,"bev":3800000}],"cashShare":0.15999998999999998,"held":["SMPL00000003","SMPL00000002","CMA","069500","INSTALLMENT_SAVINGS","360750","005930","NVDA","HOUSING_SUBSCRIPTION","379800","AAPL","133690","000660","MSFT","BTC","VOO","148070","GOLD","305080","379810","458730","SMPL00000001","329200","035420","DEPOSIT","TSLA","ETH","279530","DEPOSIT_USD","035720","132030","261240"],"mk":[{"k":"KOSPI","p":23.75},{"k":"KOSDAQ","p":15.4},{"k":"SPX","p":6.91},{"k":"COMP","p":10.42}]};
+const Q = new URLSearchParams(location.search);
+const $ = (s) => document.querySelector(s);
+const NS = "http://www.w3.org/2000/svg";
+const M = "−";
+const nf = new Intl.NumberFormat("ko-KR");
+const sgn = (v) => (v > 0 ? "+" : v < 0 ? M : "");
+const won = (v) => nf.format(Math.round(Math.abs(v)));
+const wonS = (v) => sgn(Math.round(v)) + won(v) + "원";
+const man1 = (v) => { const a = Math.abs(v); return a >= 1e8 ? sgn(v) + (a / 1e8).toFixed(1) + "억" : sgn(v) + (a / 1e4).toFixed(1) + "만"; };
+const man0 = (v) => { const a = Math.abs(v); return a >= 1e8 ? sgn(v) + (a / 1e8).toFixed(1) + "억" : sgn(v) + nf.format(Math.round(a / 1e4)) + "만"; };
+const manU = (v) => (Math.abs(v) >= 1e8 ? (Math.abs(v) / 1e8).toFixed(1) + "억" : nf.format(Math.round(Math.abs(v) / 1e3) / 10) + "만"); // 부호 없는 금액(원금·매수·목표): 9,153.9만 · 600만
+const pct = (v, d = 2) => sgn(+v.toFixed(d)) + Math.abs(v).toFixed(d) + "%";
+const dir = (v) => (v > 0 ? "up" : v < 0 ? "dn" : "flat");
+const tri = (v) => (v > 0 ? "▲" : v < 0 ? "▼" : "");
+const delta = (v, txt) => `<b class="d ${dir(v)} n"><span class="g" aria-hidden="true">${tri(v)}</span>${txt}</b>`;
+const md = (d) => `${d.slice(5, 7)}/${d.slice(8, 10)}`; // 13 §4 날짜 MM/DD
+const BAD = "✖︎";
+const chevR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const chevU = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
+const chevD = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const svg = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const ST = Q.get("state") || "";
+const STATE_OK = true; // 성과 기본 = 샘플 실제 상태(재산정 칩은 ?state=recalc 에서 더한다) // 기본 = '주의 예시'(footer 칩·흐름 배지를 보이기 위한 예시값)
+// 상태 변형(v2 리뷰 M6, 04 §2.6·§2.9·W1a) — 데이터 변형은 그리기 전에 적용
+if (ST === "tm-empty") DATA.movers.forEach((r) => { r.k = 0; r.p = 0; });
+if (ST === "tm-oneside") DATA.movers = DATA.movers.filter((r) => r.k > 0);
+if (ST === "tm-clamp") { DATA.movers.forEach((r) => { if (r.k < 0) { r.k *= 0.15; } }); DATA.movers.filter((r) => r.k > 0).slice(-3).forEach((r) => { r.k = 0; r.p = 0.01; }); }
+
+/* ── 툴팁 한 벌(호버·키보드 공용) ── */
+const tipEl = $("#tip"), live = $("#live");
+const tipHTML = (t, rows, note) => `<div class="tip-d">${t}</div>${rows.map(([k, v]) => `<div class="tip-r"><span>${k}</span><span>${v}</span></div>`).join("")}${note ? `<div class="tip-n">${note}</div>` : ""}`;
+function tipAt(html, x, y) {
+  tipEl.innerHTML = html; tipEl.hidden = false;
+  const r = tipEl.getBoundingClientRect();
+  let L = x + 14, T = y + 14;
+  if (L + r.width > innerWidth - 8) L = x - 14 - r.width;
+  if (T + r.height > innerHeight - 40) T = y - 14 - r.height;
+  tipEl.style.left = Math.max(8, L) + "px"; tipEl.style.top = Math.max(8, T) + "px";
+}
+const tipHide = () => { tipEl.hidden = true; tipEl.classList.remove("nm"); };
+/** 그래프 호스트 키보드: ←/→·↑/↓ 이동, Esc 닫기. show(i) 는 {html, x, y, say} 반환 */
+function keyNav(host, n, show, clear) {
+  let i = -1;
+  const go = (k) => { i = (k + n) % n; const s = show(i); tipAt(s.html, s.x, s.y); live.textContent = s.say || ""; };
+  host.onkeydown = (e) => {
+    if (["ArrowRight", "ArrowDown"].includes(e.key)) { go(i + 1); e.preventDefault(); }
+    else if (["ArrowLeft", "ArrowUp"].includes(e.key)) { go(i - 1); e.preventDefault(); }
+    else if (e.key === "Escape") { tipHide(); clear && clear(); }
+  };
+  host.onfocus = () => { if (host.matches(":focus-visible")) go(Math.max(i, 0)); };
+  host.onblur = () => { tipHide(); clear && clear(); };
+}
+document.addEventListener("scroll", tipHide, true);
+
+/* ── 셸: 패널·레일 ── */
+const ICON = {
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9"/>',
+  hold: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
+  perf: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  flows: '<path d="M4 7.5h13a3 3 0 0 1 3 3V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7.5 15 4l1.5 3.5"/><path d="M16 14h1.5"/>', // 신규: 입출금(지갑)
+  trades: '<path d="M7 20V4M3 8l4-4 4 4"/><path d="M17 4v16M13 16l4 4 4-4"/>',
+  div: '<path d="M12 2.5v8M8.5 7 12 10.5 15.5 7"/><circle cx="12" cy="16.5" r="5"/><path d="M12 14.5v4"/>',
+  conc: '<path d="M11 4.05A8 8 0 1 0 19.95 13H11z"/><path d="M14 2.6A7 7 0 0 1 21.4 10H14z"/>', // 신규: 쏠림 점검(한 조각이 튀어나온 원)
+  alloc: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  target: '<circle cx="11" cy="13" r="7.5"/><circle cx="11" cy="13" r="3.5"/><path d="M11 13 19 5M16 5h3v3"/>', // 신규: 목표 설정(과녁+화살)
+  contrib: '<ellipse cx="9" cy="6" rx="6" ry="2.5"/><path d="M3 6v4.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6"/><path d="M3 10.5V15c0 1.4 2.7 2.5 6 2.5"/><path d="M18 13.5v7M14.5 17h7"/>', // 신규: 납입(동전 더미 + 더하기)
+  rebal: '<path d="M12 4v16M8 20h8"/><path d="M5 7.5h14"/><path d="M5 7.5 2.5 13a2.5 2.5 0 0 0 5 0z"/><path d="M19 7.5 16.5 13a2.5 2.5 0 0 0 5 0z"/>', // 신규: 리밸런싱(저울)
+  manual: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/><path d="M13 20h7"/>', // 신규: 수기 입력(연필+줄)
+  lineage: '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h2.5a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3H17M7 18h2.5a3 3 0 0 0 3-3v0a3 3 0 0 1 3-3"/>', // 신규: 흐름(노드 연결)
+};
+const NAV = [
+  ["개요", [["home", "홈"]]],
+  ["포트폴리오", [["hold", "보유"], ["perf", "성과", 1], ["flows", "입출금"], ["trades", "매매"], ["div", "배당"], ["conc", "쏠림 점검"]]],
+  ["계획", [["alloc", "목표 대비", 0, "warn"], ["target", "목표 설정"], ["contrib", "납입"], ["rebal", "리밸런싱"]]],
+  ["데이터", [["manual", "수기 입력"], ["lineage", "흐름", 0, "bad"]]],
+];
+function drawNav() {
+  const failN = STATE_OK ? 0 : 1;
+  const out = [];
+  for (const [g, items] of NAV) {
+    out.push(`<div class="grp">${g}</div>`);
+    for (const [ic, label, cur, b] of items) {
+      const n = b === "warn" ? DATA.outScopes : b === "bad" ? failN : 0;
+      const glyph = b === "warn" ? "◆" : BAD;
+      const bt = n ? `${b === "warn" ? "범위 밖" : "실패"} ${n}` : "";
+      out.push(`<a class="nav" href="#"${cur ? ' aria-current="page"' : ""} data-tip="${label}${bt ? ` · ${glyph} ${bt}` : ""}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[ic]}</svg><span class="lbl">${label}</span>${n ? `<span class="badge ${b}"><span class="g" aria-hidden="true">${glyph}</span><span class="n" aria-hidden="true">${n}</span><span class="sr">${bt}</span></span><span class="dot ${b} g" aria-hidden="true">${glyph}</span>` : ""}</a>`);
+    }
+  }
+  $("#nav").innerHTML = out.join("");
+}
+const app = $("#app");
+let userRail = Q.has("rail");
+function applyRail() {
+  const auto = innerWidth < 1410;
+  app.classList.toggle("rail", auto || userRail);
+  if (!auto) app.classList.remove("over");
+  const open = !app.classList.contains("rail") || app.classList.contains("over");
+  $("#railBtn").setAttribute("aria-expanded", open);
+  $("#railBtn").setAttribute("aria-label", open ? "패널 접기" : "패널 펼치기");
+  $("#railBtn").innerHTML = open
+    ? '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16"/><path d="M20 12H9M13 8l-4 4 4 4"/></svg>'
+    : '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4v16"/><path d="M4 12h11M11 8l4 4-4 4"/></svg>';
+}
+$("#railBtn").onclick = () => {
+  if (innerWidth < 1410) app.classList.toggle("over"); else userRail = !userRail;
+  applyRail(); drawAll();
+};
+app.addEventListener("click", (e) => { if (app.classList.contains("over") && !e.target.closest(".side")) { app.classList.remove("over"); applyRail(); } });
+// 레일 이름 툴팁(같은 tooltip 토큰). 펼친 패널에서는 이름이 보이므로 띄우지 않는다
+// UI 아이콘은 300ms 지연(11-hover §2.4). 데이터 마크는 0ms
+let railT, railEl = null;
+document.addEventListener("mouseover", (e) => {
+  const t = e.target.closest(".side [data-tip]");
+  if (t === railEl) return;
+  clearTimeout(railT); railEl = t;
+  if (!t || !app.classList.contains("rail") || app.classList.contains("over")) return;
+  railT = setTimeout(() => { const r = t.getBoundingClientRect(); tipEl.classList.remove("w", "hov"); tipEl.classList.add("nm"); tipAt(`<div class="tip-d" style="margin:0">${t.dataset.tip}</div>`, r.right - 6, r.top - 6); }, 300);
+  t.addEventListener("mouseleave", () => { clearTimeout(railT); railEl = null; tipHide(); }, { once: true });
+});
+document.addEventListener("focusin", (e) => {
+  const t = e.target.closest(".side [data-tip]");
+  if (t && app.classList.contains("rail") && !app.classList.contains("over")) { const r = t.getBoundingClientRect(); tipEl.classList.remove("w", "hov"); tipEl.classList.add("nm"); tipAt(`<div class="tip-d" style="margin:0">${t.dataset.tip}</div>`, r.right - 6, r.top - 6); }
+});
+
+/* ── 헤더 · 기간 공통 세트(홈 기본 1개월) ── */
+function pills(host, items, cur, on) {
+  host.innerHTML = items.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${k === cur}">${l}</button>`).join("");
+  host.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; host.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); on && on(b.dataset.k); };
+}
+const PERIODS = [["1w", "1주"], ["1m", "1개월"], ["3m", "3개월"], ["ytd", "올해"], ["6m", "6개월"], ["1y", "1년"], ["all", "전체"], ["custom", "직접"]];
+
+/* ── footer · O4 ── */
+function drawFoot() {
+  $("#agg").textContent = `집계 ${md(DATA.asOf)} ${DATA.loadedAt.slice(11, 16)}`;
+  const fl = $("#fl");
+  if (STATE_OK) {
+    fl.innerHTML = `<span class="g ok" aria-hidden="true">●</span>이상 없음${chevU}`;
+    $("#fc").innerHTML = "";
+  } else {
+    fl.innerHTML = `<span class="g part" aria-hidden="true">◐</span>주의 2${chevU}`;
+    $("#fc").innerHTML = `<button type="button" class="chip part" data-row="환율"><span class="g" aria-hidden="true">◐</span>환율 지연 1일</button><button type="button" class="chip bad" data-row="수집 흐름"><span class="g" aria-hidden="true">${BAD}</span>실패 1</button>`;
+    $("#fc").onclick = (e) => { const c = e.target.closest(".chip"); if (!c) return; if ($("#o4").hidden) fl.onclick(); $("#o4").querySelectorAll(".row").forEach((r) => r.classList.toggle("hit", r.firstElementChild.textContent === c.dataset.row)); };
+  }
+  const o4 = $("#o4");
+  const rows = [
+    ["기준일", `${md(DATA.asOf)} (금) 종가`],
+    ["가격", `<span class="g ok">●</span>정상 · ${md(DATA.asOf)}`],
+    ["배당", `<span class="g ok">●</span>정상 · ${md(DATA.asOf)}`],
+    ["환율", STATE_OK ? `<span class="g ok">●</span>정상` : `<span class="g part">◐</span>지연 1일 · 해외 2종목`],
+    ["수집 흐름", STATE_OK ? `<span class="g ok">●</span>37 정상 · ○ 수동 3` : `<span class="g bad">${BAD}</span>실패 1 · 데이터 › 흐름`],
+    ["적재", `${md(DATA.asOf)} ${DATA.loadedAt.slice(11, 16)} · 39행`],
+  ];
+  o4.innerHTML = `<h3>데이터 상태</h3><dl style="margin:0">${rows.map(([k, v]) => `<div class="row"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+  fl.onclick = () => {
+    const open = o4.hidden;
+    if (open) { $("#o3").hidden = true; $("#setBtn").setAttribute("aria-expanded", false); }
+    o4.hidden = !open; fl.setAttribute("aria-expanded", open);
+    if (open) { const r = fl.getBoundingClientRect(); o4.style.left = r.left + "px"; o4.style.bottom = innerHeight - r.top + 6 + "px"; o4.style.top = "auto"; }
+  };
+}
+/* O3 표시 설정 */
+const html = document.documentElement;
+// 테마: system(기기 따르기, 기본) · light · dark. CSS 는 data-theme=light|dark 만 보므로 system 은 OS 값으로 풀어 넣는다
+const mq = matchMedia("(prefers-color-scheme: dark)");
+let themePref = "system";
+function setTheme(t) { themePref = t; html.dataset.themePref = t; html.dataset.theme = t === "system" ? (mq.matches ? "dark" : "light") : t; }
+mq.addEventListener("change", () => { if (themePref === "system") setTheme("system"); });
+function setSign(s) { html.dataset.sign = s; }
+$("#setBtn").onclick = (e) => {
+  e.stopPropagation();
+  const o3 = $("#o3"), open = o3.hidden; o3.hidden = !open; $("#setBtn").setAttribute("aria-expanded", open);
+  if (open) { $("#o4").hidden = true; $("#fl").setAttribute("aria-expanded", false); }
+  if (open) { const r = $("#setBtn").getBoundingClientRect(); o3.style.left = r.right + 8 + "px"; o3.style.top = "auto"; o3.style.bottom = innerHeight - r.bottom + "px"; }
+};
+document.addEventListener("click", (e) => { if (!e.target.closest("#o3,#setBtn")) { $("#o3").hidden = true; $("#setBtn").setAttribute("aria-expanded", false); } });
+
+
+/* ══ 성과 본문 ══ */
+tipEl.classList.add("v2");
+const SC = ST === "scope"; // 묶음 선택 예시(가상자산)
+const V = SC ? DATA.sc : DATA.all; // 화면 데이터 한 벌
+const S = V.sum;
+const INV = ST === "invested", CPI = ST === "cpi", REC = ST === "recalc";
+const P1M = Q.get("p") === "1m";
+const period = P1M ? "1개월" : "전체";
+// 날짜: 기간이 해를 넘으면 모두 YY.MM.DD, 아니면 MM/DD (03 §5-4)
+const CROSS = V.ret[0][0].slice(0, 4) !== V.ret.at(-1)[0].slice(0, 4);
+const ymd = (d) => `${d.slice(2, 4)}.${d.slice(5, 7)}.${d.slice(8, 10)}`;
+const fd = (d) => (CROSS ? ymd(d) : md(d));
+const span = `${ymd(V.ret[0][0])}–${ymd(V.ret.at(-1)[0])}`;
+const manE = (v) => (Math.abs(v) >= 1e8 && Math.abs(v) % 1e8 < 5e6 ? Math.round(Math.abs(v) / 1e8) + "억" : manU(v)); // 평가금 보조 글자: 1억 · 1.2억 · 8,400만
+const m1z = (v) => (Math.round(v / 1e3) === 0 ? "0" : man1(v)); // 만 단위 소수 1자리로 0이면 부호 없는 0
+const pp = (v) => `${sgn(+v.toFixed(2))}${Math.abs(v).toFixed(2)}%p`;
+const big = (v, cls) => `<span class="g ${dir(v)}" aria-hidden="true">${tri(v)}</span><b class="${dir(v)}">${pct(v).replace("%", "")}</b><span class="u">%</span>`;
+
+/* ── [시안] 합성 상태: 재산정 · 투자 수익률 집계 후 · CPI 수집 후 (샘플 픽스처로는 생기지 않는다) ── */
+const R = V.ret.map((p) => ({ d: p[0], main: S.basis === "total" ? p[1] : p[2], px: p[2], dr: p[3], ev: p[4] }));
+if (REC) { // 2026년 안에서 일간 변동이 가장 큰 두 날을 재산정 날로 표시
+  const c = R.filter((p) => p.d >= "2026-01-01" && p.dr != null).sort((a, b) => Math.abs(b.dr) - Math.abs(a.dr)).slice(0, 2);
+  c.forEach((p) => (p.ev = 1));
+}
+const EV = R.filter((p) => p.ev);
+let ex = null, exEnd = S.exR1;
+if (EV.length) { let idx = 100; ex = R.map((p, i) => { if (i && p.dr != null && !p.ev) idx *= 1 + p.dr / 100; return idx - 100; }); // 현행 계산(가격 기준) 그대로
+  exEnd = ((1 + S.r1 / 100) / EV.reduce((a, p) => a * (1 + p.dr / 100), 1) - 1) * 100; } // 띠 값: 총자산 수익률에서 재산정 날 몫을 뺀 값(서버 twr_total_ex_events_pct 자리)
+const R2 = 12.9; // [시안] 투자 수익률 예시 끝값
+const inv = INV && !SC ? R.map((p) => p.main * (R2 / S.r1)) : null;
+const PI = 2.6; // [시안] 물가 상승률 예시(CPI 2026-09 기준)
+const cpiOn = CPI && !SC && !P1M;
+const cpi = cpiOn ? R.map((p, i) => ((1 + PI / 100) ** (i / (R.length - 1)) - 1) * 100) : null;
+const cashSh = Math.round(DATA.cashShare * 100);
+const RC = (S.r1 * 1 - (1 - DATA.cashShare) * R2) / DATA.cashShare; // [시안] 현금성 몫 수익률(총자산은 투자 몫과 현금성 몫의 가중 합)
+
+/* ── 툴팁 4단 (03 §4-2) ── */
+const tH = (t, chip) => `<div class="t-h"><span>${t}</span>${chip ? `<span class="t-chip">${chip}</span>` : ""}</div>`;
+const tV = (main, side, cls = "") => `<div class="t-hero"><b class="${cls}">${main}</b>${side ? `<span class="${cls}">${side}</span>` : ""}</div>`;
+const tR = (k, viz, v, cls = "") => `<div class="t-row ${cls}"><span>${k}</span>${viz || "<span></span>"}<span class="n">${v}</span></div>`;
+const tM = (f, color) => `<span class="t-m"><i style="width:${Math.max(2, Math.min(100, f * 100)).toFixed(1)}%;background:${color}"></i></span>`;
+const tDv = (v, mx) => { const w = Math.min(50, (Math.abs(v) / mx) * 50); return `<span class="t-dv"><i style="${v >= 0 ? `left:50%` : `right:50%`};width:${Math.max(1, w)}%;background:var(--bar-${v >= 0 ? "rise" : "fall"})"></i></span>`; };
+const tN = (n) => (n ? `<div class="t-n">${n}</div>` : "");
+const showTip = (html, wide) => { tipEl.innerHTML = html; tipEl.hidden = false; tipEl.classList.toggle("w", !!wide); return tipEl.getBoundingClientRect(); };
+const place = (L, T, t) => { tipEl.style.left = Math.max(8, Math.min(L, innerWidth - 8 - t.width)) + "px"; tipEl.style.top = Math.max(8, Math.min(T, innerHeight - 40 - t.height)) + "px"; };
+const tipBelow = (html, r, wide) => { const t = showTip(html, wide); let T = r.bottom + 6; if (T + t.height > innerHeight - 40) T = r.top - 6 - t.height; place(r.left, T, t); };
+const tipBeside = (html, r, wide) => { const t = showTip(html, wide); let L = r.right + 8; if (L + t.width > innerWidth - 8) L = r.left - 8 - t.width; place(L, r.top, t); };
+const tipCur = (html, x, y) => { showTip(html); tipAt(html, x, y); };
+let linked = [];
+function link(el, cue) { if (!el) return; el.classList.add("hv-link"); linked.push(el); if (cue) { const c = document.createElement("span"); c.className = "hv-cue"; c.textContent = cue; el.appendChild(c); } }
+function unlink() { linked.forEach((e) => { e.classList.remove("hv-link"); e.querySelectorAll(":scope > .hv-cue").forEach((c) => c.remove()); }); linked = []; }
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { tipHide(); unlink(); } });
+/** 다항목 호스트: ←/→·↑/↓ · Home/End · Esc, 포커스만으로 첫 항목 */
+function keyNav2(host, n, go, clear) {
+  let i = -1;
+  const mv = (k) => { i = (k + n) % n; go(i); };
+  host.onkeydown = (e) => {
+    if (["ArrowRight", "ArrowDown"].includes(e.key)) { mv(i + 1); e.preventDefault(); }
+    else if (["ArrowLeft", "ArrowUp"].includes(e.key)) { mv(i - 1); e.preventDefault(); }
+    else if (e.key === "Home" || e.key === "End") { e.preventDefault(); if (n > 1) mv(e.key === "Home" ? 0 : n - 1); }
+    else if (e.key === "Escape") { tipHide(); clear(); }
+  };
+  host.setAttribute("aria-describedby", "tip");
+  host.onfocus = () => mv(Math.max(i, 0));
+  host.onblur = () => { tipHide(); clear(); };
+}
+/** 단일 항목(KPI 값): hover·focus 0ms, Esc */
+function single(el, open, say, onLink) {
+  el.tabIndex = 0; el.classList.add("host"); el.setAttribute("aria-describedby", "tip");
+  const sh = () => { unlink(); open(); onLink && onLink(); if (say) live.textContent = say; };
+  const off = () => { tipHide(); unlink(); };
+  el.onmouseenter = sh; el.onmouseleave = off; el.onfocus = sh; el.onblur = off;
+  el.onkeydown = (e) => { if (e.key === "Escape") off(); if (e.key === "Home" || e.key === "End") e.preventDefault(); };
+}
+/** UI 요소(용어 툴팁·footer 칩): 300ms 진입 · 150ms 유예 */
+let uiIn, uiOut;
+tipEl.addEventListener("mouseenter", () => clearTimeout(uiOut));
+tipEl.addEventListener("mouseleave", () => { if (tipEl.classList.contains("hov")) uiClose(); });
+function uiClose() { uiOut = setTimeout(() => { tipHide(); tipEl.classList.remove("hov"); unlink(); }, 150); }
+function uiHover(el, open) {
+  const go = () => { clearTimeout(uiOut); tipEl.classList.add("hov"); unlink(); open(); };
+  el.addEventListener("mouseenter", () => { clearTimeout(uiIn); uiIn = setTimeout(go, 300); });
+  el.addEventListener("mouseleave", () => { clearTimeout(uiIn); uiClose(); });
+  el.addEventListener("focus", () => { if (el.matches(":focus-visible")) go(); });
+  el.addEventListener("blur", () => { clearTimeout(uiIn); tipHide(); tipEl.classList.remove("hov"); unlink(); });
+}
+
+/* ── 용어 툴팁 문안 (03 §5-5) ── */
+const GL = {
+  r1: ["총자산 수익률", "현금·예적금까지 포함한 전체 자산의 기간 수익률(시간가중). 입출금의 시점과 금액 영향을 뺀다. 청약·적금 이자는 0%로 집계된다.", "물가 지수는 수집 전이라 실질 수익률을 표시하지 않는다."],
+  op: ["운용 수익률", "고른 묶음 하나의 기간 수익률(시간가중). 총자산 수익률과 같은 방식이다."],
+  r2: ["투자 수익률", "현금성 묶음(CMA·금현물·청약·적금)을 뺀 투자 계좌의 운용 수익률. 지수는 배당·환율을 뺀 가격지수라 직접 비교하면 내 쪽이 약간 유리하다."],
+  r3: ["내 돈 수익률", "입금 시점과 금액까지 반영한 수익률(금액가중). 돈을 넣은 뒤 오르면 총자산 수익률보다 높다."],
+  dd: ["하락 폭", "기간 중 가장 높았던 평가 지수 대비 떨어진 비율. 입출금 영향은 빼고, 가격 기준이다."],
+};
+const infoBtn = (k) => `<button type="button" class="it" data-gl="${k}" aria-label="${GL[k][0]} 설명"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>`;
+function bindInfo(root) { root.querySelectorAll(".it").forEach((b) => { const [t, d, last] = GL[b.dataset.gl]; uiHover(b, () => tipBelow(tH(t) + `<div class="t-n" style="border:0;margin:0;padding:0">${d}</div>` + (last && !cpiOn ? tN(last) : ""), b.getBoundingClientRect())); }); }
+
+/* ── r1 KPI 3칸 ── */
+function kpiCell(id, glk, label, valHTML, tail, aux, aria) {
+  const el = $("#" + id);
+  el.innerHTML = `<div class="ch"><span class="kl" id="${id}L">${label}</span><span class="tag">${period}</span>${infoBtn(glk)}</div>
+    <div class="kv" id="${id}V">${valHTML}</div><div class="kt">${tail || ""}</div><div class="ka">${aux || ""}</div>`;
+  el.setAttribute("role", "group"); el.setAttribute("aria-label", aria);
+  bindInfo(el);
+  return $("#" + id + "V");
+}
+function drawKpis() {
+  const total = S.basis === "total";
+  const r1 = total ? S.r1 : S.r1p;
+  const tail1 = total ? `가격·환 ${pp(S.price)} · 배당 ${pp(S.divp)}` : "가격 기준";
+  let aux1 = "";
+  if (CPI && !SC) aux1 = P1M ? "물가 비교는 3개월 이상" : `실질 ${pct(((1 + r1 / 100) / (1 + PI / 100) - 1) * 100)} · 물가 ${sgn(PI)}${PI.toFixed(1)}% (CPI 2026-09 기준)`;
+  const l1 = SC ? "운용 수익률" : "총자산 수익률";
+  const v1 = kpiCell("k1", SC ? "op" : "r1", l1, big(r1), tail1, aux1, `${l1} ${period} ${pct(r1)}, ${total ? `가격·환 ${pp(S.price)}, 배당 ${pp(S.divp)}` : "가격 기준"}`);
+  const k1html = () => {
+    const a = Math.abs(S.price) + Math.abs(S.divp);
+    const comp = total ? `<div class="t-comp"><i style="flex:${Math.abs(S.price) / a};background:var(--bar-${S.price >= 0 ? "rise" : "fall"})"></i><i style="flex:${Math.abs(S.divp) / a};background:var(--bar-${S.divp >= 0 ? "rise" : "fall"});opacity:.55"></i></div>` : "";
+    return tH(l1, period) + tV(`${tri(r1)} ${pct(r1)}`, "", dir(r1)) + comp
+      + (total ? tR("가격·환", "", pp(S.price)) + tR("배당", "", pp(S.divp)) : "")
+      + (aux1 && !P1M ? tR("실질", "", pct(((1 + r1 / 100) / (1 + PI / 100) - 1) * 100)) : "")
+      + tN(total ? "청약·적금 이자는 0%로 집계된다." : "배당 기록이 없는 묶음이라 가격 기준이다.");
+  };
+  single(v1, () => tipBelow(k1html(), $("#k1").getBoundingClientRect()), `${l1} ${pct(r1)}`, () => link($("#causes"), `${SC ? "운용" : "총자산"} 수익률의 금액 분해`));
+
+  // ② all: 투자 수익률(집계 전에는 준비 중) · 묶음: 하락 폭
+  if (SC) {
+    const v2 = kpiCell("k2", "dd", "하락 폭", `<b class="n" style="color:var(--ink)">${M}${Math.abs(S.ddNow).toFixed(2)}</b><span class="u">%</span>`, `최대 ${M}${Math.abs(S.ddMax).toFixed(2)}% · ${fd(S.ddMaxDate)}`, "", `하락 폭 ${period} ${M}${Math.abs(S.ddNow).toFixed(2)}%, 최대 ${M}${Math.abs(S.ddMax).toFixed(2)}%`);
+    v2.classList.add("dd");
+    const mk = ddMarks(V.dd);
+    single(v2, () => tipBelow(tH("하락 폭", period) + tV(`${M}${Math.abs(S.ddNow).toFixed(2)}%`) + tR("고점", "", fd(mk.peak)) + tR("최대", "", `${M}${Math.abs(S.ddMax).toFixed(2)}% · ${fd(mk.low)}`) + (mk.rec ? tR("회복", "", fd(mk.rec)) : tR("회복 전", "", "")) + tN("가격 기준이다."), $("#k2").getBoundingClientRect()), `하락 폭 ${M}${Math.abs(S.ddNow).toFixed(2)}%`, () => link($("#ddCard"), "같은 하락 폭"));
+  } else if (INV) {
+    const v2 = kpiCell("k2", "r2", "투자 수익률", big(R2), `현금성 ${cashSh}% 제외`, "", `투자 수익률 ${period} ${pct(R2)}, 현금성 ${cashSh}% 제외`);
+    const ks = DATA.mk.find((m) => m.k === "KOSPI").p, sp = DATA.mk.find((m) => m.k === "SPX").p, mx = Math.max(Math.abs(R2 - S.r1), Math.abs(R2 - ks), Math.abs(R2 - sp));
+    single(v2, () => tipBelow(tH("투자 수익률", period) + tV(`${tri(R2)} ${pct(R2)}`, "", dir(R2)) + tR("총자산 대비", tDv(R2 - S.r1, mx), pp(R2 - S.r1)) + tR("코스피 대비", tDv(R2 - ks, mx), pp(R2 - ks)) + tR("S&P 500 대비", tDv(R2 - sp, mx), pp(R2 - sp)) + tN("지수는 가격지수 · 현지 통화 기준이다."), $("#k2").getBoundingClientRect(), true), `투자 수익률 ${pct(R2)}`);
+  } else {
+    kpiCell("k2", "r2", "투자 수익률", `<span class="na">—</span>`, "집계 준비 중", "", `투자 수익률 ${period}, 집계 준비 중`);
+  }
+  // ③ 내 돈 수익률: 꼬리는 연율(관측 365일 이상) · 참고치
+  const tail3 = [S.r3y != null && S.days >= 365 ? `연 ${pct(S.r3y)}` : "", S.r3flag === "unstable" ? "참고치" : ""].filter(Boolean).join(" · ");
+  const v3 = kpiCell("k3", "r3", "내 돈 수익률", big(S.r3), tail3, "", `내 돈 수익률 ${period} ${pct(S.r3)}${tail3 ? `, ${tail3}` : ""}`);
+  const a = r1, b = S.r3, mx = Math.max(Math.abs(a), Math.abs(b), 0.1) * 1.4, sx = (v) => 138 + (v / mx) * 130;
+  const db = `<svg width="276" height="44" aria-hidden="true" style="display:block;margin:2px 0 4px;overflow:visible">
+      <line x1="8" x2="268" y1="22" y2="22" stroke="var(--hair-strong)"/><line x1="138" x2="138" y1="12" y2="32" stroke="var(--tooltip-label)"/><text x="138" y="9" text-anchor="middle" style="font:500 10px var(--f-num);fill:var(--tooltip-label)">0</text>
+      <line x1="${sx(a)}" x2="${sx(b)}" y1="22" y2="22" stroke="var(--tooltip-fg)" stroke-width="2"/>
+      <circle cx="${sx(a)}" cy="22" r="5" fill="var(--tooltip-fg)"/><circle cx="${sx(b)}" cy="22" r="5" fill="var(--tooltip-bg)" stroke="var(--tooltip-fg)" stroke-width="2"/>
+      <text x="${sx(a)}" y="10" text-anchor="${a >= b ? "start" : "end"}" style="font:600 10.5px var(--f-ui);fill:var(--tooltip-fg)">● ${SC ? "운용" : "총자산"} ${pct(a)}</text>
+      <text x="${sx(b)}" y="42" text-anchor="${b > a ? "start" : "end"}" style="font:600 10.5px var(--f-ui);fill:var(--tooltip-fg)">○ 내 돈 ${pct(b)}</text></svg>`;
+  const k3html = tH("수익률 비교", period) + db + tR(SC ? "운용" : "총자산", `<span style="font-size:11px;color:var(--tooltip-label)">시간가중 · 입출금 영향 뺌</span>`, `<span class="${dir(a)}">${pct(a)}</span>`)
+    + tR("내 돈", `<span style="font-size:11px;color:var(--tooltip-label)">금액가중 · 넣은 시점 반영</span>`, `<span class="${dir(b)}">${pct(b)}</span>`) + tR("차이", "", pp(b - a))
+    + tN(`입금 뒤 상승 폭이 ${b < a ? "작아" : "커서"} 내 돈 수익률이 ${SC ? "운용" : "총자산"} 수익률보다 ${b < a ? "낮다" : "높다"}.`);
+  single(v3, () => tipBelow(k3html, $("#k3").getBoundingClientRect(), true), `${SC ? "운용" : "총자산"} 수익률 ${pct(a)}, 내 돈 수익률 ${pct(b)}, 차이 ${pp(b - a)}`);
+}
+
+/* ── 띠: 재산정 (03 §5-3 알림 띠) ── */
+function drawBand() {
+  const el = $("#rc");
+  if (!EV.length) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<span class="g" aria-label="재산정">◐</span><span>재산정 <b class="n">${EV.length}</b> · <span class="n">${EV.map((p) => fd(p.d)).join(", ")}</span> · 제외 시 ${SC ? "운용" : "총자산"} 수익률 <b class="n ${dir(exEnd)}">${pct(exEnd)}</b></span><a class="lnk" href="#">입출금${chevR}</a>`;
+}
+
+/* ── 축 눈금(%) ── */
+function pctTicks(lo, hi, n = 5) { // 도메인은 값 범위 + 4% 여유, 눈금은 1·2·2.5·5×10ⁿ 간격 중 그 안에 드는 값만(0 포함)
+  const pad = (hi - lo) * 0.04 || 1, a = lo - (lo < 0 ? pad : 0), b = hi + (hi > 0 ? pad : 0);
+  const raw = (b - a) / n, p = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 2.5, 5, 10].map((m) => m * p).find((x) => x >= raw), t = [];
+  for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) t.push(+v.toFixed(6));
+  return { a, b, t, st };
+}
+const axP = (v, st) => (v === 0 ? "0%" : `${sgn(v)}${Math.abs(v).toFixed(st % 1 ? 1 : 0)}%`); // 간격 2.5 → −2.5% · −5.0%
+const monthLabs = (dates, X, s, H) => { let last = ""; dates.forEach((d, i) => { const m = d.slice(0, 7); if (m !== last && i > 0 && +m.slice(5) % 2 === 1) { const t = svg("text", { x: X(i), y: H - 4, "text-anchor": "middle", class: "ax" }, s); t.textContent = +m.slice(5) === 1 ? `${m.slice(2, 4)}년 1월` : `${+m.slice(5)}월`; } last = m; }); };
+const pill = (s, x, y, txt, anchor = "middle") => { const g = svg("g", { class: "hv-pill" }, s); const t = svg("text", { x, y: y + 4, "text-anchor": anchor }, g); t.textContent = txt; const w = t.getComputedTextLength() + 10; const rx = anchor === "middle" ? x - w / 2 : anchor === "end" ? x - w + 5 : x - 5; g.insertBefore(svg("rect", { x: rx, y: y - 9, width: w, height: 18, rx: 4 }), t); return g; };
+
+/* ── P-02f 수익률 차트 ── */
+const SER = () => {
+  const nm = SC ? "운용" : "총자산";
+  const out = [{ k: "main", nm, v: R.map((p) => p.main), main: true }];
+  if (ex) out.push({ k: "ex", nm: "재산정 제외", v: ex, stroke: "var(--muted)", dash: "6 3", w: 1.25 });
+  if (inv) out.push({ k: "inv", nm: "투자", v: inv, stroke: "var(--line-mine)", w: 2 });
+  if (cpi) out.push({ k: "cpi", nm: "물가", v: cpi, stroke: "var(--ref-line)", dash: "2 3", w: 1 });
+  return out;
+};
+const sw = (s) => s.main ? `<svg width="16" height="8" aria-hidden="true"><line x1="0" x2="16" y1="4" y2="4" stroke="var(--${R.at(-1).main >= 0 ? "rise" : "fall"})" stroke-width="2"/></svg>` : `<svg width="16" height="8" aria-hidden="true"><line x1="0" x2="16" y1="4" y2="4" stroke="${s.stroke}" stroke-width="${Math.max(1.5, s.w)}"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""}/></svg>`;
+function retLegend(i, hover) {
+  const sers = SER();
+  $("#retLg").innerHTML = `<span class="ro-d">${hover ? fd(R[i].d) : `최근 ${md(R.at(-1).d)}`}</span>` + sers.map((s) => { const v = s.v[i]; return `<span>${sw(s)}${s.nm} <b class="${s.k === "cpi" ? "" : dir(v)}">${s.k === "main" ? `<span class="g" aria-hidden="true">${tri(v)}</span> ` : ""}${pct(v)}</b></span>`; }).join("");
+}
+function drawRet() {
+  const host = $("#ret"); host.innerHTML = "";
+  $("#retSub").textContent = `${period} · ${span}`;
+  const sers = SER(), multi = sers.length > 1;
+  const W = host.clientWidth, H = host.clientHeight, L = 44, Rr = multi ? 100 : 10, T = 8, B = 20;
+  const all = sers.flatMap((s) => s.v);
+  const { a, b, t, st } = pctTicks(Math.min(0, ...all), Math.max(0, ...all));
+  const n = R.length, X = (i) => L + (i / (n - 1)) * (W - L - Rr), Y = (v) => T + (1 - (v - a) / (b - a)) * (H - T - B);
+  const s = svg("svg", { width: W, height: H, class: "ch-svg", "aria-hidden": "true" }, host);
+  t.forEach((v) => { svg("line", { x1: L, x2: W - Rr, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--hair-strong)" : "var(--hair)", "stroke-dasharray": v === 0 ? null : "2 3" }, s); const tx = svg("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "ax" }, s); tx.textContent = axP(v, st); });
+  monthLabs(R.map((p) => p.d), X, s, H);
+  const id = "c" + Math.random().toString(36).slice(2, 7), y0 = Y(0);
+  const defs = svg("defs", {}, s);
+  const cu = svg("clipPath", { id: id + "u" }, defs); svg("rect", { x: 0, y: 0, width: W, height: y0 }, cu);
+  const cd = svg("clipPath", { id: id + "d" }, defs); svg("rect", { x: 0, y: y0, width: W, height: H }, cd);
+  const pth = (v) => v.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join("");
+  const m = sers[0].v, area = pth(m) + `L${X(n - 1)},${y0}L${X(0)},${y0}Z`;
+  for (const [k, c] of [["u", "rise"], ["d", "fall"]]) {
+    svg("path", { d: area, fill: `color-mix(in srgb,var(--${c}) 12%,transparent)`, "clip-path": `url(#${id + k})` }, s);
+  }
+  sers.slice(1).forEach((x) => svg("path", { d: pth(x.v), fill: "none", stroke: x.stroke, "stroke-width": x.w, "stroke-dasharray": x.dash || null, "stroke-linejoin": "round" }, s));
+  for (const [k, c] of [["u", "rise"], ["d", "fall"]]) svg("path", { d: pth(m), fill: "none", stroke: `var(--${c})`, "stroke-width": 1.75, "stroke-linejoin": "round", "clip-path": `url(#${id + k})` }, s);
+  R.forEach((p, i) => { if (p.ev) svg("circle", { cx: X(i), cy: Y(m[i]), r: 3.5, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 1.5 }, s); });
+  svg("circle", { cx: X(n - 1), cy: Y(m[n - 1]), r: 3, fill: `var(--${m[n - 1] >= 0 ? "rise" : "fall"})` }, s);
+  // 끝 라벨: 계열 2개 이상일 때만(03 §3-3), 13px 간격으로 밀어 겹치지 않게
+  const ends = [];
+  if (multi) {
+    const labs = sers.map((x) => ({ x, y: Y(x.v[n - 1]) })).sort((p, q) => p.y - q.y);
+    labs.forEach((l, k) => { if (k && l.y - labs[k - 1].y < 13) l.y = labs[k - 1].y + 13; });
+    labs.forEach((l) => { const v = l.x.v[n - 1]; const tx = svg("text", { x: X(n - 1) + 6, y: Math.min(H - B, Math.max(T + 8, l.y)) + 4, class: "ln-lab", fill: l.x.main ? `var(--${v >= 0 ? "rise" : "fall"})` : l.x.k === "inv" ? "var(--line-mine)" : "var(--muted)" }, s); tx.textContent = `${l.x.nm} ${pct(v)}`; tx.dataset.k = l.x.k; ends.push(tx); });
+  }
+  retLegend(n - 1, false);
+  const cross = svg("line", { y1: T, y2: H - B, stroke: "var(--ink)", "stroke-dasharray": "3 3", visibility: "hidden" }, s);
+  const dots = sers.map((x) => svg("circle", { r: 3.5, fill: x.main ? "var(--ink)" : x.stroke, stroke: "var(--surface)", "stroke-width": 1.5, visibility: "hidden" }, s));
+  let pills = [];
+  const allRow = () => $("#sc li[data-c='" + (SC ? DATA.sc.code : "all") + "']");
+  const show = (i) => {
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
+    dots.forEach((d, k) => { d.setAttribute("cx", X(i)); d.setAttribute("cy", Y(sers[k].v[i])); d.setAttribute("visibility", "visible"); });
+    pills.forEach((p) => p.remove());
+    pills = [pill(s, Math.min(Math.max(X(i), L + 30), W - Rr - 30), H - 9, fd(R[i].d)), pill(s, 4, Y(m[i]), pct(m[i]), "start")];
+    retLegend(i, true);
+    unlink(); link(allRow(), `같은 ${SC ? "운용" : "총자산"} 수익률`);
+    live.textContent = `${fd(R[i].d)} · ${sers.map((x) => `${x.nm} ${pct(x.v[i])}`).join(" · ")}`;
+  };
+  const clear = () => { cross.setAttribute("visibility", "hidden"); dots.forEach((d) => d.setAttribute("visibility", "hidden")); pills.forEach((p) => p.remove()); pills = []; retLegend(n - 1, false); unlink(); };
+  s.onmousemove = (e) => { const rx = e.clientX - host.getBoundingClientRect().left; show(Math.max(0, Math.min(n - 1, Math.round(((rx - L) / (W - L - Rr)) * (n - 1))))); };
+  s.onmouseleave = clear;
+  ends.filter((e) => e.dataset.k === "ex").forEach((e) => { e.style.pointerEvents = "auto"; e.onmouseenter = () => tipBeside(tH("재산정 제외", "가격 기준") + tN("재산정 날을 뺀 가격 기준 누적이다."), e.getBoundingClientRect()); e.onmouseleave = tipHide; });
+  keyNav2(host, n, show, clear);
+  host.setAttribute("aria-label", `수익률 ${period} · 일 단위 ${n}점 · ${sers.map((x) => `${x.nm} ${pct(x.v[n - 1])}`).join(" · ")} · ←/→ 날짜 이동`);
+}
+
+/* ── P-03f 묶음별 8행 ── */
+const ROWS8 = () => {
+  const by = Object.fromEntries(DATA.scopes.map((r) => [r.c, r]));
+  const all = by.all;
+  const cashEv = all.ev - DATA.scopes.filter((r) => r.c !== "all").reduce((a, r) => a + r.ev, 0);
+  return [
+    { c: "all", l: "전체", ev: all.ev, r: all.r, ref: true },
+    { c: "INVESTED", l: "투자자산", ev: all.ev - cashEv, r: INV ? R2 : null },
+    { c: "CASH", l: "현금성", ev: cashEv, r: INV ? RC : null, cash: true },
+    ...["ISA", "BROKERAGE", "PENSION_SAVINGS", "RETIREMENT", "CRYPTO"].map((c) => ({ ...by[c], c, l: by[c].l })),
+  ];
+};
+function drawScopes() {
+  const rows = ROWS8(), host = $("#sc");
+  $("#scSub").textContent = period;
+  const vals = rows.filter((r) => r.r != null).map((r) => r.r), neg = Math.max(0, ...vals.map((v) => -v)), pos = Math.max(0, ...vals), tot = neg + pos || 1;
+  const x0 = neg / tot, ref = rows[0].r, xr = x0 + ref / tot;
+  const cur = SC ? DATA.sc.code : "all";
+  host.innerHTML = rows.map((r) => {
+    const lab = `<span class="sl"><b>${r.l}</b><small>${manE(r.ev)}</small></span>`;
+    if (r.r == null) return `<li data-c="${r.c}">${lab}<span class="sprep">집계 준비 중</span></li>`;
+    const w = (Math.abs(r.r) / tot) * 100;
+    const bar = r.ref ? "" : `<i style="${r.r >= 0 ? `left:${x0 * 100}%` : `right:${(1 - x0) * 100}%`};width:max(2px,${w}%);background:var(--bar-${r.r >= 0 ? "rise" : "fall"})"></i>`;
+    return `<li data-c="${r.c}"${r.c === cur ? ' aria-current="true"' : ""}>${lab}<span class="strk"><span class="ax0" style="left:${x0 * 100}%"></span>${bar}</span><span class="sv ${dir(r.r)}">${pct(r.r)}</span></li>`;
+  }).join("") + `<span class="sref" aria-hidden="true" style="left:calc(72px + (100% - 136px) * ${xr})"></span>`;
+  const lis = [...host.querySelectorAll("li")];
+  const mxD = Math.max(...rows.filter((r) => r.r != null && !r.ref).map((r) => Math.abs(r.r - ref)), 0.01);
+  const html = (i) => {
+    const r = rows[i];
+    if (r.r == null) return tH(r.l, period) + `<div class="t-sub" style="margin-top:4px">집계 준비 중</div>` + tR("평가금", "", manU(r.ev) + "원");
+    const isOp = ["ISA", "BROKERAGE", "PENSION_SAVINGS", "RETIREMENT", "CRYPTO", "all"].includes(r.c);
+    const notes = [r.cash ? "청약·적금 이자는 0%로 집계된다." : "", r.basis === "price" ? (r.note ? `${r.note}돼 가격 기준이다.` : "배당 기록이 없는 묶음이라 가격 기준이다.") : "", isOp ? "<kbd>Enter</kbd> 이 묶음 보기" : ""].filter(Boolean).join(" ");
+    return tH(r.l, period) + tV(`${tri(r.r)} ${pct(r.r)}`, r.ref ? (SC ? "총자산 수익률" : "총자산 수익률") : "운용 수익률", dir(r.r))
+      + (r.ref ? "" : tR("전체 대비", tDv(r.r - ref, mxD), pp(r.r - ref))) + tR("평가금", "", manU(r.ev) + "원") + tN(notes);
+  };
+  const on = (i) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); unlink(); if (rows[i].c === cur) link($("#ret").closest(".card"), `같은 ${SC ? "운용" : "총자산"} 수익률`); };
+  const clear = () => { lis.forEach((l) => l.classList.remove("hl")); unlink(); tipHide(); };
+  lis.forEach((l, i) => { l.onmouseenter = () => { on(i); tipBeside(html(i), l.getBoundingClientRect(), true); }; });
+  host.onmouseleave = clear;
+  keyNav2(host, lis.length, (i) => { on(i); tipBeside(html(i), lis[i].getBoundingClientRect(), true); const r = rows[i]; live.textContent = `${r.l} ${r.r == null ? "집계 준비 중" : pct(r.r)} · 평가금 ${won(r.ev)}원`; }, clear);
+  host.setAttribute("aria-label", `묶음별 수익률 ${period} · 8행 · ↑/↓ 행 이동 · Enter 묶음 선택`);
+  $("#scSr").innerHTML = `<table><caption>묶음별 수익률</caption><tr><th>묶음</th><th>평가금</th><th>수익률</th></tr>${rows.map((r) => `<tr><td>${r.l}</td><td>${won(r.ev)}원</td><td>${r.r == null ? "집계 준비 중" : pct(r.r)}</td></tr>`).join("")}</table>`;
+  // 표로 보기: 현행 표 열 유지(G1). 매입금·손익률은 지금 보유(현금성 제외) 기준
+  const t = $("#scT"), btn = $("#scBtn");
+  const op = DATA.scopes;
+  t.innerHTML = `<table class="stbl"><thead><tr><th scope="col">묶음</th><th scope="col">평가금</th><th scope="col">매입금</th><th scope="col">손익률</th><th scope="col">운용</th><th scope="col">내 돈</th></tr></thead><tbody>${op.map((r) => `<tr><td>${r.l}</td><td>${manU(r.ev)}</td><td>${r.cost ? manU(r.cost) : "—"}</td><td class="${r.cost ? dir(r.bev - r.cost) : ""}">${r.cost ? pct(((r.bev - r.cost) / r.cost) * 100, 1) : "—"}</td><td class="${dir(r.r)}">${pct(r.r)}</td><td class="${dir(r.r3)}">${pct(r.r3)}</td></tr>`).join("")}</tbody></table>`;
+  btn.onclick = () => { const open = t.hidden; t.hidden = !open; host.hidden = open; btn.textContent = open ? "그래프로 보기" : "표로 보기"; btn.setAttribute("aria-expanded", open); $("#scCard").classList.toggle("open", open); };
+  if (Q.get("open") === "table") btn.click();
+}
+
+/* ── P-05f 요인 ── */
+const FACT = () => { const o = S.gain - S.priceK - S.fxK - S.divK; return [["가격", S.priceK], ["환", S.fxK], ["배당", S.divK], ["기타", o]]; };
+function zeroBar(v, x0, tot, rest) { if (!Math.round(v / 1e3)) v = 0; const w = (Math.abs(v) / tot) * 100; return `<span class="zt" aria-hidden="true"><span class="ax0" style="left:${x0 * 100}%"></span>${v ? `<i class="${rest ? "rest" : ""}" style="${v >= 0 ? `left:${x0 * 100}%` : `right:${(1 - x0) * 100}%`};width:max(2px,${w}%);${rest ? "" : `background:var(--bar-${v >= 0 ? "rise" : "fall"})`}"></i>` : `<i style="left:calc(${x0 * 100}% - 1px);width:2px;background:var(--hair-strong)"></i>`}</span>`; }
+function drawFactors() {
+  const rows = FACT(), g = S.gain;
+  $("#fSub").textContent = `${period} · 입금 제외`;
+  const m1 = m1z;
+  $("#feq").innerHTML = `시장 <b class="n ${dir(g)}">${m1(g)}</b><span class="op">=</span>${rows.map(([k, v], i) => `${i ? `<span class="op">${v < 0 ? M : "+"}</span>` : ""}${k} <b class="n ${Math.round(v / 1e3) ? dir(v) : ""}">${i && v < 0 ? m1(-v).replace("+", "") : m1(v)}</b>`).join("")}`;
+  $("#feq").setAttribute("aria-label", `시장 ${m1(g)}, ${rows.map(([k, v]) => `${k} ${m1(v)}`).join(", ")}`);
+  const neg = Math.max(0, ...rows.map((r) => -r[1])), pos = Math.max(0, ...rows.map((r) => r[1])), tot = neg + pos || 1, x0 = neg / tot;
+  const host = $("#fz");
+  host.innerHTML = rows.map(([k, v]) => `<li><span class="zn">${k}</span>${zeroBar(v, x0, tot)}<span class="zv ${Math.round(v / 1e3) ? dir(v) : ""}">${m1(v)}</span></li>`).join("");
+  const lis = [...host.querySelectorAll("li")], abs = rows.reduce((a, r) => a + Math.abs(r[1]), 0);
+  const DEF = { 가격: "종목별 내역은 종목 기여에 있다.", 환: "원/달러·원/100엔 변동이 해외 자산 원화 평가에 준 몫이다.", 배당: "배당은 락일 기준이다.", 기타: "시장에서 가격·환·배당을 뺀 나머지(수수료·세금 등)다." };
+  const html = (i) => {
+    const [k, v] = rows[i];
+    const segs = rows.map(([, vv], j) => `<i style="flex:${Math.abs(vv) / abs};${j === i ? `background:var(--bar-${vv >= 0 ? "rise" : "fall"})` : ""}"></i>`).join("");
+    const eq = rows.map(([kk, vv], j) => { const t = `${kk} ${(Math.abs(vv) / 1e4).toFixed(1)}만`; return (j ? (vv < 0 ? ` ${M} ` : " + ") : "") + (j === i ? `<b>${t}</b>` : t); }).join("");
+    const ppv = k === "배당" ? S.divp : (v / DATA.avgValue) * 100;
+    return tH(`${k} 요인`, `${period} · ${span}`) + tV(`${tri(v)} ${man1(v)}원`, "", dir(v))
+      + `<div class="t-comp">${segs}</div>` + tR("4요인 변동 중", "", `${Math.round((Math.abs(v) / abs) * 100)}%`) + tR("시장 대비", "", pct((v / g) * 100, 1)) + tR("수익률 기여", "", `약 ${pp(ppv)}`)
+      + `<div class="t-eq">시장 ${(g / 1e4).toFixed(1)}만 = ${eq}</div>` + tN(DEF[k]);
+  };
+  const on = (i) => { lis.forEach((l, k) => { l.classList.toggle("hl", k === i); l.classList.toggle("veil", k !== i); }); unlink(); if (i === 0) link($("#ctCard"), "가격 요인의 종목별 내역"); };
+  const clear = () => { lis.forEach((l) => l.classList.remove("hl", "veil")); unlink(); tipHide(); };
+  lis.forEach((l, i) => { l.onmousemove = (e) => { on(i); tipCur(html(i), e.clientX, e.clientY); }; });
+  host.onmouseleave = clear;
+  keyNav2(host, 4, (i) => { on(i); const r = lis[i].getBoundingClientRect(); const t = showTip(html(i)); place(r.left + 60, r.bottom + 6, t); live.textContent = `${rows[i][0]} ${wonS(rows[i][1])}`; }, clear);
+  host.setAttribute("aria-label", `시장 몫 분해: ${rows.map(([k, v]) => `${k} ${m1(v)}`).join(", ")}`);
+}
+
+/* ── P-05f 종목 기여 ── */
+function drawContrib() {
+  const host = $("#cz");
+  $("#cSub").textContent = `${period} · 가격·환`;
+  const all = [...V.ctb].sort((a, b) => b.v - a.v);
+  if (ST === "empty" || !all.length) { host.innerHTML = `<li style="display:block;height:auto"><div class="empty" style="margin-top:16px"><b>기여 종목 없음</b><span>${period} 안에 보유한 종목이 없다.</span></div></li>`; return; }
+  const top = all.length > 6 ? [...all.slice(0, 3), ...all.slice(-3)] : all;
+  const rest = all.filter((r) => !top.includes(r)), restSum = rest.reduce((a, r) => a + r.v, 0);
+  const rows = [...top, ...(rest.length ? [{ n: `그 외 ${rest.length}종목`, v: restSum, rest: true, cnt: rest.length }] : [])];
+  while (rows.length < 7) rows.push(null); // 7행 고정(빈 행으로 높이 유지)
+  const vs = rows.filter(Boolean).map((r) => r.v), neg = Math.max(0, ...vs.map((v) => -v)), pos = Math.max(0, ...vs), tot = neg + pos || 1, x0 = neg / tot;
+  host.innerHTML = rows.map((r) => (r ? `<li class="${r.rest ? "rest" : ""}"><span class="zn">${r.n}</span>${zeroBar(r.v, x0, tot, r.rest)}<span class="zv ${r.rest ? "rest" : Math.round(r.v / 1e3) ? dir(r.v) : ""}">${m1z(r.v)}</span></li>` : `<li aria-hidden="true"></li>`)).join("");
+  const lis = [...host.querySelectorAll("li")].filter((l, i) => rows[i]), real = rows.filter(Boolean);
+  const upN = all.filter((r) => r.v > 0), dnN = all.filter((r) => r.v < 0);
+  const html = (i) => {
+    const r = real[i];
+    if (r.rest) return tH(r.n, period) + tV(`${tri(r.v)} ${man1(r.v)}원`, "", dir(r.v)) + tR("종목", "", `${r.cnt}`) + tN("상위 3 · 하위 3 밖 종목의 합이다.");
+    const up = r.v >= 0, rk = (up ? upN : [...dnN].reverse()).indexOf(r) + 1;
+    const lst = up ? upN : dnN, sh = r.e / S.end;
+    const held = DATA.held.includes(r.k);
+    const evNote = r.ev && Math.abs(r.v - r.ex) >= 1e5 ? `재산정 제외 시 ${man1(r.ex)}원.` : "";
+    return tH(r.n, `${up ? "상승" : "하락"} 기여 ${rk}위`) + tV(`${tri(r.v)} ${man1(r.v)}원`, "", dir(r.v))
+      + tR("등락률", "", `<span class="${dir(r.p)}">${pct(r.p, 1)}</span>`) + tR("포트폴리오 비중", tM(sh / 0.2, "var(--series-deposit)"), `${(sh * 100).toFixed(1)}% · ${manU(r.e)}`)
+      + tR("기여 순위", "", `${all.indexOf(r) + 1}위 / ${all.length}`) + tN([evNote, held ? "<kbd>Enter</kbd> 종목 상세" : "지금 보유하지 않은 종목이다."].filter(Boolean).join(" "));
+  };
+  const fz = () => $("#fz li");
+  const on = (i) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); unlink(); if (!real[i].rest) { const pr = fz(); pr && pr.classList.add("hl"); link(pr, "이 종목 몫이 들어간 요인"); } };
+  const clear = () => { lis.forEach((l) => l.classList.remove("hl")); const pr = fz(); pr && pr.classList.remove("hl"); unlink(); tipHide(); };
+  lis.forEach((l, i) => { l.onmouseenter = () => { on(i); tipBeside(html(i), l.getBoundingClientRect()); }; });
+  host.onmouseleave = clear;
+  keyNav2(host, lis.length, (i) => { on(i); tipBeside(html(i), lis[i].getBoundingClientRect()); live.textContent = `${real[i].n} ${wonS(real[i].v)}`; }, clear);
+  host.setAttribute("aria-label", `종목 기여 ${period} · 상위 3 · 하위 3 · 그 외 ${rest.length}종목 · ↑/↓ 행 이동`);
+}
+
+/* ── P-04f 하락 폭 ── */
+function ddMarks(d) { // 현행 Performance.jsx ddMarks 와 같은 규칙: 최대 하락 저점, 그 직전 고점, 저점 뒤 첫 회복일
+  let lo = 0; d.forEach((p, i) => { if (p[1] < d[lo][1]) lo = i; });
+  if (!(d[lo][1] < 0)) return null;
+  let pk = lo; while (pk > 0 && d[pk][1] < -1e-9) pk--;
+  const r = d.findIndex((p, i) => i > lo && p[1] >= -1e-9);
+  return { pk, lo, ri: r, peak: d[pk][0], low: d[lo][0], rec: r < 0 ? null : d[r][0] };
+}
+const ddNoteDef = "고점 대비 · 가격 기준";
+const DDM = ["b", "ab"].includes(Q.get("dd")) ? Q.get("dd") : "a"; // [시안] P-04f 비교: a = 현행안 · b = 언더워터안 · ab = 둘 다
+const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+/** P-04f. B 언더워터안: 0선 = 고점 기준선(맨 위), 5%p 고정 눈금, 중립 faint 면, 요약 줄에 낙폭 기간 */
+function drawDD(vb) {
+  const k = vb ? "B" : "", $k = (id) => $("#" + id + k);
+  const host = $k("dd"); host.innerHTML = "";
+  const d = V.dd, n = d.length, mk = ddMarks(d), lo = mk ? d[mk.lo][1] : 0;
+  $k("ddFig").innerHTML = ST === "loading" ? '<span class="skel" style="width:48px"></span>' : ST === "error" ? "—" : `${M}${Math.abs(S.ddNow).toFixed(2)}%`; // 머리 숫자 = 요약 응답
+  $k("dSub").textContent = period;
+  $k("ddNote").textContent = ddNoteDef; $k("ddNote").classList.remove("ro");
+  const ddP = (v) => `${M}${Math.abs(v).toFixed(2)}%`;
+  $k("dsum").innerHTML = !mk ? "하락 없음" : vb
+    ? `최대 하락 폭 <b>${ddP(lo)}</b><span class="sep">·</span>고점 <b>${fd(mk.peak)}</b> → 저점 <b>${fd(mk.low)}</b><span class="sep">·</span>${mk.rec ? `회복 <b>${fd(mk.rec)}</b>` : "<b>미회복</b>"}<span class="sep">·</span>낙폭 기간 <b>${days(mk.peak, mk.rec || d.at(-1)[0])}일</b>`
+    : `고점 <b>${fd(mk.peak)}</b><span class="sep">·</span>최대 <b>${ddP(lo)}</b> <b>${fd(mk.low)}</b><span class="sep">·</span>${mk.rec ? `회복 <b>${fd(mk.rec)}</b>` : "<b>회복 전</b>"}`;
+  const W = host.clientWidth, H = host.clientHeight, L = 44, Rr = vb ? 40 : 10, T = vb ? 10 : 6, B = 20;
+  const mn = Math.min(...d.map((p) => p[1]));
+  let a, b, t, st;
+  if (vb) { st = [5, 10, 20].find((x) => Math.floor((mn - 0.5) / x) >= -5) || 25; a = Math.min(-st, Math.floor((mn - 0.5) / st) * st); b = 0; t = []; for (let v = 0; v >= a - 1e-9; v -= st) t.push(v); } // 0% · −5% · −10% 식 고정 간격(5 · 10 · 20%p 중 0 아래 눈금 5개 이하)
+  else ({ a, b, t, st } = pctTicks(mn, 0, 4));
+  const X = (i) => L + (i / (n - 1)) * (W - L - Rr), Y = (v) => T + (1 - (v - a) / (b - a)) * (H - T - B);
+  const s = svg("svg", { width: W, height: H, class: "ch-svg", "aria-hidden": "true" }, host);
+  t.forEach((v) => { svg("line", { x1: L, x2: W - Rr, y1: Y(v), y2: Y(v), stroke: v === 0 ? (vb ? "var(--ink)" : "var(--hair-strong)") : "var(--hair)", "stroke-width": v === 0 && vb ? 1.25 : 1, "stroke-dasharray": v === 0 || vb ? null : "2 3" }, s); const tx = svg("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "ax" }, s); tx.textContent = axP(v, st); });
+  if (vb) { const gt = svg("text", { x: W - Rr + 4, y: Y(0) + 4, class: "mk-lab m" }, s); gt.textContent = "고점"; }
+  monthLabs(d.map((p) => p[0]), X, s, H);
+  const pth = d.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  svg("path", { d: pth + `L${X(n - 1)},${Y(0)}L${X(0)},${Y(0)}Z`, fill: vb ? "color-mix(in srgb,var(--faint) 32%,transparent)" : "color-mix(in srgb,var(--ink) 8%,transparent)" }, s);
+  svg("path", { d: pth, fill: "none", stroke: vb ? "var(--muted)" : "var(--ink)", "stroke-width": 1.25, "stroke-linejoin": "round" }, s);
+  if (mk) {
+    if (mk.rec) { svg("line", { x1: X(mk.ri), x2: X(mk.ri), y1: Y(0) - 4, y2: H - B, stroke: "var(--hair-strong)", "stroke-dasharray": vb ? "3 2" : null }, s); const rt = svg("text", { x: X(mk.ri) + 4, y: H - B - 4, class: "mk-lab m" }, s); rt.textContent = `회복 ${fd(mk.rec)}`; }
+    else if (vb) { const rt = svg("text", { x: W - Rr - 2, y: H - B - 4, "text-anchor": "end", class: "mk-lab m" }, s); rt.textContent = "미회복"; }
+    if (!vb) svg("circle", { cx: X(mk.pk), cy: Y(0), r: 3.5, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 2 }, s);
+    svg("circle", { cx: X(mk.lo), cy: Y(lo), r: 3, fill: "var(--ink)" }, s);
+    const ly = Y(lo), lt = svg("text", { x: X(mk.lo) + 7, y: ly > H - B - 14 ? ly - 6 : ly + 4, class: "mk-lab" }, s); /* 플롯 바닥이면 점 위로 */
+    lt.textContent = vb ? `최대 ${ddP(lo)}` : `최대 ${ddP(lo)} · ${fd(mk.low)}`;
+  }
+  const cross = svg("line", { y1: T, y2: H - B, stroke: "var(--ink)", "stroke-dasharray": "3 3", visibility: "hidden" }, s);
+  const dot = svg("circle", { r: 3.5, fill: "var(--ink)", stroke: "var(--surface)", "stroke-width": 1.5, visibility: "hidden" }, s);
+  let pl = [];
+  const peakOf = (i) => { let j = i; while (j > 0 && d[j][1] < -1e-9) j--; return d[j][0]; };
+  const tag = (i) => (mk ? (i === mk.lo ? " · 최대 하락" : i === mk.pk ? " · 고점" : i === mk.ri ? " · 회복" : "") : "");
+  const show = (i) => {
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", X(i)); dot.setAttribute("cy", Y(d[i][1])); dot.setAttribute("visibility", "visible");
+    pl.forEach((x) => x.remove()); pl = [pill(s, Math.min(Math.max(X(i), L + 30), W - Rr - 30), H - 9, fd(d[i][0]))];
+    const v = d[i][1];
+    if (vb) pl.push(pill(s, 4, Y(v), v ? ddP(v) : "0%", "start"));
+    $k("ddNote").innerHTML = `<span class="n">${fd(d[i][0])}</span> · 고점 대비 <span class="n">${v ? ddP(v) : "0.00%"}</span> · 고점 <span class="n">${fd(peakOf(i))}</span>${tag(i)}`; $k("ddNote").classList.add("ro");
+    live.textContent = `${fd(d[i][0])} 고점 대비 ${v ? ddP(v) : "0%"}, 고점 ${fd(peakOf(i))}`;
+  };
+  const clear = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); pl.forEach((x) => x.remove()); pl = []; $k("ddNote").textContent = ddNoteDef; $k("ddNote").classList.remove("ro"); };
+  s.onmousemove = (e) => { const rx = e.clientX - host.getBoundingClientRect().left; show(Math.max(0, Math.min(n - 1, Math.round(((rx - L) / (W - L - Rr)) * (n - 1))))); };
+  s.onmouseleave = clear;
+  keyNav2(host, n, show, clear);
+  host.setAttribute("aria-label", `하락 폭 ${period} · 현재 ${ddP(S.ddNow)} · ${mk ? `최대 ${ddP(lo)} ${fd(mk.low)} · 회복 ${mk.rec ? fd(mk.rec) : vb ? "미회복" : "회복 전"}` : "하락 없음"} · ←/→ 날짜 이동`);
+}
+
+/* ── footer: 재산정 칩(맥락, 상태 아님) ── */
+function footPerf() {
+  if (!EV.length) return;
+  const c = document.createElement("button"); c.type = "button"; c.className = "chip part"; c.innerHTML = `<span class="g" aria-hidden="true">◐</span>재산정 ${EV.length}`;
+  $("#fc").appendChild(c);
+  uiHover(c, () => { const r = c.getBoundingClientRect(); const t = showTip(tH(`재산정 ${EV.length}`) + EV.map((p) => tR(fd(p.d), "", `일간 ${pct(p.dr)}`)).join("") + tN("수익률 차트의 ○ 표식과 같은 날이다.")); place(r.left, r.top - 6 - t.height, t); link($("#ret").closest(".card"), "재산정 날 표식"); });
+}
+
+/* ── 시작 ── */
+function drawAll() { drawRet(); if (DDM !== "b") drawDD(false); if (DDM !== "a") drawDD(true); }
+setTheme(Q.get("theme") || "system");
+if (Q.get("sign")) setSign(Q.get("sign"));
+drawNav(); applyRail(); drawFoot(); footPerf();
+$("#asof").textContent = `${md(DATA.asOf)} 종가`;
+const SCOPES6 = [["all", "전체"], ["ISA", "ISA"], ["BROKERAGE", "위탁"], ["PENSION_SAVINGS", "연금저축"], ["RETIREMENT", "퇴직연금"], ["CRYPTO", "가상자산"]];
+pills($("#scopeP"), SCOPES6, SC ? DATA.sc.code : "all");
+pills($("#period"), [["1m", "1개월"], ["3m", "3개월"], ["ytd", "올해"], ["6m", "6개월"], ["1y", "1년"], ["all", "전체"]], P1M ? "1m" : "all"); // 시안은 전체 픽스처만 인라인: 다른 기간은 선택 표시만 바뀐다
+pills($("#thP"), [["system", "기기"], ["light", "라이트"], ["dark", "다크"]], themePref, setTheme);
+pills($("#sgP"), [["kr", "▲ 빨강"], ["global", "▲ 초록"]], html.dataset.sign, setSign);
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { applyRail(); drawAll(); }, 120); });
+function applyState() {
+  const grid = $("#grid");
+  if (ST === "loading") {
+    grid.classList.add("is-loading");
+    $("#rc").hidden = true; // 띠는 요약 응답 전에는 자리 없음
+    $("#asof").innerHTML = '<span class="skel" style="width:64px"></span>';
+    $("#fl").innerHTML = '<span class="skel" style="width:72px"></span>';
+    $("#fc").innerHTML = ""; $("#agg").innerHTML = '<span class="skel" style="width:96px"></span>';
+      }
+  if (ST === "error") { // 성과 요약 실패 → ①③(묶음이면 ②) · 요인 · 하락 폭 머리 숫자(02 §4.3 매핑). ②(전체)는 INVESTED 요청이라 그대로. 종목 기여 실패도 함께 보인다
+    const err = (card, what, rid) => { card.classList.add("is-err"); const e = document.createElement("div"); e.className = "err"; e.setAttribute("role", "alert"); e.innerHTML = `<b>${what} 불러오기 실패</b><span class="n">서버 응답 503 · 요청 ID req_${rid}</span><button type="button" class="btn-g">다시 시도</button>`; e.querySelector("button").onclick = () => { card.classList.remove("is-err"); e.remove(); }; card.appendChild(e); };
+    $("#rc").hidden = true; // 머리 숫자·띠는 요약 응답에서 온다
+    [...(SC ? ["k1", "k2", "k3"] : ["k1", "k3"])].forEach((id) => { const c = $("#" + id); c.classList.add("is-err"); c.querySelectorAll(".kv,.kt,.ka").forEach((x) => (x.style.visibility = "hidden")); c.insertAdjacentHTML("beforeend", `<div class="err" role="alert" style="top:44px;bottom:12px;flex-direction:row;gap:10px"><b style="font-size:13px">성과 요약 불러오기 실패</b><button type="button" class="btn-g" style="height:24px">다시 시도</button></div>`); });
+    err($("#causes"), "성과 요약", "8c21d4");
+    err($("#ctCard"), "종목 기여", "51b0e9");
+  }
+  if (ST === "empty") { // 점 < 2 → 본문 전체를 빈 상태 1개(02 §4.3). 헤더 묶음·기간은 그대로
+    grid.innerHTML = `<section class="card c1-12"><div class="ch"><h2>성과</h2><span class="sub">${period}</span></div><div class="empty"><b>기간 내 수익률 기록 없음</b><span>이 묶음은 ${period} 안에 평가 기록이 2일 미만이다.</span><button type="button" class="btn-g">기간 넓히기</button></div></section>`;
+  }
+}
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  if (DDM !== "a") $("#ddCardB").hidden = false;
+  if (DDM === "b") $("#ddCard").hidden = true;
+  if (DDM === "ab") $("#dSub").insertAdjacentHTML("afterend", '<span class="tag">A 현행안</span>');
+  if (ST !== "empty") { drawKpis(); drawBand(); drawScopes(); drawFactors(); drawContrib(); drawAll(); }
+  applyState();
+  if (Q.has("qa")) runQA();
+  if (Q.get("focus")) { const h = $("#" + Q.get("focus")); h.focus({ preventScroll: true }); if (tipEl.hidden && h.onfocus) h.onfocus(); /* headless 는 스크립트 focus() 에 이벤트가 안 올 때가 있다(04 §7 #8) */ for (let i = 1; i < (+Q.get("k") || 1); i++) h.onkeydown({ key: "ArrowRight", preventDefault() {} }); }
+});
+
+/* ── 자기 검증(?qa) ── */
+function runQA() {
+  const out = [], Rc = (e) => e.getBoundingClientRect();
+  const inside = (a, b, t = 0.5) => a.left >= b.left - t && a.right <= b.right + t && a.top >= b.top - t && a.bottom <= b.bottom + t;
+  const over = (a, b) => !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
+  out.push(`viewport ${innerWidth}x${innerHeight} rail=${app.classList.contains("rail")} theme=${html.dataset.theme} state=${ST || "-"} docW=${document.documentElement.scrollWidth} docH=${document.documentElement.scrollHeight}`);
+  out.push(`main inner=${Math.round($(".grid").clientWidth)} gap=${getComputedStyle($(".grid")).columnGap}`);
+  let bad = 0;
+  if (document.documentElement.scrollWidth > innerWidth) { bad++; out.push("FAIL 가로 넘침"); }
+  document.querySelectorAll(".card").forEach((c) => {
+    if (c.hidden) return;
+    const r = Rc(c), cls = [...c.classList].filter((x) => /^c\d/.test(x)).join("");
+    out.push(`card ${c.getAttribute("aria-labelledby") || c.id || c.getAttribute("aria-label")} ${cls} x=${Math.round(r.left)} y=${Math.round(r.top + scrollY)} w=${Math.round(r.width)} h=${Math.round(r.height)}`);
+    if (c.scrollHeight > c.clientHeight + 1) { bad++; out.push(`  FAIL 세로 넘침 ${c.scrollHeight}>${c.clientHeight}`); }
+    c.querySelectorAll("*").forEach((e) => {
+      if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return;
+      if (e.closest(".sr") || e.closest("[hidden]") || e.closest(".hv-cue")) return;
+      const er = Rc(e); if (!er.width) return;
+      if (!inside(er, r)) { bad++; out.push(`  FAIL 카드 밖 '${e.textContent.trim().slice(0, 20)}'`); }
+      const cs = getComputedStyle(e);
+      if (!e.closest("svg") && e.scrollWidth > e.clientWidth + 1 && cs.whiteSpace === "nowrap" && cs.overflow === "visible" && cs.display !== "inline") { bad++; out.push(`  FAIL 글자 넘침 '${e.textContent.trim().slice(0, 20)}' ${e.scrollWidth}>${e.clientWidth}`); }
+      else if (cs.textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth + 1) out.push(`  note 말줄임 '${e.textContent.trim().slice(0, 24)}'`);
+    });
+  });
+  // 차트 글자(축·끝 라벨·표식 라벨)가 플롯 호스트 안, 끝 라벨끼리 안 겹침
+  ["#ret", "#dd", "#ddB"].filter((h) => $(h) && !$(h).closest("[hidden]")).forEach((h) => { const hr = Rc($(h)); const ts = [...$(h).querySelectorAll("text")].filter((t) => t.textContent); ts.forEach((t) => { if (!inside(Rc(t), hr, 1)) { bad++; out.push(`FAIL ${h} 글자 플롯 밖 '${t.textContent}'`); } }); });
+  const el = [...document.querySelectorAll("#ret .ln-lab")].map(Rc); el.forEach((a, i) => el.slice(i + 1).forEach((b) => { if (over(a, b)) { bad++; out.push("FAIL 끝 라벨 겹침"); } }));
+  ["#dd", "#ddB"].forEach((h) => { const ml = [...document.querySelectorAll(h + " .mk-lab")].map(Rc); ml.forEach((a, i) => ml.slice(i + 1).forEach((b) => { if (over(a, b)) { bad++; out.push(`FAIL ${h} 표식 라벨 겹침`); } })); });
+  // P-03f: 라벨 2줄이 64 칸 안, 값이 56 칸 안
+  document.querySelectorAll("#sc li").forEach((li) => { const l = li.querySelector(".sl"), v = li.querySelector(".sv"); if (!l) return; [...l.children].forEach((x) => { if (x.scrollWidth > 64.5) { bad++; out.push(`FAIL 묶음 라벨 64 넘침 '${x.textContent}' ${x.scrollWidth}`); } }); if (v && v.scrollWidth > v.clientWidth + 0.5) { bad++; out.push(`FAIL 묶음 값 56 넘침 '${v.textContent}'`); } });
+  out.push("p03 rows: " + [...document.querySelectorAll("#sc li")].map((li) => `${li.querySelector("b").textContent}=${li.querySelector(".sv")?.textContent || li.querySelector(".sprep")?.textContent}`).join(", "));
+  const kv = [...document.querySelectorAll(".kv")].map((k) => `${k.id}=${Math.round(Rc(k).top - Rc(k.closest(".card")).top)}/${Math.round(Rc(k).height)}`); out.push("kpi value y/h: " + kv.join(" "));
+  // 대비 표본(렌더 computed color, 카드 면 대비 WCAG). 글자 4.5 · 비텍스트 3.0
+  const rgb = (c) => { const m = c.match(/[\d.]+/g).map(Number); return m.slice(0, 3); };
+  const lum = (c) => { const [r, g, b2] = rgb(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b2; };
+  const cr = (a, b2) => { const [x, y] = [lum(a), lum(b2)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const bg = getComputedStyle($(".card")).backgroundColor;
+  const samp = [["KPI 값(상승)", ".kv b", "color", 4.5], ["KPI 꼬리", ".kt", "color", 4.5], ["준비 중", ".sprep", "color", 4.5], ["묶음 평가금", ".sl small", "color", 4.5], ["묶음 값", ".sv.up", "color", 4.5], ["묶음 값(하락)", ".sv.dn", "color", 4.5], ["축 글자", "#ret .ax", "fill", 4.5], ["범례 계열명", "#retLg span", "color", 4.5], ["요인 라벨", "#fz .zn", "color", 4.5], ["그 외 라벨", "#cz li.rest .zn", "color", 4.5], ["하락 폭 요약", "#dsum b", "color", 4.5], ["막대(상승)", "#fz .zt i", "backgroundColor", 3], ["막대(하락)", "#cz .zt i:not(.rest)", "backgroundColor", 3], ["0축", "#fz .ax0", "backgroundColor", 3], ["하락 폭 선", "#dd path:nth-of-type(2)", "stroke", 3]];
+  const cs = samp.map(([k, sel, prop, min]) => { let e = [...document.querySelectorAll(sel)]; if (sel === "#cz .zt i:not(.rest)") e = e.filter((x) => /fall/.test(x.style.background)); e = e[0]; if (!e) return `${k} -`; const v = cr(getComputedStyle(e)[prop], bg); if (v < min) { out.push(`note 대비 미달 ${k} ${v.toFixed(2)}`); } return `${k} ${v.toFixed(2)}`; });
+  out.push("contrast: " + cs.join(" · "));
+  out.push(`RESULT fail=${bad}`);
+  const pre = document.createElement("pre"); pre.className = "qa-out"; pre.id = "qa"; pre.textContent = out.join("\n");
+  document.body.appendChild(pre);
+}
+</script>
+</body>
+</html>

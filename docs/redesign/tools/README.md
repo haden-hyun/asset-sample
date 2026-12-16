@@ -13,6 +13,8 @@
 | `build-home.mjs` | 홈 시안 빌드. 픽스처 값 인라인 + hover 조각 결합 + 자기 검사 4종 | `public-sample/fixtures/`, `home/home.tpl.html`, `home/hover.v2.html` | `../assets/home.html` |
 | `home/home.tpl.html` | 시안 원본(셸·카드 마크업, CSS 토큰, 그리기, 상태 변형, `?qa`) | — | — |
 | `home/hover.v2.html` | 시안 hover 조각(툴팁 4틀, 연동, 키보드) | — | — |
+| `build-performance.mjs` | 성과 시안 빌드. 셸(토큰·패널·헤더·footer·툴팁 CSS)은 `home/` 원본의 표식 구간을 잘라 넣고 성과 본문·픽스처 값을 합친다. 자기 검사 6종 | `public-sample/fixtures/`, `home/home.tpl.html`, `home/hover.v2.html`, `performance/perf.tpl.html` | `../assets/performance.html` |
+| `performance/perf.tpl.html` | 성과 시안 원본(본문 마크업·CSS·그리기·hover·`?state=`·`?dd=`·`?qa`). 규격은 `../05-performance.md` | — | — |
 | `qa.sh` | 시안 `?qa` 결과 출력, 또는 뷰포트 크기 캡처 | `../assets/home.html` | 표준 출력 / PNG |
 | `page.mjs` | 아무 URL·HTML 파일을 headless 브라우저(CDP)로 열어 QA 프로브·렌더 DOM 덤프·캡처·영역 좌표를 뽑는다 | URL 또는 파일 경로 | 표준 출력 / HTML / PNG |
 | `qa-probe.js` | `page.mjs --qa`가 페이지에 넣는 배치 검사(가로 넘침, 카드 세로 넘침, 카드 밖 글자, nowrap 글자 넘침) | — | — |
@@ -20,7 +22,8 @@
 | `chroma-area.mjs` | 유채색 면적 비율(HSV 채도 > 0.45 · 명도 > 0.3, 2px 샘플) | PNG | 표준 출력(JSON) |
 | `color-audit.mjs` | 토큰 대비비(WCAG)·색각이상 구분·라이트/다크 동등성·미사용/미정의 토큰 | `src/styles/tokens.css`(또는 `--tokens`), `src/` | 표준 출력(Markdown) |
 
-- 시안을 고칠 때는 `home/`의 원본을 고치고 `build-home.mjs`로 다시 만든다. `../assets/home.html`을 손으로 고치지 않는다.
+- 시안을 고칠 때는 `home/`의 원본을 고치고 `build-home.mjs`로 다시 만든다. `../assets/home.html`을 손으로 고치지 않는다. 성과 시안은 `performance/perf.tpl.html`을 고치고 `build-performance.mjs`로 만든다. 홈 셸을 고치면 성과도 다시 빌드한다.
+- 성과 시안 QA는 `qa.sh`(홈 전용) 대신 `page.mjs "docs/redesign/assets/performance.html?qa&<쿼리>" --dom out.html` 후 `<pre class="qa-out">`의 `RESULT fail=n`을 읽는다(05 §5.4).
 
 ## 사용법
 

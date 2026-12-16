@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>성과 · 자산 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<!-- 빌드: node docs/redesign/tools/build-performance.mjs (셸은 home/home.tpl.html · home/hover.v2.html 표식 구간, 본문은 이 파일 → docs/redesign/assets/performance.html).
+     URL 옵션: ?theme=system|light|dark · ?sign=global · ?rail · ?open=table · ?focus=<호스트 id>&k=n · ?dd=a|b|ab(P-04f 비교안) · ?qa
+     ?state= loading · error · empty · recalc · invested · cpi(+ &p=1m) · scope -->
+<style>
+/*__CSS_SHELL__*/
+/*__CSS_TIP__*/
+/* ── 성과 본문 (05-performance.md §2·§3) ── */
+.c1-8{grid-column:1/9}
+/* KPI 칸 136 (02 §2.8) */
+.kpi{height:136px}
+.kl{font-size:13px;font-weight:600;color:var(--ink)}
+.it{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;color:var(--muted)}
+.it:hover{color:var(--ink)}
+.it svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+.kv{height:36px;margin-top:8px;display:flex;align-items:baseline;gap:2px;line-height:36px;white-space:nowrap;width:max-content;max-width:100%}
+.kv .g{font-size:16px;margin-right:4px}
+.kv b{font:600 28px/36px var(--f-num);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kv .u{font-size:15px;font-weight:500;color:var(--body)}
+.kv .na{font:600 28px/36px var(--f-num);color:var(--muted)}
+.kv.dd b{color:var(--ink)}
+.kt,.ka{height:18px;line-height:18px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ka{color:var(--body)}
+/* 재산정 띠 40 */
+.rc{height:40px;padding:0 12px 0 20px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--body);white-space:nowrap}
+.rc .g{color:var(--q-part)}
+.rc b{font-weight:600}
+.rc .lnk{margin-left:auto}
+/* r2 h352 */
+.h352{height:352px}
+.lgr{height:20px;margin-top:8px;display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.lgr span{display:inline-flex;align-items:center;gap:5px}
+.lgr .ro-d{color:var(--ink);font-weight:600;font-family:var(--f-num);min-width:64px}
+.lgr b{font:600 13px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.lgr b.up{color:var(--rise)} .lgr b.dn{color:var(--fall)}
+.lgr svg{flex:none}
+.plot2{height:260px;margin-top:8px}
+.ln-lab{font:600 11px var(--f-num);font-variant-numeric:tabular-nums}
+/* P-03f 8행 */
+.srows{list-style:none;margin:8px 0 0;padding:0;position:relative;height:256px}
+.srows li{display:grid;grid-template-columns:64px minmax(0,1fr) 56px;column-gap:8px;align-items:center;height:32px;border-radius:4px;position:relative}
+.srows li.hl{background:var(--ink-wash)}
+.srows li[aria-current] .sl b{font-weight:700}
+.sl{min-width:0;display:flex;flex-direction:column;line-height:1}
+.sl b{font-size:12px;font-weight:500;color:var(--ink);line-height:16px;white-space:nowrap}
+.sl small{font:400 11px/14px var(--f-num);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.strk{position:relative;height:14px}
+.strk .ax0{position:absolute;top:-9px;bottom:-9px;width:1px;background:var(--hair-strong)}
+.strk i{position:absolute;top:2px;height:10px;border-radius:2px}
+.sv{font:600 12px var(--f-num);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sprep{grid-column:2/4;font-size:12px;color:var(--muted);white-space:nowrap}
+.sref{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--ref-line);pointer-events:none}
+.sfoot{height:24px;margin-top:8px;display:flex;align-items:center}
+.sfoot .btn-text{font-size:12px;padding:0 2px;text-decoration:none}
+.sfoot .btn-text:hover{text-decoration:underline}
+.stbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+.stbl th,.stbl td{height:28px;padding:0 3px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--hair)}
+.stbl th{font-weight:500;color:var(--muted);font-size:11px}
+.stbl th:first-child,.stbl td:first-child{text-align:left;color:var(--ink)}
+.stbl td{font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink)}
+.card.open{height:auto}
+/* r3 h268 · 원인 막대 목록(02 §4.3 수치 정본) */
+.h268{height:268px}
+.feq{height:24px;margin-top:8px;display:flex;align-items:baseline;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap;line-height:24px}
+.feq b{font:600 14px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.feq b.up{color:var(--rise)}.feq b.dn{color:var(--fall)}
+.feq .op{color:var(--muted)}
+.zl{list-style:none;margin:10px 0 0;padding:0;display:grid;row-gap:10px;font-size:13px}
+.zl.p{row-gap:6px;margin-top:8px}
+.zl li{display:grid;grid-template-columns:44px minmax(0,1fr) 68px;column-gap:10px;align-items:center;height:24px;border-radius:4px;position:relative}
+.zl.p li{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 68px}
+.zl li.hl{background:var(--ink-wash)}
+.zl li.veil{opacity:.4}
+.zn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--body)}
+.zl.p .zn{color:var(--ink)}
+.zl li.rest .zn{color:var(--muted)}
+.zt{position:relative;height:14px}
+.zt .ax0{position:absolute;top:-5px;bottom:-5px;width:1px;background:var(--hair-strong)}
+.zt i{position:absolute;top:2px;height:10px;border-radius:2px}
+.zt i.rest{background:none;border:1px dashed var(--div-other-line)}
+.zv{font:600 13px var(--f-num);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.zv.rest{color:var(--body);font-weight:500}
+/* r4 h252 */
+.h252{height:252px}
+.fig{font:600 15px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+#ddNote.ro{color:var(--ink);font-weight:600}
+.plot4{height:160px;margin-top:8px}
+.dsum{height:20px;margin-top:8px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap}
+.dsum b{font:500 12px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.dsum .sep{color:var(--faint)}
+.mk-lab{font:600 11px var(--f-num);fill:var(--ink);font-variant-numeric:tabular-nums}
+.mk-lab.m{fill:var(--muted);font-weight:500}
+/* hover 연동: 행 링크(이유 칩은 행 오른쪽 위) */
+.srows li.hv-link,.zl li.hv-link{outline-offset:1px}
+</style>
+</head>
+<body>
+<!--__BODY_TOP__-->
+    <main class="main"><div class="wrap"><div class="grid" id="grid">
+
+      <!-- r1 KPI 3칸 · P-01f · P-07f -->
+      <section class="card kpi c1-4" id="k1" aria-labelledby="k1L"></section>
+      <section class="card kpi c5-8" id="k2" aria-labelledby="k2L"></section>
+      <section class="card kpi c9-12" id="k3" aria-labelledby="k3L"></section>
+
+      <!-- 띠: 재산정(기간 안 재산정이 있을 때만) -->
+      <section class="card rc c1-12" id="rc" aria-label="재산정" hidden></section>
+
+      <!-- r2 P-02f 수익률 · P-03f 묶음별 -->
+      <section class="card h352 c1-8" aria-labelledby="retH">
+        <div class="ch"><h2 id="retH">수익률</h2><span class="sub" id="retSub"></span></div>
+        <div class="lgr" id="retLg" aria-hidden="true"></div>
+        <div class="plot2 host" id="ret" tabindex="0" role="img"></div>
+      </section>
+      <section class="card h352 c9-12" id="scCard" aria-labelledby="scH">
+        <div class="ch"><h2 id="scH">묶음별 수익률</h2><span class="sub" id="scSub"></span></div>
+        <ul class="srows host" id="sc" tabindex="0"></ul>
+        <div class="stbl-w" id="scT" hidden></div>
+        <div class="sfoot"><button type="button" class="btn-text" id="scBtn" aria-expanded="false" aria-controls="scT">표로 보기</button></div>
+        <div class="sr" id="scSr"></div>
+      </section>
+
+      <!-- r3 P-05f 요인 · 종목 기여 (#causes) -->
+      <section class="card h268 c1-6" id="causes" aria-labelledby="fH">
+        <div class="ch"><h2 id="fH">요인</h2><span class="sub" id="fSub"></span></div>
+        <div class="feq" id="feq" role="group"></div>
+        <ul class="zl host" id="fz" tabindex="0" role="img"></ul>
+      </section>
+      <section class="card h268 c7-12" id="ctCard" aria-labelledby="cH">
+        <div class="ch"><h2 id="cH">종목 기여</h2><span class="sub" id="cSub"></span></div>
+        <ul class="zl p host" id="cz" tabindex="0"></ul>
+      </section>
+
+      <!-- r4 P-04f 하락 폭 -->
+      <section class="card h252 c1-12" id="ddCard" aria-labelledby="dH">
+        <div class="ch"><h2 id="dH">하락 폭</h2><b class="fig" id="ddFig"></b><span class="sub" id="dSub"></span><span class="sub" style="margin-left:auto" id="ddNote"></span></div>
+        <div class="plot4 host" id="dd" tabindex="0" role="img"></div>
+        <div class="dsum" id="dsum"></div>
+      </section>
+      <!-- [시안] P-04f 비교안 B 언더워터(?dd=b · ?dd=ab) -->
+      <section class="card h252 c1-12" id="ddCardB" aria-labelledby="dHB" hidden>
+        <div class="ch"><h2 id="dHB">하락 폭</h2><b class="fig" id="ddFigB"></b><span class="sub" id="dSubB"></span><span class="tag">B 언더워터안</span><span class="sub" style="margin-left:auto" id="ddNoteB"></span></div>
+        <div class="plot4 host" id="ddB" tabindex="0" role="img"></div>
+        <div class="dsum" id="dsumB"></div>
+      </section>
+
+    </div></div></main>
+<!--__BODY_BOT__-->
+<script>
+const DATA = /*__DATA__*/null;
+/*__JS_SHELL__*/
+/* ══ 성과 본문 ══ */
+tipEl.classList.add("v2");
+const SC = ST === "scope"; // 묶음 선택 예시(가상자산)
+const V = SC ? DATA.sc : DATA.all; // 화면 데이터 한 벌
+const S = V.sum;
+const INV = ST === "invested", CPI = ST === "cpi", REC = ST === "recalc";
+const P1M = Q.get("p") === "1m";
+const period = P1M ? "1개월" : "전체";
+// 날짜: 기간이 해를 넘으면 모두 YY.MM.DD, 아니면 MM/DD (03 §5-4)
+const CROSS = V.ret[0][0].slice(0, 4) !== V.ret.at(-1)[0].slice(0, 4);
+const ymd = (d) => `${d.slice(2, 4)}.${d.slice(5, 7)}.${d.slice(8, 10)}`;
+const fd = (d) => (CROSS ? ymd(d) : md(d));
+const span = `${ymd(V.ret[0][0])}–${ymd(V.ret.at(-1)[0])}`;
+const manE = (v) => (Math.abs(v) >= 1e8 && Math.abs(v) % 1e8 < 5e6 ? Math.round(Math.abs(v) / 1e8) + "억" : manU(v)); // 평가금 보조 글자: 1억 · 1.2억 · 8,400만
+const m1z = (v) => (Math.round(v / 1e3) === 0 ? "0" : man1(v)); // 만 단위 소수 1자리로 0이면 부호 없는 0
+const pp = (v) => `${sgn(+v.toFixed(2))}${Math.abs(v).toFixed(2)}%p`;
+const big = (v, cls) => `<span class="g ${dir(v)}" aria-hidden="true">${tri(v)}</span><b class="${dir(v)}">${pct(v).replace("%", "")}</b><span class="u">%</span>`;
+
+/* ── [시안] 합성 상태: 재산정 · 투자 수익률 집계 후 · CPI 수집 후 (샘플 픽스처로는 생기지 않는다) ── */
+const R = V.ret.map((p) => ({ d: p[0], main: S.basis === "total" ? p[1] : p[2], px: p[2], dr: p[3], ev: p[4] }));
+if (REC) { // 2026년 안에서 일간 변동이 가장 큰 두 날을 재산정 날로 표시
+  const c = R.filter((p) => p.d >= "2026-01-01" && p.dr != null).sort((a, b) => Math.abs(b.dr) - Math.abs(a.dr)).slice(0, 2);
+  c.forEach((p) => (p.ev = 1));
+}
+const EV = R.filter((p) => p.ev);
+let ex = null, exEnd = S.exR1;
+if (EV.length) { let idx = 100; ex = R.map((p, i) => { if (i && p.dr != null && !p.ev) idx *= 1 + p.dr / 100; return idx - 100; }); // 현행 계산(가격 기준) 그대로
+  exEnd = ((1 + S.r1 / 100) / EV.reduce((a, p) => a * (1 + p.dr / 100), 1) - 1) * 100; } // 띠 값: 총자산 수익률에서 재산정 날 몫을 뺀 값(서버 twr_total_ex_events_pct 자리)
+const R2 = 12.9; // [시안] 투자 수익률 예시 끝값
+const inv = INV && !SC ? R.map((p) => p.main * (R2 / S.r1)) : null;
+const PI = 2.6; // [시안] 물가 상승률 예시(CPI 2026-09 기준)
+const cpiOn = CPI && !SC && !P1M;
+const cpi = cpiOn ? R.map((p, i) => ((1 + PI / 100) ** (i / (R.length - 1)) - 1) * 100) : null;
+const cashSh = Math.round(DATA.cashShare * 100);
+const RC = (S.r1 * 1 - (1 - DATA.cashShare) * R2) / DATA.cashShare; // [시안] 현금성 몫 수익률(총자산은 투자 몫과 현금성 몫의 가중 합)
+
+/* ── 툴팁 4단 (03 §4-2) ── */
+const tH = (t, chip) => `<div class="t-h"><span>${t}</span>${chip ? `<span class="t-chip">${chip}</span>` : ""}</div>`;
+const tV = (main, side, cls = "") => `<div class="t-hero"><b class="${cls}">${main}</b>${side ? `<span class="${cls}">${side}</span>` : ""}</div>`;
+const tR = (k, viz, v, cls = "") => `<div class="t-row ${cls}"><span>${k}</span>${viz || "<span></span>"}<span class="n">${v}</span></div>`;
+const tM = (f, color) => `<span class="t-m"><i style="width:${Math.max(2, Math.min(100, f * 100)).toFixed(1)}%;background:${color}"></i></span>`;
+const tDv = (v, mx) => { const w = Math.min(50, (Math.abs(v) / mx) * 50); return `<span class="t-dv"><i style="${v >= 0 ? `left:50%` : `right:50%`};width:${Math.max(1, w)}%;background:var(--bar-${v >= 0 ? "rise" : "fall"})"></i></span>`; };
+const tN = (n) => (n ? `<div class="t-n">${n}</div>` : "");
+const showTip = (html, wide) => { tipEl.innerHTML = html; tipEl.hidden = false; tipEl.classList.toggle("w", !!wide); return tipEl.getBoundingClientRect(); };
+const place = (L, T, t) => { tipEl.style.left = Math.max(8, Math.min(L, innerWidth - 8 - t.width)) + "px"; tipEl.style.top = Math.max(8, Math.min(T, innerHeight - 40 - t.height)) + "px"; };
+const tipBelow = (html, r, wide) => { const t = showTip(html, wide); let T = r.bottom + 6; if (T + t.height > innerHeight - 40) T = r.top - 6 - t.height; place(r.left, T, t); };
+const tipBeside = (html, r, wide) => { const t = showTip(html, wide); let L = r.right + 8; if (L + t.width > innerWidth - 8) L = r.left - 8 - t.width; place(L, r.top, t); };
+const tipCur = (html, x, y) => { showTip(html); tipAt(html, x, y); };
+let linked = [];
+function link(el, cue) { if (!el) return; el.classList.add("hv-link"); linked.push(el); if (cue) { const c = document.createElement("span"); c.className = "hv-cue"; c.textContent = cue; el.appendChild(c); } }
+function unlink() { linked.forEach((e) => { e.classList.remove("hv-link"); e.querySelectorAll(":scope > .hv-cue").forEach((c) => c.remove()); }); linked = []; }
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { tipHide(); unlink(); } });
+/** 다항목 호스트: ←/→·↑/↓ · Home/End · Esc, 포커스만으로 첫 항목 */
+function keyNav2(host, n, go, clear) {
+  let i = -1;
+  const mv = (k) => { i = (k + n) % n; go(i); };
+  host.onkeydown = (e) => {
+    if (["ArrowRight", "ArrowDown"].includes(e.key)) { mv(i + 1); e.preventDefault(); }
+    else if (["ArrowLeft", "ArrowUp"].includes(e.key)) { mv(i - 1); e.preventDefault(); }
+    else if (e.key === "Home" || e.key === "End") { e.preventDefault(); if (n > 1) mv(e.key === "Home" ? 0 : n - 1); }
+    else if (e.key === "Escape") { tipHide(); clear(); }
+  };
+  host.setAttribute("aria-describedby", "tip");
+  host.onfocus = () => mv(Math.max(i, 0));
+  host.onblur = () => { tipHide(); clear(); };
+}
+/** 단일 항목(KPI 값): hover·focus 0ms, Esc */
+function single(el, open, say, onLink) {
+  el.tabIndex = 0; el.classList.add("host"); el.setAttribute("aria-describedby", "tip");
+  const sh = () => { unlink(); open(); onLink && onLink(); if (say) live.textContent = say; };
+  const off = () => { tipHide(); unlink(); };
+  el.onmouseenter = sh; el.onmouseleave = off; el.onfocus = sh; el.onblur = off;
+  el.onkeydown = (e) => { if (e.key === "Escape") off(); if (e.key === "Home" || e.key === "End") e.preventDefault(); };
+}
+/** UI 요소(용어 툴팁·footer 칩): 300ms 진입 · 150ms 유예 */
+let uiIn, uiOut;
+tipEl.addEventListener("mouseenter", () => clearTimeout(uiOut));
+tipEl.addEventListener("mouseleave", () => { if (tipEl.classList.contains("hov")) uiClose(); });
+function uiClose() { uiOut = setTimeout(() => { tipHide(); tipEl.classList.remove("hov"); unlink(); }, 150); }
+function uiHover(el, open) {
+  const go = () => { clearTimeout(uiOut); tipEl.classList.add("hov"); unlink(); open(); };
+  el.addEventListener("mouseenter", () => { clearTimeout(uiIn); uiIn = setTimeout(go, 300); });
+  el.addEventListener("mouseleave", () => { clearTimeout(uiIn); uiClose(); });
+  el.addEventListener("focus", () => { if (el.matches(":focus-visible")) go(); });
+  el.addEventListener("blur", () => { clearTimeout(uiIn); tipHide(); tipEl.classList.remove("hov"); unlink(); });
+}
+
+/* ── 용어 툴팁 문안 (03 §5-5) ── */
+const GL = {
+  r1: ["총자산 수익률", "현금·예적금까지 포함한 전체 자산의 기간 수익률(시간가중). 입출금의 시점과 금액 영향을 뺀다. 청약·적금 이자는 0%로 집계된다.", "물가 지수는 수집 전이라 실질 수익률을 표시하지 않는다."],
+  op: ["운용 수익률", "고른 묶음 하나의 기간 수익률(시간가중). 총자산 수익률과 같은 방식이다."],
+  r2: ["투자 수익률", "현금성 묶음(CMA·금현물·청약·적금)을 뺀 투자 계좌의 운용 수익률. 지수는 배당·환율을 뺀 가격지수라 직접 비교하면 내 쪽이 약간 유리하다."],
+  r3: ["내 돈 수익률", "입금 시점과 금액까지 반영한 수익률(금액가중). 돈을 넣은 뒤 오르면 총자산 수익률보다 높다."],
+  dd: ["하락 폭", "기간 중 가장 높았던 평가 지수 대비 떨어진 비율. 입출금 영향은 빼고, 가격 기준이다."],
+};
+const infoBtn = (k) => `<button type="button" class="it" data-gl="${k}" aria-label="${GL[k][0]} 설명"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button>`;
+function bindInfo(root) { root.querySelectorAll(".it").forEach((b) => { const [t, d, last] = GL[b.dataset.gl]; uiHover(b, () => tipBelow(tH(t) + `<div class="t-n" style="border:0;margin:0;padding:0">${d}</div>` + (last && !cpiOn ? tN(last) : ""), b.getBoundingClientRect())); }); }
+
+/* ── r1 KPI 3칸 ── */
+function kpiCell(id, glk, label, valHTML, tail, aux, aria) {
+  const el = $("#" + id);
+  el.innerHTML = `<div class="ch"><span class="kl" id="${id}L">${label}</span><span class="tag">${period}</span>${infoBtn(glk)}</div>
+    <div class="kv" id="${id}V">${valHTML}</div><div class="kt">${tail || ""}</div><div class="ka">${aux || ""}</div>`;
+  el.setAttribute("role", "group"); el.setAttribute("aria-label", aria);
+  bindInfo(el);
+  return $("#" + id + "V");
+}
+function drawKpis() {
+  const total = S.basis === "total";
+  const r1 = total ? S.r1 : S.r1p;
+  const tail1 = total ? `가격·환 ${pp(S.price)} · 배당 ${pp(S.divp)}` : "가격 기준";
+  let aux1 = "";
+  if (CPI && !SC) aux1 = P1M ? "물가 비교는 3개월 이상" : `실질 ${pct(((1 + r1 / 100) / (1 + PI / 100) - 1) * 100)} · 물가 ${sgn(PI)}${PI.toFixed(1)}% (CPI 2026-09 기준)`;
+  const l1 = SC ? "운용 수익률" : "총자산 수익률";
+  const v1 = kpiCell("k1", SC ? "op" : "r1", l1, big(r1), tail1, aux1, `${l1} ${period} ${pct(r1)}, ${total ? `가격·환 ${pp(S.price)}, 배당 ${pp(S.divp)}` : "가격 기준"}`);
+  const k1html = () => {
+    const a = Math.abs(S.price) + Math.abs(S.divp);
+    const comp = total ? `<div class="t-comp"><i style="flex:${Math.abs(S.price) / a};background:var(--bar-${S.price >= 0 ? "rise" : "fall"})"></i><i style="flex:${Math.abs(S.divp) / a};background:var(--bar-${S.divp >= 0 ? "rise" : "fall"});opacity:.55"></i></div>` : "";
+    return tH(l1, period) + tV(`${tri(r1)} ${pct(r1)}`, "", dir(r1)) + comp
+      + (total ? tR("가격·환", "", pp(S.price)) + tR("배당", "", pp(S.divp)) : "")
+      + (aux1 && !P1M ? tR("실질", "", pct(((1 + r1 / 100) / (1 + PI / 100) - 1) * 100)) : "")
+      + tN(total ? "청약·적금 이자는 0%로 집계된다." : "배당 기록이 없는 묶음이라 가격 기준이다.");
+  };
+  single(v1, () => tipBelow(k1html(), $("#k1").getBoundingClientRect()), `${l1} ${pct(r1)}`, () => link($("#causes"), `${SC ? "운용" : "총자산"} 수익률의 금액 분해`));
+
+  // ② all: 투자 수익률(집계 전에는 준비 중) · 묶음: 하락 폭
+  if (SC) {
+    const v2 = kpiCell("k2", "dd", "하락 폭", `<b class="n" style="color:var(--ink)">${M}${Math.abs(S.ddNow).toFixed(2)}</b><span class="u">%</span>`, `최대 ${M}${Math.abs(S.ddMax).toFixed(2)}% · ${fd(S.ddMaxDate)}`, "", `하락 폭 ${period} ${M}${Math.abs(S.ddNow).toFixed(2)}%, 최대 ${M}${Math.abs(S.ddMax).toFixed(2)}%`);
+    v2.classList.add("dd");
+    const mk = ddMarks(V.dd);
+    single(v2, () => tipBelow(tH("하락 폭", period) + tV(`${M}${Math.abs(S.ddNow).toFixed(2)}%`) + tR("고점", "", fd(mk.peak)) + tR("최대", "", `${M}${Math.abs(S.ddMax).toFixed(2)}% · ${fd(mk.low)}`) + (mk.rec ? tR("회복", "", fd(mk.rec)) : tR("회복 전", "", "")) + tN("가격 기준이다."), $("#k2").getBoundingClientRect()), `하락 폭 ${M}${Math.abs(S.ddNow).toFixed(2)}%`, () => link($("#ddCard"), "같은 하락 폭"));
+  } else if (INV) {
+    const v2 = kpiCell("k2", "r2", "투자 수익률", big(R2), `현금성 ${cashSh}% 제외`, "", `투자 수익률 ${period} ${pct(R2)}, 현금성 ${cashSh}% 제외`);
+    const ks = DATA.mk.find((m) => m.k === "KOSPI").p, sp = DATA.mk.find((m) => m.k === "SPX").p, mx = Math.max(Math.abs(R2 - S.r1), Math.abs(R2 - ks), Math.abs(R2 - sp));
+    single(v2, () => tipBelow(tH("투자 수익률", period) + tV(`${tri(R2)} ${pct(R2)}`, "", dir(R2)) + tR("총자산 대비", tDv(R2 - S.r1, mx), pp(R2 - S.r1)) + tR("코스피 대비", tDv(R2 - ks, mx), pp(R2 - ks)) + tR("S&P 500 대비", tDv(R2 - sp, mx), pp(R2 - sp)) + tN("지수는 가격지수 · 현지 통화 기준이다."), $("#k2").getBoundingClientRect(), true), `투자 수익률 ${pct(R2)}`);
+  } else {
+    kpiCell("k2", "r2", "투자 수익률", `<span class="na">—</span>`, "집계 준비 중", "", `투자 수익률 ${period}, 집계 준비 중`);
+  }
+  // ③ 내 돈 수익률: 꼬리는 연율(관측 365일 이상) · 참고치
+  const tail3 = [S.r3y != null && S.days >= 365 ? `연 ${pct(S.r3y)}` : "", S.r3flag === "unstable" ? "참고치" : ""].filter(Boolean).join(" · ");
+  const v3 = kpiCell("k3", "r3", "내 돈 수익률", big(S.r3), tail3, "", `내 돈 수익률 ${period} ${pct(S.r3)}${tail3 ? `, ${tail3}` : ""}`);
+  const a = r1, b = S.r3, mx = Math.max(Math.abs(a), Math.abs(b), 0.1) * 1.4, sx = (v) => 138 + (v / mx) * 130;
+  const db = `<svg width="276" height="44" aria-hidden="true" style="display:block;margin:2px 0 4px;overflow:visible">
+      <line x1="8" x2="268" y1="22" y2="22" stroke="var(--hair-strong)"/><line x1="138" x2="138" y1="12" y2="32" stroke="var(--tooltip-label)"/><text x="138" y="9" text-anchor="middle" style="font:500 10px var(--f-num);fill:var(--tooltip-label)">0</text>
+      <line x1="${sx(a)}" x2="${sx(b)}" y1="22" y2="22" stroke="var(--tooltip-fg)" stroke-width="2"/>
+      <circle cx="${sx(a)}" cy="22" r="5" fill="var(--tooltip-fg)"/><circle cx="${sx(b)}" cy="22" r="5" fill="var(--tooltip-bg)" stroke="var(--tooltip-fg)" stroke-width="2"/>
+      <text x="${sx(a)}" y="10" text-anchor="${a >= b ? "start" : "end"}" style="font:600 10.5px var(--f-ui);fill:var(--tooltip-fg)">● ${SC ? "운용" : "총자산"} ${pct(a)}</text>
+      <text x="${sx(b)}" y="42" text-anchor="${b > a ? "start" : "end"}" style="font:600 10.5px var(--f-ui);fill:var(--tooltip-fg)">○ 내 돈 ${pct(b)}</text></svg>`;
+  const k3html = tH("수익률 비교", period) + db + tR(SC ? "운용" : "총자산", `<span style="font-size:11px;color:var(--tooltip-label)">시간가중 · 입출금 영향 뺌</span>`, `<span class="${dir(a)}">${pct(a)}</span>`)
+    + tR("내 돈", `<span style="font-size:11px;color:var(--tooltip-label)">금액가중 · 넣은 시점 반영</span>`, `<span class="${dir(b)}">${pct(b)}</span>`) + tR("차이", "", pp(b - a))
+    + tN(`입금 뒤 상승 폭이 ${b < a ? "작아" : "커서"} 내 돈 수익률이 ${SC ? "운용" : "총자산"} 수익률보다 ${b < a ? "낮다" : "높다"}.`);
+  single(v3, () => tipBelow(k3html, $("#k3").getBoundingClientRect(), true), `${SC ? "운용" : "총자산"} 수익률 ${pct(a)}, 내 돈 수익률 ${pct(b)}, 차이 ${pp(b - a)}`);
+}
+
+/* ── 띠: 재산정 (03 §5-3 알림 띠) ── */
+function drawBand() {
+  const el = $("#rc");
+  if (!EV.length) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<span class="g" aria-label="재산정">◐</span><span>재산정 <b class="n">${EV.length}</b> · <span class="n">${EV.map((p) => fd(p.d)).join(", ")}</span> · 제외 시 ${SC ? "운용" : "총자산"} 수익률 <b class="n ${dir(exEnd)}">${pct(exEnd)}</b></span><a class="lnk" href="#">입출금${chevR}</a>`;
+}
+
+/* ── 축 눈금(%) ── */
+function pctTicks(lo, hi, n = 5) { // 도메인은 값 범위 + 4% 여유, 눈금은 1·2·2.5·5×10ⁿ 간격 중 그 안에 드는 값만(0 포함)
+  const pad = (hi - lo) * 0.04 || 1, a = lo - (lo < 0 ? pad : 0), b = hi + (hi > 0 ? pad : 0);
+  const raw = (b - a) / n, p = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 2.5, 5, 10].map((m) => m * p).find((x) => x >= raw), t = [];
+  for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) t.push(+v.toFixed(6));
+  return { a, b, t, st };
+}
+const axP = (v, st) => (v === 0 ? "0%" : `${sgn(v)}${Math.abs(v).toFixed(st % 1 ? 1 : 0)}%`); // 간격 2.5 → −2.5% · −5.0%
+const monthLabs = (dates, X, s, H) => { let last = ""; dates.forEach((d, i) => { const m = d.slice(0, 7); if (m !== last && i > 0 && +m.slice(5) % 2 === 1) { const t = svg("text", { x: X(i), y: H - 4, "text-anchor": "middle", class: "ax" }, s); t.textContent = +m.slice(5) === 1 ? `${m.slice(2, 4)}년 1월` : `${+m.slice(5)}월`; } last = m; }); };
+const pill = (s, x, y, txt, anchor = "middle") => { const g = svg("g", { class: "hv-pill" }, s); const t = svg("text", { x, y: y + 4, "text-anchor": anchor }, g); t.textContent = txt; const w = t.getComputedTextLength() + 10; const rx = anchor === "middle" ? x - w / 2 : anchor === "end" ? x - w + 5 : x - 5; g.insertBefore(svg("rect", { x: rx, y: y - 9, width: w, height: 18, rx: 4 }), t); return g; };
+
+/* ── P-02f 수익률 차트 ── */
+const SER = () => {
+  const nm = SC ? "운용" : "총자산";
+  const out = [{ k: "main", nm, v: R.map((p) => p.main), main: true }];
+  if (ex) out.push({ k: "ex", nm: "재산정 제외", v: ex, stroke: "var(--muted)", dash: "6 3", w: 1.25 });
+  if (inv) out.push({ k: "inv", nm: "투자", v: inv, stroke: "var(--line-mine)", w: 2 });
+  if (cpi) out.push({ k: "cpi", nm: "물가", v: cpi, stroke: "var(--ref-line)", dash: "2 3", w: 1 });
+  return out;
+};
+const sw = (s) => s.main ? `<svg width="16" height="8" aria-hidden="true"><line x1="0" x2="16" y1="4" y2="4" stroke="var(--${R.at(-1).main >= 0 ? "rise" : "fall"})" stroke-width="2"/></svg>` : `<svg width="16" height="8" aria-hidden="true"><line x1="0" x2="16" y1="4" y2="4" stroke="${s.stroke}" stroke-width="${Math.max(1.5, s.w)}"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""}/></svg>`;
+function retLegend(i, hover) {
+  const sers = SER();
+  $("#retLg").innerHTML = `<span class="ro-d">${hover ? fd(R[i].d) : `최근 ${md(R.at(-1).d)}`}</span>` + sers.map((s) => { const v = s.v[i]; return `<span>${sw(s)}${s.nm} <b class="${s.k === "cpi" ? "" : dir(v)}">${s.k === "main" ? `<span class="g" aria-hidden="true">${tri(v)}</span> ` : ""}${pct(v)}</b></span>`; }).join("");
+}
+function drawRet() {
+  const host = $("#ret"); host.innerHTML = "";
+  $("#retSub").textContent = `${period} · ${span}`;
+  const sers = SER(), multi = sers.length > 1;
+  const W = host.clientWidth, H = host.clientHeight, L = 44, Rr = multi ? 100 : 10, T = 8, B = 20;
+  const all = sers.flatMap((s) => s.v);
+  const { a, b, t, st } = pctTicks(Math.min(0, ...all), Math.max(0, ...all));
+  const n = R.length, X = (i) => L + (i / (n - 1)) * (W - L - Rr), Y = (v) => T + (1 - (v - a) / (b - a)) * (H - T - B);
+  const s = svg("svg", { width: W, height: H, class: "ch-svg", "aria-hidden": "true" }, host);
+  t.forEach((v) => { svg("line", { x1: L, x2: W - Rr, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--hair-strong)" : "var(--hair)", "stroke-dasharray": v === 0 ? null : "2 3" }, s); const tx = svg("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "ax" }, s); tx.textContent = axP(v, st); });
+  monthLabs(R.map((p) => p.d), X, s, H);
+  const id = "c" + Math.random().toString(36).slice(2, 7), y0 = Y(0);
+  const defs = svg("defs", {}, s);
+  const cu = svg("clipPath", { id: id + "u" }, defs); svg("rect", { x: 0, y: 0, width: W, height: y0 }, cu);
+  const cd = svg("clipPath", { id: id + "d" }, defs); svg("rect", { x: 0, y: y0, width: W, height: H }, cd);
+  const pth = (v) => v.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join("");
+  const m = sers[0].v, area = pth(m) + `L${X(n - 1)},${y0}L${X(0)},${y0}Z`;
+  for (const [k, c] of [["u", "rise"], ["d", "fall"]]) {
+    svg("path", { d: area, fill: `color-mix(in srgb,var(--${c}) 12%,transparent)`, "clip-path": `url(#${id + k})` }, s);
+  }
+  sers.slice(1).forEach((x) => svg("path", { d: pth(x.v), fill: "none", stroke: x.stroke, "stroke-width": x.w, "stroke-dasharray": x.dash || null, "stroke-linejoin": "round" }, s));
+  for (const [k, c] of [["u", "rise"], ["d", "fall"]]) svg("path", { d: pth(m), fill: "none", stroke: `var(--${c})`, "stroke-width": 1.75, "stroke-linejoin": "round", "clip-path": `url(#${id + k})` }, s);
+  R.forEach((p, i) => { if (p.ev) svg("circle", { cx: X(i), cy: Y(m[i]), r: 3.5, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 1.5 }, s); });
+  svg("circle", { cx: X(n - 1), cy: Y(m[n - 1]), r: 3, fill: `var(--${m[n - 1] >= 0 ? "rise" : "fall"})` }, s);
+  // 끝 라벨: 계열 2개 이상일 때만(03 §3-3), 13px 간격으로 밀어 겹치지 않게
+  const ends = [];
+  if (multi) {
+    const labs = sers.map((x) => ({ x, y: Y(x.v[n - 1]) })).sort((p, q) => p.y - q.y);
+    labs.forEach((l, k) => { if (k && l.y - labs[k - 1].y < 13) l.y = labs[k - 1].y + 13; });
+    labs.forEach((l) => { const v = l.x.v[n - 1]; const tx = svg("text", { x: X(n - 1) + 6, y: Math.min(H - B, Math.max(T + 8, l.y)) + 4, class: "ln-lab", fill: l.x.main ? `var(--${v >= 0 ? "rise" : "fall"})` : l.x.k === "inv" ? "var(--line-mine)" : "var(--muted)" }, s); tx.textContent = `${l.x.nm} ${pct(v)}`; tx.dataset.k = l.x.k; ends.push(tx); });
+  }
+  retLegend(n - 1, false);
+  const cross = svg("line", { y1: T, y2: H - B, stroke: "var(--ink)", "stroke-dasharray": "3 3", visibility: "hidden" }, s);
+  const dots = sers.map((x) => svg("circle", { r: 3.5, fill: x.main ? "var(--ink)" : x.stroke, stroke: "var(--surface)", "stroke-width": 1.5, visibility: "hidden" }, s));
+  let pills = [];
+  const allRow = () => $("#sc li[data-c='" + (SC ? DATA.sc.code : "all") + "']");
+  const show = (i) => {
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
+    dots.forEach((d, k) => { d.setAttribute("cx", X(i)); d.setAttribute("cy", Y(sers[k].v[i])); d.setAttribute("visibility", "visible"); });
+    pills.forEach((p) => p.remove());
+    pills = [pill(s, Math.min(Math.max(X(i), L + 30), W - Rr - 30), H - 9, fd(R[i].d)), pill(s, 4, Y(m[i]), pct(m[i]), "start")];
+    retLegend(i, true);
+    unlink(); link(allRow(), `같은 ${SC ? "운용" : "총자산"} 수익률`);
+    live.textContent = `${fd(R[i].d)} · ${sers.map((x) => `${x.nm} ${pct(x.v[i])}`).join(" · ")}`;
+  };
+  const clear = () => { cross.setAttribute("visibility", "hidden"); dots.forEach((d) => d.setAttribute("visibility", "hidden")); pills.forEach((p) => p.remove()); pills = []; retLegend(n - 1, false); unlink(); };
+  s.onmousemove = (e) => { const rx = e.clientX - host.getBoundingClientRect().left; show(Math.max(0, Math.min(n - 1, Math.round(((rx - L) / (W - L - Rr)) * (n - 1))))); };
+  s.onmouseleave = clear;
+  ends.filter((e) => e.dataset.k === "ex").forEach((e) => { e.style.pointerEvents = "auto"; e.onmouseenter = () => tipBeside(tH("재산정 제외", "가격 기준") + tN("재산정 날을 뺀 가격 기준 누적이다."), e.getBoundingClientRect()); e.onmouseleave = tipHide; });
+  keyNav2(host, n, show, clear);
+  host.setAttribute("aria-label", `수익률 ${period} · 일 단위 ${n}점 · ${sers.map((x) => `${x.nm} ${pct(x.v[n - 1])}`).join(" · ")} · ←/→ 날짜 이동`);
+}
+
+/* ── P-03f 묶음별 8행 ── */
+const ROWS8 = () => {
+  const by = Object.fromEntries(DATA.scopes.map((r) => [r.c, r]));
+  const all = by.all;
+  const cashEv = all.ev - DATA.scopes.filter((r) => r.c !== "all").reduce((a, r) => a + r.ev, 0);
+  return [
+    { c: "all", l: "전체", ev: all.ev, r: all.r, ref: true },
+    { c: "INVESTED", l: "투자자산", ev: all.ev - cashEv, r: INV ? R2 : null },
+    { c: "CASH", l: "현금성", ev: cashEv, r: INV ? RC : null, cash: true },
+    ...["ISA", "BROKERAGE", "PENSION_SAVINGS", "RETIREMENT", "CRYPTO"].map((c) => ({ ...by[c], c, l: by[c].l })),
+  ];
+};
+function drawScopes() {
+  const rows = ROWS8(), host = $("#sc");
+  $("#scSub").textContent = period;
+  const vals = rows.filter((r) => r.r != null).map((r) => r.r), neg = Math.max(0, ...vals.map((v) => -v)), pos = Math.max(0, ...vals), tot = neg + pos || 1;
+  const x0 = neg / tot, ref = rows[0].r, xr = x0 + ref / tot;
+  const cur = SC ? DATA.sc.code : "all";
+  host.innerHTML = rows.map((r) => {
+    const lab = `<span class="sl"><b>${r.l}</b><small>${manE(r.ev)}</small></span>`;
+    if (r.r == null) return `<li data-c="${r.c}">${lab}<span class="sprep">집계 준비 중</span></li>`;
+    const w = (Math.abs(r.r) / tot) * 100;
+    const bar = r.ref ? "" : `<i style="${r.r >= 0 ? `left:${x0 * 100}%` : `right:${(1 - x0) * 100}%`};width:max(2px,${w}%);background:var(--bar-${r.r >= 0 ? "rise" : "fall"})"></i>`;
+    return `<li data-c="${r.c}"${r.c === cur ? ' aria-current="true"' : ""}>${lab}<span class="strk"><span class="ax0" style="left:${x0 * 100}%"></span>${bar}</span><span class="sv ${dir(r.r)}">${pct(r.r)}</span></li>`;
+  }).join("") + `<span class="sref" aria-hidden="true" style="left:calc(72px + (100% - 136px) * ${xr})"></span>`;
+  const lis = [...host.querySelectorAll("li")];
+  const mxD = Math.max(...rows.filter((r) => r.r != null && !r.ref).map((r) => Math.abs(r.r - ref)), 0.01);
+  const html = (i) => {
+    const r = rows[i];
+    if (r.r == null) return tH(r.l, period) + `<div class="t-sub" style="margin-top:4px">집계 준비 중</div>` + tR("평가금", "", manU(r.ev) + "원");
+    const isOp = ["ISA", "BROKERAGE", "PENSION_SAVINGS", "RETIREMENT", "CRYPTO", "all"].includes(r.c);
+    const notes = [r.cash ? "청약·적금 이자는 0%로 집계된다." : "", r.basis === "price" ? (r.note ? `${r.note}돼 가격 기준이다.` : "배당 기록이 없는 묶음이라 가격 기준이다.") : "", isOp ? "<kbd>Enter</kbd> 이 묶음 보기" : ""].filter(Boolean).join(" ");
+    return tH(r.l, period) + tV(`${tri(r.r)} ${pct(r.r)}`, r.ref ? (SC ? "총자산 수익률" : "총자산 수익률") : "운용 수익률", dir(r.r))
+      + (r.ref ? "" : tR("전체 대비", tDv(r.r - ref, mxD), pp(r.r - ref))) + tR("평가금", "", manU(r.ev) + "원") + tN(notes);
+  };
+  const on = (i) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); unlink(); if (rows[i].c === cur) link($("#ret").closest(".card"), `같은 ${SC ? "운용" : "총자산"} 수익률`); };
+  const clear = () => { lis.forEach((l) => l.classList.remove("hl")); unlink(); tipHide(); };
+  lis.forEach((l, i) => { l.onmouseenter = () => { on(i); tipBeside(html(i), l.getBoundingClientRect(), true); }; });
+  host.onmouseleave = clear;
+  keyNav2(host, lis.length, (i) => { on(i); tipBeside(html(i), lis[i].getBoundingClientRect(), true); const r = rows[i]; live.textContent = `${r.l} ${r.r == null ? "집계 준비 중" : pct(r.r)} · 평가금 ${won(r.ev)}원`; }, clear);
+  host.setAttribute("aria-label", `묶음별 수익률 ${period} · 8행 · ↑/↓ 행 이동 · Enter 묶음 선택`);
+  $("#scSr").innerHTML = `<table><caption>묶음별 수익률</caption><tr><th>묶음</th><th>평가금</th><th>수익률</th></tr>${rows.map((r) => `<tr><td>${r.l}</td><td>${won(r.ev)}원</td><td>${r.r == null ? "집계 준비 중" : pct(r.r)}</td></tr>`).join("")}</table>`;
+  // 표로 보기: 현행 표 열 유지(G1). 매입금·손익률은 지금 보유(현금성 제외) 기준
+  const t = $("#scT"), btn = $("#scBtn");
+  const op = DATA.scopes;
+  t.innerHTML = `<table class="stbl"><thead><tr><th scope="col">묶음</th><th scope="col">평가금</th><th scope="col">매입금</th><th scope="col">손익률</th><th scope="col">운용</th><th scope="col">내 돈</th></tr></thead><tbody>${op.map((r) => `<tr><td>${r.l}</td><td>${manU(r.ev)}</td><td>${r.cost ? manU(r.cost) : "—"}</td><td class="${r.cost ? dir(r.bev - r.cost) : ""}">${r.cost ? pct(((r.bev - r.cost) / r.cost) * 100, 1) : "—"}</td><td class="${dir(r.r)}">${pct(r.r)}</td><td class="${dir(r.r3)}">${pct(r.r3)}</td></tr>`).join("")}</tbody></table>`;
+  btn.onclick = () => { const open = t.hidden; t.hidden = !open; host.hidden = open; btn.textContent = open ? "그래프로 보기" : "표로 보기"; btn.setAttribute("aria-expanded", open); $("#scCard").classList.toggle("open", open); };
+  if (Q.get("open") === "table") btn.click();
+}
+
+/* ── P-05f 요인 ── */
+const FACT = () => { const o = S.gain - S.priceK - S.fxK - S.divK; return [["가격", S.priceK], ["환", S.fxK], ["배당", S.divK], ["기타", o]]; };
+function zeroBar(v, x0, tot, rest) { if (!Math.round(v / 1e3)) v = 0; const w = (Math.abs(v) / tot) * 100; return `<span class="zt" aria-hidden="true"><span class="ax0" style="left:${x0 * 100}%"></span>${v ? `<i class="${rest ? "rest" : ""}" style="${v >= 0 ? `left:${x0 * 100}%` : `right:${(1 - x0) * 100}%`};width:max(2px,${w}%);${rest ? "" : `background:var(--bar-${v >= 0 ? "rise" : "fall"})`}"></i>` : `<i style="left:calc(${x0 * 100}% - 1px);width:2px;background:var(--hair-strong)"></i>`}</span>`; }
+function drawFactors() {
+  const rows = FACT(), g = S.gain;
+  $("#fSub").textContent = `${period} · 입금 제외`;
+  const m1 = m1z;
+  $("#feq").innerHTML = `시장 <b class="n ${dir(g)}">${m1(g)}</b><span class="op">=</span>${rows.map(([k, v], i) => `${i ? `<span class="op">${v < 0 ? M : "+"}</span>` : ""}${k} <b class="n ${Math.round(v / 1e3) ? dir(v) : ""}">${i && v < 0 ? m1(-v).replace("+", "") : m1(v)}</b>`).join("")}`;
+  $("#feq").setAttribute("aria-label", `시장 ${m1(g)}, ${rows.map(([k, v]) => `${k} ${m1(v)}`).join(", ")}`);
+  const neg = Math.max(0, ...rows.map((r) => -r[1])), pos = Math.max(0, ...rows.map((r) => r[1])), tot = neg + pos || 1, x0 = neg / tot;
+  const host = $("#fz");
+  host.innerHTML = rows.map(([k, v]) => `<li><span class="zn">${k}</span>${zeroBar(v, x0, tot)}<span class="zv ${Math.round(v / 1e3) ? dir(v) : ""}">${m1(v)}</span></li>`).join("");
+  const lis = [...host.querySelectorAll("li")], abs = rows.reduce((a, r) => a + Math.abs(r[1]), 0);
+  const DEF = { 가격: "종목별 내역은 종목 기여에 있다.", 환: "원/달러·원/100엔 변동이 해외 자산 원화 평가에 준 몫이다.", 배당: "배당은 락일 기준이다.", 기타: "시장에서 가격·환·배당을 뺀 나머지(수수료·세금 등)다." };
+  const html = (i) => {
+    const [k, v] = rows[i];
+    const segs = rows.map(([, vv], j) => `<i style="flex:${Math.abs(vv) / abs};${j === i ? `background:var(--bar-${vv >= 0 ? "rise" : "fall"})` : ""}"></i>`).join("");
+    const eq = rows.map(([kk, vv], j) => { const t = `${kk} ${(Math.abs(vv) / 1e4).toFixed(1)}만`; return (j ? (vv < 0 ? ` ${M} ` : " + ") : "") + (j === i ? `<b>${t}</b>` : t); }).join("");
+    const ppv = k === "배당" ? S.divp : (v / DATA.avgValue) * 100;
+    return tH(`${k} 요인`, `${period} · ${span}`) + tV(`${tri(v)} ${man1(v)}원`, "", dir(v))
+      + `<div class="t-comp">${segs}</div>` + tR("4요인 변동 중", "", `${Math.round((Math.abs(v) / abs) * 100)}%`) + tR("시장 대비", "", pct((v / g) * 100, 1)) + tR("수익률 기여", "", `약 ${pp(ppv)}`)
+      + `<div class="t-eq">시장 ${(g / 1e4).toFixed(1)}만 = ${eq}</div>` + tN(DEF[k]);
+  };
+  const on = (i) => { lis.forEach((l, k) => { l.classList.toggle("hl", k === i); l.classList.toggle("veil", k !== i); }); unlink(); if (i === 0) link($("#ctCard"), "가격 요인의 종목별 내역"); };
+  const clear = () => { lis.forEach((l) => l.classList.remove("hl", "veil")); unlink(); tipHide(); };
+  lis.forEach((l, i) => { l.onmousemove = (e) => { on(i); tipCur(html(i), e.clientX, e.clientY); }; });
+  host.onmouseleave = clear;
+  keyNav2(host, 4, (i) => { on(i); const r = lis[i].getBoundingClientRect(); const t = showTip(html(i)); place(r.left + 60, r.bottom + 6, t); live.textContent = `${rows[i][0]} ${wonS(rows[i][1])}`; }, clear);
+  host.setAttribute("aria-label", `시장 몫 분해: ${rows.map(([k, v]) => `${k} ${m1(v)}`).join(", ")}`);
+}
+
+/* ── P-05f 종목 기여 ── */
+function drawContrib() {
+  const host = $("#cz");
+  $("#cSub").textContent = `${period} · 가격·환`;
+  const all = [...V.ctb].sort((a, b) => b.v - a.v);
+  if (ST === "empty" || !all.length) { host.innerHTML = `<li style="display:block;height:auto"><div class="empty" style="margin-top:16px"><b>기여 종목 없음</b><span>${period} 안에 보유한 종목이 없다.</span></div></li>`; return; }
+  const top = all.length > 6 ? [...all.slice(0, 3), ...all.slice(-3)] : all;
+  const rest = all.filter((r) => !top.includes(r)), restSum = rest.reduce((a, r) => a + r.v, 0);
+  const rows = [...top, ...(rest.length ? [{ n: `그 외 ${rest.length}종목`, v: restSum, rest: true, cnt: rest.length }] : [])];
+  while (rows.length < 7) rows.push(null); // 7행 고정(빈 행으로 높이 유지)
+  const vs = rows.filter(Boolean).map((r) => r.v), neg = Math.max(0, ...vs.map((v) => -v)), pos = Math.max(0, ...vs), tot = neg + pos || 1, x0 = neg / tot;
+  host.innerHTML = rows.map((r) => (r ? `<li class="${r.rest ? "rest" : ""}"><span class="zn">${r.n}</span>${zeroBar(r.v, x0, tot, r.rest)}<span class="zv ${r.rest ? "rest" : Math.round(r.v / 1e3) ? dir(r.v) : ""}">${m1z(r.v)}</span></li>` : `<li aria-hidden="true"></li>`)).join("");
+  const lis = [...host.querySelectorAll("li")].filter((l, i) => rows[i]), real = rows.filter(Boolean);
+  const upN = all.filter((r) => r.v > 0), dnN = all.filter((r) => r.v < 0);
+  const html = (i) => {
+    const r = real[i];
+    if (r.rest) return tH(r.n, period) + tV(`${tri(r.v)} ${man1(r.v)}원`, "", dir(r.v)) + tR("종목", "", `${r.cnt}`) + tN("상위 3 · 하위 3 밖 종목의 합이다.");
+    const up = r.v >= 0, rk = (up ? upN : [...dnN].reverse()).indexOf(r) + 1;
+    const lst = up ? upN : dnN, sh = r.e / S.end;
+    const held = DATA.held.includes(r.k);
+    const evNote = r.ev && Math.abs(r.v - r.ex) >= 1e5 ? `재산정 제외 시 ${man1(r.ex)}원.` : "";
+    return tH(r.n, `${up ? "상승" : "하락"} 기여 ${rk}위`) + tV(`${tri(r.v)} ${man1(r.v)}원`, "", dir(r.v))
+      + tR("등락률", "", `<span class="${dir(r.p)}">${pct(r.p, 1)}</span>`) + tR("포트폴리오 비중", tM(sh / 0.2, "var(--series-deposit)"), `${(sh * 100).toFixed(1)}% · ${manU(r.e)}`)
+      + tR("기여 순위", "", `${all.indexOf(r) + 1}위 / ${all.length}`) + tN([evNote, held ? "<kbd>Enter</kbd> 종목 상세" : "지금 보유하지 않은 종목이다."].filter(Boolean).join(" "));
+  };
+  const fz = () => $("#fz li");
+  const on = (i) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); unlink(); if (!real[i].rest) { const pr = fz(); pr && pr.classList.add("hl"); link(pr, "이 종목 몫이 들어간 요인"); } };
+  const clear = () => { lis.forEach((l) => l.classList.remove("hl")); const pr = fz(); pr && pr.classList.remove("hl"); unlink(); tipHide(); };
+  lis.forEach((l, i) => { l.onmouseenter = () => { on(i); tipBeside(html(i), l.getBoundingClientRect()); }; });
+  host.onmouseleave = clear;
+  keyNav2(host, lis.length, (i) => { on(i); tipBeside(html(i), lis[i].getBoundingClientRect()); live.textContent = `${real[i].n} ${wonS(real[i].v)}`; }, clear);
+  host.setAttribute("aria-label", `종목 기여 ${period} · 상위 3 · 하위 3 · 그 외 ${rest.length}종목 · ↑/↓ 행 이동`);
+}
+
+/* ── P-04f 하락 폭 ── */
+function ddMarks(d) { // 현행 Performance.jsx ddMarks 와 같은 규칙: 최대 하락 저점, 그 직전 고점, 저점 뒤 첫 회복일
+  let lo = 0; d.forEach((p, i) => { if (p[1] < d[lo][1]) lo = i; });
+  if (!(d[lo][1] < 0)) return null;
+  let pk = lo; while (pk > 0 && d[pk][1] < -1e-9) pk--;
+  const r = d.findIndex((p, i) => i > lo && p[1] >= -1e-9);
+  return { pk, lo, ri: r, peak: d[pk][0], low: d[lo][0], rec: r < 0 ? null : d[r][0] };
+}
+const ddNoteDef = "고점 대비 · 가격 기준";
+const DDM = ["b", "ab"].includes(Q.get("dd")) ? Q.get("dd") : "a"; // [시안] P-04f 비교: a = 현행안 · b = 언더워터안 · ab = 둘 다
+const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+/** P-04f. B 언더워터안: 0선 = 고점 기준선(맨 위), 5%p 고정 눈금, 중립 faint 면, 요약 줄에 낙폭 기간 */
+function drawDD(vb) {
+  const k = vb ? "B" : "", $k = (id) => $("#" + id + k);
+  const host = $k("dd"); host.innerHTML = "";
+  const d = V.dd, n = d.length, mk = ddMarks(d), lo = mk ? d[mk.lo][1] : 0;
+  $k("ddFig").innerHTML = ST === "loading" ? '<span class="skel" style="width:48px"></span>' : ST === "error" ? "—" : `${M}${Math.abs(S.ddNow).toFixed(2)}%`; // 머리 숫자 = 요약 응답
+  $k("dSub").textContent = period;
+  $k("ddNote").textContent = ddNoteDef; $k("ddNote").classList.remove("ro");
+  const ddP = (v) => `${M}${Math.abs(v).toFixed(2)}%`;
+  $k("dsum").innerHTML = !mk ? "하락 없음" : vb
+    ? `최대 하락 폭 <b>${ddP(lo)}</b><span class="sep">·</span>고점 <b>${fd(mk.peak)}</b> → 저점 <b>${fd(mk.low)}</b><span class="sep">·</span>${mk.rec ? `회복 <b>${fd(mk.rec)}</b>` : "<b>미회복</b>"}<span class="sep">·</span>낙폭 기간 <b>${days(mk.peak, mk.rec || d.at(-1)[0])}일</b>`
+    : `고점 <b>${fd(mk.peak)}</b><span class="sep">·</span>최대 <b>${ddP(lo)}</b> <b>${fd(mk.low)}</b><span class="sep">·</span>${mk.rec ? `회복 <b>${fd(mk.rec)}</b>` : "<b>회복 전</b>"}`;
+  const W = host.clientWidth, H = host.clientHeight, L = 44, Rr = vb ? 40 : 10, T = vb ? 10 : 6, B = 20;
+  const mn = Math.min(...d.map((p) => p[1]));
+  let a, b, t, st;
+  if (vb) { st = [5, 10, 20].find((x) => Math.floor((mn - 0.5) / x) >= -5) || 25; a = Math.min(-st, Math.floor((mn - 0.5) / st) * st); b = 0; t = []; for (let v = 0; v >= a - 1e-9; v -= st) t.push(v); } // 0% · −5% · −10% 식 고정 간격(5 · 10 · 20%p 중 0 아래 눈금 5개 이하)
+  else ({ a, b, t, st } = pctTicks(mn, 0, 4));
+  const X = (i) => L + (i / (n - 1)) * (W - L - Rr), Y = (v) => T + (1 - (v - a) / (b - a)) * (H - T - B);
+  const s = svg("svg", { width: W, height: H, class: "ch-svg", "aria-hidden": "true" }, host);
+  t.forEach((v) => { svg("line", { x1: L, x2: W - Rr, y1: Y(v), y2: Y(v), stroke: v === 0 ? (vb ? "var(--ink)" : "var(--hair-strong)") : "var(--hair)", "stroke-width": v === 0 && vb ? 1.25 : 1, "stroke-dasharray": v === 0 || vb ? null : "2 3" }, s); const tx = svg("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "ax" }, s); tx.textContent = axP(v, st); });
+  if (vb) { const gt = svg("text", { x: W - Rr + 4, y: Y(0) + 4, class: "mk-lab m" }, s); gt.textContent = "고점"; }
+  monthLabs(d.map((p) => p[0]), X, s, H);
+  const pth = d.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  svg("path", { d: pth + `L${X(n - 1)},${Y(0)}L${X(0)},${Y(0)}Z`, fill: vb ? "color-mix(in srgb,var(--faint) 32%,transparent)" : "color-mix(in srgb,var(--ink) 8%,transparent)" }, s);
+  svg("path", { d: pth, fill: "none", stroke: vb ? "var(--muted)" : "var(--ink)", "stroke-width": 1.25, "stroke-linejoin": "round" }, s);
+  if (mk) {
+    if (mk.rec) { svg("line", { x1: X(mk.ri), x2: X(mk.ri), y1: Y(0) - 4, y2: H - B, stroke: "var(--hair-strong)", "stroke-dasharray": vb ? "3 2" : null }, s); const rt = svg("text", { x: X(mk.ri) + 4, y: H - B - 4, class: "mk-lab m" }, s); rt.textContent = `회복 ${fd(mk.rec)}`; }
+    else if (vb) { const rt = svg("text", { x: W - Rr - 2, y: H - B - 4, "text-anchor": "end", class: "mk-lab m" }, s); rt.textContent = "미회복"; }
+    if (!vb) svg("circle", { cx: X(mk.pk), cy: Y(0), r: 3.5, fill: "var(--surface)", stroke: "var(--ink)", "stroke-width": 2 }, s);
+    svg("circle", { cx: X(mk.lo), cy: Y(lo), r: 3, fill: "var(--ink)" }, s);
+    const ly = Y(lo), lt = svg("text", { x: X(mk.lo) + 7, y: ly > H - B - 14 ? ly - 6 : ly + 4, class: "mk-lab" }, s); /* 플롯 바닥이면 점 위로 */
+    lt.textContent = vb ? `최대 ${ddP(lo)}` : `최대 ${ddP(lo)} · ${fd(mk.low)}`;
+  }
+  const cross = svg("line", { y1: T, y2: H - B, stroke: "var(--ink)", "stroke-dasharray": "3 3", visibility: "hidden" }, s);
+  const dot = svg("circle", { r: 3.5, fill: "var(--ink)", stroke: "var(--surface)", "stroke-width": 1.5, visibility: "hidden" }, s);
+  let pl = [];
+  const peakOf = (i) => { let j = i; while (j > 0 && d[j][1] < -1e-9) j--; return d[j][0]; };
+  const tag = (i) => (mk ? (i === mk.lo ? " · 최대 하락" : i === mk.pk ? " · 고점" : i === mk.ri ? " · 회복" : "") : "");
+  const show = (i) => {
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", X(i)); dot.setAttribute("cy", Y(d[i][1])); dot.setAttribute("visibility", "visible");
+    pl.forEach((x) => x.remove()); pl = [pill(s, Math.min(Math.max(X(i), L + 30), W - Rr - 30), H - 9, fd(d[i][0]))];
+    const v = d[i][1];
+    if (vb) pl.push(pill(s, 4, Y(v), v ? ddP(v) : "0%", "start"));
+    $k("ddNote").innerHTML = `<span class="n">${fd(d[i][0])}</span> · 고점 대비 <span class="n">${v ? ddP(v) : "0.00%"}</span> · 고점 <span class="n">${fd(peakOf(i))}</span>${tag(i)}`; $k("ddNote").classList.add("ro");
+    live.textContent = `${fd(d[i][0])} 고점 대비 ${v ? ddP(v) : "0%"}, 고점 ${fd(peakOf(i))}`;
+  };
+  const clear = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); pl.forEach((x) => x.remove()); pl = []; $k("ddNote").textContent = ddNoteDef; $k("ddNote").classList.remove("ro"); };
+  s.onmousemove = (e) => { const rx = e.clientX - host.getBoundingClientRect().left; show(Math.max(0, Math.min(n - 1, Math.round(((rx - L) / (W - L - Rr)) * (n - 1))))); };
+  s.onmouseleave = clear;
+  keyNav2(host, n, show, clear);
+  host.setAttribute("aria-label", `하락 폭 ${period} · 현재 ${ddP(S.ddNow)} · ${mk ? `최대 ${ddP(lo)} ${fd(mk.low)} · 회복 ${mk.rec ? fd(mk.rec) : vb ? "미회복" : "회복 전"}` : "하락 없음"} · ←/→ 날짜 이동`);
+}
+
+/* ── footer: 재산정 칩(맥락, 상태 아님) ── */
+function footPerf() {
+  if (!EV.length) return;
+  const c = document.createElement("button"); c.type = "button"; c.className = "chip part"; c.innerHTML = `<span class="g" aria-hidden="true">◐</span>재산정 ${EV.length}`;
+  $("#fc").appendChild(c);
+  uiHover(c, () => { const r = c.getBoundingClientRect(); const t = showTip(tH(`재산정 ${EV.length}`) + EV.map((p) => tR(fd(p.d), "", `일간 ${pct(p.dr)}`)).join("") + tN("수익률 차트의 ○ 표식과 같은 날이다.")); place(r.left, r.top - 6 - t.height, t); link($("#ret").closest(".card"), "재산정 날 표식"); });
+}
+
+/* ── 시작 ── */
+function drawAll() { drawRet(); if (DDM !== "b") drawDD(false); if (DDM !== "a") drawDD(true); }
+setTheme(Q.get("theme") || "system");
+if (Q.get("sign")) setSign(Q.get("sign"));
+drawNav(); applyRail(); drawFoot(); footPerf();
+$("#asof").textContent = `${md(DATA.asOf)} 종가`;
+const SCOPES6 = [["all", "전체"], ["ISA", "ISA"], ["BROKERAGE", "위탁"], ["PENSION_SAVINGS", "연금저축"], ["RETIREMENT", "퇴직연금"], ["CRYPTO", "가상자산"]];
+pills($("#scopeP"), SCOPES6, SC ? DATA.sc.code : "all");
+pills($("#period"), [["1m", "1개월"], ["3m", "3개월"], ["ytd", "올해"], ["6m", "6개월"], ["1y", "1년"], ["all", "전체"]], P1M ? "1m" : "all"); // 시안은 전체 픽스처만 인라인: 다른 기간은 선택 표시만 바뀐다
+pills($("#thP"), [["system", "기기"], ["light", "라이트"], ["dark", "다크"]], themePref, setTheme);
+pills($("#sgP"), [["kr", "▲ 빨강"], ["global", "▲ 초록"]], html.dataset.sign, setSign);
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { applyRail(); drawAll(); }, 120); });
+function applyState() {
+  const grid = $("#grid");
+  if (ST === "loading") {
+    grid.classList.add("is-loading");
+    $("#rc").hidden = true; // 띠는 요약 응답 전에는 자리 없음
+    $("#asof").innerHTML = '<span class="skel" style="width:64px"></span>';
+    $("#fl").innerHTML = '<span class="skel" style="width:72px"></span>';
+    $("#fc").innerHTML = ""; $("#agg").innerHTML = '<span class="skel" style="width:96px"></span>';
+      }
+  if (ST === "error") { // 성과 요약 실패 → ①③(묶음이면 ②) · 요인 · 하락 폭 머리 숫자(02 §4.3 매핑). ②(전체)는 INVESTED 요청이라 그대로. 종목 기여 실패도 함께 보인다
+    const err = (card, what, rid) => { card.classList.add("is-err"); const e = document.createElement("div"); e.className = "err"; e.setAttribute("role", "alert"); e.innerHTML = `<b>${what} 불러오기 실패</b><span class="n">서버 응답 503 · 요청 ID req_${rid}</span><button type="button" class="btn-g">다시 시도</button>`; e.querySelector("button").onclick = () => { card.classList.remove("is-err"); e.remove(); }; card.appendChild(e); };
+    $("#rc").hidden = true; // 머리 숫자·띠는 요약 응답에서 온다
+    [...(SC ? ["k1", "k2", "k3"] : ["k1", "k3"])].forEach((id) => { const c = $("#" + id); c.classList.add("is-err"); c.querySelectorAll(".kv,.kt,.ka").forEach((x) => (x.style.visibility = "hidden")); c.insertAdjacentHTML("beforeend", `<div class="err" role="alert" style="top:44px;bottom:12px;flex-direction:row;gap:10px"><b style="font-size:13px">성과 요약 불러오기 실패</b><button type="button" class="btn-g" style="height:24px">다시 시도</button></div>`); });
+    err($("#causes"), "성과 요약", "8c21d4");
+    err($("#ctCard"), "종목 기여", "51b0e9");
+  }
+  if (ST === "empty") { // 점 < 2 → 본문 전체를 빈 상태 1개(02 §4.3). 헤더 묶음·기간은 그대로
+    grid.innerHTML = `<section class="card c1-12"><div class="ch"><h2>성과</h2><span class="sub">${period}</span></div><div class="empty"><b>기간 내 수익률 기록 없음</b><span>이 묶음은 ${period} 안에 평가 기록이 2일 미만이다.</span><button type="button" class="btn-g">기간 넓히기</button></div></section>`;
+  }
+}
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  if (DDM !== "a") $("#ddCardB").hidden = false;
+  if (DDM === "b") $("#ddCard").hidden = true;
+  if (DDM === "ab") $("#dSub").insertAdjacentHTML("afterend", '<span class="tag">A 현행안</span>');
+  if (ST !== "empty") { drawKpis(); drawBand(); drawScopes(); drawFactors(); drawContrib(); drawAll(); }
+  applyState();
+  if (Q.has("qa")) runQA();
+  if (Q.get("focus")) { const h = $("#" + Q.get("focus")); h.focus({ preventScroll: true }); if (tipEl.hidden && h.onfocus) h.onfocus(); /* headless 는 스크립트 focus() 에 이벤트가 안 올 때가 있다(04 §7 #8) */ for (let i = 1; i < (+Q.get("k") || 1); i++) h.onkeydown({ key: "ArrowRight", preventDefault() {} }); }
+});
+
+/* ── 자기 검증(?qa) ── */
+function runQA() {
+  const out = [], Rc = (e) => e.getBoundingClientRect();
+  const inside = (a, b, t = 0.5) => a.left >= b.left - t && a.right <= b.right + t && a.top >= b.top - t && a.bottom <= b.bottom + t;
+  const over = (a, b) => !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
+  out.push(`viewport ${innerWidth}x${innerHeight} rail=${app.classList.contains("rail")} theme=${html.dataset.theme} state=${ST || "-"} docW=${document.documentElement.scrollWidth} docH=${document.documentElement.scrollHeight}`);
+  out.push(`main inner=${Math.round($(".grid").clientWidth)} gap=${getComputedStyle($(".grid")).columnGap}`);
+  let bad = 0;
+  if (document.documentElement.scrollWidth > innerWidth) { bad++; out.push("FAIL 가로 넘침"); }
+  document.querySelectorAll(".card").forEach((c) => {
+    if (c.hidden) return;
+    const r = Rc(c), cls = [...c.classList].filter((x) => /^c\d/.test(x)).join("");
+    out.push(`card ${c.getAttribute("aria-labelledby") || c.id || c.getAttribute("aria-label")} ${cls} x=${Math.round(r.left)} y=${Math.round(r.top + scrollY)} w=${Math.round(r.width)} h=${Math.round(r.height)}`);
+    if (c.scrollHeight > c.clientHeight + 1) { bad++; out.push(`  FAIL 세로 넘침 ${c.scrollHeight}>${c.clientHeight}`); }
+    c.querySelectorAll("*").forEach((e) => {
+      if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return;
+      if (e.closest(".sr") || e.closest("[hidden]") || e.closest(".hv-cue")) return;
+      const er = Rc(e); if (!er.width) return;
+      if (!inside(er, r)) { bad++; out.push(`  FAIL 카드 밖 '${e.textContent.trim().slice(0, 20)}'`); }
+      const cs = getComputedStyle(e);
+      if (!e.closest("svg") && e.scrollWidth > e.clientWidth + 1 && cs.whiteSpace === "nowrap" && cs.overflow === "visible" && cs.display !== "inline") { bad++; out.push(`  FAIL 글자 넘침 '${e.textContent.trim().slice(0, 20)}' ${e.scrollWidth}>${e.clientWidth}`); }
+      else if (cs.textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth + 1) out.push(`  note 말줄임 '${e.textContent.trim().slice(0, 24)}'`);
+    });
+  });
+  // 차트 글자(축·끝 라벨·표식 라벨)가 플롯 호스트 안, 끝 라벨끼리 안 겹침
+  ["#ret", "#dd", "#ddB"].filter((h) => $(h) && !$(h).closest("[hidden]")).forEach((h) => { const hr = Rc($(h)); const ts = [...$(h).querySelectorAll("text")].filter((t) => t.textContent); ts.forEach((t) => { if (!inside(Rc(t), hr, 1)) { bad++; out.push(`FAIL ${h} 글자 플롯 밖 '${t.textContent}'`); } }); });
+  const el = [...document.querySelectorAll("#ret .ln-lab")].map(Rc); el.forEach((a, i) => el.slice(i + 1).forEach((b) => { if (over(a, b)) { bad++; out.push("FAIL 끝 라벨 겹침"); } }));
+  ["#dd", "#ddB"].forEach((h) => { const ml = [...document.querySelectorAll(h + " .mk-lab")].map(Rc); ml.forEach((a, i) => ml.slice(i + 1).forEach((b) => { if (over(a, b)) { bad++; out.push(`FAIL ${h} 표식 라벨 겹침`); } })); });
+  // P-03f: 라벨 2줄이 64 칸 안, 값이 56 칸 안
+  document.querySelectorAll("#sc li").forEach((li) => { const l = li.querySelector(".sl"), v = li.querySelector(".sv"); if (!l) return; [...l.children].forEach((x) => { if (x.scrollWidth > 64.5) { bad++; out.push(`FAIL 묶음 라벨 64 넘침 '${x.textContent}' ${x.scrollWidth}`); } }); if (v && v.scrollWidth > v.clientWidth + 0.5) { bad++; out.push(`FAIL 묶음 값 56 넘침 '${v.textContent}'`); } });
+  out.push("p03 rows: " + [...document.querySelectorAll("#sc li")].map((li) => `${li.querySelector("b").textContent}=${li.querySelector(".sv")?.textContent || li.querySelector(".sprep")?.textContent}`).join(", "));
+  const kv = [...document.querySelectorAll(".kv")].map((k) => `${k.id}=${Math.round(Rc(k).top - Rc(k.closest(".card")).top)}/${Math.round(Rc(k).height)}`); out.push("kpi value y/h: " + kv.join(" "));
+  // 대비 표본(렌더 computed color, 카드 면 대비 WCAG). 글자 4.5 · 비텍스트 3.0
+  const rgb = (c) => { const m = c.match(/[\d.]+/g).map(Number); return m.slice(0, 3); };
+  const lum = (c) => { const [r, g, b2] = rgb(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b2; };
+  const cr = (a, b2) => { const [x, y] = [lum(a), lum(b2)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const bg = getComputedStyle($(".card")).backgroundColor;
+  const samp = [["KPI 값(상승)", ".kv b", "color", 4.5], ["KPI 꼬리", ".kt", "color", 4.5], ["준비 중", ".sprep", "color", 4.5], ["묶음 평가금", ".sl small", "color", 4.5], ["묶음 값", ".sv.up", "color", 4.5], ["묶음 값(하락)", ".sv.dn", "color", 4.5], ["축 글자", "#ret .ax", "fill", 4.5], ["범례 계열명", "#retLg span", "color", 4.5], ["요인 라벨", "#fz .zn", "color", 4.5], ["그 외 라벨", "#cz li.rest .zn", "color", 4.5], ["하락 폭 요약", "#dsum b", "color", 4.5], ["막대(상승)", "#fz .zt i", "backgroundColor", 3], ["막대(하락)", "#cz .zt i:not(.rest)", "backgroundColor", 3], ["0축", "#fz .ax0", "backgroundColor", 3], ["하락 폭 선", "#dd path:nth-of-type(2)", "stroke", 3]];
+  const cs = samp.map(([k, sel, prop, min]) => { let e = [...document.querySelectorAll(sel)]; if (sel === "#cz .zt i:not(.rest)") e = e.filter((x) => /fall/.test(x.style.background)); e = e[0]; if (!e) return `${k} -`; const v = cr(getComputedStyle(e)[prop], bg); if (v < min) { out.push(`note 대비 미달 ${k} ${v.toFixed(2)}`); } return `${k} ${v.toFixed(2)}`; });
+  out.push("contrast: " + cs.join(" · "));
+  out.push(`RESULT fail=${bad}`);
+  const pre = document.createElement("pre"); pre.className = "qa-out"; pre.id = "qa"; pre.textContent = out.join("\n");
+  document.body.appendChild(pre);
+}
+</script>
+</body>
+</html>
