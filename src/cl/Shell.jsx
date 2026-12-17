@@ -309,7 +309,7 @@ function Footer({ s }) {
 }
 
 /** F-C 칩 + hover 카드(02 §2.6 'hover 300ms → 칩 위 카드', 03 §4-8 틀 C). 연동은 03 §4-6 표 */
-const CHIP_LINK = { events: { to: "events", cue: "재산정 날 표식" }, fx: { to: "fx", cue: "전일 환율 기준 환 요인" }, fails: { to: "badge-bad" } };
+const CHIP_LINK = { events: { to: "events", cue: "같은 재산정 날짜" }, gap: { to: "gap", cue: "같은 누락 날짜" }, fx: { to: "fx", cue: "전일 환율 기준 환 요인" }, fails: { to: "badge-bad" } };
 function FootChip({ k, c, g, t, s, onClick }) {
   const ref = useRef(null);
   const [open, setOpen] = useState(false);
