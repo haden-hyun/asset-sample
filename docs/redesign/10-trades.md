@@ -8,7 +8,7 @@
 | 적용 범위 | 포트폴리오 › 거래내역 `/trades`의 본문(지표 4칸 · 툴바 · 거래내역 표), footer 누락 · 재산정 칩 연동, 종목 이름에서 여는 O2a 종목 드로어다. 셸은 02 §2, 드로어 구조는 06 §5.1이 정본이다. Web 데스크톱(뷰포트 1280 이상)만 다룬다 |
 | 통합 근거 | 사용자 결정(2026-12-17) IA v2 안 B — [proposals/ia-v2](proposals/ia-v2/README.md) §5-2 B · §6 · §13 #3 · #4 · #6 · #10. 구분 열은 [proposals/trade-marks/side-column.md](proposals/trade-marks/side-column.md) M(L 칩 + 맨 왼쪽). 옛 입출금 규격 [09-flows.md](09-flows.md)는 흡수 기록으로 남는다(§8.3) |
 | 다른 문서와의 관계 | 00 → 01(§5.1) → 02(§4.4 프레임 · §3.1 기간 · §3.3 URL · §2.6 footer 칩) → 03(토큰 · 글리프 · hover · 문구 정본) → **10(이 문서)**. 02 · 03 본문과 다른 값은 §8.3에 적고 §9 '정본 변경 요청'으로 넘긴다 |
-| 기준 | 구현 `src/cl/Trades.jsx` · `trades.css`(2026-12-17), 샘플 픽스처 3개월(`/positions/trades?preset=3m` · `/performance/series?metric=flow&preset=3m`, 07/24–10/23, 기준일 10/23). §6의 시안(`assets/trades.html`)은 통합 전 매매 화면이다 — 시각 기준은 구현이다 |
+| 기준 | 구현 `src/cl/Trades.jsx` · `trades.css`(2026-12-17), 샘플 픽스처 3개월(`/positions/trades?preset=3m` · `/performance/series?metric=flow&preset=3m`, 07/24–10/23, 기준일 10/23). §6의 시안(`assets/trades.html`)은 2026-12-17 IA v2 마무리에서 구현(`d9c9c5f`)과 같은 모양으로 다시 만들었다(지표 4칸 순입금 · 종류 필 · 달 머리 줄 · 누락 · 재산정 행, `?state=gaps` 예시) — 시각 기준은 여전히 구현이다 |
 
 **표기**: 04와 같다. `c1–3` = 12컬럼 1~3번 칸, `h=118` = 고정 높이(px). 실측값은 `page.mjs --qa`(Chromium 1223 headless). **[추정]** = 확인하지 않은 판단.
 
@@ -75,7 +75,7 @@ y:0     ┌──┬────────────────────
 |---|---|
 | 데이터 | 순입금: `/performance/series?metric=flow&preset=P[&scope_code=S]` `points[]`(\|`flow_krw`\| ≥ 1,000만 센다, 날 합계). 나머지: `/positions/trades?preset=P[&scope_code=S]` `buy_krw` · `sell_krw` · `realized_krw` · `events[]` |
 | 칸 구조 | 머리 24 = 라벨 13px/600 + 기간 칩 + (용어 버튼). 값 36 = 28px/600 `--f-num` + `원` 15px/500 `--body`. 꼬리 18 = 12px `--muted`(숫자 `--body`) |
-| 순입금 c1–3 | `순입금 [3개월]` · `+7,020,000원`(잉크 + 부호, 손익색 없음) · 꼬리 `입금 +702만 · 출금 0`(만 단위 부호). 0건이면 `기간 내 입출금 없음`. 용어 버튼 없음(glossary 키 없음 — 정의는 성과 내 돈 수익률 용어가 맡는다) |
+| 순입금 c1–3 | `순입금 [3개월]` · `+7,020,000원`(잉크 + 부호, 손익색 없음) · 꼬리 `입금 +702만 · 출금 0`(만 단위 부호). 0건이면 `기간 내 입출금 없음`. 용어 버튼 `?` = glossary `netIn`(`기간 동안 계좌 밖에서 넣은 돈에서 꺼낸 돈을 뺀 값이다. 매매 대금 · 배당 · 이자는 들지 않는다. 내 돈 수익률이 시점과 금액을 반영하는 입출금이 이 돈이다.` · 식 `입금 − 출금`, 03 §5-5 용어표, 2026-12-17 IA v2 마무리) |
 | 매수 c4–6 | `매수 [3개월] ⓘ` · `5,578,010원` · 꼬리 `31건 · 순매수 +557.8만`(옛 순매수 칸을 꼬리로). 0건이면 `기간 내 매수 없음` |
 | 매도 c7–9 | `매도 [3개월] ⓘ` · `0원` · `기간 내 매도 없음`(있으면 `n건 · 추정`) |
 | 실현손익 c10–12 | `실현손익 [3개월] [추정] ⓘ` · 0이면 `0원`(`--muted`), 있으면 `▲ +270,492원`(손익색 + ▲▼) · 꼬리 `매도 n건 기준` 또는 `기간 내 매도 없음` |
@@ -216,16 +216,17 @@ node docs/redesign/tools/build-trades.mjs   # → docs/redesign/assets/trades.ht
 |---|---|
 | 입력 | `/positions/trades?preset=all`(묶음 6) 내역 한 벌 + 기간 6 × 묶음 6 = 36개 머리 값(`date_from` · `date_to` · 합계 · 제외 건), `/positions/{code}/price?period=hold|1y`(드로어 21종목), `/positions?view=product`, `/data-health`, `/allocation/{scope}` 5개(패널 배지) |
 | 자기 검사 | 36조합 모두 ① 전체 내역을 (`date_from`, `date_to`]로 자른 건수 = 기간 픽스처 건수 ② 매수 · 매도 · 실현 합 = 서버 합계(반올림 차 5원 이내) ③ 토큰 사본 = `src/styles/tokens.css` ④ hover 사본 = `src/cl/tip.js` ⑤ 템플릿 자리표시 10개 ⑥ 주석 누출 없음 |
-| 헤더 묶음 · 기간 | 시안에서 실제로 바뀐다(픽스처 36조합 인라인). URL `?scope=` · `?p=` · `?view=` · `?side=`를 쓴다 |
+| 입력(IA v2 추가) | `/performance/series?metric=flow&preset=P[&scope_code=S]` 36조합(날 합계, \|금액\| ≥ 1,000원 — 구현 `buildRows`와 같다), `/data-health` `recent_gaps` · `price_events`(샘플 0건 → `?state=gaps` [시안] 예시: 재산정 = 2026년 일간 변동 상위 2일, 누락 = 10/19 · 08/11) |
+| 헤더 묶음 · 기간 | 시안에서 실제로 바뀐다(픽스처 36조합 인라인). URL `?scope=` · `?p=` · `?kind=` · `?view=` · `?open=` · `?all`을 쓴다(구현과 같은 키) |
 
 ### 6.2 URL 옵션
 
 | 옵션 | 효과 |
 |---|---|
 | `?theme=` · `?sign=global` · `?rail` | 04 §5.3과 같다 |
-| `?scope=` · `?p=` · `?view=product` · `?side=buy|sell` | 헤더 묶음 · 기간, 보기 · 방향 |
-| `?all` | 접힌 행 펼침 |
-| `?amt=bar` | 금액 막대 B안 |
+| `?scope=` · `?p=` · `?kind=buy,sell,in,out,q,ev` · `?view=product` | 헤더 묶음 · 기간, 종류 필(다중) · 보기 |
+| `?open=YYYY-MM,…` · `?all` | 펼친 달(`-` = 모두 접음) · 종목별 접힌 행 펼침 |
+| `?state=gaps` | [시안] 누락 · 재산정 행 + footer 칩(→ 표 카드 + 그 행 연동) |
 | `?item=<코드>` | 종목 드로어 열린 채 시작 |
 | `?state=` | §4.2 |
 | `?qa` | 자기 검증(왼쪽 아래 상자) |
@@ -358,7 +359,7 @@ node docs/redesign/tools/build-trades.mjs   # → docs/redesign/assets/trades.ht
 
 **측정값 (2026-12-16)** — 보유 · 입출금 · 매매 공통 표는 08 §9 끝에 있다.
 
-### 9.1 IA v2 통합 정본 변경 요청 (2026-12-17, 이 작업에서는 정본 본문을 고치지 않았다)
+### 9.1 IA v2 통합 정본 변경 요청 — 반영 완료(2026-12-17 IA v2 마무리: 02 §3.3 `open` `-` · `all` 키, 03 §1-6 · §3-3 · §4-6 · §4-8 · §5-3 · §5-5 · 결정 기록. 02 §4.4 · T-01 · §3.3 `kind`는 IA v2 구현 1에서 이미 반영)
 
 | 문서 · 절 | 요청 |
 |---|---|

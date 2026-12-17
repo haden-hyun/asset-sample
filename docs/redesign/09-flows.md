@@ -165,6 +165,8 @@ y:0     ┌──┬────────────────────
 
 ### 6.1 위치 · 빌드
 
+> **삭제됨(2026-12-17 IA v2 마무리)**: 입출금 시안(`assets/flows.html` · `tools/flows/` · `tools/build-flows.mjs`)은 지웠다. 입출금 행은 거래내역 시안 `assets/trades.html`(`?kind=in,out` · `?state=gaps` 누락 · 재산정 예시)에 있다(10 §6). 아래 표는 기록이다 — 옛 시안은 git 이력(`d9c9c5f` 이전)에서 다시 만들 수 있다.
+
 | 파일 | 위치 |
 |---|---|
 | 시안 | `docs/redesign/assets/flows.html`(손 편집 금지) |

@@ -19,16 +19,16 @@
 | 06 | [06-overlays.md](06-overlays.md) | 팝업(오버레이) 분류 D · M · P · T, 층 · URL · 초점 규칙, 기능 정의(X-08 · X-09), 드로어 · 찾기 · 팝오버 · 모달 와이어, 시안 | 드로어 · 모달 · 팝오버를 만들거나 클릭 동작을 정할 때 |
 | 07 | [07-progress.md](07-progress.md) | 진행 상황, 커밋 표, 코드 이관 ①~⑧ 상태와 단계별 남긴 것, 결정 기록 위치, 미결 요약, 다음 세션 시작 절차 | **새 세션을 시작할 때 맨 먼저** |
 | 08 | [08-portfolio.md](08-portfolio.md) | 보유 `/portfolio` 시안 규격(요약 · 계좌 × 상품 · 보유 표 · 묶음 · O2a 드로어), 결정됨 §8 · 정본 변경 요청(반영 완료) §9 | 보유를 구현할 때 |
-| 09 | [09-flows.md](09-flows.md) | (IA v2: 거래내역 `/trades`의 입금 · 출금 · 누락 · 재산정 행, 옛 `/flows`는 리다이렉트 — 02 §4.4) 입출금 시안 규격(월별 막대 · 기록 · 누락 · 재산정), 결정됨 §8 · 정본 변경 요청(반영 완료) §9 | 입출금을 구현할 때 |
-| 10 | [10-trades.md](10-trades.md) | (IA v2: 거래내역 `/trades` — 02 §4.4) 매매 시안 규격(KPI · 내역 표 · 종목 드로어), 결정됨 §8 · 정본 변경 요청(반영 완료) §9 | 매매를 구현할 때 |
+| 09 | [09-flows.md](09-flows.md) | **거래내역으로 흡수됨**(IA v2, 2026-12-17) — 옛 입출금 `/flows` 시안 규격의 기록. 지금 입출금 · 누락 · 재산정은 거래내역 `/trades`의 행(10), `/flows`는 리다이렉트(02 §3.3 #14). 시안 `flows.html`은 지웠다 | 옛 입출금 결정의 근거가 필요할 때만 |
+| 10 | [10-trades.md](10-trades.md) | 거래내역 `/trades` 규격(IA v2: 매매 + 입출금 한 표 — KPI 순입금 · 매수 · 매도 · 실현손익, 종류 필, 달 머리 줄, 누락 · 재산정 행, 구분 열 M, 종목 드로어), 결정됨 §8 · 정본 변경 요청(반영 완료) §9 | 거래내역을 구현할 때 |
 | 11 | [11-dividend.md](11-dividend.md) | 배당 `/dividend` 시안 규격(KPI · 추이 · 종목 · 지급 내역), 결정됨 · 정본 변경 요청(반영 완료) §8 | 배당을 구현할 때 |
 | 12 | [12-concentration.md](12-concentration.md) | 쏠림 점검 `/concentration` 시안 규격(규칙 표 A-02), 결정됨 · 정본 변경 요청(반영 완료) §8 | 쏠림 점검을 구현할 때 |
-| 13 | [13-allocation.md](13-allocation.md) | (IA v2: 목표 보기 — 02 §4.8) 목표 대비 `/allocation` 시안 규격 + 계획 4화면 공통(§5 시안 파일 · 빌드), 결정됨 §8 · 정본 변경 요청(반영 완료) §9 | 계획 화면을 구현할 때 |
-| 14 | [14-allocation-settings.md](14-allocation-settings.md) | (IA v2: 목표 편집 — 02 §4.8) 목표 설정 `/allocation/settings` 시안 규격, 결정됨 §8 · 정본 변경 요청(반영 완료) §9 | 목표 설정을 구현할 때 |
+| 13 | [13-allocation.md](13-allocation.md) | 목표 `/allocation`(보기) ↔ `/allocation/settings`(편집) 규격 — 메뉴 하나 · 경로 둘 · 헤더 전환 버튼(§1.3), 편집 상태 §10(옛 14), 계획 4화면 공통 §5(시안 파일 · 빌드), 결정됨 §8 · 정본 변경 요청(반영 완료) §9 | 목표 · 계획 화면을 구현할 때 |
+| 14 | [14-allocation-settings.md](14-allocation-settings.md) | **안내만**: 목표 설정 규격은 13 §10(편집 상태)으로 합쳐졌다(IA v2). 옛 절 → 새 절 대응표 | 옛 `14 §n` 참조를 찾을 때 |
 | 15 | [15-allocation-contrib.md](15-allocation-contrib.md) | 납입 `/allocation/contrib` 시안 규격(A-04 누적 납입 · 계산 결과), 결정됨 §8 · 정본 변경 요청(반영 완료) §9 | 납입을 구현할 때 |
 | 16 | [16-allocation-rebal.md](16-allocation-rebal.md) | 리밸런싱 `/allocation/rebal` 시안 규격, 결정됨 §8 · 정본 변경 요청(반영 완료) §9 | 리밸런싱을 구현할 때 |
-| 17 | [17-data.md](17-data.md) | 수기 입력 `/manual`(IA v2, 옛 `/data`) 시안 규격(계좌 탭 · 입력 폼 · 최근 입력), 결정됨 · 정본 변경 요청(반영 완료) §8 | 수기 입력을 구현할 때 |
-| 18 | [18-data-lineage.md](18-data-lineage.md) | 데이터 흐름 `/data/lineage`(IA v2 이름) 시안 규격(단계 · 노드 그래프 · 실행 표), 결정됨 · 정본 변경 요청(반영 완료) §8 | 흐름을 구현할 때 |
+| 17 | [17-data.md](17-data.md) | 포트폴리오 › 수기 입력 `/manual`(IA v2, 옛 데이터 › `/data`) 시안 규격(계좌 탭 · 입력 폼 · 최근 입력), 결정됨 · 정본 변경 요청(반영 완료) §8 | 수기 입력을 구현할 때 |
+| 18 | [18-data-lineage.md](18-data-lineage.md) | 관리 › 데이터 흐름 `/data/lineage`(IA v2 이름, 옛 데이터 › 흐름) 시안 규격(단계 · 노드 그래프 · 실행 표), 결정됨 · 정본 변경 요청(반영 완료) §8 | 데이터 흐름을 구현할 때 |
 | notes | [notes/](notes/) | 작업 기록 요약: [research](notes/research.md)(참고 사이트 · 컬러 벤치마크), [verification](notes/verification.md)(검증 · 콜드 스타트 시험 결과), [viz-decisions](notes/viz-decisions.md)(그래프 · hover 대안 기각 근거) | 결정의 배경이 필요할 때. 정본이 아니다 |
 | proposals | [proposals/](proposals/) | 사용자 결정을 받기 위한 제안(근거 · 비교 시안 · 측정 도구 · 결정 기록). 결정됨: [hover](proposals/hover/README.md)(D안 → [E 혼합](proposals/hover/click-vs-delay.md)) · [line-fill](proposals/line-fill/README.md)(면 채움) · [depth](proposals/depth/README.md)(입체감 R + DK5) · [dividend-trend](proposals/dividend-trend/README.md)(배당 추이 D-03, 안 A 채택) · [dividend-history](proposals/dividend-history/README.md)(지급 내역 D-06, B + C 채택) · [trade-marks](proposals/trade-marks/README.md)(드로어 매매 띠 C + 표 2 채택, 구분 열 [side-column](proposals/trade-marks/side-column.md) M) · [ia-v2](proposals/ia-v2/README.md)(메뉴 재구성 안 B: 거래내역 · 목표 · `/manual` · 관리 › 데이터 흐름 · 색상), 모두 2026-12-17. 결정된 규칙은 01~06에 옮겼고 정본이 아니다 | 결정의 근거 · 수치가 필요할 때, 새 제안을 만들 때 |
 
@@ -37,17 +37,18 @@
 | 파일 | 내용 |
 |---|---|
 | [assets/performance.html](assets/performance.html) | 성과 하이파이 시안(05). `?state=`, `?qa`, 하락 폭 A안 |
-| assets/portfolio.html · flows.html · trades.html | 보유 · 입출금 · 매매 시안(08 · 09 · 10). O2a 종목 드로어 `?item=` |
-| assets/dividend.html · concentration.html · data.html · data-lineage.html | 배당 · 쏠림 점검 · 수기 입력 · 흐름 시안(11 · 12 · 17 · 18) |
-| assets/allocation.html · allocation-settings.html · allocation-contrib.html · allocation-rebal.html | 계획 4화면 시안(13 · 14 · 15 · 16) |
+| assets/portfolio.html · trades.html | 보유 · 거래내역 시안(08 · 10). 거래내역은 구현(`Trades.jsx`)과 같은 모양 — 매매 + 입출금 한 표, `?kind=` · `?state=gaps`. O2a 종목 드로어 `?item=`(구분 열 M · 매매 띠 C + 표 2). 옛 입출금 `flows.html`은 지웠다(IA v2) |
+| assets/dividend.html · concentration.html · data.html · data-lineage.html | 배당 · 쏠림 점검 · 수기 입력(`/manual`) · 데이터 흐름 시안(11 · 12 · 17 · 18) |
+| assets/colors.html | 관리 › 색상 `/data/colors` 시안(02 §4.14 · G-21, IA v2 신규) — 구현 `Colors.jsx`와 같은 표 · 계산 · CSS, `?sign=global` · `?cvd=` |
+| assets/allocation.html · allocation-settings.html · allocation-contrib.html · allocation-rebal.html | 계획 시안(13 · 15 · 16): 목표 보기(`allocation.html`) ↔ 편집(`allocation-settings.html`, 13 §10)은 헤더 버튼 `편집` / `보기`로 오간다 · 납입 · 리밸런싱 |
 | [assets/overlays.html](assets/overlays.html) | 오버레이 시안(06): 종목 드로어 · 노드 상세 · 찾기 · 팝오버 O3~O8 · 확인 · 재로그인, `?ovqa` |
-| assets/wireframe/ | 13화면 + 오버레이 3장 회색 와이어 PNG 16장(1440 라이트, `wf-<화면>.png`). 원본 `tools/wireframe/wireframe.html`(칸 · 높이 `?qa`) |
+| assets/wireframe/ | 13화면(IA v1, 2026-12-16) + 오버레이 3장 회색 와이어 PNG 16장(1440 라이트, `wf-<화면>.png`). IA v2 12화면으로 다시 그리지 않았다 — 배치 기준은 규격 · 시안. 원본 `tools/wireframe/wireframe.html`(칸 · 높이 `?qa`) |
 | [assets/home.html](assets/home.html) | 홈 하이파이 시안 v2.2(단일 파일, 브라우저로 연다). 표시 설정에서 테마·상승색, 패널 접힘, hover·키보드, `?state=` 상태 변형 |
-| (시안 14장 공통) | 결과 HTML은 손으로 고치지 않는다(`tools/`에서 다시 빌드). 모두 `?theme=` · `?sign=global` · `?rail` · `?state=` · `?qa`, hover는 정본 E(03 §4 · 06 P-tip): 용어 `?` = 클릭 토글팁, 시계열 = hover 스크럽 + 클릭 고정(`고정` 칩), hover 미리보기에 링크 없음. A/B 비교가 있는 화면은 오른쪽 아래 `시안 비교 · 결정 대기` 패널(2026-12-17 결정됨 — 결정 내용은 각 규격 §8, 패널은 시안 갱신 때 정리) |
+| (시안 14장 공통) | 결과 HTML은 손으로 고치지 않는다(`tools/`에서 다시 빌드). 모두 `?theme=` · `?sign=global` · `?rail` · `?state=` · `?qa`, hover는 정본 E(03 §4 · 06 P-tip): 용어 `?` = 클릭 토글팁, 시계열 = hover 스크럽 + 클릭 고정(`고정` 칩), hover 미리보기에 링크 없음. A/B 비교가 있는 화면은 오른쪽 아래 `시안 비교 · 결정됨 · 기본값이 채택안` 패널(2026-12-17 결정, 각 규격 §8 — 다른 값은 비교 기록용). 셸 메뉴는 IA v2 4그룹 12항목 |
 | assets/home-1440-first.png · home-1440-dark.png | 1440×900 첫 화면 라이트·다크 |
 | [assets/tokens.diff](assets/tokens.diff) | 운영 `src/styles/tokens.css` 적용 diff 원문(03 §1-12) |
-| assets/icons/ | 좌측 패널 화면 아이콘 12개(IA v2 신규 `colors`, 은퇴 `flows` · `allocation`은 옛 시안용으로 남김) + 셸 아이콘 4개(표시 설정·계정·패널 접기·펼치기) SVG |
-| [tools/](tools/README.md) | 시안 빌드 `build-<screen>.mjs` 14개(홈 → 성과 → 오버레이 → 나머지 순), 화면 원본 `tools/<screen>/`, **공용 키트 `tools/kit/`**(조립 `kit.mjs` · `src/cl/tip.js` 사본 `tip.js` · 공용 `core` · 화면 묶음 `hold` · `s2` · `plan`, 토큰은 `src/styles/tokens.css`를 그대로 넣는다), 와이어 원본(wireframe/), 시안·구현 화면 공용 검사(page.mjs: --qa 겹침·넘침, --dom 문구 덤프, --shot, --rect), 문구 검사(textcheck.mjs), 대비·토큰 검사(color-audit.mjs), 유채색 면적(chroma-area.mjs). 사용법은 tools/README.md |
+| assets/icons/ | 좌측 패널 화면 아이콘 12개(IA v2: 신규 `colors`, 목표 = `allocation-settings` 과녁. 은퇴 `flows` · `allocation`은 옛 시안 기록용으로 남김) + 셸 아이콘 4개(표시 설정·계정·패널 접기·펼치기) SVG |
+| [tools/](tools/README.md) | 시안 빌드 `build-<screen>.mjs` 14개(홈 → 성과 → 오버레이 → 나머지 순, IA v2: 입출금 삭제 · 색상 신설), 화면 원본 `tools/<screen>/`, **공용 키트 `tools/kit/`**(조립 `kit.mjs` · `src/cl/tip.js` 사본 `tip.js` · 공용 `core` · 화면 묶음 `hold` · `s2` · `plan`, 토큰은 `src/styles/tokens.css`를 그대로 넣는다), 와이어 원본(wireframe/), 시안·구현 화면 공용 검사(page.mjs: --qa 겹침·넘침, --dom 문구 덤프, --shot, --rect, --theme 다크, --pre 사전 스크립트, --console 콘솔 오류, 임시 프로필 자동 정리), 문구 검사(textcheck.mjs), 대비·토큰 검사(color-audit.mjs), 유채색 면적(chroma-area.mjs). 사용법은 tools/README.md |
 
 ## 작업 방식 (확정)
 
@@ -63,7 +64,4 @@
 
 ## 다음 작업
 
-1. ① 후속: `--hair-strong` 상향(F2)을 `src/styles/tokens.css`와 시안 토큰 사본에 반영(01 §3.3)
-2. `redesign` 브랜치에서 01 §3 ④ 공통 부품 → ⑤ 홈 → ⑥ 성과(시안 확정됨)
-3. 성과 외 화면 시안(추천 순서: 보유 → 계획 4화면 → 나머지)
-4. 운영 적용 전 확인 사항(01 §4) 해소
+[07-progress.md](07-progress.md) §5 · §6 '첫 할 일 후보'가 정본이다(2026-12-17 기준: ⑧ 운영 이관 — 서버 라우트 `/manual` · `/data/colors`, 운영 API A1~A14, 실기 확인).
