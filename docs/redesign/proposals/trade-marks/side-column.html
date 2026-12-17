@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제안 · 매매 표 구분 열</title>
+<!-- 빌드 원본. build-side.mjs 가 아래 자리에 src/styles/tokens.css 원문과 픽스처 데이터를 넣어 side-column.html 을 만든다. 결과 HTML 은 손으로 고치지 않는다 -->
+<style>
+/* 디자인 토큰 — 값의 유일한 출처. 의미·대비 근거는 docs/redesign/03-visual-text.md §1. 다크는 OS 다크 · [data-theme="dark"] 두 블록에 같은 값. */
+:root{
+  --canvas:#F2F6F6; --surface:#FFFFFF; --sunk:#E8EFEF; --hair:#DCE5E4; --hair-strong:#7D9A96;
+  --ink:#0F2328; --body:#2F4449; --muted:#56696E; --faint:#7A8D90;            /* 2.69 → 3.48 */
+  --accent:#0F766E; --accent-hover:#0B5F58; --accent-wash:#E3F3F0; --accent-soft:#9FD3CB; --on-accent:#FFFFFF;
+  --hero:#FFFFFF; --hero-line:#DCE5E4;
+  --red:#C8213A; --blue:#1F5FCC; --green:#2A7330;
+  --red-wash:rgba(200,33,58,.14); --blue-wash:rgba(31,95,204,.14); --green-wash:rgba(42,115,48,.14);
+  --q-ok:#2A7330; --q-part:#8C5A00; --q-bad:#B8243F;
+  --q-part-wash:rgba(140,90,0,.09); --q-bad-wash:rgba(184,36,63,.09);
+  /* 상태(범위 밖·주의·경고) — 품질·손익과 별개 레이어. 모양·글자와 함께만 쓴다. DESIGN §2-4 */
+  --st-warn:#8A3208; --st-warn-wash:rgba(138,50,8,.08); --on-st-warn:#FFFFFF; /* CVD 최소 ΔE 1.70 → 7.4, sunk 7.10, on 8.27 */
+  --ink-wash:rgba(15,35,40,.06);
+  --c1:#5E4DB2; --c2:#96620F; --c3:#5A6B78; --c4:#94457F; --c5:#5F7020; --c6:#7A6A58; --on-cat:#FFFFFF;
+  /* 계좌 묶음 6색 — 같은 채도, 밝기 두 단을 번갈아(색각 이상에서도 이웃 구분). DESIGN §2-6 */
+  --a-invest:#3A9EC8; --a-crypto:#944E21; --a-cash:#A79139; --a-isa:#0B764D; --a-pension:#7B5FB5; --a-retire:#924666; /* 녹색맹 0.48 → 9.6 */
+  /* 세부 유형 — 같은 계열 밝기 차이 */
+  --a-pension-credit:var(--a-pension); --a-pension-non:#3B4D8F; --a-irp:var(--a-retire); --a-dc:#B879B2;
+  --on-a-invest:#0F2328; --on-a-crypto:#FFFFFF; --on-a-isa:#FFFFFF; --on-a-cash:#0F2328; --on-a-pension:#FFFFFF; --on-a-retire:#FFFFFF;
+  --on-a-pension-credit:var(--on-a-pension); --on-a-pension-non:#FFFFFF; --on-a-irp:var(--on-a-retire); --on-a-dc:#0F2328;
+  /* 유동성 3단계 — 한 색상의 밝기 단계(유동이 가장 진하다) */
+  --l-free:#003540; --l-cond:#376C79; --l-lock:#649AA8; --on-l-free:#FFFFFF; --on-l-cond:#FFFFFF; --on-l-lock:#0F2328; /* 2.63 → 3.12 */
+  /* 흐름 그룹 — 키 색(띠 윗선·그룹 이름) + 회색빛 띠 면, 연결선. DESIGN §2-8 */
+  --g-market:#33607E; --g-account:#503E64; --g-dividend:#71543A;
+  --g-market-bg:#EAF4FB; --g-account-bg:#F4F0FA; --g-dividend-bg:#FAF1E9; --edge:#7F9291;
+  /* 깊이: 광택 · 막대 테두리 · 홈(트로프) 그림자 · 카드 그림자 */
+  --gloss:rgba(255,255,255,.26); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.2);
+  --trough:inset 0 1px 2px rgba(15,35,40,.10); --shadow-card:0 1px 2px rgba(15,35,40,.04),0 8px 18px -10px rgba(15,35,40,.14);
+  --elev-ground:0 1px 0 rgba(15,35,40,.05),0 1px 3px rgba(15,35,40,.05);   /* 카드 접지 그림자(depth R). 대 canvas 1.04. --shadow-card 는 기존 호환용(새 카드 금지) */
+  --shadow-lift:0 2px 4px rgba(15,35,40,.06),0 14px 28px -12px rgba(15,35,40,.22);
+  --shadow-pop:0 10px 28px rgba(15,35,40,.12),0 2px 6px rgba(15,35,40,.06);
+  --f-num:"IBM Plex Sans","Pretendard CL","Pretendard Variable",Pretendard,system-ui,sans-serif;
+  --f-ui:"Pretendard CL","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --r-control:8px; --r-panel:14px;
+  --dur:160ms; --ease:cubic-bezier(.16,1,.3,1);
+  --on-q-bad:#FFFFFF;                                                          /* 6.25 */
+  /* 표면층 · 시리즈 · 오버레이 (신규) */
+  --surface-0:var(--canvas); --surface-1:var(--surface); --surface-2:var(--surface); --surface-sunk:var(--sunk);
+  --series-deposit:#4C9E91;
+  /* 트리맵 등락 발산 스케일 — 손익색(kr/global)을 따라 바뀐다. 단계 = |등락률|/기간 범위 P 의 1/4씩, P 초과는 4단계 포화 */
+  --div-zero:var(--sunk);
+  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 40%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 70%,var(--div-zero));
+  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 40%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 70%,var(--div-zero));
+  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:var(--ink); --on-div-4:#FFFFFF;   /* 라벨 최저 4.82 */
+  --scrim:rgba(0,0,0,.36);
+  --drop-sm:drop-shadow(0 1px 1.5px rgba(15,35,40,.22)); --drop-md:drop-shadow(0 2px 4px rgba(15,35,40,.2));
+  --row-alt:color-mix(in srgb,var(--ink) 3.5%,var(--surface));
+  --accent-area:color-mix(in srgb,var(--accent) 14%,transparent);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]):not([data-theme="dark"]){
+    --canvas:#060B0D; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70. canvas #0A1214 → #060B0D(depth DK5: 대 surface 1.08 → 1.13) */
+    --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */
+    --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;
+    --hero:#111B1E; --hero-line:#1F2E31;
+    --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;
+    --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
+    --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
+    --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
+    --st-warn:#EE8857; --st-warn-wash:rgba(238,136,87,.12); --on-st-warn:#0A1214;
+    --ink-wash:rgba(230,240,239,.07);
+    --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;
+    --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */
+    --a-pension-non:#7288CF; --a-dc:#DF9ED9;
+    --on-a-invest:#0A1214; --on-a-crypto:#0A1214; --on-a-isa:#0A1214; --on-a-cash:#0A1214; --on-a-pension:#0A1214; --on-a-retire:#0A1214;
+    --on-a-pension-non:#0A1214; --on-a-dc:#0A1214;
+    --l-free:#9ED5E3; --l-cond:#72A8B6; --l-lock:#3F7582; --on-l-free:#0A1214; --on-l-cond:#0A1214; --on-l-lock:#FFFFFF;
+    --g-market:#9BC4E1; --g-account:#A18FB7; --g-dividend:#DFBDA0;
+    --g-market-bg:#171F25; --g-account-bg:#201C24; --g-dividend-bg:#241C16; --edge:#5F7779;
+    --gloss:rgba(255,255,255,.14); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);
+    --trough:inset 0 1px 3px rgba(0,0,0,.5); --shadow-card:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px -12px rgba(0,0,0,.7);
+    --elev-ground:inset 0 1px 0 rgba(255,255,255,.05);                          /* depth DK5: 다크는 그림자 대신 윗변 빛. 윗변 대 면 1.14 */
+    --shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 32px -12px rgba(0,0,0,.8);
+    --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px #2E4245;
+    color-scheme:dark;
+    --on-q-bad:#0A1214;                                                         /* 7.62 */
+    --accent-fill:#1FB5A3;                                                      /* 큰 채움 면 전용(07 B1): 대 surface 6.83, on-accent 6.67 */
+    --surface-2:#18262A;
+    --series-deposit:#2A7A70;
+    --tooltip-line:var(--hair-strong);
+    --div-zero:#2E4245;                                                       /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
+    --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
+    --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
+    --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */
+    --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); --drop-md:drop-shadow(0 2px 4px rgba(0,0,0,.5));
+    --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
+    --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
+    --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+  }
+}
+:root[data-theme="dark"]{
+  --canvas:#060B0D; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70. canvas #0A1214 → #060B0D(depth DK5: 대 surface 1.08 → 1.13) */
+  --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */
+  --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;
+  --hero:#111B1E; --hero-line:#1F2E31;
+  --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;
+  --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
+  --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
+  --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
+  --st-warn:#EE8857; --st-warn-wash:rgba(238,136,87,.12); --on-st-warn:#0A1214;
+  --ink-wash:rgba(230,240,239,.07);
+  --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;
+  --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */
+  --a-pension-non:#7288CF; --a-dc:#DF9ED9;
+  --on-a-invest:#0A1214; --on-a-crypto:#0A1214; --on-a-isa:#0A1214; --on-a-cash:#0A1214; --on-a-pension:#0A1214; --on-a-retire:#0A1214;
+  --on-a-pension-non:#0A1214; --on-a-dc:#0A1214;
+  --l-free:#9ED5E3; --l-cond:#72A8B6; --l-lock:#3F7582; --on-l-free:#0A1214; --on-l-cond:#0A1214; --on-l-lock:#FFFFFF;
+  --g-market:#9BC4E1; --g-account:#A18FB7; --g-dividend:#DFBDA0;
+  --g-market-bg:#171F25; --g-account-bg:#201C24; --g-dividend-bg:#241C16; --edge:#5F7779;
+  --gloss:rgba(255,255,255,.14); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);
+  --trough:inset 0 1px 3px rgba(0,0,0,.5); --shadow-card:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px -12px rgba(0,0,0,.7);
+  --elev-ground:inset 0 1px 0 rgba(255,255,255,.05);                          /* depth DK5: 다크는 그림자 대신 윗변 빛. 윗변 대 면 1.14 */
+  --shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 32px -12px rgba(0,0,0,.8);
+  --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px #2E4245;
+  color-scheme:dark;
+  --on-q-bad:#0A1214;                                                         /* 7.62 */
+  --accent-fill:#1FB5A3;                                                      /* 큰 채움 면 전용(07 B1): 대 surface 6.83, on-accent 6.67 */
+  --surface-2:#18262A;
+  --series-deposit:#2A7A70;
+  --tooltip-line:var(--hair-strong);
+  --div-zero:#2E4245;                                                       /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
+  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
+  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
+  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */
+  --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); --drop-md:drop-shadow(0 2px 4px rgba(0,0,0,.5));
+  --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
+  --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
+  --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+}
+
+/* 호환 이름 — base·controls·standalone 과 일부 화면 CSS 가 쓴다. 값은 위 토큰에서 */
+:root {
+  color-scheme: light;
+  --paper:var(--canvas); --paper-sunk:var(--sunk); --surface-hover:var(--sunk);
+  --rule-strong:var(--hair-strong); --rule-ink:var(--body);
+  --ink-body:var(--body); --ink-muted:var(--muted); --ink-faint:var(--faint);
+  --font-display:var(--f-ui); --font-body:var(--f-ui);
+  --radius-xs:4px; --radius-sm:var(--r-control); --radius-full:999px;
+  --dur-fast:var(--dur);
+  --fs-xs:12px;  --fs-sm:13px;   --lh-sm:1.55;
+  --fs-md:15px;  --lh-md:1.6;
+  --fs-lg:16px;  --lh-lg:1.6;
+  --fs-xl:20px;  --lh-xl:1.4;
+  --fs-2xl:24px; --lh-2xl:1.3;
+  --tracking-tight:-0.02em; --tracking-normal:0; --tracking-label:0;
+  --fw-medium:500; --fw-bold:700;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px;
+}
+
+/* 손익 색 — 컴포넌트는 --rise/--fall(+-wash)만 쓴다. kr = 상승 적·하락 청(기본), global = 상승 녹·하락 적 */
+:root,
+:root[data-sign="kr"] {
+  --rise: var(--red); --rise-wash: var(--red-wash);
+  --fall: var(--blue); --fall-wash: var(--blue-wash);
+}
+:root[data-sign="global"] {
+  --rise: var(--green); --rise-wash: var(--green-wash);
+  --fall: var(--red); --fall-wash: var(--red-wash);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; }
+}
+
+/* 셸·카드·차트 component 토큰 — 값은 위 semantic 별칭뿐. 근거 .omc/design/03-color.md §5-3, §6 */
+:root{
+  --side-bg:var(--surface-1); --side-line:var(--hair); --side-brand-fg:var(--ink);
+  --side-find-bg:var(--sunk); --side-find-fg:var(--muted); --side-find-line:var(--hair-strong);
+  --side-group-label:var(--muted);
+  --side-fg:var(--muted); --side-fg-hover:var(--ink); --side-item-hover:var(--ink-wash);
+  --side-fg-active:var(--accent); --side-item-active:var(--accent-wash); --side-indicator:var(--accent);
+  --side-badge-warn-bg:var(--st-warn); --side-badge-warn-fg:var(--on-st-warn);
+  --side-badge-bad-bg:transparent; --side-badge-bad-fg:var(--q-bad); --side-badge-bad-line:var(--q-bad);   /* §12-7 외곽선형: 빨강 면 대신 ✖ + 1px 테두리. 글자 6.25/7.05 */
+  --side-badge-dot-warn:var(--st-warn); --side-badge-dot-bad:var(--q-bad); --side-badge-dot-ring:var(--side-bg);
+  --rail-icon:var(--muted); --rail-icon-active:var(--accent);
+  --head-bg:var(--surface-1); --head-line:var(--hair);
+  --head-crumb:var(--muted); --head-title:var(--ink); --head-asof:var(--body); --head-sub:var(--muted);
+  --skeleton:var(--sunk);
+  --foot-bg:var(--surface-1); --foot-line:var(--hair); --foot-fg-strong:var(--ink); --foot-fg:var(--muted);
+  --foot-dot-ok:var(--q-ok); --foot-dot-part:var(--q-part); --foot-dot-bad:var(--q-bad);
+  --chip-neutral-bg:var(--sunk); --chip-neutral-fg:var(--body);
+  --chip-part-bg:var(--q-part-wash); --chip-part-fg:var(--q-part);
+  --chip-bad-bg:transparent; --chip-bad-fg:var(--q-bad); --chip-bad-line:var(--q-bad);   /* §12-7 외곽선형 */
+  --tag-sample-bg:var(--sunk); --tag-sample-fg:var(--body);   /* [샘플] 조건부 — 운영 빌드는 슬롯 미렌더 */
+  --card-bg:var(--surface-1); --card-line:var(--hair); --card-shadow:var(--elev-ground); --card-row-alt:var(--row-alt);   /* depth R + DK5: 라이트 접지 그림자 · 다크 윗변 빛. --shadow-card 는 기존 화면 호환용으로만 남김(새 카드 금지) */
+  --card-hero-bg:var(--hero); --card-hero-line:var(--hero-line);
+  --series-primary:var(--accent); --series-area:var(--accent-area); --series-gloss:var(--gloss);   /* 이름만 남는다. 데이터 마크에 쓰지 않는다(depth) */
+  --focus-ring:var(--accent); --focus-halo:var(--accent-soft);
+  /* 호버 카드(11-hover.md, §11-8) — 별칭만 */
+  --tooltip-hero:var(--tooltip-fg); --link-ring:var(--accent); --on-link-ring:var(--on-accent);
+  --scrub-pill-bg:var(--ink); --scrub-pill-fg:var(--surface);
+  --accent-fill:var(--accent);   /* 큰 채움 면(약 24×24 초과) 전용. 다크는 위 다크 블록에서 #1FB5A3. 글자·선·링은 --accent */
+  /* 툴팁 한 벌 — 레일 이름 툴팁 + 차트 데이터 툴팁(.cl-tip). 다크 line 만 위 다크 블록에서 hair-strong */
+  --tooltip-bg:var(--surface-2); --tooltip-fg:var(--ink); --tooltip-label:var(--muted); --tooltip-note:var(--body);
+  --tooltip-line:var(--hair); --tooltip-shadow:var(--shadow-pop);
+}
+/* 차트(06-viz) component 토큰 — 근거 03-color.md §11. 손익 의미가 아닌 값(입금·출금·매수·매도·배당)에는 rise/fall 금지 */
+:root{
+  --div-rise-4:var(--rise); --div-fall-4:var(--fall); --div-gap:var(--surface); --div-other-line:var(--hair-strong);
+  --div-top-ring:var(--ink); --div-top-ring-inner:var(--surface);   /* H-05 상위 5 칸: inset 0 0 0 2px ring, inset 0 0 0 3px inner. ink 단독은 4단계 면 위 1.62~2.89 미달 → 이중 테두리로 16.26/15.07 */
+  --bar-rise:var(--rise); --bar-fall:var(--fall); --ref-line:var(--muted);
+  --band-ok:var(--sunk); --band-part:color-mix(in srgb,var(--q-part) 18%,var(--surface)); --band-warn:color-mix(in srgb,var(--st-warn) 40%,var(--surface)); --bullet-value:var(--ink);   /* 이름만 남음: A-02 경고 기준 대비 % 막대의 현재 값(불릿 폐기) */
+  --db-track:var(--sunk); --db-band:color-mix(in srgb,var(--accent) 18%,var(--surface)); --db-now:var(--ink); --db-after:var(--accent); --db-link:var(--muted); --db-target:var(--ink); --db-out:var(--st-warn);
+  --flow-in:var(--accent); --flow-out:var(--faint); --flow-net:var(--ink); --flow-net-ring:var(--surface);
+  --line-mine:var(--accent); --line-index:var(--faint);
+  --line-index-rest:color-mix(in oklab,var(--line-index) 55%,var(--surface)); --line-index-hover:var(--ink);   /* H-07 v3: 기본 연하게(보조선 1.88), 호버·포커스 ink 2px */
+  --spark-grid:var(--faint);               /* H-07 스파크 가로 격자선, 1px 점선. y값 가늠용 읽기 보조 → 1.4.11 대상, 3.48/3.76. 데이터 선(ink 1.25 실선)과 대비 4.68/4.00 */
+  --spark-grid-label:var(--muted);         /* 격자선 값 라벨 9px, 5.77/6.60 */
+  --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
+  --trade-buy:var(--accent); --trade-sell:var(--faint);
+  --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */
+  --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
+  --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
+  --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */
+  --dd-line:var(--ink);                    /* P-04f 하락 폭 선 1.25px. 16.26/15.07 */
+  --dd-area:color-mix(in srgb,var(--ink) 8%,transparent);   /* P-04f 단색 폴백(지금 그리는 면은 --dd-area-op 그라데이션) */
+  /* 꺾은선 면 세로 그라데이션 진한 끝 불투명도(숫자, stop-opacity:var()). 기준 쪽 끝은 0. 03 §3-6 · 다크 값은 위 다크 블록 */
+  --series-area-op:.18;   /* H-06 평가금 면 B: --accent, 평가금 최댓값 → 플롯 바닥 0 */
+  --pl-area-op:.18;       /* P-02f 누적선 면 D: --rise/--fall, 극값 → 0선 0 */
+  --dd-area-op:.12;       /* P-04f 하락 폭 면 D: --ink, 0선 0 → 최대 저점 */
+  --price-area-op:.16;    /* O2a 가격 드로어 면 D: --rise/--fall, 극값 → 평단 0 */
+  --dd-mark:var(--ink);                    /* P-04f 고점 ○ · 최대 저점 ● */
+}
+
+</style>
+<style>
+/* 제안 별칭(정본에 없음). 새 색은 없다 — 모두 기존 semantic 토큰의 별칭 또는 혼합 */
+:root{
+  --trade-sell-fill:var(--ink);        /* B · I 매도 칩 면(잉크 반전) */
+  --on-trade-sell:var(--surface);      /* 그 위 글자 */
+  --trade-sell-line:var(--ink);       /* J · K 매도 칩 링(면 없음 유지, 1.5px) */
+  --trade-buy-wash:color-mix(in oklab, var(--accent) 7%, var(--surface-2));   /* D 매수 행 틴트 */
+}
+*{box-sizing:border-box}
+html{background:var(--canvas)}
+body{margin:0;font:14px/1.5 var(--f-ui);color:var(--ink);background:var(--canvas)}
+.page{max-width:1440px;margin:0 auto;padding:20px 32px 56px}
+h1{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+.lead{color:var(--body);margin:0 0 12px;font-size:13px;max-width:1100px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;font-size:12px;color:var(--muted)}
+.ctl .g{display:flex;align-items:center;gap:8px}
+.seg{display:inline-flex;background:var(--sunk);border-radius:999px;padding:2px}
+.seg button{font:inherit;font-size:12px;border:0;background:none;padding:3px 10px;border-radius:999px;color:var(--body);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--hair-strong)}
+.seg button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.card{background:var(--surface);border:1px solid var(--hair);border-radius:12px;box-shadow:var(--card-shadow, none);padding:14px 16px;min-width:0}
+.card h2{font-size:14px;margin:0 0 2px;display:flex;gap:8px;align-items:baseline}
+.card h2 .k{font:600 12px/1 var(--f-num);color:var(--muted)}
+.card .rec{font-size:11px;font-weight:600;color:var(--accent)}
+.card .ds{margin:0 0 10px;font-size:12px;color:var(--body);line-height:1.5}
+.pair{display:flex;gap:14px;align-items:flex-start}
+.meta{flex:1;min-width:0;font-size:12px;color:var(--body)}
+.meta dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 8px}
+.meta dt{color:var(--muted)}
+.meta dd{margin:0;font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink)}
+.meta .w{color:var(--q-bad);font-weight:600}
+.wide{margin-top:16px}
+.wide .card{padding:16px 18px}
+.foot{font-size:12px;color:var(--muted);margin-top:16px}
+
+/* ── 드로어 매매 섹션 모형(06 §5.1, 드로어 480 · 안쪽 440) ── */
+.dr{flex:none;width:480px;background:var(--surface-2);border:1px solid var(--hair);border-radius:12px;padding:12px 20px 14px}
+.dr h3{display:flex;align-items:baseline;gap:8px;margin:0 0 4px;font-size:14px;font-weight:650;color:var(--ink);height:22px}
+.dr h3 .aux{font-size:12px;font-weight:500;color:var(--muted)}
+.dr h3 a{margin-left:auto;font-size:12px;font-weight:600;color:var(--accent);text-decoration:none}
+.pd-tbl{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.pd-tbl th{height:26px;padding:0 6px;text-align:left;font-size:12px;font-weight:500;color:var(--muted);border-bottom:1px solid var(--hair-strong)}
+.pd-tbl td{height:30px;padding:0 6px;border-bottom:1px solid var(--hair);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd-tbl th:first-child,.pd-tbl td:first-child{padding-left:0}
+.pd-tbl th:last-child,.pd-tbl td:last-child{padding-right:0}
+.pd-tbl .r{text-align:right}
+.pd-tbl .n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.pd-tbl tbody tr.on{background:var(--accent-wash)}
+.pd-tbl tbody tr.on td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
+.note{margin:6px 0 0;font-size:12px;color:var(--muted)}
+
+/* 칩(현행 · 06 §5.1 · 10 §3.3 규격) */
+.sd{display:inline-block;height:18px;padding:0 7px;border-radius:9px;font-size:11px;line-height:18px;font-weight:600;white-space:nowrap}
+.sd.b{background:var(--accent-fill);color:var(--on-accent)}
+.sd.s{box-shadow:inset 0 0 0 1px var(--trade-sell);color:var(--body)}
+/* B · I: 매도도 채움(잉크 반전) */
+.o-B .sd.s,.o-I .sd.s{background:var(--trade-sell-fill);color:var(--on-trade-sell);box-shadow:none}
+/* B2: 매도 중립 면 + faint 링 */
+.o-B2 .sd.s{background:var(--chip-neutral-bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--trade-sell)}
+/* J · K: 매도 빈 칩 + 1.5px 잉크 링 + 잉크 글자(채움 vs 빈 칩 명도 대비는 유지, 매도 자체를 세움) */
+.o-J .sd.s,.o-K .sd.s{box-shadow:inset 0 0 0 1.5px var(--trade-sell-line);color:var(--ink)}
+/* L · M: 테마별 잉크 칩 — 매수 칩과 명도가 반대인 쪽으로. 라이트 = 빈 칩 + 1.5px 잉크 링, 다크 = 잉크 면 + surface 글자. 별칭 두 개로 표현 */
+:root{--trade-sell-chip-bg:transparent;--trade-sell-chip-line:var(--ink);--trade-sell-chip-fg:var(--ink)}
+:root[data-theme="dark"]{--trade-sell-chip-bg:var(--ink);--trade-sell-chip-line:transparent;--trade-sell-chip-fg:var(--surface)}
+.o-L .sd.s,.o-M .sd.s{background:var(--trade-sell-chip-bg);box-shadow:inset 0 0 0 1.5px var(--trade-sell-chip-line);color:var(--trade-sell-chip-fg)}
+/* A · G: 글자 강조 */
+.tw{font-size:13px;white-space:nowrap}
+.tw.b{font-weight:700;color:var(--accent)}
+.tw.s{font-weight:500;color:var(--ink)}
+/* E: 방향 글리프(A-05 · A-06 발산 막대와 같은 방향: 매수 → · 매도 ←) */
+.gl{font-size:13px;white-space:nowrap}
+.gl i{font-style:normal;font-family:var(--f-ui);display:inline-block;width:14px;font-weight:700}
+.gl.b{color:var(--accent);font-weight:700}
+.gl.s{color:var(--ink);font-weight:500}
+/* C: 행 왼쪽 3px 막대 + 칩. 선택 행은 면만(막대 자리를 쓰므로 2px 선 대신) */
+.o-C td:first-child{padding-left:10px}
+.o-C th:first-child{padding-left:10px}
+.o-C tr.b td:first-child{box-shadow:inset 3px 0 0 var(--trade-buy)}
+.o-C tr.s td:first-child{box-shadow:inset 3px 0 0 var(--trade-sell)}
+.o-C tbody tr.on.b td:first-child{box-shadow:inset 3px 0 0 var(--trade-buy)}
+.o-C tbody tr.on.s td:first-child{box-shadow:inset 3px 0 0 var(--trade-sell)}
+/* D: 매수 행 아주 옅은 틴트 + 칩. 선택 행은 틴트와 겹치므로 위 · 아래 · 왼쪽 accent 선 */
+.o-D tr.b{background:var(--trade-buy-wash)}
+.o-D tbody tr.on{background:var(--accent-wash)}
+.o-D tbody tr.on td{box-shadow:inset 0 1px 0 var(--accent),inset 0 -1px 0 var(--accent)}
+.o-D tbody tr.on td:first-child{box-shadow:inset 2px 0 0 var(--accent),inset 0 1px 0 var(--accent),inset 0 -1px 0 var(--accent)}
+/* F: 묶음 소제목 행 */
+.pd-tbl tr.grp th{height:26px;padding:6px 0 0;border-bottom:1px solid var(--hair);text-align:left;font-size:12px;font-weight:600;color:var(--ink)}
+.pd-tbl tr.grp th .c{font-family:var(--f-num);color:var(--body);font-weight:500;margin-left:6px}
+/* H · I: 구분 맨 왼쪽 */
+.o-H td.sdc,.o-I td.sdc,.o-K td.sdc,.o-M td.sdc{padding-right:0}
+
+/* 매매 화면(10 §3.3) 날짜별 표 모형: 행 40 · 13px */
+.tx{width:100%;border-collapse:collapse;font-size:13px;table-layout:auto}
+.tx th{height:32px;padding:0 10px;text-align:left;font-size:12px;font-weight:500;color:var(--muted);border-bottom:1px solid var(--hair-strong);white-space:nowrap}
+.tx td{height:40px;padding:0 10px;border-bottom:1px solid var(--hair);color:var(--ink);white-space:nowrap}
+.tx .r{text-align:right}
+.tx .n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.tx .qu{font-size:11px;color:var(--muted);margin-left:1px;font-family:var(--f-ui)}
+.tx .mut{color:var(--muted)}
+.tx td.up{color:var(--rise)} .tx td.down{color:var(--fall)}
+.tx .ac{color:var(--body)}
+.tx.o-C tr.b td:first-child{box-shadow:inset 3px 0 0 var(--trade-buy)}
+.tx.o-C tr.s td:first-child{box-shadow:inset 3px 0 0 var(--trade-sell)}
+.tx.o-D tr.b{background:var(--trade-buy-wash)}
+.tx tr.grp th{height:30px;padding:8px 10px 0;font-size:12px;font-weight:600;color:var(--ink);border-bottom:1px solid var(--hair)}
+.tx tr.grp th .c{font-family:var(--f-num);color:var(--body);font-weight:500;margin-left:6px}
+
+/* 보기: 회색조 · Machado 2009 색각 행렬 */
+.v-gray .flt{filter:grayscale(1)}
+.v-protan .flt{filter:url(#f-protan)} .v-deutan .flt{filter:url(#f-deutan)} .v-tritan .flt{filter:url(#f-tritan)}
+
+/* 강제 색상: 면 없음. 칩 매수 2px 실선 · 매도 1px 점선(현행), 막대는 CanvasText 실선 · 점선, 틴트는 사라진다(글자 · 칩이 대신) */
+@media (forced-colors:active){
+  .sd.b{border:2px solid CanvasText;line-height:14px}
+  .sd.s,.o-J .sd.s,.o-K .sd.s,.o-L .sd.s,.o-M .sd.s{border:1px dashed CanvasText;line-height:16px;box-shadow:none}
+  .o-C tr.b td:first-child{border-left:3px solid CanvasText}
+  .o-C tr.s td:first-child{border-left:3px dashed CanvasText}
+  .tw.b,.gl.b{text-decoration:underline}
+  .pd-tbl tbody tr.on td{outline:2px solid Highlight}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="f-protan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+  <filter id="f-deutan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.01182 0.04294 0.968881 0 0  0 0 0 1 0"/></filter>
+  <filter id="f-tritan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.3039 0 0  0 0 0 1 0"/></filter>
+</svg>
+<div class="page">
+  <h1>제안 · 매매 표 구분 열</h1>
+  <p class="lead">종목 드로어 매매 표(06 §5.1)와 매매 화면 표(10 §3.3)의 구분 열 대안 15가지. 드로어 실제 폭 480 · 행 30, 매매 화면 행 40. 같은 데이터 · 테마 · 보기에서 나란히 비교한다. 근거 · 실측은 side-column.md.</p>
+  <div class="ctl" id="ctl"></div>
+  <div class="grid" id="grid"></div>
+  <div class="wide"><div class="card" id="wide"></div></div>
+  <p class="foot" id="foot"></p>
+</div>
+<script>
+const DATA = {"sets":{"kodex":{"label":"KODEX 200 · 실제 샘플(매수 4 · 매도 1)","cur":"KRW","rows":[{"d":"2026-10-12","side":"buy","qty":5,"px":39985,"k":"est"},{"d":"2026-09-10","side":"buy","qty":5,"px":35895,"k":"est"},{"d":"2026-08-10","side":"buy","qty":5,"px":35750,"k":"est"},{"d":"2026-07-10","side":"buy","qty":7,"px":31585,"k":"est"},{"d":"2026-06-15","side":"sell","qty":26,"px":32120,"k":"close"}]},"mix":{"label":"합성 섞임(매수 3 · 매도 2)","cur":"KRW","synth":true,"rows":[{"d":"2026-10-19","side":"buy","qty":20,"px":38210,"k":"close"},{"d":"2026-10-12","side":"buy","qty":5,"px":39985,"k":"est"},{"d":"2026-10-06","side":"sell","qty":8,"px":39280,"k":"close"},{"d":"2026-09-22","side":"sell","qty":6,"px":37420,"k":"close"},{"d":"2026-09-15","side":"buy","qty":2,"px":35960,"k":"close"}]},"nvda":{"label":"엔비디아 · 달러(매도 1)","cur":"USD","rows":[{"d":"2026-07-15","side":"sell","qty":3,"px":143.29,"k":"close"}]}},"trades":[{"d":"2026-07-15","name":"엔비디아","acct":"위탁","side":"sell","qty":3,"type":"STOCK","amt":570236,"pl":67172},{"d":"2026-07-10","name":"비트코인","acct":"가상자산","side":"buy","qty":0.0006069500000000002,"type":"CRYPTO","amt":100001,"pl":null},{"d":"2026-07-10","name":"KODEX 200","acct":"연금저축(세공)","side":"buy","qty":2,"type":"STOCK","amt":63170,"pl":null},{"d":"2026-07-10","name":"KODEX 200","acct":"ISA","side":"buy","qty":5,"type":"STOCK","amt":157925,"pl":null},{"d":"2026-07-10","name":"KODEX 미국나스닥100","acct":"연금저축(안세공)","side":"buy","qty":4,"type":"STOCK","amt":97620,"pl":null},{"d":"2026-07-10","name":"KODEX 미국S&P500","acct":"연금저축(세공)","side":"buy","qty":5,"type":"STOCK","amt":101500,"pl":null},{"d":"2026-07-10","name":"TDF2045 펀드(샘플)","acct":"연금저축(세공)","side":"buy","qty":38498,"type":"FUND","amt":50000,"pl":null},{"d":"2026-07-10","name":"TIGER 미국나스닥100","acct":"ISA","side":"buy","qty":1,"type":"STOCK","amt":119250,"pl":null},{"d":"2026-06-17","name":"현대차","acct":"위탁","side":"sell","qty":11,"type":"STOCK","amt":2004200,"pl":64010},{"d":"2026-06-15","name":"KODEX 200","acct":"ISA","side":"sell","qty":26,"type":"STOCK","amt":818220,"pl":20210},{"d":"2026-04-15","name":"KODEX 고배당","acct":"연금저축(세공)","side":"sell","qty":26,"type":"STOCK","amt":348010,"pl":33225},{"d":"2026-03-16","name":"SK하이닉스","acct":"위탁","side":"sell","qty":4,"type":"STOCK","amt":914000,"pl":85875}]};
+const MINUS = "−";
+const Q = new URLSearchParams(location.search);
+const st = {
+  theme: Q.get("theme") || "light", sign: Q.get("sign") || "kr", d: Q.get("d") || "kodex",
+  v: Q.get("v") || "normal", sel: Q.get("sel") === "1", o: Q.get("o") || "M",
+};
+const OPTS = [
+  { k: "0", name: "현행 · 칩(매수 채움 · 매도 링)", ds: "커밋 1b78863 그대로. 매수 --accent-fill 면 + --on-accent, 매도 면 없음 + 1px --trade-sell 링 + --body." },
+  { k: "A", name: "글자 강조 · 칩 없음", ds: "매수 700 --accent 글자, 매도 500 --ink 글자. 면 · 링 없음." },
+  { k: "B", name: "칩 둘 다 채움 · 매도 잉크 반전", ds: "매수 --accent-fill 면, 매도 --ink 면 + --surface 글자. 두 칩이 같은 무게로 서고 명도로 갈린다." },
+  { k: "B2", name: "칩 둘 다 채움 · 매도 중립 면", ds: "매도 --chip-neutral-bg 면 + 1px --trade-sell 링 + --ink 글자. 태그 칩과 같은 모양." },
+  { k: "C", name: "행 왼쪽 3px 막대 + 칩", ds: "행 첫 칸 왼쪽에 매수 --trade-buy · 매도 --trade-sell 3px 막대, 칩은 현행. 선택 행은 면만(막대 자리를 쓰므로)." },
+  { k: "D", name: "매수 행 옅은 틴트 + 칩", ds: "매수 행만 accent 7% 면(--trade-buy-wash), 칩은 현행. 선택 행은 accent 선으로 바꾼다." },
+  { k: "E", name: "방향 글리프 + 글자", ds: "매수 → · 매도 ←(A-05 · A-06 발산 막대와 같은 방향) + 글자. 글리프는 03 §2-1에 없는 새 글리프다." },
+  { k: "F", name: "매수 · 매도 묶음(소제목 행)", ds: "소제목 행 매수 n · 매도 n 아래 날짜 내림차순. 구분 열 없음, 날짜 순서는 묶음 안에서만." },
+  { k: "G", name: "수량과 합침 · 한 칸", ds: "매매 칸 하나에 굵은 매수 7주 · 매도 26주(드로어 읽기 줄과 같은 문법). 부호 수량 대신 낱말이 방향을 말한다." },
+  { k: "H", name: "구분 맨 왼쪽 · 좁게", ds: "열 순서 구분 44 · 날짜 · 수량 · 가격 · 금액. 칩은 현행. 행 시작에서 바로 읽는다." },
+  { k: "I", name: "결합 · 맨 왼쪽 + 두 칩 채움", ds: "H 열 순서 + B 칩. 행 왼쪽 끝 같은 자리에서 두 채운 칩. 라이트에서 두 칩이 모두 어둡다." },
+  { k: "J", name: "매도 링 강화 · 1.5px 잉크", ds: "매수 칩 현행, 매도 빈 칩의 링을 1px --trade-sell → 1.5px --ink(별칭 --trade-sell-line), 글자 --ink. 채움 vs 빈 칩은 그대로 두고 매도 자체를 세운다. 다크에서 매수 칩과 명도가 붙는다." },
+  { k: "K", name: "결합 · 맨 왼쪽 + 매도 링 강화", ds: "H 열 순서 + J 칩. 행 시작에서 채운 칩 · 잉크 링 칩으로 갈린다." },
+  { k: "L", name: "테마별 잉크 칩", ds: "매도 칩을 매수 칩과 명도가 반대인 잉크 칩으로. 라이트는 빈 칩 · 1.5px --ink 링, 다크는 --ink 면 · --surface 글자. 열 순서 현행.", rec: true },
+  { k: "M", name: "결합 · 맨 왼쪽 + 테마별 잉크 칩", ds: "H 열 순서 + L 칩. 행 시작에서 바로, 두 테마 모두 명도로 갈린다.", rec: true },
+];
+const set = DATA.sets[st.d] || DATA.sets.kodex;
+const usd = set.cur === "USD";
+const ymd = (iso) => iso.slice(2).replace(/-/g, ".");
+const comma = (n) => Math.round(n).toLocaleString("en-US");
+const qn = (n) => (n % 1 ? n.toLocaleString("en-US", { maximumFractionDigits: 4 }) : comma(n));
+const pxf = (v) => (usd ? `$${v.toFixed(2)}` : `${comma(v)}원`);
+const amtf = (v) => (usd ? `$${comma(v)}` : v >= 1e4 ? `${(v / 1e4).toFixed(1)}만` : `${comma(v)}원`);
+const sw = (s) => (s === "sell" ? "매도" : "매수");
+const cls = (s) => (s === "sell" ? "s" : "b");
+const sq = (e) => `${e.side === "sell" ? MINUS : "+"}${comma(e.qty)}주`;
+
+function chip(e) { return `<span class="sd ${cls(e.side)}">${sw(e.side)}</span>`; }
+function sideCell(o, e) {
+  if (o === "A") return `<span class="tw ${cls(e.side)}">${sw(e.side)}</span>`;
+  if (o === "E") return `<span class="gl ${cls(e.side)}"><i aria-hidden="true">${e.side === "sell" ? "←" : "→"}</i>${sw(e.side)}</span>`;
+  return chip(e);
+}
+const COLS = {
+  std: [["날짜", 76], ["구분", 56], ["수량", 0, "r"], ["가격", 104, "r"], ["금액", 76, "r"]],
+  F: [["날짜", 76], ["수량", 0, "r"], ["가격", 104, "r"], ["금액", 76, "r"]],
+  G: [["날짜", 76], ["매매", 0], ["가격", 104, "r"], ["금액", 76, "r"]],
+  H: [["구분", 44], ["날짜", 76], ["수량", 0, "r"], ["가격", 104, "r"], ["금액", 76, "r"]],
+};
+const colsOf = (o) => COLS[o] || (o === "I" || o === "K" || o === "M" ? COLS.H : COLS.std);
+function cellsOf(o, e) {
+  const date = `<td class="n">${ymd(e.d)}</td>`, px = `<td class="r n">${pxf(e.px)}${e.k === "close" ? " *" : ""}</td>`, amt = `<td class="r n">${amtf(e.qty * e.px)}</td>`;
+  if (o === "F") return date + `<td class="r n">${sq(e)}</td>` + px + amt;
+  if (o === "G") return date + `<td data-m="side"><span class="tw ${cls(e.side)}">${sw(e.side)}</span> <span class="n">${comma(e.qty)}주</span></td>` + px + amt;
+  if (o === "H" || o === "I" || o === "K" || o === "M") return `<td class="sdc" data-m="side">${chip(e)}</td>` + date + `<td class="r n">${sq(e)}</td>` + px + amt;
+  return date + `<td data-m="side">${sideCell(o, e)}</td><td class="r n">${sq(e)}</td>` + px + amt;
+}
+function drawerTable(o) {
+  const rows = set.rows, cols = colsOf(o), nB = rows.filter((e) => e.side === "buy").length, nS = rows.length - nB;
+  const head = `<colgroup>${cols.map(([, w]) => `<col${w ? ` style="width:${w}px"` : ""}>`).join("")}</colgroup><thead><tr>${cols.map(([t, , c]) => `<th scope="col"${c ? ` class="${c}"` : ""}>${t}</th>`).join("")}</tr></thead>`;
+  const tr = (e, i) => `<tr class="${cls(e.side)}${st.sel && i === 1 ? " on" : ""}" data-side="${e.side}">${cellsOf(o, e)}</tr>`;
+  let body;
+  if (o === "F") {
+    body = ["buy", "sell"].map((s) => { const g = rows.filter((e) => e.side === s); if (!g.length) return ""; return `<tbody><tr class="grp"><th colspan="4" scope="rowgroup">${chip({ side: s })}<span class="c">${g.length}</span></th></tr>${g.map((e) => tr(e, rows.indexOf(e))).join("")}</tbody>`; }).join("");
+  } else body = `<tbody>${rows.map(tr).join("")}</tbody>`;
+  return `<section class="dr flt" aria-label="매매 표 ${o}"><h3>매매<span class="aux">보유기간 ${rows.length}건 · 매수 ${nB} · 매도 ${nS}</span><a href="#wide">매매 ›</a></h3>
+    <table class="pd-tbl o-${o}"><caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">최근 매매 ${rows.length}건, 매수 ${nB}건, 매도 ${nS}건</caption>${head}${body}</table>
+    ${rows.some((e) => e.k === "close") ? `<p class="note">* 그날 종가로 추정한 가격이다.</p>` : ""}</section>`;
+}
+
+// 매매 화면(10 §3.3) 날짜별 표 모형 — 고른 안을 같은 규칙으로
+function tradesTable(o) {
+  const R = DATA.trades;
+  const qty = (e) => `${e.side === "sell" ? MINUS : "+"}${qn(e.qty)}<span class="qu">${{ STOCK: "주", FUND: "좌", CRYPTO: "개", GOLD: "g" }[e.type] || "주"}</span>`;
+  const pl = (e) => (e.side !== "sell" || e.pl == null ? `<td class="r mut">—</td>` : `<td class="r n ${e.pl > 0 ? "up" : e.pl < 0 ? "down" : ""}">${e.pl > 0 ? "+" : e.pl < 0 ? MINUS : ""}${comma(Math.abs(e.pl))}</td>`);
+  const first = o === "H" || o === "I" || o === "K" || o === "M";
+  const merged = o === "G", grouped = o === "F";
+  const hd = [["날짜", "", 88]];
+  if (first) hd.unshift(["구분", "", 52]);
+  hd.push(["종목", "", 0], ["계좌", "", 0]);
+  if (!first && !merged && !grouped) hd.push(["구분", "", 56]);
+  hd.push([merged ? "매매" : "수량", merged ? "" : "r", 0], ["금액", "r", 0], ["실현손익", "r", 0]);
+  const row = (e) => {
+    const sideTd = `<td data-m="side">${sideCell(o, e)}</td>`;
+    const tds = [`<td class="n">${ymd(e.d)}</td>`, `<td>${e.name}</td>`, `<td class="ac">${e.acct}</td>`];
+    if (first) tds.unshift(`<td data-m="side">${chip(e)}</td>`);
+    if (!first && !merged && !grouped) tds.push(sideTd);
+    tds.push(merged ? `<td data-m="side"><span class="tw ${cls(e.side)}">${sw(e.side)}</span> <span class="n">${qn(e.qty)}</span><span class="qu">${{ STOCK: "주", FUND: "좌", CRYPTO: "개", GOLD: "g" }[e.type] || "주"}</span></td>` : `<td class="r n">${qty(e)}</td>`);
+    tds.push(`<td class="r n">${comma(e.amt)}</td>`, pl(e));
+    return `<tr class="${cls(e.side)}" data-side="${e.side}">${tds.join("")}</tr>`;
+  };
+  const head = `<thead><tr>${hd.map(([t, c, w]) => `<th scope="col"${c ? ` class="${c}"` : ""}${w ? ` style="width:${w}px"` : ""}>${t}</th>`).join("")}</tr></thead>`;
+  const body = grouped
+    ? ["buy", "sell"].map((s) => { const g = R.filter((e) => e.side === s); return `<tbody><tr class="grp"><th colspan="${hd.length}" scope="rowgroup">${chip({ side: s })}<span class="c">${g.length}</span></th></tr>${g.map(row).join("")}</tbody>`; }).join("")
+    : `<tbody>${R.map(row).join("")}</tbody>`;
+  return `<table class="tx o-${o} flt"><caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">날짜별 매매, 금액 단위 원</caption>${head}${body}</table>`;
+}
+
+// 렌더 값 실측: 구분 표식 글자 대비(실제 배경 합성) — 같은 테마 · 같은 보기(정상)
+const rgb = (s) => { const m = s.match(/[\d.]+/g).map(Number); return { c: m.slice(0, 3).map((v) => v / 255), a: m.length > 3 ? m[3] : 1 }; };
+const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const lum = (c) => { const [r, g, b] = c.map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+function bgOf(el) {
+  const stack = []; for (let n = el; n; n = n.parentElement) { const b = rgb(getComputedStyle(n).backgroundColor); if (b.a > 0) { stack.push(b); if (b.a >= 1) break; } }
+  let c = [1, 1, 1]; for (const b of stack.reverse()) c = c.map((v, i) => b.c[i] * b.a + v * (1 - b.a)); return c;
+}
+function textContrast(root, side) {
+  const el = root.querySelector(`tr[data-side="${side}"] .sd, tr[data-side="${side}"] .tw, tr[data-side="${side}"] .gl`);
+  if (!el) return null; return cr(rgb(getComputedStyle(el).color).c, bgOf(el));
+}
+
+function ctl() {
+  const g = (label, key, items) => `<div class="g">${label}<div class="seg">${items.map(([v, t]) => `<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${String(st[key]) === v}">${t}</button>`).join("")}</div></div>`;
+  document.getElementById("ctl").innerHTML =
+    g("테마", "theme", [["light", "라이트"], ["dark", "다크"]]) + g("상승색", "sign", [["kr", "kr"], ["global", "global"]]) +
+    g("데이터", "d", Object.entries(DATA.sets).map(([k, s]) => [k, s.label])) +
+    g("보기", "v", [["normal", "정상"], ["gray", "회색조"], ["protan", "제1색각"], ["deutan", "제2색각"], ["tritan", "제3색각"]]) +
+    g("선택 행", "sel", [["false", "없음"], ["true", "둘째 행"]]) +
+    g("매매 화면 표", "o", OPTS.map((o) => [o.k, o.k]));
+}
+function render() {
+  document.documentElement.dataset.theme = st.theme; document.documentElement.dataset.sign = st.sign;
+  document.body.className = `v-${st.v}`;
+  ctl();
+  document.getElementById("grid").innerHTML = OPTS.map((o) => `<article class="card" data-o="${o.k}"><h2><span class="k">${o.k}</span>${o.name}${o.rec ? `<span class="rec">권장</span>` : ""}</h2><p class="ds">${o.ds}</p><div class="pair">${drawerTable(o.k)}<div class="meta"><dl data-meta></dl></div></div></article>`).join("");
+  const O = OPTS.find((x) => x.k === st.o) || OPTS[0];
+  document.getElementById("wide").innerHTML = `<h2 style="font-size:14px;margin:0 0 8px">매매 화면 날짜별 표 · ${O.k} ${O.name}</h2><div style="overflow:hidden">${tradesTable(O.k)}</div>`;
+  document.getElementById("foot").textContent = `데이터 ${set.label}${set.synth ? " · 합성 매매" : ""} · 매매 화면 표는 1년 내역 중 26.03.16–26.07.15 ${DATA.trades.length}행 · 토큰 src/styles/tokens.css 원문`;
+  requestAnimationFrame(() => document.querySelectorAll("[data-o]").forEach((card) => {
+    const b = textContrast(card, "buy"), s = textContrast(card, "sell");
+    const f = (v) => (v == null ? "—" : `<span${v < 4.5 ? ' class="w"' : ""}>${v.toFixed(2)}</span>`);
+    card.querySelector("[data-meta]").innerHTML = `<dt>매수 글자</dt><dd>${f(b)}</dd><dt>매도 글자</dt><dd>${f(s)}</dd><dt>표식 위치</dt><dd>${{ H: "행 첫 칸", I: "행 첫 칸", K: "행 첫 칸", M: "행 첫 칸", C: "행 왼쪽 끝", D: "행 전체", F: "소제목 행", G: "셋째 칸" }[card.dataset.o] || "둘째 칸"}</dd>`;
+  }));
+}
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-k]"); if (!b) return;
+  const k = b.dataset.k; st[k] = k === "sel" ? b.dataset.v === "true" : b.dataset.v;
+  const q = new URLSearchParams(); for (const [kk, vv] of Object.entries(st)) q.set(kk, kk === "sel" ? (vv ? "1" : "0") : vv);
+  history.replaceState(null, "", `?${q}`); render();
+});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제안 · 매매 표 구분 열</title>
+<!-- 빌드 원본. build-side.mjs 가 아래 자리에 src/styles/tokens.css 원문과 픽스처 데이터를 넣어 side-column.html 을 만든다. 결과 HTML 은 손으로 고치지 않는다 -->
+<style>
+/*@TOKENS@*/
+</style>
+<style>
+/* 제안 별칭(정본에 없음). 새 색은 없다 — 모두 기존 semantic 토큰의 별칭 또는 혼합 */
+:root{
+  --trade-sell-fill:var(--ink);        /* B · I 매도 칩 면(잉크 반전) */
+  --on-trade-sell:var(--surface);      /* 그 위 글자 */
+  --trade-sell-line:var(--ink);       /* J · K 매도 칩 링(면 없음 유지, 1.5px) */
+  --trade-buy-wash:color-mix(in oklab, var(--accent) 7%, var(--surface-2));   /* D 매수 행 틴트 */
+}
+*{box-sizing:border-box}
+html{background:var(--canvas)}
+body{margin:0;font:14px/1.5 var(--f-ui);color:var(--ink);background:var(--canvas)}
+.page{max-width:1440px;margin:0 auto;padding:20px 32px 56px}
+h1{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+.lead{color:var(--body);margin:0 0 12px;font-size:13px;max-width:1100px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;font-size:12px;color:var(--muted)}
+.ctl .g{display:flex;align-items:center;gap:8px}
+.seg{display:inline-flex;background:var(--sunk);border-radius:999px;padding:2px}
+.seg button{font:inherit;font-size:12px;border:0;background:none;padding:3px 10px;border-radius:999px;color:var(--body);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--hair-strong)}
+.seg button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.card{background:var(--surface);border:1px solid var(--hair);border-radius:12px;box-shadow:var(--card-shadow, none);padding:14px 16px;min-width:0}
+.card h2{font-size:14px;margin:0 0 2px;display:flex;gap:8px;align-items:baseline}
+.card h2 .k{font:600 12px/1 var(--f-num);color:var(--muted)}
+.card .rec{font-size:11px;font-weight:600;color:var(--accent)}
+.card .ds{margin:0 0 10px;font-size:12px;color:var(--body);line-height:1.5}
+.pair{display:flex;gap:14px;align-items:flex-start}
+.meta{flex:1;min-width:0;font-size:12px;color:var(--body)}
+.meta dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 8px}
+.meta dt{color:var(--muted)}
+.meta dd{margin:0;font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink)}
+.meta .w{color:var(--q-bad);font-weight:600}
+.wide{margin-top:16px}
+.wide .card{padding:16px 18px}
+.foot{font-size:12px;color:var(--muted);margin-top:16px}
+
+/* ── 드로어 매매 섹션 모형(06 §5.1, 드로어 480 · 안쪽 440) ── */
+.dr{flex:none;width:480px;background:var(--surface-2);border:1px solid var(--hair);border-radius:12px;padding:12px 20px 14px}
+.dr h3{display:flex;align-items:baseline;gap:8px;margin:0 0 4px;font-size:14px;font-weight:650;color:var(--ink);height:22px}
+.dr h3 .aux{font-size:12px;font-weight:500;color:var(--muted)}
+.dr h3 a{margin-left:auto;font-size:12px;font-weight:600;color:var(--accent);text-decoration:none}
+.pd-tbl{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.pd-tbl th{height:26px;padding:0 6px;text-align:left;font-size:12px;font-weight:500;color:var(--muted);border-bottom:1px solid var(--hair-strong)}
+.pd-tbl td{height:30px;padding:0 6px;border-bottom:1px solid var(--hair);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd-tbl th:first-child,.pd-tbl td:first-child{padding-left:0}
+.pd-tbl th:last-child,.pd-tbl td:last-child{padding-right:0}
+.pd-tbl .r{text-align:right}
+.pd-tbl .n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.pd-tbl tbody tr.on{background:var(--accent-wash)}
+.pd-tbl tbody tr.on td:first-child{box-shadow:inset 2px 0 0 var(--accent)}
+.note{margin:6px 0 0;font-size:12px;color:var(--muted)}
+
+/* 칩(현행 · 06 §5.1 · 10 §3.3 규격) */
+.sd{display:inline-block;height:18px;padding:0 7px;border-radius:9px;font-size:11px;line-height:18px;font-weight:600;white-space:nowrap}
+.sd.b{background:var(--accent-fill);color:var(--on-accent)}
+.sd.s{box-shadow:inset 0 0 0 1px var(--trade-sell);color:var(--body)}
+/* B · I: 매도도 채움(잉크 반전) */
+.o-B .sd.s,.o-I .sd.s{background:var(--trade-sell-fill);color:var(--on-trade-sell);box-shadow:none}
+/* B2: 매도 중립 면 + faint 링 */
+.o-B2 .sd.s{background:var(--chip-neutral-bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--trade-sell)}
+/* J · K: 매도 빈 칩 + 1.5px 잉크 링 + 잉크 글자(채움 vs 빈 칩 명도 대비는 유지, 매도 자체를 세움) */
+.o-J .sd.s,.o-K .sd.s{box-shadow:inset 0 0 0 1.5px var(--trade-sell-line);color:var(--ink)}
+/* L · M: 테마별 잉크 칩 — 매수 칩과 명도가 반대인 쪽으로. 라이트 = 빈 칩 + 1.5px 잉크 링, 다크 = 잉크 면 + surface 글자. 별칭 두 개로 표현 */
+:root{--trade-sell-chip-bg:transparent;--trade-sell-chip-line:var(--ink);--trade-sell-chip-fg:var(--ink)}
+:root[data-theme="dark"]{--trade-sell-chip-bg:var(--ink);--trade-sell-chip-line:transparent;--trade-sell-chip-fg:var(--surface)}
+.o-L .sd.s,.o-M .sd.s{background:var(--trade-sell-chip-bg);box-shadow:inset 0 0 0 1.5px var(--trade-sell-chip-line);color:var(--trade-sell-chip-fg)}
+/* A · G: 글자 강조 */
+.tw{font-size:13px;white-space:nowrap}
+.tw.b{font-weight:700;color:var(--accent)}
+.tw.s{font-weight:500;color:var(--ink)}
+/* E: 방향 글리프(A-05 · A-06 발산 막대와 같은 방향: 매수 → · 매도 ←) */
+.gl{font-size:13px;white-space:nowrap}
+.gl i{font-style:normal;font-family:var(--f-ui);display:inline-block;width:14px;font-weight:700}
+.gl.b{color:var(--accent);font-weight:700}
+.gl.s{color:var(--ink);font-weight:500}
+/* C: 행 왼쪽 3px 막대 + 칩. 선택 행은 면만(막대 자리를 쓰므로 2px 선 대신) */
+.o-C td:first-child{padding-left:10px}
+.o-C th:first-child{padding-left:10px}
+.o-C tr.b td:first-child{box-shadow:inset 3px 0 0 var(--trade-buy)}
+.o-C tr.s td:first-child{box-shadow:inset 3px 0 0 var(--trade-sell)}
+.o-C tbody tr.on.b td:first-child{box-shadow:inset 3px 0 0 var(--trade-buy)}
+.o-C tbody tr.on.s td:first-child{box-shadow:inset 3px 0 0 var(--trade-sell)}
+/* D: 매수 행 아주 옅은 틴트 + 칩. 선택 행은 틴트와 겹치므로 위 · 아래 · 왼쪽 accent 선 */
+.o-D tr.b{background:var(--trade-buy-wash)}
+.o-D tbody tr.on{background:var(--accent-wash)}
+.o-D tbody tr.on td{box-shadow:inset 0 1px 0 var(--accent),inset 0 -1px 0 var(--accent)}
+.o-D tbody tr.on td:first-child{box-shadow:inset 2px 0 0 var(--accent),inset 0 1px 0 var(--accent),inset 0 -1px 0 var(--accent)}
+/* F: 묶음 소제목 행 */
+.pd-tbl tr.grp th{height:26px;padding:6px 0 0;border-bottom:1px solid var(--hair);text-align:left;font-size:12px;font-weight:600;color:var(--ink)}
+.pd-tbl tr.grp th .c{font-family:var(--f-num);color:var(--body);font-weight:500;margin-left:6px}
+/* H · I: 구분 맨 왼쪽 */
+.o-H td.sdc,.o-I td.sdc,.o-K td.sdc,.o-M td.sdc{padding-right:0}
+
+/* 매매 화면(10 §3.3) 날짜별 표 모형: 행 40 · 13px */
+.tx{width:100%;border-collapse:collapse;font-size:13px;table-layout:auto}
+.tx th{height:32px;padding:0 10px;text-align:left;font-size:12px;font-weight:500;color:var(--muted);border-bottom:1px solid var(--hair-strong);white-space:nowrap}
+.tx td{height:40px;padding:0 10px;border-bottom:1px solid var(--hair);color:var(--ink);white-space:nowrap}
+.tx .r{text-align:right}
+.tx .n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.tx .qu{font-size:11px;color:var(--muted);margin-left:1px;font-family:var(--f-ui)}
+.tx .mut{color:var(--muted)}
+.tx td.up{color:var(--rise)} .tx td.down{color:var(--fall)}
+.tx .ac{color:var(--body)}
+.tx.o-C tr.b td:first-child{box-shadow:inset 3px 0 0 var(--trade-buy)}
+.tx.o-C tr.s td:first-child{box-shadow:inset 3px 0 0 var(--trade-sell)}
+.tx.o-D tr.b{background:var(--trade-buy-wash)}
+.tx tr.grp th{height:30px;padding:8px 10px 0;font-size:12px;font-weight:600;color:var(--ink);border-bottom:1px solid var(--hair)}
+.tx tr.grp th .c{font-family:var(--f-num);color:var(--body);font-weight:500;margin-left:6px}
+
+/* 보기: 회색조 · Machado 2009 색각 행렬 */
+.v-gray .flt{filter:grayscale(1)}
+.v-protan .flt{filter:url(#f-protan)} .v-deutan .flt{filter:url(#f-deutan)} .v-tritan .flt{filter:url(#f-tritan)}
+
+/* 강제 색상: 면 없음. 칩 매수 2px 실선 · 매도 1px 점선(현행), 막대는 CanvasText 실선 · 점선, 틴트는 사라진다(글자 · 칩이 대신) */
+@media (forced-colors:active){
+  .sd.b{border:2px solid CanvasText;line-height:14px}
+  .sd.s,.o-J .sd.s,.o-K .sd.s,.o-L .sd.s,.o-M .sd.s{border:1px dashed CanvasText;line-height:16px;box-shadow:none}
+  .o-C tr.b td:first-child{border-left:3px solid CanvasText}
+  .o-C tr.s td:first-child{border-left:3px dashed CanvasText}
+  .tw.b,.gl.b{text-decoration:underline}
+  .pd-tbl tbody tr.on td{outline:2px solid Highlight}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="f-protan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+  <filter id="f-deutan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.01182 0.04294 0.968881 0 0  0 0 0 1 0"/></filter>
+  <filter id="f-tritan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.3039 0 0  0 0 0 1 0"/></filter>
+</svg>
+<div class="page">
+  <h1>제안 · 매매 표 구분 열</h1>
+  <p class="lead">종목 드로어 매매 표(06 §5.1)와 매매 화면 표(10 §3.3)의 구분 열 대안 15가지. 드로어 실제 폭 480 · 행 30, 매매 화면 행 40. 같은 데이터 · 테마 · 보기에서 나란히 비교한다. 근거 · 실측은 side-column.md.</p>
+  <div class="ctl" id="ctl"></div>
+  <div class="grid" id="grid"></div>
+  <div class="wide"><div class="card" id="wide"></div></div>
+  <p class="foot" id="foot"></p>
+</div>
+<script>
+/*@DATA@*/
+const MINUS = "−";
+const Q = new URLSearchParams(location.search);
+const st = {
+  theme: Q.get("theme") || "light", sign: Q.get("sign") || "kr", d: Q.get("d") || "kodex",
+  v: Q.get("v") || "normal", sel: Q.get("sel") === "1", o: Q.get("o") || "M",
+};
+const OPTS = [
+  { k: "0", name: "현행 · 칩(매수 채움 · 매도 링)", ds: "커밋 1b78863 그대로. 매수 --accent-fill 면 + --on-accent, 매도 면 없음 + 1px --trade-sell 링 + --body." },
+  { k: "A", name: "글자 강조 · 칩 없음", ds: "매수 700 --accent 글자, 매도 500 --ink 글자. 면 · 링 없음." },
+  { k: "B", name: "칩 둘 다 채움 · 매도 잉크 반전", ds: "매수 --accent-fill 면, 매도 --ink 면 + --surface 글자. 두 칩이 같은 무게로 서고 명도로 갈린다." },
+  { k: "B2", name: "칩 둘 다 채움 · 매도 중립 면", ds: "매도 --chip-neutral-bg 면 + 1px --trade-sell 링 + --ink 글자. 태그 칩과 같은 모양." },
+  { k: "C", name: "행 왼쪽 3px 막대 + 칩", ds: "행 첫 칸 왼쪽에 매수 --trade-buy · 매도 --trade-sell 3px 막대, 칩은 현행. 선택 행은 면만(막대 자리를 쓰므로)." },
+  { k: "D", name: "매수 행 옅은 틴트 + 칩", ds: "매수 행만 accent 7% 면(--trade-buy-wash), 칩은 현행. 선택 행은 accent 선으로 바꾼다." },
+  { k: "E", name: "방향 글리프 + 글자", ds: "매수 → · 매도 ←(A-05 · A-06 발산 막대와 같은 방향) + 글자. 글리프는 03 §2-1에 없는 새 글리프다." },
+  { k: "F", name: "매수 · 매도 묶음(소제목 행)", ds: "소제목 행 매수 n · 매도 n 아래 날짜 내림차순. 구분 열 없음, 날짜 순서는 묶음 안에서만." },
+  { k: "G", name: "수량과 합침 · 한 칸", ds: "매매 칸 하나에 굵은 매수 7주 · 매도 26주(드로어 읽기 줄과 같은 문법). 부호 수량 대신 낱말이 방향을 말한다." },
+  { k: "H", name: "구분 맨 왼쪽 · 좁게", ds: "열 순서 구분 44 · 날짜 · 수량 · 가격 · 금액. 칩은 현행. 행 시작에서 바로 읽는다." },
+  { k: "I", name: "결합 · 맨 왼쪽 + 두 칩 채움", ds: "H 열 순서 + B 칩. 행 왼쪽 끝 같은 자리에서 두 채운 칩. 라이트에서 두 칩이 모두 어둡다." },
+  { k: "J", name: "매도 링 강화 · 1.5px 잉크", ds: "매수 칩 현행, 매도 빈 칩의 링을 1px --trade-sell → 1.5px --ink(별칭 --trade-sell-line), 글자 --ink. 채움 vs 빈 칩은 그대로 두고 매도 자체를 세운다. 다크에서 매수 칩과 명도가 붙는다." },
+  { k: "K", name: "결합 · 맨 왼쪽 + 매도 링 강화", ds: "H 열 순서 + J 칩. 행 시작에서 채운 칩 · 잉크 링 칩으로 갈린다." },
+  { k: "L", name: "테마별 잉크 칩", ds: "매도 칩을 매수 칩과 명도가 반대인 잉크 칩으로. 라이트는 빈 칩 · 1.5px --ink 링, 다크는 --ink 면 · --surface 글자. 열 순서 현행.", rec: true },
+  { k: "M", name: "결합 · 맨 왼쪽 + 테마별 잉크 칩", ds: "H 열 순서 + L 칩. 행 시작에서 바로, 두 테마 모두 명도로 갈린다.", rec: true },
+];
+const set = DATA.sets[st.d] || DATA.sets.kodex;
+const usd = set.cur === "USD";
+const ymd = (iso) => iso.slice(2).replace(/-/g, ".");
+const comma = (n) => Math.round(n).toLocaleString("en-US");
+const qn = (n) => (n % 1 ? n.toLocaleString("en-US", { maximumFractionDigits: 4 }) : comma(n));
+const pxf = (v) => (usd ? `$${v.toFixed(2)}` : `${comma(v)}원`);
+const amtf = (v) => (usd ? `$${comma(v)}` : v >= 1e4 ? `${(v / 1e4).toFixed(1)}만` : `${comma(v)}원`);
+const sw = (s) => (s === "sell" ? "매도" : "매수");
+const cls = (s) => (s === "sell" ? "s" : "b");
+const sq = (e) => `${e.side === "sell" ? MINUS : "+"}${comma(e.qty)}주`;
+
+function chip(e) { return `<span class="sd ${cls(e.side)}">${sw(e.side)}</span>`; }
+function sideCell(o, e) {
+  if (o === "A") return `<span class="tw ${cls(e.side)}">${sw(e.side)}</span>`;
+  if (o === "E") return `<span class="gl ${cls(e.side)}"><i aria-hidden="true">${e.side === "sell" ? "←" : "→"}</i>${sw(e.side)}</span>`;
+  return chip(e);
+}
+const COLS = {
+  std: [["날짜", 76], ["구분", 56], ["수량", 0, "r"], ["가격", 104, "r"], ["금액", 76, "r"]],
+  F: [["날짜", 76], ["수량", 0, "r"], ["가격", 104, "r"], ["금액", 76, "r"]],
+  G: [["날짜", 76], ["매매", 0], ["가격", 104, "r"], ["금액", 76, "r"]],
+  H: [["구분", 44], ["날짜", 76], ["수량", 0, "r"], ["가격", 104, "r"], ["금액", 76, "r"]],
+};
+const colsOf = (o) => COLS[o] || (o === "I" || o === "K" || o === "M" ? COLS.H : COLS.std);
+function cellsOf(o, e) {
+  const date = `<td class="n">${ymd(e.d)}</td>`, px = `<td class="r n">${pxf(e.px)}${e.k === "close" ? " *" : ""}</td>`, amt = `<td class="r n">${amtf(e.qty * e.px)}</td>`;
+  if (o === "F") return date + `<td class="r n">${sq(e)}</td>` + px + amt;
+  if (o === "G") return date + `<td data-m="side"><span class="tw ${cls(e.side)}">${sw(e.side)}</span> <span class="n">${comma(e.qty)}주</span></td>` + px + amt;
+  if (o === "H" || o === "I" || o === "K" || o === "M") return `<td class="sdc" data-m="side">${chip(e)}</td>` + date + `<td class="r n">${sq(e)}</td>` + px + amt;
+  return date + `<td data-m="side">${sideCell(o, e)}</td><td class="r n">${sq(e)}</td>` + px + amt;
+}
+function drawerTable(o) {
+  const rows = set.rows, cols = colsOf(o), nB = rows.filter((e) => e.side === "buy").length, nS = rows.length - nB;
+  const head = `<colgroup>${cols.map(([, w]) => `<col${w ? ` style="width:${w}px"` : ""}>`).join("")}</colgroup><thead><tr>${cols.map(([t, , c]) => `<th scope="col"${c ? ` class="${c}"` : ""}>${t}</th>`).join("")}</tr></thead>`;
+  const tr = (e, i) => `<tr class="${cls(e.side)}${st.sel && i === 1 ? " on" : ""}" data-side="${e.side}">${cellsOf(o, e)}</tr>`;
+  let body;
+  if (o === "F") {
+    body = ["buy", "sell"].map((s) => { const g = rows.filter((e) => e.side === s); if (!g.length) return ""; return `<tbody><tr class="grp"><th colspan="4" scope="rowgroup">${chip({ side: s })}<span class="c">${g.length}</span></th></tr>${g.map((e) => tr(e, rows.indexOf(e))).join("")}</tbody>`; }).join("");
+  } else body = `<tbody>${rows.map(tr).join("")}</tbody>`;
+  return `<section class="dr flt" aria-label="매매 표 ${o}"><h3>매매<span class="aux">보유기간 ${rows.length}건 · 매수 ${nB} · 매도 ${nS}</span><a href="#wide">매매 ›</a></h3>
+    <table class="pd-tbl o-${o}"><caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">최근 매매 ${rows.length}건, 매수 ${nB}건, 매도 ${nS}건</caption>${head}${body}</table>
+    ${rows.some((e) => e.k === "close") ? `<p class="note">* 그날 종가로 추정한 가격이다.</p>` : ""}</section>`;
+}
+
+// 매매 화면(10 §3.3) 날짜별 표 모형 — 고른 안을 같은 규칙으로
+function tradesTable(o) {
+  const R = DATA.trades;
+  const qty = (e) => `${e.side === "sell" ? MINUS : "+"}${qn(e.qty)}<span class="qu">${{ STOCK: "주", FUND: "좌", CRYPTO: "개", GOLD: "g" }[e.type] || "주"}</span>`;
+  const pl = (e) => (e.side !== "sell" || e.pl == null ? `<td class="r mut">—</td>` : `<td class="r n ${e.pl > 0 ? "up" : e.pl < 0 ? "down" : ""}">${e.pl > 0 ? "+" : e.pl < 0 ? MINUS : ""}${comma(Math.abs(e.pl))}</td>`);
+  const first = o === "H" || o === "I" || o === "K" || o === "M";
+  const merged = o === "G", grouped = o === "F";
+  const hd = [["날짜", "", 88]];
+  if (first) hd.unshift(["구분", "", 52]);
+  hd.push(["종목", "", 0], ["계좌", "", 0]);
+  if (!first && !merged && !grouped) hd.push(["구분", "", 56]);
+  hd.push([merged ? "매매" : "수량", merged ? "" : "r", 0], ["금액", "r", 0], ["실현손익", "r", 0]);
+  const row = (e) => {
+    const sideTd = `<td data-m="side">${sideCell(o, e)}</td>`;
+    const tds = [`<td class="n">${ymd(e.d)}</td>`, `<td>${e.name}</td>`, `<td class="ac">${e.acct}</td>`];
+    if (first) tds.unshift(`<td data-m="side">${chip(e)}</td>`);
+    if (!first && !merged && !grouped) tds.push(sideTd);
+    tds.push(merged ? `<td data-m="side"><span class="tw ${cls(e.side)}">${sw(e.side)}</span> <span class="n">${qn(e.qty)}</span><span class="qu">${{ STOCK: "주", FUND: "좌", CRYPTO: "개", GOLD: "g" }[e.type] || "주"}</span></td>` : `<td class="r n">${qty(e)}</td>`);
+    tds.push(`<td class="r n">${comma(e.amt)}</td>`, pl(e));
+    return `<tr class="${cls(e.side)}" data-side="${e.side}">${tds.join("")}</tr>`;
+  };
+  const head = `<thead><tr>${hd.map(([t, c, w]) => `<th scope="col"${c ? ` class="${c}"` : ""}${w ? ` style="width:${w}px"` : ""}>${t}</th>`).join("")}</tr></thead>`;
+  const body = grouped
+    ? ["buy", "sell"].map((s) => { const g = R.filter((e) => e.side === s); return `<tbody><tr class="grp"><th colspan="${hd.length}" scope="rowgroup">${chip({ side: s })}<span class="c">${g.length}</span></th></tr>${g.map(row).join("")}</tbody>`; }).join("")
+    : `<tbody>${R.map(row).join("")}</tbody>`;
+  return `<table class="tx o-${o} flt"><caption class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">날짜별 매매, 금액 단위 원</caption>${head}${body}</table>`;
+}
+
+// 렌더 값 실측: 구분 표식 글자 대비(실제 배경 합성) — 같은 테마 · 같은 보기(정상)
+const rgb = (s) => { const m = s.match(/[\d.]+/g).map(Number); return { c: m.slice(0, 3).map((v) => v / 255), a: m.length > 3 ? m[3] : 1 }; };
+const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const lum = (c) => { const [r, g, b] = c.map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+function bgOf(el) {
+  const stack = []; for (let n = el; n; n = n.parentElement) { const b = rgb(getComputedStyle(n).backgroundColor); if (b.a > 0) { stack.push(b); if (b.a >= 1) break; } }
+  let c = [1, 1, 1]; for (const b of stack.reverse()) c = c.map((v, i) => b.c[i] * b.a + v * (1 - b.a)); return c;
+}
+function textContrast(root, side) {
+  const el = root.querySelector(`tr[data-side="${side}"] .sd, tr[data-side="${side}"] .tw, tr[data-side="${side}"] .gl`);
+  if (!el) return null; return cr(rgb(getComputedStyle(el).color).c, bgOf(el));
+}
+
+function ctl() {
+  const g = (label, key, items) => `<div class="g">${label}<div class="seg">${items.map(([v, t]) => `<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${String(st[key]) === v}">${t}</button>`).join("")}</div></div>`;
+  document.getElementById("ctl").innerHTML =
+    g("테마", "theme", [["light", "라이트"], ["dark", "다크"]]) + g("상승색", "sign", [["kr", "kr"], ["global", "global"]]) +
+    g("데이터", "d", Object.entries(DATA.sets).map(([k, s]) => [k, s.label])) +
+    g("보기", "v", [["normal", "정상"], ["gray", "회색조"], ["protan", "제1색각"], ["deutan", "제2색각"], ["tritan", "제3색각"]]) +
+    g("선택 행", "sel", [["false", "없음"], ["true", "둘째 행"]]) +
+    g("매매 화면 표", "o", OPTS.map((o) => [o.k, o.k]));
+}
+function render() {
+  document.documentElement.dataset.theme = st.theme; document.documentElement.dataset.sign = st.sign;
+  document.body.className = `v-${st.v}`;
+  ctl();
+  document.getElementById("grid").innerHTML = OPTS.map((o) => `<article class="card" data-o="${o.k}"><h2><span class="k">${o.k}</span>${o.name}${o.rec ? `<span class="rec">권장</span>` : ""}</h2><p class="ds">${o.ds}</p><div class="pair">${drawerTable(o.k)}<div class="meta"><dl data-meta></dl></div></div></article>`).join("");
+  const O = OPTS.find((x) => x.k === st.o) || OPTS[0];
+  document.getElementById("wide").innerHTML = `<h2 style="font-size:14px;margin:0 0 8px">매매 화면 날짜별 표 · ${O.k} ${O.name}</h2><div style="overflow:hidden">${tradesTable(O.k)}</div>`;
+  document.getElementById("foot").textContent = `데이터 ${set.label}${set.synth ? " · 합성 매매" : ""} · 매매 화면 표는 1년 내역 중 26.03.16–26.07.15 ${DATA.trades.length}행 · 토큰 src/styles/tokens.css 원문`;
+  requestAnimationFrame(() => document.querySelectorAll("[data-o]").forEach((card) => {
+    const b = textContrast(card, "buy"), s = textContrast(card, "sell");
+    const f = (v) => (v == null ? "—" : `<span${v < 4.5 ? ' class="w"' : ""}>${v.toFixed(2)}</span>`);
+    card.querySelector("[data-meta]").innerHTML = `<dt>매수 글자</dt><dd>${f(b)}</dd><dt>매도 글자</dt><dd>${f(s)}</dd><dt>표식 위치</dt><dd>${{ H: "행 첫 칸", I: "행 첫 칸", K: "행 첫 칸", M: "행 첫 칸", C: "행 왼쪽 끝", D: "행 전체", F: "소제목 행", G: "셋째 칸" }[card.dataset.o] || "둘째 칸"}</dd>`;
+  }));
+}
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-k]"); if (!b) return;
+  const k = b.dataset.k; st[k] = k === "sel" ? b.dataset.v === "true" : b.dataset.v;
+  const q = new URLSearchParams(); for (const [kk, vv] of Object.entries(st)) q.set(kk, kk === "sel" ? (vv ? "1" : "0") : vv);
+  history.replaceState(null, "", `?${q}`); render();
+});
+render();
+</script>
+</body>
+</html>
