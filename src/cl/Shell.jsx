@@ -1,7 +1,7 @@
 /* 셸 — 좌측 패널(240 · 레일 56) · 헤더 56 · footer 상태바 32 · 표시 설정(O3) · 데이터 상태(O4) · 모바일 하단 탭 + 더보기 시트 · 종목 드로어. 공통 Loading/Failed 도 여기 있다. 규격 docs/redesign/02 §2 */
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAllocations, useDataHealth, useLineage, useManualEntry } from "../lib/queries.js";
 import { useAuth } from "../lib/auth.jsx";
 import { useTheme } from "../lib/theme.jsx";
@@ -16,20 +16,19 @@ import { intent } from "./tip.js";
 import { Tip, TipAct, TipBand, TipGroup, TipHead, TipNote, TipRow, hvLink, useHvLink, useIntent } from "./tip.jsx";
 import { shortName } from "./format.js";
 
-/** 화면 아이콘 — docs/redesign/assets/icons/*.svg 의 내용 그대로(24 뷰박스 선형) */
+/** 화면 아이콘 — docs/redesign/assets/icons/*.svg 의 내용 그대로(24 뷰박스 선형). 입출금(flows) · 배분(allocation)은 IA v2 에서 은퇴 */
 const ICON = {
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9"/>',
   portfolio: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
   performance: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
-  flows: '<path d="M4 7.5h13a3 3 0 0 1 3 3V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7.5 15 4l1.5 3.5"/><path d="M16 14h1.5"/>',
   trades: '<path d="M7 20V4M3 8l4-4 4 4"/><path d="M17 4v16M13 16l4 4 4-4"/>',
   dividend: '<path d="M12 2.5v8M8.5 7 12 10.5 15.5 7"/><circle cx="12" cy="16.5" r="5"/><path d="M12 14.5v4"/>',
   concentration: '<path d="M11 4.05A8 8 0 1 0 19.95 13H11z"/><path d="M14 2.6A7 7 0 0 1 21.4 10H14z"/>',
-  allocation: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   "allocation-settings": '<circle cx="11" cy="13" r="7.5"/><circle cx="11" cy="13" r="3.5"/><path d="M11 13 19 5M16 5h3v3"/>',
   "allocation-contrib": '<ellipse cx="9" cy="6" rx="6" ry="2.5"/><path d="M3 6v4.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6"/><path d="M3 10.5V15c0 1.4 2.7 2.5 6 2.5"/><path d="M18 13.5v7M14.5 17h7"/>',
   "allocation-rebal": '<path d="M12 4v16M8 20h8"/><path d="M5 7.5h14"/><path d="M5 7.5 2.5 13a2.5 2.5 0 0 0 5 0z"/><path d="M19 7.5 16.5 13a2.5 2.5 0 0 0 5 0z"/>',
   data: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/><path d="M13 20h7"/>',
+  colors: '<path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.25"/><circle cx="10.5" cy="7.5" r="1.25"/><circle cx="15.5" cy="8" r="1.25"/>',
   "data-lineage": '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h2.5a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3H17M7 18h2.5a3 3 0 0 0 3-3v0a3 3 0 0 1 3-3"/>',
   settings: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" stroke="none"/>',
   account: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
@@ -41,10 +40,12 @@ const ICON = {
 };
 const Ico = ({ k, className = "sh-i" }) => <svg className={className} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: ICON[k] }} />;
 
-/** 모바일(≤760) 하단 탭 — 모바일 설계 전 임시. 현행 5개 + 6번째 자리 '더보기'(배당은 시트로, 01 §6 D1) */
-const TABS = [["/", "홈", "home"], ["/performance", "성과", "performance"], ["/portfolio", "보유", "portfolio"], ["/trades", "매매", "trades"], ["/allocation", "배분", "allocation"]];
+/** 모바일(≤760) 하단 탭 — 모바일 설계 전 임시. 5개 + 6번째 자리 '더보기'(01 §6 D1). 이름 · 아이콘은 패널 항목과 같다(IA v2 §9) */
+const TABS = [["/", "홈", "home"], ["/performance", "성과", "performance"], ["/portfolio", "보유", "portfolio"], ["/trades", "거래내역", "trades"], ["/allocation", "목표", "allocation-settings"]];
 const TAB_PATHS = new Set(TABS.map(([to]) => to));
 /** 더보기 시트의 화면 링크 — 하단 탭에 없는 나머지 화면(라우트 표 순서, 그룹별) */
+/** 지금 경로가 이 메뉴 항목인가 — 별칭(목표 편집 /allocation/settings → 목표)도 같은 항목으로 본다. NavLink end 대신 쓴다 */
+const isOn = (path, to) => (routeOf(path)?.to ?? path) === to;
 const MORE_GROUPS = ROUTES.map(([g, gl, items]) => [g, gl, items.filter(([to]) => !TAB_PATHS.has(to))]).filter(([, , items]) => items.length);
 
 const BAD = "✖︎";
@@ -154,7 +155,7 @@ function ManualRow({ hit }) {
   const last = accts.map((a) => a.last_date).filter(Boolean).sort().pop();
   return (
     <div className={`sh-row${hit === "수기 원장" ? " sh-hit" : ""}`}><dt>수기 원장</dt>
-      <dd>{last ? md(last) : "없음"} · <Link to="/data">데이터 › 수기 입력</Link></dd></div>
+      <dd>{last ? md(last) : "없음"} · <Link to="/manual">포트폴리오 › 수기 입력</Link></dd></div>
   );
 }
 
@@ -172,7 +173,7 @@ function StatusPop({ s, anchor, hit, onClose }) {
     ["배당", <><G c={dv[0]} g={dv[1]} />{dv[2]}</>],
     ["환율", s.fx ? <><G c="part" g="◐" />지연 {h.fx_worst_days_stale}일 · 해외 {h.fx_stale_positions}종목</> : <><G c="ok" g="●" />정상</>],
     ["수집 흐름", !s.dags ? "확인 중"
-      : s.fails ? <><G c="bad" g={BAD} />실패 {s.fails} · <Link to="/data/lineage">데이터 › 흐름</Link></>
+      : s.fails ? <><G c="bad" g={BAD} />실패 {s.fails} · <Link to="/data/lineage">관리 › 데이터 흐름</Link></>
         : <><G c="ok" g="●" />{s.dags.ok} 정상 · ○ 수동 {s.manual}</>],
     ["적재", <>{h.loaded_at ? `${md(String(h.loaded_at).slice(0, 10))} ${hm(h.loaded_at)}` : "—"} · {h.rows_today ?? 0}행
       {s.recentGap && <> · <G c="part" g="◐" />누락 {md(s.recentGap.date)}</>}</>],
@@ -308,7 +309,8 @@ function Footer({ s }) {
   );
 }
 
-/** F-C 칩 + hover 카드(02 §2.6 'hover 300ms → 칩 위 카드', 03 §4-8 틀 C). 연동은 03 §4-6 표 */
+/** F-C 칩 + hover 카드(02 §2.6 'hover 300ms → 칩 위 카드', 03 §4-8 틀 C). 연동은 03 §4-6 표.
+    받는 쪽: events → 성과 P-02f 재산정 표식 · 거래내역 표 카드 + 재산정 행, gap → 거래내역 표 카드 + 누락 행(IA v2 §9), fx → 홈 · 보유, fails → 패널 데이터 흐름 배지 */
 const CHIP_LINK = { events: { to: "events", cue: "같은 재산정 날짜" }, gap: { to: "gap", cue: "같은 누락 날짜" }, fx: { to: "fx", cue: "전일 환율 기준 환 요인" }, fails: { to: "badge-bad" }, div: { to: "div-stale", cue: "배당 지연 영향" } };
 function FootChip({ k, c, g, t, s, onClick }) {
   const ref = useRef(null);
@@ -400,7 +402,7 @@ function AccountPop({ anchor, onClose }) {
   );
 }
 
-/** 패널 배지 수 — 목표 대비 ◆ 범위 밖 묶음 수 · 흐름 ✖ 실패 수집 수 */
+/** 패널 배지 수 — 목표 ◆ 범위 밖 묶음 수 · 데이터 흐름 ✖ 실패 수집 수 */
 function useBadges() {
   const { details } = useAllocations();
   const lin = useLineage().data;
@@ -409,11 +411,11 @@ function useBadges() {
   return { warn, bad };
 }
 
-/** 목표 대비 % 차(허용 띠 밖으로 벗어난 만큼) */
+/** 목표 % 차(허용 띠 밖으로 벗어난 만큼) */
 const offOf = (c) => { const hi = c.target_ratio_pct + c.band_pp, lo = c.target_ratio_pct - c.band_pp; return c.current_ratio_pct > hi ? c.current_ratio_pct - hi : c.current_ratio_pct - lo; };
 const pp1 = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}%p`;
 
-/** 패널 배지 상태 카드(02 §2.4 배지 표, 03 §4-8 틀 C hoverable) — warn = 목표 대비 범위 밖, bad = 흐름 수집 실패.
+/** 패널 배지 상태 카드(02 §2.4 배지 표, 03 §4-8 틀 C hoverable) — warn = 목표 범위 밖, bad = 데이터 흐름 수집 실패.
     hover 미리보기라 링크를 두지 않는다 — 행동은 항목 클릭(화면 이동). proposals/hover/click-vs-delay U-1 A */
 function BadgeCard({ kind }) {
   const { details } = useAllocations();
@@ -424,7 +426,7 @@ function BadgeCard({ kind }) {
     const n = grp.reduce((a, x) => a + x.out.length, 0);
     return (
       <>
-        <TipHead chip={`◆ 범위 밖 ${grp.length}묶음 · ${n}항목`}>목표 대비</TipHead>
+        <TipHead chip={`◆ 범위 밖 ${grp.length}묶음 · ${n}항목`}>목표</TipHead>
         {grp.map(({ d, out }) => (
           <div key={d.scope_code}>
             <TipGroup>{SCOPE_LABEL[d.scope_code] || d.scope_name}</TipGroup>
@@ -435,19 +437,19 @@ function BadgeCard({ kind }) {
           </div>
         ))}
         <TipAct left={<><i className="t-sw" aria-hidden="true" />허용 범위 · <span className="t-g warn" aria-hidden="true">◆</span> 지금</>} />
-        <TipNote>누르면 목표 대비 화면으로 간다.</TipNote>
+        <TipNote>누르면 목표 화면으로 간다.</TipNote>
       </>
     );
   }
   const bad = (lin?.nodes || []).filter((x) => x.kind === "dag" && x.state === "bad");
   return (
     <>
-      <TipHead chip={`${BAD} 실패 ${bad.length}`}>흐름</TipHead>
+      <TipHead chip={`${BAD} 실패 ${bad.length}`}>데이터 흐름</TipHead>
       {bad.slice(0, 6).map((x) => (
         <TipRow key={x.id} k={`${x.prefix || ""}${x.name}`}><span className="t-g bad" aria-hidden="true">{BAD}</span> {x.fields?.failed_task || "실패"}</TipRow>))}
       {bad.length > 6 && <TipRow k={`외 ${bad.length - 6}`} />}
       <TipNote>{bad.find((x) => x.reason)?.reason}</TipNote>
-      <TipNote>누르면 흐름 화면으로 간다.</TipNote>
+      <TipNote>누르면 데이터 흐름 화면으로 간다.</TipNote>
     </>
   );
 }
@@ -522,11 +524,11 @@ function Panel({ rail, over, onToggle, toggleRef, path }) {
                 const bt = n ? `${b === "warn" ? "범위 밖" : "실패"} ${n}` : "";
                 const glyph = b === "warn" ? "◆" : BAD;
                 return (
-                  <NavLink key={to} to={to} end className={`sh-nav${n > 0 && badgeLink?.to === `badge-${b}` ? " sh-hv-on" : ""}`} data-tip={`${name}${bt ? ` · ${glyph} ${bt}` : ""}`}>
+                  <Link key={to} to={to} aria-current={isOn(path, to) ? "page" : undefined} className={`sh-nav${n > 0 && badgeLink?.to === `badge-${b}` ? " sh-hv-on" : ""}`} data-tip={`${name}${bt ? ` · ${glyph} ${bt}` : ""}`}>
                     <Ico k={ic} /><span className="sh-lbl">{name}</span>
                     {n > 0 && <span className={`sh-badge ${b}`}><span aria-hidden="true">{glyph}</span><span aria-hidden="true">{n}</span><span className="sh-sr"> · {bt}</span></span>}
                     {n > 0 && <span className={`sh-dot ${b}`} aria-hidden="true">{glyph}</span>}
-                  </NavLink>
+                  </Link>
                 );
               })}
             </div>
@@ -550,7 +552,7 @@ function Panel({ rail, over, onToggle, toggleRef, path }) {
 
 /** ≤760 더보기 시트(중앙 모달과 같은 M 층, 06 §3: aria-modal · 초점 가둠 · 뒤 inert · Esc · 닫히면 더보기 탭으로 초점).
     찾기 · 하단 탭에 없는 화면 · 표시 설정(O3) · 데이터 상태 요약 · 계정(로그아웃). 01 §6 D1 */
-function MoreSheet({ s, onClose }) {
+function MoreSheet({ s, path, onClose }) {
   const ref = useRef(null);
   const tid = useId();
   const { logout } = useAuth();
@@ -572,7 +574,7 @@ function MoreSheet({ s, onClose }) {
           {MORE_GROUPS.map(([g, gl, items]) => (
             <div key={g} className="sh-sheet-grp">
               <h3>{gl}</h3>
-              {items.map(([to, name, ic]) => <NavLink key={to} to={to} end className="sh-nav" onClick={onClose}><Ico k={ic} /><span>{name}</span></NavLink>)}
+              {items.map(([to, name, ic]) => <Link key={to} to={to} aria-current={isOn(path, to) ? "page" : undefined} className="sh-nav" onClick={onClose}><Ico k={ic} /><span>{name}</span></Link>)}
             </div>
           ))}
         </nav>
@@ -630,7 +632,7 @@ export function Shell({ children }) {
   };
   useEffect(() => setOver(false), [pathname, wide]);
   useEffect(() => { if (!narrow) setMore(false); }, [narrow]); // 760 을 넘게 넓히면 시트는 닫는다(패널 · footer 가 다시 보인다)
-  const inMore = MORE_GROUPS.some(([, , items]) => items.some(([to]) => to === pathname));
+  const inMore = MORE_GROUPS.some(([, , items]) => items.some(([to]) => isOn(pathname, to)));
   useLayer(over, () => { setOver(false); toggleRef.current?.focus(); });
   useOverlayClose(over, () => setOver(false));
   const ctx = useMemo(() => ({ slot, setSub }), [slot]);
@@ -647,12 +649,12 @@ export function Shell({ children }) {
           <Footer s={s} />
         </div>
         <nav className="cl-tabbar" aria-label="주 메뉴">
-          {TABS.map(([to, label, ic]) => <NavLink key={to} to={to} end={to === "/"}><Ico k={ic} className="" /><span>{label}</span></NavLink>)}
+          {TABS.map(([to, label, ic]) => <Link key={to} to={to} aria-current={isOn(pathname, to) ? "page" : undefined}><Ico k={ic} className="" /><span>{label}</span></Link>)}
           {/* 클릭이 초점을 안 주는 브라우저(Safari)에서도 닫힐 때 여기로 돌아오게 먼저 초점을 준다 */}
           <button type="button" className={inMore ? "sh-more-on" : undefined} aria-haspopup="dialog" aria-expanded={more}
             onClick={(e) => { e.currentTarget.focus(); setMore((m) => !m); }}><Ico k="more" className="" /><span>더보기</span></button>
         </nav>
-        {more && narrow && <MoreSheet s={s} onClose={closeMore} />}
+        {more && narrow && <MoreSheet s={s} path={pathname} onClose={closeMore} />}
       </div>
     </HeadCtx.Provider>
   );

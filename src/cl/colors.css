@@ -1,0 +1,83 @@
+/* 관리 › 색상 `/data/colors` — proposals/ia-v2 §8-2. 색은 토큰만(견본 범위 .cm-tk 는 Colors.jsx 가 tokens.css 에서 만든 사본). 접두사 cm- */
+
+/* ── 12컬럼 그리드(02 §2.8): 행 간격 16, 거터 24 ── */
+.cl-app .cm-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:16px}
+@container (width < 1100px){.cl-app .cm-grid{column-gap:16px}}
+.cl-app .cm-grid .c1-12{grid-column:1/-1}
+.cl-app .cm-grid .c1-6{grid-column:1/span 6}
+.cl-app .cm-grid .c7-12{grid-column:7/span 6}
+@container (width < 1100px){.cl-app .cm-grid > .c1-6,.cl-app .cm-grid > .c7-12{grid-column:1/-1}}
+.cm-defs{position:absolute;width:0;height:0;overflow:hidden}
+
+/* ── 카드: --card-bg + 1px --card-line + --r-panel + --card-shadow, 여백 16 · 20 ── */
+.cl-app .cm-card{position:relative;min-width:0;box-sizing:border-box;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;box-shadow:var(--card-shadow)}
+.cl-app .cm-ch{display:flex;align-items:center;gap:8px;height:24px;min-width:0;white-space:nowrap;margin-bottom:12px}
+.cl-app .cm-ch h2{margin:0;font-size:15px;font-weight:650;line-height:24px;letter-spacing:-.01em;color:var(--ink)}
+.cl-app .cm-sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+
+/* r1 가독성 기준 칩 */
+.cl-app .cm-rules{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.cl-app .cm-rules li{font-size:12px;line-height:20px;padding:2px 8px;border-radius:6px;background:var(--sunk);color:var(--body)}
+
+/* 견본 판(라이트 · 다크 범위) — 그 범위의 면 · 글자 */
+.cl-app .cm-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@container (width < 1100px){.cl-app .c1-12 > .cm-two{grid-template-columns:minmax(0,1fr)}}
+@container (width < 600px){.cl-app .cm-two{grid-template-columns:minmax(0,1fr)}}
+.cl-app .cm-panel{min-width:0;border-radius:10px;padding:10px 12px;background:var(--surface);border:1px solid var(--hair);color:var(--ink)}
+.cl-app .cm-panel h3{display:flex;gap:6px;align-items:center;margin:0 0 6px;font-size:12px;font-weight:600;line-height:20px;color:var(--muted)}
+.cl-app .cm-kchip{height:18px;padding:0 6px;border-radius:5px;background:var(--sunk);color:var(--ink);font-size:11px;font-weight:500;line-height:18px}
+.cl-app .cm-cur{box-shadow:inset 0 0 0 2px var(--accent)}
+.cl-app .cm-g{font-family:var(--f-ui);font-variant-emoji:text;font-style:normal}
+
+/* 표 공통 — 레퍼런스 표라 행 줄무늬 · hover · 손가락 커서 없음 */
+.cl-app .cm-card table{font-size:12px}
+.cl-app .cm-card tbody tr{cursor:default;background:none}
+@media (hover:hover){.cl-app .cm-card tbody tr:hover{background:none}}
+.cl-app .cm-card th,.cl-app .cm-card td{color:inherit}
+
+/* r2 대비 표 */
+.cl-app .cm-mx{table-layout:fixed}
+.cl-app .cm-mx thead th{height:24px;padding:0 4px 4px;font-size:11px;color:var(--muted);border-bottom:1px solid var(--hair-strong)}
+.cl-app .cm-mx thead th:first-child{width:104px;padding-left:0}
+.cl-app .cm-mx tbody th{font-weight:500;text-align:left;padding:0 4px 0 0;height:36px;border-bottom:1px solid var(--hair);color:var(--body);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl-app .cm-mx tbody th small{display:block;color:var(--muted);font-size:11px;font-weight:400;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+.cl-app .cm-mx td{height:36px;padding:0 2px;border-bottom:1px solid var(--hair)}
+.cl-app .cm-cell{display:flex;align-items:center;gap:4px;height:26px;padding:0 4px;border-radius:6px;min-width:0;overflow:hidden;white-space:nowrap}
+.cl-app .cm-aa{font-weight:650;font-size:13px;flex:none}
+.cl-app .cm-ln{width:18px;height:2px;border-radius:1px;flex:none}
+.cl-app .cm-cr{display:inline-flex;align-items:center;gap:3px;font:500 11px var(--f-num);color:var(--ink);white-space:nowrap}
+.cl-app .cm-un{font-size:10px;font-weight:600;border:1px solid currentColor;border-radius:4px;padding:0 3px;line-height:14px;font-family:var(--f-ui)}
+
+/* r3 손익색 · 상태 */
+.cl-app .cm-big{display:flex;align-items:baseline;gap:8px;font:600 16px/1.5 var(--f-num);white-space:nowrap}
+.cl-app .cm-wsh{height:8px;border-radius:4px;margin-top:4px}
+.cl-app .cm-st th{width:76px;font-weight:500;text-align:left;padding:0;height:36px;border-bottom:1px solid var(--hair);color:var(--body);white-space:nowrap}
+.cl-app .cm-st td{height:36px;padding:0 4px;border-bottom:1px solid var(--hair)}
+.cl-app .cm-st tr:last-child :is(th,td){border-bottom:0}
+.cl-app .cm-st td.cm-r{text-align:right;padding-right:0}
+.cl-app .cm-stc{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:10px;font-size:11px;font-weight:500}
+
+/* r4 팔레트 타일 */
+.cl-app .cm-pal{display:flex;flex-direction:column;gap:12px}
+.cl-app .cm-pal-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}
+.cl-app .cm-gn{font-size:12px;color:var(--muted)}
+.cl-app .cm-tiles{display:flex;flex-wrap:wrap;gap:8px}
+.cl-app .cm-tile{width:150px;border:1px solid var(--hair);border-radius:8px;overflow:hidden;font-size:11px}
+.cl-app .cm-tw{display:grid;grid-template-columns:1fr 1fr;height:40px}
+.cl-app .cm-tw > div{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px}
+.cl-app .cm-tn{padding:3px 6px;color:var(--body);background:var(--surface);line-height:1.35;white-space:nowrap}
+.cl-app .cm-hx2{display:block;font:500 10px var(--f-num);color:var(--muted)}
+
+/* r5 차트 · 셸 토큰 표 */
+.cl-app .cm-comp th{height:26px;padding:0 8px 4px;font-size:11px}
+.cl-app .cm-comp thead th:first-child{width:200px;padding-left:0}
+.cl-app .cm-comp thead th:nth-child(2){width:120px}
+.cl-app .cm-comp thead th:nth-child(3),.cl-app .cm-comp thead th:nth-child(4){width:124px}
+.cl-app .cm-comp tbody th{font-weight:400;text-align:left;padding:0 8px 0 0;height:34px;border-bottom:1px solid var(--hair)}
+.cl-app .cm-comp td{height:34px;padding:0 8px;font-size:12px}
+.cl-app .cm-comp code{font:500 12px var(--f-num);color:var(--ink)}
+.cl-app .cm-ref{color:var(--muted)}
+.cl-app .cm-use{color:var(--body);white-space:normal}
+.cl-app .cm-hx{display:inline-flex;align-items:center;gap:6px;font:500 11px var(--f-num);color:var(--ink);background:var(--surface);border:1px solid var(--hair);border-radius:6px;padding:2px 8px 2px 4px}
+.cl-app .cm-hx i{width:16px;height:16px;border-radius:4px;border:1px solid var(--hair);flex:none}
+@container (width < 900px){.cl-app .cm-comp thead th:first-child{width:auto}.cl-app .cm-comp :is(th,td):nth-child(2){display:none}}

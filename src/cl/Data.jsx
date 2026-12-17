@@ -1,8 +1,8 @@
-/* 데이터 › 수기 입력 `/data` — 17-data.md(시안 assets/data.html). 흐름 `/data/lineage` 는 Lineage.jsx(셸 패널 항목, 화면 안 하위 탭 없음).
+/* 포트폴리오 › 수기 입력 `/manual`(옛 `/data`, IA v2) — 17-data.md(시안 assets/data.html). 관리 › 데이터 흐름 `/data/lineage` 는 Lineage.jsx(셸 패널 항목, 화면 안 하위 탭 없음).
    1.1 계좌 탭(48) · 2.1 정기 적재 시간대 띠(40, c1–7, 06:50–07:30에만) · 3.1 입력 폼(c1–7) · 3.2 실행 진행(c8–12, 제출 뒤에만 — 17 §8 #1 A)
    · 4.1 입력 내역(최근 10). 원천 /manual-entry, 제출 POST /manual-entry → /manual-entry/runs/{id} 2.5초 폴링.
    덮어쓰기 · 과거 날짜 · 이후 기록 조정은 계좌 원장(ledger)으로 Airflow check_ledger_date · upsert_cash_ledger 와 같은 규칙을 미리 적용한다.
-   ?account=<id> 로 오면 그 계좌를 고른 채 연다(납입 · 입출금 · O4 수기 원장 행에서 오는 링크). */
+   ?account=<id> 로 오면 그 계좌를 고른 채 연다(납입 · 거래내역 · O4 수기 원장 행에서 오는 링크). */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -503,7 +503,7 @@ function Manual() {
   );
 }
 
-/** 데이터 2화면 — tab = "manual"(/data) | "lineage"(/data/lineage). 화면 제목 · 그룹은 셸 헤더가 그린다(화면 안 h1 · 하위 탭 없음) */
+/** 수기 입력 · 데이터 흐름 — tab = "manual"(/manual) | "lineage"(/data/lineage). 화면 제목 · 그룹은 셸 헤더가 그린다(화면 안 h1 · 하위 탭 없음) */
 export default function Data({ tab = "manual" }) {
   return tab === "lineage" ? <Lineage /> : <Manual />;
 }

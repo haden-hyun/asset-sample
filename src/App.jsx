@@ -11,7 +11,7 @@ import Trades from "./cl/Trades.jsx";
 import Allocation, { Concentration } from "./cl/Allocation.jsx";
 import { DividendPage } from "./cl/Dividend.jsx";
 import Data from "./cl/Data.jsx";
-import { FlowsPage } from "./cl/Ledger.jsx";
+import Colors from "./cl/Colors.jsx";
 import { legacyRedirect } from "./cl/routes.js";
 import { Relogin } from "./cl/session.jsx";
 import { clearReturn, peekReturn } from "./lib/session.js";
@@ -43,26 +43,26 @@ function BackTo() {
   return <Navigate to={peekReturn() || "/"} replace />;
 }
 
-/** 13경로(02 §1.1). 구현 전 화면은 기존 화면을 그대로 그리고 하위 화면은 prop 으로 고른다(01 §3.5) */
+/** 12화면 + 별칭 1(목표 편집 /allocation/settings, 패널 항목 없음 — routes.js ALIASES). 02 §1.1. 하위 화면은 prop 으로 고른다(01 §3.5) */
 const PAGES = [
   ["/", <Home />],
   ["/portfolio", <Holdings />],
   ["/performance", <Performance />],
-  ["/flows", <FlowsPage />],
   ["/trades", <Trades />],
   ["/dividend", <DividendPage />],
   ["/concentration", <Concentration />],
+  ["/manual", <Data tab="manual" />],
   ["/allocation", <Allocation tab="status" />],
   ["/allocation/settings", <Allocation tab="settings" />],
   ["/allocation/contrib", <Allocation tab="contrib" />],
   ["/allocation/rebal", <Allocation tab="rebal" />],
-  ["/data", <Data tab="manual" />],
   ["/data/lineage", <Data tab="lineage" />],
+  ["/data/colors", <Colors />],
 ];
 
 export default function App() {
   const { pathname, search, hash } = useLocation();
-  // 옛 주소(?tab= · #concentration · #ledger · /ledger · /timeseries) → 최종 주소 한 번에
+  // 옛 주소(?tab= · #concentration · #ledger · /ledger · /timeseries · /flows · /data · ?side=) → 최종 주소 한 번에
   const moved = legacyRedirect(pathname, search, hash);
   if (moved) return <Navigate to={moved} replace />;
   return (

@@ -7,7 +7,7 @@ import { useAccounts, usePositions } from "../lib/queries.js";
 import { GLOSSARY } from "./glossary.js";
 import { SCOPES, useOpenItem } from "./parts.jsx";
 import { dLabel, manAbs, shortName } from "./format.js";
-import { ROUTES, migrateUrl } from "./routes.js";
+import { ALIASES, ROUTES, migrateUrl } from "./routes.js";
 import { useOverlay } from "./overlay.jsx";
 
 /* 찾기(Ctrl+K) — 보유 종목 · 계좌 유형 · 화면 · 용어 · 판 종목을 한 입력칸에서. 대상이 백 건 안팎이라 브라우저에서 거른다. */
@@ -86,21 +86,20 @@ const PER_GROUP = 5;
 // 용어는 단어 앞부분 일치 이상만
 const MIN_SCORE = { term: 3 };
 
-/** 13화면(패널과 같은 표) + 화면 안 섹션(해시 주소). id = s:<url>. top = 빈 질의일 때 바로가기, keys = 다른 이름 */
+/** 12화면(패널과 같은 표) + 화면 안 섹션(해시 주소). id = s:<url>. top = 빈 질의일 때 바로가기, keys = 다른 이름(옛 화면 이름 포함, IA v2 §9) */
 const SCREEN_KEYS = {
   "/": { top: true, keys: ["총자산", "요약", "점검", "기간 증감", "월간 변화", "납입 목표"] },
   "/portfolio": { top: true, keys: ["잔고", "보유 종목", "종목", "계좌"] },
   "/performance": { top: true, keys: ["수익률", "운용 수익률", "총수익률", "내 돈 수익률", "twr", "mwr"] },
-  "/flows": { keys: ["입출금 내역", "기록", "입금", "출금", "누락", "재산정"] },
-  "/trades": { top: true, keys: ["매수", "매도", "거래", "실현손익"] },
+  "/trades": { top: true, keys: ["매매", "입출금", "입출금 내역", "기록", "입금", "출금", "누락", "재산정", "매수", "매도", "거래", "실현손익"] },
   "/dividend": { top: true, keys: ["분배금"] },
   "/concentration": { keys: ["집중", "상위 5종목", "외화 비중"] },
-  "/allocation": { top: true, keys: ["배분", "자산배분", "비중", "현황", "범위 밖", "묶음 비중"] },
-  "/allocation/settings": { keys: ["목표 비중"] },
+  "/manual": { keys: ["데이터", "원장", "수기"] },
+  "/allocation": { top: true, keys: ["목표 대비", "목표 설정", "목표 비중", "배분", "자산배분", "비중", "현황", "범위 밖", "묶음 비중"] },
   "/allocation/contrib": { keys: ["납입 한도", "세액공제"] },
   "/allocation/rebal": { keys: ["매수 매도 계획"] },
-  "/data": { keys: ["데이터", "원장", "수기"] },
-  "/data/lineage": { keys: ["데이터 흐름", "수집", "적재"] },
+  "/data/lineage": { keys: ["흐름", "lineage", "수집", "적재"] },
+  "/data/colors": { keys: ["색", "컬러", "컬러맵", "토큰", "대비", "색각"] },
 };
 /** 섹션 항목 — 해시 대상이 화면에 있는 것만(02 §4 '찾기 섹션' 중 해시 주소가 정해진 것) */
 const SECTIONS = [["/performance#causes", "성과", "원인", ["왜", "변화 요인", "종목별 기여"]]];
@@ -220,12 +219,16 @@ function Palette({ onClose, onGo }) {
   const groups = useMemo(() => {
     if (norm(q)) return search(index, q);
     const byId = Object.fromEntries(index.map((e) => [e.id, e]));
-    // 저장된 옛 주소는 리다이렉트 표로 바꾸고, 화면 항목은 지금 색인에 없으면 버린다
+    // 저장된 옛 주소는 리다이렉트 표로 바꾸고(/flows → /trades?kind=…&p=ytd 처럼 쿼리가 붙을 수 있다), 화면 항목은 경로로 지금 색인을 찾는다.
+    // 별칭(목표 편집)은 그 메뉴 항목으로. 없으면 버리고, 같은 항목이 둘이면 앞의 것만
+    const seen = new Set();
     const recent = readRecent().map((r) => {
       const url = migrateUrl(r.url);
-      if (r.g === "screen") return byId[`s:${url}`] || null;
-      return byId[r.id] || { ...r, url };
-    }).filter((r) => r?.url);
+      if (r.g !== "screen") return byId[r.id] || { ...r, url };
+      const [path] = url.split(/[?#]/);
+      const e = byId[`s:${url}`] || byId[`s:${path}`] || byId[`s:${ALIASES[path]}`];
+      return e && (e.url === url ? e : { ...e, url });
+    }).filter((r) => r?.url && !seen.has(r.id) && seen.add(r.id));
     const out = [];
     if (recent.length) out.push({ g: "recent", name: "최근 연 항목", items: recent });
     out.push({ g: "screen", name: "화면 바로가기", items: SCREENS.filter((s) => s.top) });

@@ -1,4 +1,4 @@
-/* 데이터 › 흐름 `/data/lineage` — 18-data-lineage.md(시안 assets/data-lineage.html). /lineage/graph · /lineage/nodes/{id}
+/* 관리 › 데이터 흐름 `/data/lineage` — 18-data-lineage.md(시안 assets/data-lineage.html). /lineage/graph · /lineage/nodes/{id}
    L-01 점검 띠(실패 · 확인 불가 때만, 40) · L-02 지표 4칸(118) · L-03 전체 흐름(480: 단계 머리 28 + 그래프 380) · L-04 단계별 상태(가변)
    · O2b 노드 상세 창(?node=<id>, 06 §5). 노드 이름 = 역할(한글, 18 §8 #1 A). 실패 = ✖︎(▲ 는 손익 전용, 03 §2-2).
    hover(03 §4, E): 노드 · 14일 칸 = 데이터 마크(머무름 200ms, 틀 A 옆), 경로 강조 = 툴팁 250ms 뒤 연동, 클릭 · Enter = 노드 상세 + 경로 고정. */
