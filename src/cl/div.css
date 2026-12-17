@@ -115,9 +115,8 @@
 .cl-app .dv-tb .dv-dbar .dv-tr{max-width:120px}
 .cl-app .dv-tb .dv-dbar b{min-width:64px}
 
-/* ── r4 D-06 지급 내역 B 종목 스트립: 머리 20 + 8행 × 24 + 범례 6 + 16 ── */
+/* ── r4 D-06 보조 · 막대로 보기(안 B 종목 스트립): 머리 20 + 8행 × 24 + 범례 6 + 16 ── */
 .cl-app .dv-st{margin-top:8px;position:relative}
-.cl-app .dv-defs{position:absolute;width:0;height:0}
 .cl-app .dv-st-h,.cl-app .dv-st-r{display:grid;grid-template-columns:var(--st-cols);column-gap:10px;align-items:center}
 .cl-app .dv-st-h{height:20px;font-size:11px;color:var(--muted)}
 .cl-app .dv-st-h > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -145,9 +144,9 @@
 .cl-app .dv-sv svg{display:block;overflow:visible}
 .cl-app .dv-trk{stroke:var(--hair-strong);stroke-width:1}
 .cl-app .dv-bar{fill:var(--series-primary)}
+.cl-app .dv-fut{fill:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .cl-app .dv-fut-a{stroke:var(--series-expected-line);stroke-width:1}
 .cl-app .dv-fut-e{stroke:var(--series-expected-line);stroke-width:1;stroke-dasharray:2 2}
-.cl-app .dv-hxl{stroke:var(--series-expected);stroke-width:1.2}
 .cl-app .dv-upt{fill:var(--ink);font:600 10px var(--f-ui)}
 .cl-app .dv-cellhit{fill:transparent}
 .cl-app .dv-cellon{fill:none;stroke:var(--ink);stroke-width:2}
@@ -158,15 +157,11 @@
 .cl-app .dv-hlg > span{display:inline-flex;align-items:center;gap:5px}
 .cl-app .dv-hlg .dv-r{margin-left:auto;gap:14px}
 .cl-app .dv-sw{display:inline-block;width:14px;height:10px;border-radius:2px}
-.cl-app .dv-k-bnd{width:0;height:12px;border-left:1px dashed var(--hair-strong);border-radius:0}
-.cl-app .dv-hatch{background:repeating-linear-gradient(135deg,var(--series-expected) 0 1px,transparent 1px 5px)}
-.cl-app .dv-ex-a{box-shadow:inset 0 0 0 1px var(--series-expected-line)}
-.cl-app .dv-ex-e{outline:1px dashed var(--series-expected-line);outline-offset:-1px}
 .cl-app .dv-upg{font:600 .85em var(--f-ui);color:var(--ink)}
 /* 좁은 카드(1280 레일 이하)에서는 범례 설명 글자를 뺀다 — 견본은 남는다 */
 @container (width < 1240px){.cl-app .dv-lg-n{display:none}}
 
-/* ── r4 D-06 C 월별 표(표로 보기, 카드가 늘어난다) ── */
+/* ── r4 D-06 보조 · 건별로 보기(안 C 월별 건 표, 카드가 늘어난다) ── */
 .cl-app .dv-ldg{margin-top:8px;position:relative}
 .cl-app .dv-lt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
 .cl-app .dv-lt th,.cl-app .dv-lt td{height:24px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
@@ -192,3 +187,39 @@
 .cl-app .dv-grp.dv-mo-link{box-shadow:inset 0 0 0 9999px var(--accent-wash)}
 .cl-app .dv-st-tag{display:inline-flex;align-items:center;gap:4px}
 .cl-app .dv-st-tag .dv-sw{width:10px;height:10px}
+
+/* ── r4 D-06 본문 · 종목 × 월 금액 표(2026-12-17 사용자 의견): 머리 20 + 8행 × 24 + 범례 6 + 16 = 카드 300 ──
+   금액이 주인공: 칸 바탕색 없음. 받음 = ink 500, 예상 = body 400 + 예상 면(accent 12% on surface — D-03 예상 막대 .dv-pj 와 같은 식) · 외곽선(공시 실선 · 추정 점선) */
+.cl-app .dv-mtw{margin-top:8px;position:relative}
+.cl-app .dv-mth{border-radius:4px}
+.cl-app .dv-mth:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.cl-app .dv-mt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+.cl-app .dv-mt tr,.cl-app .dv-mt tbody tr:hover{background:none}
+.cl-app .dv-mt th,.cl-app .dv-mt td{padding:0 4px;white-space:nowrap;overflow:hidden;text-align:right;border:0}
+.cl-app .dv-mt thead th{height:20px;font:500 11px/20px var(--f-num);font-variant-numeric:tabular-nums;color:var(--muted);border-bottom:1px solid var(--hair-strong)}
+.cl-app .dv-mt td{height:23px;font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink);border-bottom:1px solid var(--hair)}
+.cl-app .dv-mt tbody th{height:23px;border-bottom:1px solid var(--hair)}
+.cl-app .dv-mt tbody tr:last-child > *{border-bottom:0;height:24px}
+.cl-app .dv-mt .dv-mt-nm{text-align:left;padding-left:0;font-family:var(--f-ui);font-weight:500}
+.cl-app .dv-mt .dv-mt-tot{padding-right:0;font-weight:600;color:var(--ink)}
+.cl-app .dv-mt thead .dv-mt-tot{font:500 11px/20px var(--f-ui);color:var(--muted)}
+.cl-app .dv-mt td.dv-rv{font-weight:500}
+.cl-app .dv-mt td.dv-xc{color:var(--body);font-weight:400}
+.cl-app .dv-mt thead th.dv-xc{color:var(--body)}
+.cl-app .dv-mt .dv-b0{border-left:1px dashed var(--hair-strong)}
+.cl-app .dv-xv{display:inline-block;padding:0 3px;border-radius:3px;line-height:16px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));box-shadow:inset 0 0 0 1px var(--series-expected-line)}
+.cl-app .dv-xv-e{box-shadow:none;outline:1px dashed var(--series-expected-line);outline-offset:-1px}
+.cl-app .dv-dot{color:var(--faint)}
+.cl-app .dv-mt .dv-upg{margin-right:1px}
+.cl-app .dv-nmb{display:flex;align-items:center;max-width:100%;min-width:0;border:0;background:none;padding:0;font:500 12px var(--f-ui);color:var(--ink);cursor:pointer;text-align:left}
+.cl-app .dv-nmb:hover .dv-nmt{text-decoration:underline;text-underline-offset:2px}
+.cl-app .dv-nmb:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px;border-radius:3px}
+.cl-app .dv-nmt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cl-app .dv-mt tr.dv-rest > *{color:var(--muted);font-weight:400}
+.cl-app .dv-mt td.dv-con{box-shadow:inset 0 0 0 2px var(--ink);border-radius:3px}
+.cl-app .dv-mt tr.dv-xr > th .dv-nmt,.cl-app .dv-mt th.dv-xh{color:var(--ink);font-weight:700}
+.cl-app .dv-mt tr.dv-xr{background:var(--ink-wash)}
+.cl-app .dv-mt .dv-mo-link{background:var(--accent-wash)}
+.cl-app .dv-mt thead th.dv-mo-link{color:var(--accent);font-weight:700}
+.cl-app .dv-xk{width:12px;height:10px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));box-shadow:inset 0 0 0 1px var(--series-expected-line)}
+.cl-app .dv-xk-e{box-shadow:none;outline:1px dashed var(--series-expected-line);outline-offset:-1px}

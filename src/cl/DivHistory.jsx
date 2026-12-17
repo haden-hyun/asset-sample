@@ -1,14 +1,14 @@
 /*
- * 지급 내역 D-06 — proposals/dividend-history 권장(2026-12-17 결정): 본문 = 안 B 종목 스트립, 보조 = 안 C 월별 표(`표로 보기`).
- * 행 = 종목: 이름 168 · 주기 40 · 스트립(받음 n달 + 예상 3달, 막대 높이 = 행마다 자기 최대) · 합계 데이터 막대 150 · 배당률 52 · 다음 지급 140.
- * 상위 7 + 그 외(카드 300 고정). `전 종목 n` = 카드가 늘어난다(카드 안 스크롤 없음). 월 합계 줄 없음(추이 카드가 맡는다).
- * 예상 칸: 지금 API 는 가까운 지급(`upcoming`, 8건)만 준다 → 그 건만 그린다(공시 = 실선 · 추정 = 점선). 종목 × 앞 3개월 예상은 API 요청 중.
- * 락일 · 지급일: matrix 칸에 날짜가 없어 막대는 달 칸 가운데(날짜 없음 B). 예상 칸만 upcoming 의 지급일을 툴팁에 적는다.
+ * 지급 내역 D-06 — 본문 = 종목 × 월 금액 표(2026-12-17 사용자 의견 "금액 적힌 표가 더 보기 좋다, 직관적"), 보조 = `막대로 보기`(안 B 종목 스트립) · `건별로 보기`(안 C 월별 건 표).
+ * 금액 표: 행 = 종목(이름 160 · 15칸 = 받음 n달 + 예상 3달 · 합계 76). 칸 = `0.3만`(한 단위, 1천 미만만 원), 칸 바탕색 없음 — 받음 ink 500 / 예상 body 400 + 예상 면 · 외곽선(공시 실선 · 추정 점선).
+ * 상위 7 + 그 외(카드 300 고정). `전 종목 n` = 카드가 늘어난다(카드 안 스크롤 없음). 월 합계 줄 없음(추이 카드가 맡는다, 달 머리 툴팁 + 양방향 연동).
+ * 예상 칸: 지금 API 는 가까운 지급(`upcoming`, 8건)만 준다 → 그 건만 적는다. 종목 × 앞 3개월 예상은 API 요청 중(01 §4.1 A14).
+ * 락일 · 지급일: matrix 칸에 날짜가 없다(날짜 없음 변형). 예상 칸만 upcoming 의 지급일을 툴팁에 적는다.
  * ↑ 분배금 인상: 원화 = matrix `up`, 외화 = 주당(외화) 직전 지급보다 클 때만(원화 환산 증가에는 붙이지 않는다).
- * hover: 칸 = 데이터 마크(틀 C, 칸 옆), 달 머리 = 마크(위) + 250ms 뒤 추이 그 달 막대(onLink). 추이 → 이 카드 그 달 열(linkIn).
- * 키보드: 스트립 본문이 호스트 — ←/→ 달 · ↑/↓ 종목 · Home/End · Esc · Enter 종목 상세.
+ * hover E: 칸 = 데이터 마크(틀 C, 칸 옆, 머무름 200ms) + 250ms 뒤 행 · 열 머리 강조, 달 머리 = 마크(머리 아래) + 250ms 뒤 추이 그 달 막대(onLink). 추이 → 이 카드 그 달 열(linkIn).
+ * 키보드: 표(스트립) 호스트 — ←/→ 달 · ↑/↓ 종목 · Home/End · Esc · Enter 종목 상세. 종목 이름은 단추(클릭 · Enter = 종목 드로어).
  */
-import { Fragment, useCallback, useId, useMemo, useState } from "react";
+import { Fragment, useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { useDividends } from "../lib/queries.js";
@@ -57,7 +57,7 @@ function model(m, d) {
     const fut = fm.map((f) => { const o = up.get(`${code}|${f}`); return o ? { amt: o.amt, kind: upcKind(o.st), pay: o.pay, st: o.st } : null; });
     const tot = cells.reduce((a, c) => a + c.amt, 0);
     const ni = fut.findIndex(Boolean);
-    return { code, name, cur, ppy: ppy ?? p?.pays_per_year, sc: p?.scopes || [], yc: rate, held: p ? (p.quantity || 0) > 0 : true, tot, cells, fut, ni, nx: ni < 0 ? null : fut[ni] };
+    return { code, name, cur, ppy: ppy ?? p?.pays_per_year, sc: p?.scopes || [], yc: rate, held: p ? (p.quantity || 0) > 0 : cells.length ? cells.at(-1).held : true, tot, cells, fut, ni, nx: ni < 0 ? null : fut[ni] };
   };
   const rows = (m.rows || []).map((r) => make(r.product_code, r.product_name, r.pays_per_year, r.cells, r.total_rate_pct));
   const have = new Set(rows.map((r) => r.code));
@@ -144,8 +144,7 @@ function HeadTip({ k, M, rows, taxL, cur }) {
 }
 
 /* ── 안 B 종목 스트립 ── */
-function Strip({ M, shown, all, period, taxL, cur, sort, setSort, linkIn, onLink, open }) {
-  const pid = useId().replace(/:/g, "");
+function Strip({ M, shown, period, taxL, cur, sort, setSort, linkIn, onLink, open }) {
   const [wrap, W] = useWidth();
   const { months, nP } = M, nC = months.length;
   const sw0 = Math.max(120, W - C.nm - C.fq - C.tot - C.yc - C.nx - C.gap * 5);
@@ -183,9 +182,6 @@ function Strip({ M, shown, all, period, taxL, cur, sort, setSort, linkIn, onLink
   const sortBtn = (key, label) => <button type="button" className="dv-sbtn" aria-pressed={sort === key} onClick={() => setSort(key)}>{label}{sort === key && <span aria-hidden="true"> ↓</span>}</button>;
   return (
     <div className="dv-st" ref={wrap} style={{ "--st-cols": `${C.nm}px ${C.fq}px ${sw0}px ${C.tot}px ${C.yc}px ${C.nx}px` }}>
-      <svg width="0" height="0" className="dv-defs" aria-hidden="true"><defs>
-        <pattern id={`hx${pid}`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" className="dv-hxl" /></pattern>
-      </defs></svg>
       {linkK >= 0 && <div className="dv-st-ov dv-mo-link" style={{ left: x0 + linkK * sw, width: sw }} aria-hidden="true" />}
       <div className="dv-st-h">
         <span>{sortBtn("name", "종목")}</span><span>주기</span>
@@ -221,7 +217,7 @@ function Strip({ M, shown, all, period, taxL, cur, sort, setSort, linkIn, onLink
                     return (
                       <g key={k}>
                         {a > 0 && (k >= nP
-                          ? <rect className={`dv-fut ${r.rest ? "dv-fut-e" : `dv-fut-${c.kind}`}`} style={{ fill: `url(#hx${pid})` }} x={x + 0.5} y={BASE - hgt + 0.5} width={bw - 1} height={Math.max(1, hgt - 1)} />
+                          ? <rect className={`dv-fut ${r.rest ? "dv-fut-e" : `dv-fut-${c.kind}`}`} x={x + 0.5} y={BASE - hgt + 0.5} width={bw - 1} height={Math.max(1, hgt - 1)} />
                           : <rect className="dv-bar" x={x} y={BASE - hgt} width={bw} height={hgt} />)}
                         {a > 0 && c && k < nP && c.up && <text className="dv-upt" x={x + bw / 2} y={BASE - hgt - 2} textAnchor="middle">↑</text>}
                         <rect className="dv-cellhit" data-cell={ri * 100 + k} x={k * sw} y={0} width={sw} height={RH} />
@@ -248,6 +244,93 @@ function Strip({ M, shown, all, period, taxL, cur, sort, setSort, linkIn, onLink
       </div>
       {hk && shown[hk.r] && <Tip anchor={() => slot(hk.r, hk.c)} place="beside" frame="C"><CellTip r={shown[hk.r]} k={hk.c} M={M} taxL={taxL} period={period} /></Tip>}
       {hmI >= 0 && <Tip anchor={() => { const el = hm.host.current; if (!el) return null; const r = el.getBoundingClientRect(); return { left: r.left + hmI * sw, right: r.left + (hmI + 1) * sw, top: r.top, bottom: r.bottom, width: sw, height: r.height }; }} place="above" frame="C">
+        <HeadTip k={hmI} M={M} rows={M.rowsAll} taxL={taxL} cur={cur} /></Tip>}
+    </div>
+  );
+}
+
+/* ── 본문 · 종목 × 월 금액 표(2026-12-17 사용자 의견: 칸마다 금액) ── */
+const GC = { nm: 160, tot: 76 };
+/** 칸 값 — 한 단위(만, 소수 1자리)로 맞춰 자릿수 · 소수점이 세로로 줄선다. 1천 미만만 원(03 §5-4 X2 · 11 §3.5) */
+const cellK = (v) => (v >= 1e3 ? `${(v / 1e4).toFixed(1)}만` : `${Math.round(v)}원`);
+function AmtGrid({ M, shown, period, taxL, cur, sort, setSort, linkIn, onLink, open }) {
+  const { months, nP } = M, nC = months.length;
+  const [kc, setKc] = useState(null); // 키보드 칸 { r, c }
+  const [live, setLive] = useState("");
+  const mk = useMarkHost("data-cell");
+  const hk = mk.hov ? { r: Math.floor(mk.hov.i / 100), c: mk.hov.i % 100 } : kc;
+  // 행 · 열 머리 강조 = 마우스는 연동 250ms 뒤(linked), 키보드는 바로
+  const xk = kc || (mk.linked >= 0 ? { r: Math.floor(mk.linked / 100), c: mk.linked % 100 } : null);
+  const go = useCallback((r, c) => { setKc({ r, c }); setLive(cellSay(shown[r], c, M)); }, [shown, M]);
+  const onKeyDown = (e) => {
+    if (e.target !== e.currentTarget) return; // 이름 단추의 키는 단추가 쓴다
+    const p = kc || { r: 0, c: nP - 1 };
+    if (e.key === "Escape") { setKc(null); return; }
+    if (e.key === "Enter" && kc) { const r = shown[kc.r]; if (!r.rest) { e.preventDefault(); open(r.code, e.currentTarget); } return; }
+    const to = { ArrowRight: [p.r, p.c + 1], ArrowLeft: [p.r, p.c - 1], ArrowDown: [p.r + 1, p.c], ArrowUp: [p.r - 1, p.c], Home: [p.r, 0], End: [p.r, nC - 1] }[e.key];
+    if (!to) return;
+    e.preventDefault();
+    go(Math.max(0, Math.min(shown.length - 1, to[0])), Math.max(0, Math.min(nC - 1, to[1])));
+  };
+  const onFocus = (e) => { if (e.target === e.currentTarget && e.currentTarget.matches(":focus-visible") && !kc) go(0, nP - 1); };
+  const onBlur = (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setKc(null); };
+  // 달 머리 마크 → 추이 그 달 막대(250ms 뒤)
+  const hm = useMarkHost("data-mo", { link: (k) => onLink?.(months[k]), unlink: () => onLink?.(null) });
+  const hmI = hm.hov ? hm.hov.i : -1;
+  const linkK = linkIn ? months.indexOf(linkIn) : -1;
+  const cellEl = (r, c) => mk.host.current?.querySelector(`[data-cell="${r * 100 + c}"]`);
+  const sortBtn = (key, label) => <button type="button" className="dv-sbtn" aria-pressed={sort === key} onClick={() => setSort(key)}>{label}{sort === key && <span aria-hidden="true"> ↓</span>}</button>;
+  const colCls = (k) => `${k >= nP ? " dv-xc" : ""}${k === nP ? " dv-b0" : ""}${linkK === k ? " dv-mo-link" : ""}`;
+  return (
+    <div className="dv-mtw">
+      <div className="dv-mth" ref={mk.ref} tabIndex={0} role="group" onKeyDown={onKeyDown} onFocus={onFocus} onBlur={onBlur}
+        aria-label={`종목별 월 지급 금액 표, ${taxL}. 마지막 ${AHEAD}개월은 예상. 화살표로 칸마다 읽고 Enter 로 종목 상세를 연다.`}>
+        <table className="dv-mt">
+          <caption className="sr-only">종목별 월별 배당금, {taxL}, 마지막 {AHEAD}개월은 예상</caption>
+          <colgroup><col style={{ width: GC.nm }} />{months.map((m) => <col key={m} />)}<col style={{ width: GC.tot }} /></colgroup>
+          <thead ref={hm.ref}>
+            <tr>
+              <th scope="col" className="dv-mt-nm">{sortBtn("name", "종목")}</th>
+              {months.map((m, k) => (
+                <th key={m} scope="col" data-mo={k} className={`cl-num${colCls(k)}${hmI === k || (xk && xk.c === k) ? " dv-xh" : ""}`}>
+                  <span aria-hidden="true">{mhead(m, k)}</span><span className="sr-only">{mlab(m)}{k >= nP ? " 예상" : ""}</span>
+                </th>
+              ))}
+              <th scope="col" className="dv-mt-tot">{sortBtn("tot", period === "ytd" ? "올해 합계" : "12개월 합계")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((r, ri) => (
+              <tr key={r.code} className={`${r.rest ? "dv-rest" : ""}${xk && xk.r === ri ? " dv-xr" : ""}`}>
+                <th scope="row" className="dv-mt-nm">
+                  {r.rest ? <span className="dv-nmt">{r.name}</span>
+                    : <button type="button" className="dv-nmb" aria-haspopup="dialog" onClick={(e) => open(r.code, e.currentTarget)}><span className="dv-nmt">{shortNm(r.name)}</span>{r.cur !== "KRW" && <span className="dv-tag">{r.cur}</span>}</button>}
+                </th>
+                {months.map((m, k) => {
+                  const a = rowAmt(r, k, nP), c = r.rest ? null : cellAt(r, k, nP);
+                  const fut = k >= nP, on = hk && hk.r === ri && hk.c === k;
+                  const held = r.rest || (fut ? r.held : c.held);
+                  let inner;
+                  if (a > 0) {
+                    const up = !fut && c && c.up;
+                    const kind = fut ? (r.rest ? "e" : c.kind) : null;
+                    inner = (<>
+                      <span aria-hidden="true" className={fut ? `dv-xv dv-xv-${kind}` : undefined}>{up && <span className="dv-upg">↑</span>}{cellK(a)}</span>
+                      <span className="sr-only">{wonU(a)}{up ? ", 분배금 인상" : ""}{fut ? `, 예상${r.rest ? "" : kind === "a" ? " 공시" : " 추정"}` : ""}</span>
+                    </>);
+                  } else if (fut) inner = <span className="sr-only">예상 없음</span>;
+                  else inner = held ? <><span aria-hidden="true" className="dv-dot">·</span><span className="sr-only">지급 없음</span></> : <span className="sr-only">보유 안 함</span>;
+                  return <td key={m} data-cell={ri * 100 + k} className={`cl-num${a > 0 && !fut ? " dv-rv" : ""}${colCls(k)}${on ? " dv-con" : ""}`}>{inner}</td>;
+                })}
+                <td className="dv-mt-tot cl-num">{manK(r.tot)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="sr-only" aria-live="polite">{live}</div>
+      {hk && shown[hk.r] && <Tip anchor={() => cellEl(hk.r, hk.c)?.getBoundingClientRect() || null} place="beside" frame="C"><CellTip r={shown[hk.r]} k={hk.c} M={M} taxL={taxL} period={period} /></Tip>}
+      {hmI >= 0 && <Tip anchor={() => hm.host.current?.querySelector(`[data-mo="${hmI}"]`)?.getBoundingClientRect() || null} place="below" frame="C">
         <HeadTip k={hmI} M={M} rows={M.rowsAll} taxL={taxL} cur={cur} /></Tip>}
     </div>
   );
@@ -282,7 +365,7 @@ function Ledger({ M, other, d2, taxL, tax, linkIn, openSet, setOpenSet }) {
             <td className="dv-n cl-num">{x.fut ? "—" : dpsF(x.c.dps, x.r.cur)}</td>
             <td className="dv-n cl-num">{won(x.pre)}</td>
             <td className="dv-n cl-num">{d2 || !x.fut ? won(x.post) : "—"}</td>
-            <td>{x.fut ? <span className="dv-st-tag"><i className={`dv-sw dv-hatch dv-ex-${x.c.kind}`} />{x.c.kind === "a" ? "공시" : "추정"}</span>
+            <td>{x.fut ? <span className="dv-st-tag"><i className={`dv-sw dv-xk dv-xk-${x.c.kind}`} />{x.c.kind === "a" ? "공시" : "추정"}</span>
               : x.c.up ? <span className="dv-st-tag"><span className="dv-upg">↑</span>받음 · 인상</span> : "받음"}</td>
           </tr>
         ))}
@@ -322,15 +405,15 @@ export default function DivHistory({ scope, tax, mx, setQ, d, linkIn, onLink }) 
   const period = mx === "ytd" ? "ytd" : "ttm";
   const taxL = tax === "post" ? "세후" : "세전";
   const otax = tax === "post" ? "pre" : "post";
-  const [view, setView] = useState("strip");
+  const [view, setView] = useState("amt"); // amt 금액 표(본문) · bar 막대(보조) · case 건별(보조)
   const [cur, setCur] = useState("all");
   const [sort, setSort] = useState("tot");
   const [all, setAll] = useState(false);
   const [openSet, setOpenSet] = useState(null);
   const open = useOpenItem();
   const q = useMatrix(scope, tax, period);
-  const qo = useMatrix(scope, otax, period, view === "table");
-  const d2q = useDividends(scope, otax, { enabled: view === "table" });
+  const qo = useMatrix(scope, otax, period, view === "case");
+  const d2q = useDividends(scope, otax, { enabled: view === "case" });
   const M = useMemo(() => {
     const base = model(q.data?.available === false ? null : q.data, d);
     let rows = base.rows;
@@ -344,18 +427,19 @@ export default function DivHistory({ scope, tax, mx, setQ, d, linkIn, onLink }) 
     rows = rows.slice().sort(cmp);
     return { ...base, rows, rowsAll: rows };
   }, [q.data, d, cur, sort]);
-  const other = useMemo(() => (view === "table" && qo.data ? model(qo.data, d2q.data || d) : null), [view, qo.data, d2q.data, d]);
+  const other = useMemo(() => (view === "case" && qo.data ? model(qo.data, d2q.data || d) : null), [view, qo.data, d2q.data, d]);
   const shown = useMemo(() => topRest(M.rows, all), [M.rows, all]);
   const os = openSet || new Set(M.nP ? [M.months[M.nP], M.months[M.nP - 1]] : []);
   const linkOk = linkIn && M.months.includes(linkIn);
-  const grow = view === "table" || (all && M.rows.length > 8);
-  const sub = M.nP ? (view === "table" ? `${mspan(M.pm[0], M.fm.at(-1))} · 건 단위 · 날짜 없음, 금액 순` : `${mspan(M.pm[0], M.pm.at(-1))} 받음 · ${mspan(M.fm[0], M.fm.at(-1))} 예상 · ${taxL}`) : "";
+  const grow = view === "case" || (all && M.rows.length > 8);
+  const sub = M.nP ? (view === "case" ? `${mspan(M.pm[0], M.fm.at(-1))} · 건 단위 · 날짜 없음, 금액 순` : `${mspan(M.pm[0], M.pm.at(-1))} 받음 · ${mspan(M.fm[0], M.fm.at(-1))} 예상 · ${taxL}`) : "";
   const body = () => {
     if (q.isLoading) return <Skeleton h={226} className="dv-mt8" />;
     if (q.isError) return <CardError what="지급 내역" q={q} h={226} className="dv-mt8" />;
     if (!M.rows.length) return <EmptyState h={226} title={cur === "USD" ? "외화 배당 없음" : "받은 배당 없음"} body={cur === "USD" ? "이 묶음에는 외화 배당 종목이 없다." : "증권사 배당 내역 적재가 켜지면 다음 날부터 나타난다."} />;
-    if (view === "table") return <Ledger M={M} other={other} d2={!!d2q.data} taxL={taxL} tax={tax} linkIn={linkOk ? linkIn : null} openSet={os} setOpenSet={(f) => setOpenSet(f(os))} />;
-    return <Strip M={M} shown={shown} all={all} period={period} taxL={taxL} cur={cur} sort={sort} setSort={setSort} linkIn={linkOk ? linkIn : null} onLink={onLink} open={open} />;
+    if (view === "case") return <Ledger M={M} other={other} d2={!!d2q.data} taxL={taxL} tax={tax} linkIn={linkOk ? linkIn : null} openSet={os} setOpenSet={(f) => setOpenSet(f(os))} />;
+    const P = { M, shown, period, taxL, cur, sort, setSort, linkIn: linkOk ? linkIn : null, onLink, open };
+    return view === "bar" ? <Strip {...P} /> : <AmtGrid {...P} />;
   };
   const ready = !q.isLoading && !q.isError && M.rows.length > 0;
   return (
@@ -370,27 +454,40 @@ export default function DivHistory({ scope, tax, mx, setQ, d, linkIn, onLink }) 
         </div>
       </div>
       {body()}
-      {ready && (view === "table" ? (
+      {ready && (view === "case" ? (
         <div className="dv-hlg">
-          <span><i className="dv-sw dv-hatch dv-ex-a" />공시</span><span><i className="dv-sw dv-hatch dv-ex-e" />추정</span>
+          <span><i className="dv-sw dv-xk dv-xk-a" />공시</span><span><i className="dv-sw dv-xk dv-xk-e" />추정</span>
           <span><span className="dv-upg">↑</span>분배금 인상</span><span>세전 · 세후 함께</span><span>금액 순</span>
           <span className="dv-r">
             <button type="button" className="dv-lnk" onClick={() => setOpenSet(os.size >= M.months.length ? new Set() : new Set(M.months))}>{os.size >= M.months.length ? "모두 접기" : "모두 펼치기"}</button>
-            <button type="button" className="dv-lnk" onClick={() => setView("strip")}>그래프로 보기</button>
+            <button type="button" className="dv-lnk" onClick={() => setView("amt")}>금액으로 보기</button>
+          </span>
+        </div>
+      ) : view === "bar" ? (
+        <div className="dv-hlg">
+          <span aria-hidden="true"><i className="dv-sw" style={{ background: "var(--series-primary)", width: 7 }} />받음</span>
+          <span aria-hidden="true"><svg width="16" height="10"><line x1="0" x2="16" y1="9.5" y2="9.5" className="dv-trk" /></svg>보유 기간</span>
+          <span aria-hidden="true"><i className="dv-sw dv-xk dv-xk-a" style={{ width: 7 }} />공시 예상</span>
+          <span aria-hidden="true"><i className="dv-sw dv-xk dv-xk-e" style={{ width: 7 }} />추정 예상</span>
+          <span aria-hidden="true"><span className="dv-upg">↑</span>분배금 인상</span>
+          <span className="dv-lg-n" aria-hidden="true">막대 높이는 행마다 최대 지급 기준</span>
+          <span className="dv-r">
+            {M.rows.length > 8 && <button type="button" className="dv-lnk" aria-expanded={all} onClick={() => setAll((v) => !v)}>{all ? "상위 7종목만" : `전 종목 ${M.rows.length}`}</button>}
+            <button type="button" className="dv-lnk" onClick={() => setView("amt")}>금액으로 보기</button>
+            <button type="button" className="dv-lnk" onClick={() => setView("case")}>건별로 보기</button>
           </span>
         </div>
       ) : (
         <div className="dv-hlg">
-          <span aria-hidden="true"><i className="dv-sw" style={{ background: "var(--series-primary)", width: 7 }} />받음</span>
-          <span aria-hidden="true"><svg width="16" height="10"><line x1="0" x2="16" y1="9.5" y2="9.5" className="dv-trk" /></svg>보유 기간</span>
-          <span aria-hidden="true"><i className="dv-sw dv-hatch dv-ex-a" style={{ width: 7 }} />공시 예상</span>
-          <span aria-hidden="true"><i className="dv-sw dv-hatch dv-ex-e" style={{ width: 7 }} />추정 예상</span>
+          <span aria-hidden="true"><i className="dv-sw dv-xk dv-xk-a" />예상 · 공시</span>
+          <span aria-hidden="true"><i className="dv-sw dv-xk dv-xk-e" />예상 · 추정</span>
           <span aria-hidden="true"><span className="dv-upg">↑</span>분배금 인상</span>
-          <span aria-hidden="true"><i className="dv-sw dv-k-bnd" />받음 · 예상 경계</span>
-          <span className="dv-lg-n" aria-hidden="true">막대 높이는 행마다 최대 지급 기준</span>
+          <span aria-hidden="true"><span className="dv-dot">·</span>지급 없음</span>
+          <span className="dv-lg-n" aria-hidden="true">원 단위 · 배당률은 툴팁</span>
           <span className="dv-r">
             {M.rows.length > 8 && <button type="button" className="dv-lnk" aria-expanded={all} onClick={() => setAll((v) => !v)}>{all ? "상위 7종목만" : `전 종목 ${M.rows.length}`}</button>}
-            <button type="button" className="dv-lnk" onClick={() => setView("table")}>표로 보기</button>
+            <button type="button" className="dv-lnk" onClick={() => setView("bar")}>막대로 보기</button>
+            <button type="button" className="dv-lnk" onClick={() => setView("case")}>건별로 보기</button>
           </span>
         </div>
       ))}
