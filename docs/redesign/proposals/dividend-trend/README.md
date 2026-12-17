@@ -7,7 +7,7 @@
 | 시안 | `dividend-trend.html`(단일 파일, 외부 의존 0). 원본 `trend.src.html` + `trend.js`, 빌드 `node docs/redesign/proposals/dividend-trend/build.mjs`(토큰 `src/styles/tokens.css` · hover `src/cl/tip.js` · 툴팁 CSS `src/cl/cl.css`/`tip.css`를 빌드 때 읽는다. 결과 HTML은 손으로 고치지 않는다) |
 | 시안 조작 | 위 띠: 안 `0 · A · B · C · D · E`, 보기 `한 안 · 전부`, 테마, 상승색(kr/global), 묶음 4, 세전/세후, 데이터 `현재 API · 받음 24개월 가정`. URL `?opt=a|b|…` `?all` `?theme=dark` `?sign=global` `?scope=` `?tax=post` `?ext` `?w=<카드 폭>` `?tip=<달 번호>` `?qa` |
 | 측정 | `measure.mjs`(유채색, 배당 첫 화면 환산), `measure-hover.mjs`(실제 마우스 · 키 이벤트, hover E), 시안 `?qa`(높이 · 글자 위치 · 손익색 · ▲▼ · 대비), `tools/page.mjs --qa`, `tools/textcheck.mjs` |
-| 상태 | **제안. 정본 · src · 기존 시안은 바꾸지 않았다.** 사용자 결정(§9) 뒤 11 · 02 · 03에 옮긴다 |
+| 상태 | **채택**(2026-12-17 사용자 결정, §9 권장안 전부: U-1 A · U-2 툴팁 · U-3 달력 '올해' · U-4 한 기준으로 · U-5 받음 24개월 API 요청 · U-6 다크 2.96% 수용). §8 초안을 정본 11 §3.2 · §8, 02 §4.6, 03(§1-6 · §1-11 · §3-3 · §3-5 · §4-8 · §5-5), 01 §4.1 A14에 옮겼다. 이 문서는 근거 · 측정 기록이고 정본이 아니다. `src` · 기존 시안(`assets/dividend.html`)은 아직 바꾸지 않았다(구현 뒤 별도) |
 
 ---
 
