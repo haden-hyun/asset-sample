@@ -8,13 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<!-- 빌드: node docs/redesign/tools/build-allocation-settings.mjs (셸 = home/home.tpl.html 표식 구간, 토큰 = allocation/tokens.css, 공용 = allocation/plan.common.html, 본문 = 이 파일 → docs/redesign/assets/allocation-settings.html).
+<!-- 빌드: node docs/redesign/tools/build-allocation-settings.mjs (tools/kit 조립: 셸 = home 원본 표식 구간, 토큰 = src/styles/tokens.css, hover = kit/tip.js(src/cl/tip.js 사본), 공용 = kit/core + kit/plan, 본문 = 이 파일 → docs/redesign/assets/allocation-settings.html).
      규격: docs/redesign/14-allocation-settings.md. URL 옵션: ?theme= · ?sign=global · ?rail · ?scope= · ?focus=stl&k=n · ?qa
      ?state= loading · error · dirty · sum · saving · saved · fail · field · conflict · leave -->
 <style>
 /*__CSS_SHELL__*/
 /*__CSS_TIP__*/
-/*__CSS_PLAN__*/
+/*__CSS_KIT__*/
 /* ── 목표 설정 본문 (14-allocation-settings.md §2 · §3) ── */
 .sth,.str{display:grid;grid-template-columns:96px minmax(0,1fr) 148px 56px;column-gap:16px;align-items:center}
 .sth{height:20px;margin-top:8px;font-size:11px;color:var(--muted);border-bottom:1px solid var(--hair)}
@@ -91,7 +91,7 @@
 <script>
 const DATA = /*__DATA__*/null;
 /*__JS_SHELL__*/
-/*__JS_PLAN__*/
+/*__JS_KIT__*/
 /* ══ 목표 설정 본문 ══ */
 const numv = (s) => { const t = String(s).replace(/[^\d.]/g, ""); return t === "" ? NaN : +t; };
 const snap = (v) => Math.min(100, Math.max(0, Math.round(v * 2) / 2));

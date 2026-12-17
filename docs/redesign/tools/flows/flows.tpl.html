@@ -8,12 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<!-- 빌드: node docs/redesign/tools/build-flows.mjs (셸 = home 원본 표식 구간, 토큰 · hover = screen-kit 사본, 본문 = 이 파일 → docs/redesign/assets/flows.html). 규격 09-flows.md
+<!-- 빌드: node docs/redesign/tools/build-flows.mjs (tools/kit 조립: 셸 = home 원본 표식 구간, 토큰 = src/styles/tokens.css, hover = kit/tip.js(src/cl/tip.js 사본), 공용 = kit/core + kit/hold, 본문 = 이 파일 → docs/redesign/assets/flows.html). 규격 09-flows.md
      URL 옵션: ?theme= · ?sign=global · ?rail · ?scope=<묶음> · ?p=1m|3m|ytd|6m|1y|all · ?kind=dep,q,ev · ?open=YYYY-MM(그 달 펼침) · ?focus=mb&k=n · ?qa
      ?state= loading · error · empty · gaps([시안] 누락 · 재산정 예시) -->
 <style>
 /*__CSS_SHELL__*/
-/*__CSS_TOK__*/
 /*__CSS_TIP__*/
 /*__CSS_KIT__*/
 /* ── 입출금 본문 (09-flows.md §2 · §3) ── */
@@ -95,7 +94,6 @@
 <script>
 const DATA = /*__DATA__*/null;
 /*__JS_SHELL__*/
-/*__JS_HOVER__*/
 /*__JS_KIT__*/
 /* ══ 입출금 본문 ══ */
 const SCOPES6 = [["all", "전체"], ["ISA", "ISA"], ["BROKERAGE", "위탁"], ["PENSION_SAVINGS", "연금저축"], ["RETIREMENT", "퇴직연금"], ["CRYPTO", "가상자산"]];
@@ -138,8 +136,8 @@ function drawBar(D) {
   $("#fsum").innerHTML = dep ? `<span>입금 <b>${ins.length}</b>일 · <b>${manS(tin)}</b></span><span class="sep">·</span><span>출금 <b>${outs.length}</b>일 · <b>${manS(tout)}</b></span><span class="sep">·</span><span>순 <b>${manS(tin + tout)}</b></span>`
     : `<span>입출금 숨김</span>`;
   $("#fbar").setAttribute("aria-label", `종류 필터와 기간 요약, ${PN[per]} ${SCN[scope]}, 입금 ${ins.length}일 ${wonD(tin)}, 출금 ${outs.length}일 ${wonD(tout)}, 순 ${wonD(tin + tout)}`);
-  $("#fright").innerHTML = (scope !== "all" ? `<span class="tagx" id="allTag" tabindex="0" role="note" aria-label="누락 · 재산정은 전체 기준">누락 · 재산정 전체 기준</span>` : "") + `<a class="lnk" href="#">수기 입력${chevR}</a>`;
-  if (scope !== "all") uiTip($("#allTag"), () => tH("전체 기준", SCN[scope]) + tN("누락 · 재산정은 계좌와 무관해 묶음으로 거르지 않는다. 입출금만 고른 묶음 기준이다."), "ui", "below");
+  $("#fright").innerHTML = (scope !== "all" ? `<span class="tagx" id="allTag">누락 · 재산정 전체 기준</span>` : "") + `<a class="lnk" href="#">수기 입력${chevR}</a>`;
+  // '전체 기준' 뜻은 hover 카드가 아니라 기록 카드 아래 주석에 상시 적는다(터치 · 키보드도 읽는다, hover E click-vs-delay K43)
 }
 
 /* ── 2.1 월별 입출금(틀 A, 데이터 마크 · 클릭 → 그 달 펼침) ── */
@@ -205,7 +203,7 @@ function drawTimeline(D) {
     $("#emptyAct").onclick = () => { if (kOnly) { kinds = ["dep", "q", "ev"]; setQ({ kind: null }); } else { per = "all"; setQ({ p: null }); pills($("#period"), PER, per, onPer); } drawAll(); };
     return;
   }
-  el.innerHTML = blocks.join("");
+  el.innerHTML = blocks.join("") + (scope !== "all" ? '<p class="note" id="allNote">전체 기준: 누락 · 재산정은 계좌와 무관해 묶음으로 거르지 않는다. 입출금만 고른 묶음 기준이다.</p>' : "");
   el.querySelectorAll("button.tmh").forEach((b) => (b.onclick = () => { const ym = b.dataset.ym; openM.has(ym) ? openM.delete(ym) : openM.add(ym); setQ({ open: [...openM].join(",") || null }); drawTimeline(model()); $(`#tl button.tmh[data-ym="${ym}"]`).focus(); }));
 }
 

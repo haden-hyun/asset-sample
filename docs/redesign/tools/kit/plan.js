@@ -1,153 +1,5 @@
-<!-- 계획 4화면 시안 공용 조각 — allocation/plan-build.mjs 가 style · script 요소 안쪽을 잘라 각 화면 템플릿의 /*__CSS_PLAN__*/ · /*__JS_PLAN__*/ 에 넣는다.
-     담는 것: 깊이(카드 --card-shadow), 버튼 · 입력 · 표, 목표 대비 트랙 행(A-01 · A-03), 계산 결과 부품(A-05 · A-06: 금액 발산 + 편차 덤벨 + 표 + 저장 줄),
-     지난 계획 표(A-07), hover(src/cl/tip.js 의 HOVER · intent · place 를 그대로 넣는다 = hover D), 이탈 확인 모달 O7(X-09), 시안 비교 토글, ?qa 공용 검사 -->
-<style>
-/* ── 계획 공용 (13 · 14 · 15 · 16) ── */
-/* 깊이 R + DK5: 카드만 --card-shadow(라이트 접지 그림자 · 다크 윗변 빛). 데이터 표시는 평면(광택 · 그림자 없음) */
-.card{box-shadow:var(--card-shadow)}
-.c1-8{grid-column:1/9}.c5-12{grid-column:5/13}
-.free{grid-column:1/-1}
-/* 버튼 · 입력 */
-.btn{height:32px;padding:0 14px;border-radius:var(--r-control);font-size:13px;font-weight:600;background:var(--accent-fill);color:var(--on-accent);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px}
-.btn:hover{background:var(--accent-hover)}
-.btn.gh{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--hair-strong)}
-.btn.gh:hover{background:var(--ink-wash)}
-.btn.ac{background:none;color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-.btn.ac:hover{background:var(--accent-wash)}
-.btn[disabled]{opacity:.45;cursor:default;pointer-events:none}
-.btn svg.i{width:14px;height:14px}
-.btn-g{height:28px;padding:0 12px;border-radius:var(--r-control);border:1px solid var(--hair-strong);color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap}
-.btn-g:hover{border-color:var(--accent);color:var(--accent)}
-.btn-text{font-size:12px;padding:0 2px;text-decoration:none}
-.btn-text:hover{text-decoration:underline}
-.fld{display:flex;flex-direction:column;gap:6px}
-.fld > span{font-size:13px;font-weight:500;color:var(--ink)}
-.inp{display:flex;align-items:center;height:36px;border-radius:var(--r-control);background:var(--surface);box-shadow:inset 0 0 0 1px var(--hair-strong);padding:0 12px;gap:6px}
-.inp:focus-within{box-shadow:inset 0 0 0 2px var(--focus-ring)}
-.inp.bad{box-shadow:inset 0 0 0 2px var(--q-bad)}
-.inp input{flex:1;min-width:0;border:0;background:none;outline:none;color:var(--ink);font:500 15px var(--f-num);font-variant-numeric:tabular-nums;text-align:right}
-.inp .u{font-size:13px;color:var(--muted)}
-.help{height:18px;font-size:12px;line-height:18px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.help.bad{color:var(--q-bad)}
-.kvl{margin:0;display:grid;grid-template-columns:auto 1fr;row-gap:2px;column-gap:12px;font-size:13px}
-.kvl dt{color:var(--muted);line-height:24px}
-.kvl dd{margin:0;text-align:right;color:var(--ink);line-height:24px;font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
-.warn-t{color:var(--st-warn);font-weight:600}
-.okg{color:var(--q-ok)}
-.it{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;color:var(--muted);vertical-align:-3px}
-.it:hover{color:var(--ink)}
-.it svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
-.hsub{font-size:13px;color:var(--head-sub);white-space:nowrap}
-/* 표(지난 계획 · 결과 표) */
-.tbl{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
-.tbl th{height:28px;padding:0 8px;font-size:12px;font-weight:500;color:var(--muted);text-align:right;white-space:nowrap;border-bottom:1px solid var(--hair-strong)}
-.tbl td{height:28px;padding:0 8px;text-align:right;color:var(--ink);white-space:nowrap;border-bottom:1px solid var(--hair);font-family:var(--f-num);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
-.tbl th:first-child,.tbl td:first-child{text-align:left;padding-left:0;font-family:var(--f-ui)}
-.tbl th:last-child,.tbl td:last-child{padding-right:0}
-.tbl td.mu{color:var(--muted)}
-.tbl td.tx{font-family:var(--f-ui)}
-.tbl tr.hl td{background:var(--ink-wash)}
-.tbl tr.new td{background:var(--accent-wash)}
-.tbl tfoot td{border-bottom:0;color:var(--body);font-family:var(--f-ui);font-size:12px}
-.tbl tfoot b{color:var(--ink);font:600 13px var(--f-num);font-variant-numeric:tabular-nums}
-.tbl .sub-r td{height:24px;border-bottom:1px dashed var(--hair);font-size:12px;color:var(--body);background:none}
-.tbl .sub-r td:first-child{padding-left:14px}
-.tbl .sub-r .pn{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tbl .tg{display:inline-block;height:18px;padding:0 6px;margin-left:6px;border-radius:5px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 11px/18px var(--f-ui);vertical-align:1px}
-.tbl .xb{display:inline-flex;align-items:center;gap:2px;height:22px;padding:0 4px 0 6px;border-radius:6px;font:500 12px var(--f-ui);color:var(--accent)}
-.tbl .xb:hover{background:var(--accent-wash)}
-.tbl .xb svg.i{width:14px;height:14px;transition:transform var(--dur) var(--ease)}
-.tbl .xb[aria-expanded="true"] svg.i{transform:rotate(180deg)}
-
-/* ── 목표 대비 트랙 행(A-01 목표 대비 · A-03 목표 설정 공용) ── */
-.tk{position:relative;height:100%}
-.tk > i{position:absolute;top:50%;display:block}
-.tk .gr{left:0;right:0;height:6px;margin-top:-3px;border-radius:3px;background:var(--db-track)}
-.tk .bd{height:14px;margin-top:-7px;border-radius:4px;background:var(--db-band)}
-.tk .gap{height:0;margin-top:-.75px;border-top:1.5px dashed var(--db-out)}
-.tk .tg{width:2px;height:18px;margin:-9px 0 0 -1px;border-radius:1px;background:var(--db-target)}
-.tk .now{width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--db-now);box-shadow:0 0 0 2px var(--surface)}
-.tk .out{width:auto;height:14px;margin:-7px 0 0 -6px;font:12px/14px var(--f-ui);font-style:normal;color:var(--db-out)}
-.tkax{display:flex;justify-content:space-between;font:500 11px var(--f-num);color:var(--muted);font-variant-numeric:tabular-nums}
-
-/* ── 계산 결과 부품(A-05 · A-06) ── */
-.rs-g{position:relative;margin-top:8px}
-.rs-h,.rs-r{display:grid;grid-template-columns:76px minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:center;height:26px}
-.rs-h{font-size:11px;color:var(--muted);border-bottom:1px solid var(--hair)}
-.rs-h > span{position:relative;height:26px;line-height:26px;white-space:nowrap}
-.rs-h .ax{position:absolute;top:0;font:500 11px/26px var(--f-num);font-variant-numeric:tabular-nums}
-.rs-r{border-radius:4px;position:relative}
-.rs-r.hl{background:var(--ink-wash)}
-.rs-g.hv-dim .rs-r:not(.hv-me){opacity:.4}
-.rs-r{transition:opacity .12s}
-.rs-n{font-size:12px;color:var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
-.rs-r.o .rs-n{color:var(--ink);font-weight:600}
-.rs-n .g{color:var(--st-warn);font-size:11px}
-.rs-a,.rs-d{position:relative;height:26px}
-.rs-a > *,.rs-d > *{position:absolute;display:block}
-.rs-a .z{top:-1px;bottom:-1px;width:1px;background:var(--hair-strong)}
-.rs-a .bar{top:8px;height:10px;border-radius:2px}
-.rs-a .bar.b{background:var(--trade-buy)}
-.rs-a .bar.s{background:var(--trade-sell)}
-.rs-a .lb{top:0;line-height:26px;font:600 11px/26px var(--f-num);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
-.rs-a .lb.z0{color:var(--muted);font-weight:500}
-.rs-d .tr{left:0;right:0;top:11px;height:4px;border-radius:2px;background:var(--db-track)}
-.rs-d .bd{top:7px;height:12px;border-radius:3px;background:var(--db-band)}
-.rs-d .t0{top:-1px;bottom:-1px;width:1px;margin-left:-.5px;background:var(--db-target)}
-.rs-d .ln{top:12.25px;height:1.5px;background:var(--db-link)}
-.rs-d .gp{top:12.25px;height:0;border-top:1.5px dashed var(--db-out)}
-.rs-d .nw{top:8.5px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--db-now)}
-.rs-d .nw.o{width:auto;height:14px;top:6px;margin-left:-6px;background:none;font:12px/14px var(--f-ui);color:var(--db-out)}
-.rs-d .af{top:8.5px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;box-sizing:border-box;border:2px solid var(--db-after);background:var(--surface)}
-.rs-d .af.same{top:6.5px;width:13px;height:13px;margin-left:-6.5px;background:none}
-.rs-sum{height:20px;margin-top:10px;display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden}
-.rs-sum b{font:600 13px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
-.rs-t{margin-top:12px}
-.rs-tax{margin-top:12px;height:18px;display:flex;align-items:center;gap:8px;font-size:12px;line-height:18px;color:var(--body);white-space:nowrap;overflow:hidden}
-.rs-tax .tag{flex:none}
-.rs-tax p{margin:0;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.rs-save{margin-top:12px;height:32px;display:flex;align-items:center;gap:12px}
-.rs-save .btn{margin-left:auto}
-.sv-msg{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px;min-width:0}
-.sv-msg b{color:var(--ink);font-weight:600}
-.sv-msg.bad b{color:var(--q-bad)}
-.sv-msg svg.ck{width:14px;height:14px;flex:none;fill:none;stroke:var(--q-ok);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
-.rs-note{margin-top:8px;font-size:12px;color:var(--body);height:18px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rs-note .g{color:var(--q-ok)}
-.card.grown{height:auto!important}
-.rs-empty{margin-top:8px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;border:1px dashed var(--hair-strong);border-radius:10px;padding:0 20px;font-size:13px;color:var(--body)}
-.rs-empty b{color:var(--ink);font-size:14px}
-
-/* 툴팁 미니 덤벨(틀 B · 03 §4-3 '덤벨') */
-.v2 .t-db{position:relative;height:14px}
-.v2 .t-db > i{position:absolute;display:block}
-.v2 .t-db .tr{left:0;right:0;top:5px;height:4px;border-radius:2px;background:var(--sunk)}
-.v2 .t-db .bd{top:2px;height:10px;border-radius:2px;background:var(--hair-strong);opacity:.55}
-.v2 .t-db .t0{top:-1px;bottom:-1px;width:1px;background:var(--tooltip-fg)}
-.v2 .t-db .ln{top:6.25px;height:1.5px;background:var(--tooltip-label)}
-.v2 .t-db .nw{top:3px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--tooltip-fg)}
-.v2 .t-db .af{top:3px;width:8px;height:8px;margin-left:-4px;border-radius:50%;box-sizing:border-box;border:2px solid var(--accent);background:var(--tooltip-bg)}
-.v2 .t-n .g{font-style:normal}
-
-/* 이탈 확인 O7 · scrim(06 §5.5) */
-.ov-scrim{position:fixed;inset:0;z-index:44;background:var(--scrim)}
-.ov-m{position:fixed;z-index:45;left:50%;top:50%;transform:translate(-50%,-50%);width:440px;padding:20px 24px 18px;background:var(--surface-2);border:1px solid var(--tooltip-line);border-radius:14px;box-shadow:var(--shadow-pop);color:var(--body);font-size:13px}
-.ov-m h2{margin:0 0 12px;font-size:17px;font-weight:650;color:var(--ink)}
-.ov-m p{margin:0}
-.ov-m .ov-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-
-/* [시안] 비교 토글(운영 화면 아님) */
-.abx{position:fixed;right:16px;bottom:44px;z-index:60;display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px dashed var(--hair-strong);box-shadow:var(--shadow-pop);font-size:12px;color:var(--body)}
-.abx b{font-size:11px;color:var(--muted);font-weight:600}
-.abx .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.abx[hidden]{display:none}
-</style>
-
-<script>
-/* ══ 계획 공용 ══ */
-tipEl.classList.add("v2");
-/*__TIPJS__*/
-const { intent, place } = PHV; // src/cl/tip.js 그대로(HOVER 표 · 시간 판정 · 위치)
+/* ══ 화면 묶음 plan — 계획 4화면 13 · 14 · 15 · 16 (구 allocation/plan.common.html <script>). 공용(툴팁 4단 · tipShow · 연동 · 용어 버튼 · A/B · ?qa)은 kit/core.js ══ */
+const { intent, place } = HVK; // src/cl/tip.js 그대로(HOVER 표 · 시간 판정 · 위치) — 셸이 kit/tip.js 사본으로 넣는다
 
 /* ── 표기 (03 §5-4) ── */
 const fT = (v) => (Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : (Math.round(v * 10) / 10).toFixed(1)) + "%"; // 목표 비중 30% · 32.5%
@@ -156,9 +8,7 @@ const pp1 = (v) => { const r = Math.round(v * 10) / 10; return (r ? sgn(r) : "")
 const manS = (v) => (Math.round(v / 1e3) === 0 ? "0" : man1(v)); // 부호 금액(만 소수 1자리), 0이면 부호 없는 0
 const manA = (v) => (Math.round(Math.abs(v) / 1e3) === 0 ? "0" : manU(v)); // 부호 없는 금액
 const ymdhm = (s) => `${s.slice(2, 4)}.${s.slice(5, 7)}.${s.slice(8, 10)}${s.length > 10 ? " " + s.slice(11, 16) : ""}`;
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const CK = '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; // 성공 표시(✓ 글자 대신 SVG, 03 §2-1)
-const INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 7.6v.1"/></svg>';
 const NOW_T = "14:05"; // [시안] 저장 시각 예시(기준일 + 고정 시각, 캡처가 매번 같게)
 
 /* ── 묶음(02 §3.2): ?scope= → 화면 목록 → 스마트 기본값(범위 밖이 있는 첫 관리 묶음 → 첫 관리 묶음) ── */
@@ -185,25 +35,10 @@ function scopePills(on, guard) {
 /** 허용 범위(band_rule 5/25): 목표의 25%와 5%p 중 작은 값 */
 const bandOf = (tgt) => Math.min(5, tgt * 0.25);
 
-/* ── 툴팁 4단(03 §4-2) ── */
-const tH = (t, chip) => `<div class="t-h"><span>${t}</span>${chip ? `<span class="t-chip">${chip}</span>` : ""}</div>`;
-const tV = (main, side, cls = "") => `<div class="t-hero"><b class="${cls}">${main}</b>${side ? `<span>${side}</span>` : ""}</div>`;
-const tR = (k, viz, v, cls = "") => `<div class="t-row ${cls}"><span>${k}</span>${viz || "<span></span>"}<span class="n">${v}</span></div>`;
-const tN = (n) => (n ? `<div class="t-n">${n}</div>` : "");
-const tM = (f, color) => `<span class="t-m"><i style="width:${Math.max(2, Math.min(100, f * 100)).toFixed(1)}%;background:${color}"></i></span>`;
 /** 밴드 막대(03 §4-3): 허용 범위 띠 · 목표 눈금 · 지금 ◆(범위 밖) 또는 ● */
 const tBand = (cur, tg, bd) => { const top = Math.max(cur, tg + bd, 1) * 1.25, F = (v) => Math.max(0, Math.min(100, (v / top) * 100)); const o = Math.abs(cur - tg) > bd + 1e-9; return `<span class="t-band"><span class="bg"></span><span class="ok" style="left:${F(tg - bd)}%;width:${F(tg + bd) - F(tg - bd)}%"></span><span class="tg" style="left:${F(tg)}%"></span><span class="cur g" style="left:${F(cur)}%;${o ? "" : "color:var(--tooltip-fg)"}">${o ? "◆" : "●"}</span></span>`; };
 /** 미니 덤벨: 편차 축(0 = 목표), 허용 띠, ● 지금 → ○ 이후 */
 const tDb = (now, after, bd) => { const D = Math.max(Math.abs(now), Math.abs(after), bd) * 1.2 || 1, X = (v) => ((v + D) / (2 * D)) * 100; const a = Math.min(X(now), X(after)), b = Math.max(X(now), X(after)); return `<span class="t-db"><i class="tr"></i><i class="bd" style="left:${X(-bd)}%;width:${X(bd) - X(-bd)}%"></i><i class="t0" style="left:50%"></i><i class="ln" style="left:${a}%;width:${b - a}%"></i><i class="nw" style="left:${X(now)}%"></i><i class="af" style="left:${X(after)}%"></i></span>`; };
-function tipShow(html, anchor, mode, wide) {
-  tipEl.classList.remove("nm", "hov"); tipEl.classList.toggle("w", !!wide);
-  tipEl.innerHTML = html; tipEl.hidden = false;
-  const p = place({ width: tipEl.offsetWidth, height: tipEl.offsetHeight }, anchor, mode);
-  tipEl.style.left = p.left + "px"; tipEl.style.top = p.top + "px";
-}
-let linked = [];
-function link(el, cue) { if (!el) return; el.classList.add("hv-link"); linked.push(el); if (cue) { const c = document.createElement("span"); c.className = "hv-cue"; c.textContent = cue; el.appendChild(c); } }
-function unlinkAll() { linked.forEach((e) => { e.classList.remove("hv-link"); e.querySelectorAll(":scope > .hv-cue").forEach((c) => c.remove()); }); linked = []; }
 
 /**
  * 행 마크 호스트(hover D): 포인터 = intent("mark") 머무름 200ms · 이웃 즉시 · 100ms 유예, 키보드 = 포커스 0ms · ←/→ · Home/End · Esc.
@@ -234,20 +69,12 @@ function markRows(host, o) {
   host.onblur = (e) => { if (e && e.target && e.target !== host) return; api.hide("blur"); };
   return api;
 }
-/** UI 요소 · 용어 툴팁(InfoTip): intent("ui" 300/150 · "term" 450/200), hoverable */
-function uiTip(el, kind, html, mode = "below") {
-  intent(el, kind, {
-    open() { tipShow(html(), el.getBoundingClientRect(), mode); tipEl.classList.add("hov"); tipEl.dataset.hvTip = ""; },
-    close() { tipHide(); delete tipEl.dataset.hvTip; },
-    focus: true,
-  });
-}
 const GLOSS = {
   band: ["허용 범위", "목표 비중에서 벗어나도 되는 폭. 목표의 25%와 5%p 중 작은 값이다(5/25). 벗어나면 범위 밖이다."],
   cash: ["대기 현금", "계좌에 남은 RP · 예수금. 목표 비중 계산에서 빠지고 납입 · 리밸런싱 금액에 쓸 수 있다."],
 };
-function bindInfo(root = document) { root.querySelectorAll(".it[data-gl]").forEach((b) => { if (b.dataset.bound) return; b.dataset.bound = 1; const [t, d] = GLOSS[b.dataset.gl]; uiTip(b, "term", () => tH(t) + `<div class="t-n" style="border:0;margin:0;padding:0">${d}</div>`); }); }
-const info = (k) => `<button type="button" class="it" data-gl="${k}" aria-label="${GLOSS[k][0]} 설명">${INFO}</button>`;
+function bindInfo(root = document) { root.querySelectorAll(".it[data-gl]").forEach((b) => { const [t, d] = GLOSS[b.dataset.gl]; bindTerm(b, t, d); }); } // 용어 버튼 = 클릭 토글팁(06 P-tip)
+const info = (k) => termBtn(GLOSS[k][0], ` data-gl="${k}"`);
 
 /* ── 계산 결과 부품(A-05 납입 · A-06 리밸런싱) ── */
 /** p = 계산 응답(plans[scope][key]), sc = 묶음 상세 → 행 모델 */
@@ -410,29 +237,9 @@ function confirmLeave() {
   });
 }
 
-/* ── [시안] 비교 토글: URL 키 하나에 A/B. 바꾸면 그 키로 다시 연다 ── */
-function abPanel(defs) {
-  if (Q.has("qa") || Q.has("shot") || !defs.length) return;
-  const el = document.createElement("div"); el.className = "abx"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "시안 비교");
-  el.innerHTML = `<b>시안 비교 · 결정 대기</b>` + defs.map(([k, label, opts]) => `<div class="row"><span>${label}</span><div class="pills sm" role="group" aria-label="${label}">${opts.map(([v, t]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${(Q.get(k) || opts[0][0]) === v}">${t}</button>`).join("")}</div></div>`).join("");
-  el.onclick = (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; const u = new URL(location.href); u.searchParams.set(b.dataset.k, b.dataset.v); u.searchParams.set("scope", SCOPE); location.href = u; };
-  document.body.appendChild(el);
-}
-
-/* ── 공용 상태 블록 ── */
-function errBlock(card, what, rid) {
-  card.classList.add("is-err");
-  const e = document.createElement("div"); e.className = "err"; e.setAttribute("role", "alert");
-  e.innerHTML = `<b>${what} 불러오기 실패</b><span class="n">서버 응답 503 · 요청 ID req_${rid}</span><button type="button" class="btn-g">다시 시도</button>`;
-  e.querySelector("button").onclick = () => { card.classList.remove("is-err"); e.remove(); };
-  card.appendChild(e);
-}
-function loadingShell() {
-  $("#grid").classList.add("is-loading");
-  $("#asof").innerHTML = '<span class="skel" style="width:64px"></span>';
-  $("#fl").innerHTML = '<span class="skel" style="width:72px"></span>';
-  $("#fc").innerHTML = ""; $("#agg").innerHTML = '<span class="skel" style="width:96px"></span>';
-}
+/* ── 공용 상태 블록 = core cardErr · shellLoading ── */
+const errBlock = cardErr;
+function loadingShell() { $("#grid").classList.add("is-loading"); shellLoading(); }
 
 /* ── 셸 시작(성과 시안과 같은 순서) ── */
 function bootShell() {
@@ -449,30 +256,10 @@ function afterBoot() {
   if (Q.get("focus")) { const h = $("#" + Q.get("focus")); if (h) { h.focus({ preventScroll: true }); if (tipEl.hidden && h.onfocus) h.onfocus(); for (let i = 1; i < (+Q.get("k") || 1); i++) h.onkeydown({ key: "ArrowRight", preventDefault() {} }); } }
 }
 
-/* ── 자기 검증(?qa) — 성과 시안의 공통 항목 + 계획 부품(결과 · 트랙) ── */
+/* ── 자기 검증(?qa) = core qaCore + 계획 부품(결과 · 트랙 · 결과 카드 높이) ── */
 function runQA(extra) {
-  const out = [], Rc = (e) => e.getBoundingClientRect();
-  const inside = (a, b, t = 0.5) => a.left >= b.left - t && a.right <= b.right + t && a.top >= b.top - t && a.bottom <= b.bottom + t;
-  const over = (a, b) => !(a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5);
-  out.push(`viewport ${innerWidth}x${innerHeight} rail=${app.classList.contains("rail")} theme=${html.dataset.theme} sign=${html.dataset.sign} state=${ST || "-"} scope=${SCOPE} docW=${document.documentElement.scrollWidth} docH=${document.documentElement.scrollHeight}`);
-  out.push(`main inner=${Math.round($(".grid").clientWidth)} gap=${getComputedStyle($(".grid")).columnGap}`);
+  const q = qaCore({ cards: ".card, .sc-card, .free", head: `scope=${SCOPE}` }), out = q.out, Rc = qaRect, inside = qaInside, over = qaOver;
   let bad = 0;
-  if (document.documentElement.scrollWidth > innerWidth) { bad++; out.push("FAIL 가로 넘침"); }
-  document.querySelectorAll(".card, .sc-card, .free").forEach((c) => {
-    if (c.hidden || c.closest("[hidden]")) return;
-    const r = Rc(c), cls = [...c.classList].filter((x) => /^c\d/.test(x)).join("");
-    out.push(`card ${c.getAttribute("aria-labelledby") || c.id || c.getAttribute("aria-label") || c.className} ${cls} x=${Math.round(r.left)} y=${Math.round(r.top + scrollY)} w=${Math.round(r.width)} h=${Math.round(r.height)}`);
-    if (c.scrollHeight > c.clientHeight + 1) { bad++; out.push(`  FAIL 세로 넘침 ${c.scrollHeight}>${c.clientHeight}`); }
-    c.querySelectorAll("*").forEach((e) => {
-      if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return;
-      if (e.closest(".sr") || e.closest("[hidden]") || e.closest(".hv-cue")) return;
-      const er = Rc(e); if (!er.width) return;
-      if (!inside(er, r)) { bad++; out.push(`  FAIL 카드 밖 '${e.textContent.trim().slice(0, 20)}'`); }
-      const cs = getComputedStyle(e);
-      if (e.scrollWidth > e.clientWidth + 1 && cs.whiteSpace === "nowrap" && cs.overflow === "visible" && cs.display !== "inline") { bad++; out.push(`  FAIL 글자 넘침 '${e.textContent.trim().slice(0, 20)}' ${e.scrollWidth}>${e.clientWidth}`); }
-      else if (cs.textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth + 1) out.push(`  note 말줄임 '${e.textContent.trim().slice(0, 24)}'`);
-    });
-  });
   // 결과 부품: 금액 라벨이 금액 칸 안 · 덤벨 표식이 편차 칸 안 · 축 글자끼리 안 겹침
   document.querySelectorAll(".rs-r").forEach((row) => {
     const a = Rc(row.querySelector(".rs-a")), d = Rc(row.querySelector(".rs-d"));
@@ -485,17 +272,10 @@ function runQA(extra) {
   // 결과 카드 높이 식 A: 고정 높이 = 내용 높이(스켈레톤 = 최종 높이, 02 §2.8)
   const rc = $("#resCard");
   if (rc && typeof HA !== "undefined" && HA && $("#rsT") && !rc.classList.contains("grown")) { const fixed = rc.getBoundingClientRect().height; rc.style.height = "auto"; rc.style.alignSelf = "start"; const nat = rc.getBoundingClientRect().height; rc.style.height = fixed + "px"; rc.style.alignSelf = ""; out.push(`result height A fixed=${Math.round(fixed)} natural=${Math.round(nat)} n=${S().cats.length}`); if (Math.abs(fixed - nat) > 1) { bad++; out.push("FAIL 결과 높이 식 ≠ 내용 높이"); } }
-  if (extra) bad += extra(out, { Rc, inside, over });
+  q.add(bad);
+  if (extra) q.add(extra(out, { Rc, inside, over }));
   // 대비 표본(렌더 computed color, 카드 면 대비)
-  const rgb = (c) => c.match(/[\d.]+/g).map(Number).slice(0, 4);
-  const lum = (c) => { const [r, g, b2] = rgb(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b2; };
-  const cr = (a, b2) => { const [x, y] = [lum(a), lum(b2)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  const bg = getComputedStyle($(".card") || document.body).backgroundColor;
   const samp = [["보조 글자", ".ch .sub", "color", 4.5], ["범위 밖 글자", ".warn-t", "color", 4.5], ["금액 라벨", ".rs-a .lb", "color", 4.5], ["매수 막대", ".rs-a .bar.b", "backgroundColor", 3], ["매도 막대", ".rs-a .bar.s", "backgroundColor", 3], ["0축", ".rs-a .z", "backgroundColor", 3], ["목표선", ".rs-d .t0", "backgroundColor", 3], ["지금 ●", ".rs-d .nw:not(.o)", "backgroundColor", 3], ["이후 ○", ".rs-d .af", "borderTopColor", 3], ["트랙 목표 눈금", ".tk .tg", "backgroundColor", 3], ["트랙 지금 ●", ".tk .now", "backgroundColor", 3], ["트랙 ◆", ".tk .out", "color", 3], ["축 글자", ".tkax", "color", 4.5], ["표 머리", ".tbl th", "color", 4.5]];
-  const cs = samp.map(([k, sel, prop, min]) => { const e = document.querySelector(sel); if (!e) return `${k} -`; const v = cr(getComputedStyle(e)[prop], bg); if (v < min) out.push(`note 대비 미달 ${k} ${v.toFixed(2)}`); return `${k} ${v.toFixed(2)}`; });
-  out.push("contrast: " + cs.join(" · "));
-  out.push(`RESULT fail=${bad}`);
-  const pre = document.createElement("pre"); pre.className = "qa-out"; pre.id = "qa"; pre.textContent = out.join("\n");
-  document.body.appendChild(pre);
+  q.contrast(samp);
+  q.emit();
 }
-</script>

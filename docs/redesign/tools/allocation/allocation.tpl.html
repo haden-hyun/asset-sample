@@ -8,13 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<!-- 빌드: node docs/redesign/tools/build-allocation.mjs (셸 = home/home.tpl.html 표식 구간, 토큰 = allocation/tokens.css, 공용 = allocation/plan.common.html, 본문 = 이 파일 → docs/redesign/assets/allocation.html).
+<!-- 빌드: node docs/redesign/tools/build-allocation.mjs (tools/kit 조립: 셸 = home 원본 표식 구간, 토큰 = src/styles/tokens.css, hover = kit/tip.js(src/cl/tip.js 사본), 공용 = kit/core + kit/plan, 본문 = 이 파일 → docs/redesign/assets/allocation.html).
      규격: docs/redesign/13-allocation.md. URL 옵션: ?theme=system|light|dark · ?sign=global · ?rail · ?scope=ISA|BROKERAGE|PENSION_SAVINGS|RETIREMENT|CRYPTO · ?focus=tkl|ool&k=n · ?qa
      ?state= loading · error · empty · unmapped -->
 <style>
 /*__CSS_SHELL__*/
 /*__CSS_TIP__*/
-/*__CSS_PLAN__*/
+/*__CSS_KIT__*/
 /* ── 목표 대비 본문 (13-allocation.md §2 · §3) ── */
 /* 1.1 관리 묶음 카드 5장: 외곽 카드 없음, 카드 1장 h88, 가로 간격 16 */
 .scs{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
@@ -102,7 +102,7 @@
 <script>
 const DATA = /*__DATA__*/null;
 /*__JS_SHELL__*/
-/*__JS_PLAN__*/
+/*__JS_KIT__*/
 /* ══ 목표 대비 본문 ══ */
 if (ST === "unmapped") { DATA.sc[SCOPE].unm = 1234567; } // [시안] 미분류 종목 주석(A-11) 확인용
 const ev = (s) => s.total + s.cash; // 묶음 평가 = 비중 분모 + 대기 현금(현행 Status ev 와 같다)

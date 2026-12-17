@@ -85,7 +85,7 @@ y:439 └───────────────────────�
 | ① | 규칙 이름 + 칩 판정(`정상`) |
 | ② | `25%` + 옆 `/ ≥40%` |
 | ③ | `경고 기준 대비` 미니 띠(높이 10, 같은 3띠 + 현재 막대 + 경고선) + `63%` · `경고까지 15%p 남음`(넘었으면 `…넘음`) · `주의 기준 ≥30%` |
-| ④ | 이유 한 줄. 값이 없으면 `값을 계산할 원천이 없어 판정하지 않는다.` |
+| ④ | `누르면 이유를 펼친다.`(hover E S14: 이유 한 줄은 펼친 행에만 — 클릭 결과를 hover에 미리 그리지 않는다). 값이 없으면 `값을 계산할 원천이 없어 판정하지 않는다.` |
 | 연동 | 같은 화면에 계보로 이어지는 카드가 없다. 홈 H-02 점검 띠의 쏠림 항목 → 이 화면 이동은 링크로만 이어진다(03 §4-6 표의 'H-02 해당 항목'은 화면을 넘는 연동이라 이 화면에서는 그리지 않는다) |
 | 키보드(G2) | 표 본문 `tbody` 하나가 호스트(`tabindex=0`). 포커스 = 첫 행 툴팁, ↑/↓ · ←/→ 이동, Home/End, Esc 닫기. Enter · Space는 규칙 이름 버튼이 펼침 |
 | 낭독(G3) | `aria-live`: `최대 계좌, 정상, 현재 25%, 경고 기준 ≥40%, 경고 기준 대비 63%`. 막대는 `aria-hidden`, 같은 칸에 `sr-only` `경고 기준 대비 63%`. 표 `caption` |
@@ -118,11 +118,11 @@ y:439 └───────────────────────�
 | `assets/concentration.html` | 빌드 결과(손 편집 금지) |
 | `tools/concentration/conc.tpl.html` | 본문 마크업 · CSS · 그리기 · hover · 상태 · `?qa` |
 | `tools/build-concentration.mjs` | 빌드. 자기 검사: 규칙 6 · 판정 개수 = `counts` · 판정이 기준과 맞음(≥ / ≤) |
-| `tools/kit-s2/`(4화면 공용) | `build.mjs`(셸 = 홈 원본 표식 구간, 토큰 = `src/styles/tokens.css`, `src/cl/tip.js` → `HVS`, 화면 CSS 색 하드코딩 검사), `runtime.js`(툴팁 4단 · 마크 · UI 등록 · 카드 상태 · `?qa` 공통 · A/B 토글), `kit.css`(KPI 118 · 띠 40 · 한 줄 막대 48 · 표 · 모달) |
+| `tools/kit/`(시안 공용) | 공용 키트 `tools/kit/`(조립 `kit.mjs` · hover `tip.js` = `src/cl/tip.js` 사본 · 공용 `core` · 화면 묶음 `s2`, 토큰은 `src/styles/tokens.css` 그대로 — tools/README). `s2.js` · `s2.css` = KPI 118 · 띠 40 · 한 줄 막대 48 · 표 · 모달 · `qaRun` |
 
 빌드: `node docs/redesign/tools/build-concentration.mjs`. URL: `?theme=` · `?sign=global` · `?rail` · `?open=<규칙 id>` · `?tip=rows:<n>`(키보드와 같은 자리에 툴팁) · `?qa` · `?state=`.
 
-hover 판정은 셸의 `HV`(홈 원본, `src/cl/tip.js`와 같은 HOVER 표) 하나를 쓴다. 셸에 없으면 `HVS.intent`(tip.js 그대로). 위치는 `tip.js place()`.
+hover 판정 · 위치는 `src/cl/tip.js` 하나(`kit/tip.js` 사본 → `HVK.intent` · `HVK.place`). 행 툴팁 ④는 이유 한 줄 대신 `누르면 이유를 펼친다.`(hover E S14 — 이유는 펼친 행에만, 06 §2.1).
 
 | 검사 | 결과 (2026-12-16, Chromium headless) |
 |---|---|

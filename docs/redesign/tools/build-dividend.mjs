@@ -1,7 +1,7 @@
-// 배당 시안 빌드 — 셸은 홈 원본, 토큰은 src/styles/tokens.css, hover 시간은 src/cl/tip.js(kit-s2/build.mjs).
+// 배당 시안 빌드 — 셸은 홈 원본, 토큰은 src/styles/tokens.css, hover 시간 · 위치는 src/cl/tip.js 사본, 조립 · 공용은 tools/kit(kit.mjs · core · s2).
 // 본문 dividend/div.tpl.html + /dividends · /dividends/matrix 픽스처(묶음 4 × 세전/세후, 내역 12개월/올해) → docs/redesign/assets/dividend.html
 // 실행(어느 폴더에서든): node docs/redesign/tools/build-dividend.mjs
-import { build, fx, outScopes } from "./kit-s2/build.mjs";
+import { build, fx, outScopes } from "./kit/kit.mjs";
 
 const SC = ["all", "ISA", "BROKERAGE", "PENSION_SAVINGS"]; // 퇴직연금은 eligible=false 라 헤더에서 빠진다(02 §2.5)
 const TAX = ["pre", "post"];
@@ -32,10 +32,9 @@ for (const s of SC) for (const t of TAX) {
   if (s === "all") d.monthly.forEach((x) => { const by = Object.values(x.by).reduce((a, v) => a + v, 0); if (x.k === "received" && !eq(by, x.t)) throw new Error(`묶음 쌓기 합 ≠ 월 합 ${x.m}`); });
 }
 const DATA = { asOf: health.as_of, loadedAt: health.loaded_at, outScopes: outScopes(), D, MX, divSrc: health.sources?.dividend || null };
-const r = build({
-  screen: "dividend", tpl: "dividend/div.tpl.html", crumb: "포트폴리오", title: "배당", nav: "div",
+const r = build({ out: "dividend.html", layer: "s2", hsub: true, stateOk: "SHELL_OK", tpl: "dividend/div.tpl.html", crumb: "포트폴리오", title: "배당", nav: "div",
   hr: '<div class="pills" role="group" aria-label="묶음" id="scopeP"></div><div class="pills" role="group" aria-label="세금 기준" id="taxP"></div>',
   data: DATA,
 });
 const a = D["all.pre"];
-console.log("dividend.html ok", { recv: a.cards.received_ttm_krw, exp: a.cards.expected_annual_krw, products: a.products.length, mxRows: MX["all.pre.ttm"].rows.length, kb: Math.round(r.bytes / 1024) });
+console.log("dividend.html ok", { recv: a.cards.received_ttm_krw, exp: a.cards.expected_annual_krw, products: a.products.length, mxRows: MX["all.pre.ttm"].rows.length, kb: r.kb });

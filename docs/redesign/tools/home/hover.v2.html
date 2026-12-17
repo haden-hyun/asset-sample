@@ -1,6 +1,7 @@
 <!-- 홈 v2 hover — 11-hover.md 제안안을 본체에 통합(토글 없음). build-home.mjs 가 home.tpl.html 의 __HOVER__ 자리표시에 넣는다.
      기반: hover.inject.html(프로토타입). 원칙 5개: 4단 위계 · 미니 시각 · 시계열 스크럽 · 연동 하이라이트 · 시간 규칙(03 §4-5 D안)·Esc·키보드.
-     시간 판정은 셸의 HV(home.tpl.html, 앱 tip.js intent 와 같은 값) 하나: 데이터 마크 0.2px/ms · 200ms(warm 300), 스크럽 80ms(상자 없음), UI 300/150, 연동 · 흐림 250ms 뒤 -->
+     시간 판정은 셸의 HV 하나(= src/cl/tip.js intent, tools/kit/tip.js 사본): 데이터 마크 0.2px/ms · 200ms(warm 300), 스크럽 80ms(상자 없음) + 클릭 고정, UI 300/150, 연동 · 흐림 250ms 뒤.
+     hover E(03 §4 · 06 P-tip): 용어 ? = 클릭 토글팁(셸 toggleTip), 시계열 = hover 스크럽 + 클릭 고정('고정' 칩), hover 미리보기 안에 링크 · 버튼 없음, H-02 요약줄 카드 없음 -->
 <style>
 /* 툴팁 v2: 같은 --tooltip-* 한 벌. 머리(무엇·맥락 칩) → 핵심 값 → 맥락 비교(미니 시각) → 주석 */
 .tip.v2{min-width:208px;max-width:300px;padding:10px 12px 11px}
@@ -50,7 +51,13 @@
 .v2 .t-band .cur{position:absolute;top:-3px;font-size:11px;line-height:14px;margin-left:-5px;color:var(--st-warn)}
 .v2 .t-grp{font-size:11px;font-weight:600;color:var(--tooltip-label);margin:6px 0 1px}
 .v2 .t-act{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid var(--tooltip-line);font-size:12px}
-.v2 .t-act a{color:var(--accent);font-weight:600;text-decoration:none}
+/* 용어 토글팁(06 P-tip): 폭 290, 높이 = 내용(≤ 6행), 누를 수 있다(바깥 누름으로 닫힘). 셸 toggleTip 이 연다 */
+.tip.ptip{width:290px;max-width:290px;pointer-events:auto;z-index:52}
+.ptip .t-h{white-space:normal}
+.ptip .t-n{border:0;margin:0;padding:0}
+.it[aria-expanded="true"]{color:var(--accent)}
+/* 시계열 고정(03 §4-5): 읽기 줄 · 범례 날짜 뒤 '고정' 칩 */
+.pin-chip{display:inline-flex;align-items:center;height:18px;padding:0 7px;margin-left:6px;border:1px solid var(--accent);border-radius:9px;color:var(--accent);font:600 11px/1 var(--f-ui);vertical-align:1px;white-space:nowrap}
 /* 연동 하이라이트 */
 .hv-link{outline:2px solid var(--link-ring);outline-offset:2px}
 .hv-cue{position:absolute;top:-10px;right:16px;z-index:5;height:20px;line-height:20px;padding:0 8px;border-radius:10px;background:var(--link-ring);color:var(--on-link-ring);font-size:11px;font-weight:600;pointer-events:none;white-space:nowrap}
@@ -60,7 +67,7 @@
 .tm-c{transition:opacity .12s}
 .tm-c.hv-dim{opacity:.38}
 .tile.hv-on{border-color:var(--link-ring)!important}
-.chip.hv-on,.nav.hv-on{outline:2px solid var(--link-ring);outline-offset:1px}
+.chip.hv-on,.nav.hv-on,.nav.hv-keep{outline:2px solid var(--link-ring);outline-offset:1px}
 .trows li.hv-dim,.gl.hv-dim{opacity:.45;transition:opacity .12s}
 /* 스크럽: 자산 추이 범례 = 읽기 값 */
 .lg.hv-ro{gap:14px;white-space:nowrap}
@@ -125,7 +132,7 @@ function keyNav2(host, n, go, clear) {
 }
 /** UI 요소 hover = HV ui: 300ms · 150ms 유예 · 툴팁 위로 이동 가능(#tip.hov) · 같은 무리(group) 이웃 즉시 · 포커스는 즉시. off = 닫을 때 더 할 일 */
 function uiHover(el, open, group, off) {
-  const go = () => { tipEl.classList.add("hov"); unlink(); open(); };
+  const go = () => { tipEl.classList.add("hov"); unlink(); open(); tipEl.dataset.hvTip = ""; }; // data-hv-tip = 툴팁 위로 옮겨도 닫지 않는다(tip.js)
   const shut = () => { tipHide(); tipEl.classList.remove("hov"); unlink(); off && off(); };
   HV.reg(el, "ui", { group: group || el, open: go, close: shut });
   el.addEventListener("focus", () => { if (el.matches(":focus-visible")) go(); });
@@ -156,7 +163,7 @@ function patchTreemap() {
       + hero(`${tri(c.k)} ${man1(c.k)}원`, pct(c.p, 1), dir(c.k))
       + row("포트폴리오 비중", meter(c.wp / maxW, "var(--series-deposit)"), `${c.wp.toFixed(1)}% · ${manU(c.e)}`) // 평가액 보존(06 R1)
       + row("영향 순위", "", `${rk}위 / ${rows.length}`)
-      + note(`넓이는 손익 금액, 색은 등락률이다.${c.s ? ` ${md(c.s)} 편입.` : ""} <kbd>Enter</kbd> 종목 상세`);
+      + note(`넓이는 손익 금액, 색은 등락률이다.${c.s ? ` ${md(c.s)} 편입.` : ""} 클릭 · <kbd>Enter</kbd> 종목 상세`);
   };
   const hl = (i) => els.forEach((x, k) => x.classList.toggle("hl", k === i));
   const dim = (i) => { els.forEach((x, k) => x.classList.toggle("hv-dim", k !== i)); unlink(); linkZbRow(0, "이 종목 몫이 들어간 요인"); };
@@ -233,7 +240,7 @@ function patchTrend() {
   const lg = host.querySelector(".lg"); lg.classList.add("hv-ro");
   const ro = (i, scrub) => {
     const p = pts[i], g = p[1] - p[2], d0 = p[1] - pts[0][1];
-    lg.innerHTML = `<span class="ro-d">${scrub ? p[0].slice(2).replace(/-/g, ".") + " 주" : "최근 " + md(p[0])}</span><span><i></i>평가금 <b>${mF(p[1], false)}</b></span><span><i class="dep"></i>넣은 원금 <b>${mF(p[2], false)}</b></span><span>손익 <b class="${dir(g)}">${tri(g)} ${mF(g)}</b></span>${scrub ? `<span>${trendPeriod === "1y" ? "구간 시작" : "처음"} 대비 <b>${mF(d0)}</b></span>` : ""}`;
+    lg.innerHTML = `<span class="ro-d">${scrub ? p[0].slice(2).replace(/-/g, ".") + " 주" : "최근 " + md(p[0])}${pinChip(scrub)}</span><span><i></i>평가금 <b>${mF(p[1], false)}</b></span><span><i class="dep"></i>넣은 원금 <b>${mF(p[2], false)}</b></span><span>손익 <b class="${dir(g)}">${tri(g)} ${mF(g)}</b></span>${scrub ? `<span>${trendPeriod === "1y" ? "구간 시작" : "처음"} 대비 <b>${mF(d0)}</b></span>` : ""}`;
   };
   const g = svg("g", { visibility: "hidden", "pointer-events": "none" }, s);
   const vl = svg("line", { y1: T, y2: H - B, stroke: "var(--ink)", "stroke-width": 1, "stroke-dasharray": "3 3" }, g);
@@ -243,7 +250,7 @@ function patchTrend() {
   const pill = (anchor) => { const p = svg("g", { class: "hv-pill" }, g); return { p, r: svg("rect", { rx: 4, height: 18 }, p), t: svg("text", { "text-anchor": anchor }, p) }; };
   const px = pill("middle"), py = pill("end");
   const put = (o, x, y, txt) => { o.t.textContent = txt; o.t.setAttribute("x", x); o.t.setAttribute("y", y + 12.5); const w = o.t.getComputedTextLength() + 12, ax = o.t.getAttribute("text-anchor"); o.r.setAttribute("width", w); o.r.setAttribute("x", ax === "middle" ? x - w / 2 : x - w + 6); o.r.setAttribute("y", y); };
-  const draw = (i) => {
+  const draw = (i, how) => {
     const p = pts[i], x = X(i);
     g.setAttribute("visibility", "visible");
     vl.setAttribute("x1", x); vl.setAttribute("x2", x);
@@ -251,13 +258,13 @@ function patchTrend() {
     dDep.setAttribute("cx", x); dDep.setAttribute("cy", Y(p[2])); dVal.setAttribute("cx", x); dVal.setAttribute("cy", Y(p[1]));
     put(px, Math.max(30, Math.min(W - R - 30, x)), H - B + 1, p[0].slice(2).replace(/-/g, "."));
     put(py, W + 2, Y(p[1]) - 9, mF(p[1], false));
-    ro(i, true);
+    ro(i, how || true);
   };
   const clear = () => { g.setAttribute("visibility", "hidden"); ro(pts.length - 1, false); };
   s.onmousemove = s.onmouseleave = null;
-  // 틀 D 스크럽(상자 없음): 0.5px/ms 이하 80ms 뒤 시작, 열린 뒤 끊김 없이 따라감, 떠나면 즉시 최근 값
-  HV.reg(s, "scrub", { group: host, at: (x) => Math.max(0, Math.min(pts.length - 1, Math.round(((x - host.getBoundingClientRect().left - L) / (W - L - R)) * (pts.length - 1)))),
-    open: (i) => { draw(i); tipHide(); }, close: clear });
+  // 틀 D 스크럽(상자 없음): 0.5px/ms 이하 80ms 뒤 시작, 열린 뒤 끊김 없이 따라감, 떠나면 즉시 최근 값. 클릭 = 그 주 고정(범례 '고정' 칩, U-4 A)
+  HV.reg(s, "scrub", { group: host, clickPin: true, at: (x) => Math.max(0, Math.min(pts.length - 1, Math.round(((x - host.getBoundingClientRect().left - L) / (W - L - R)) * (pts.length - 1)))),
+    open: (i, how) => { draw(i, how); tipHide(); }, close: clear });
   keyNav2(host, pts.length, (i) => { draw(i); const p = pts[i]; live.textContent = `${p[0].slice(2).replace(/-/g, ".")} 주 · 평가금 ${won(p[1])}원 · 넣은 원금 ${won(p[2])}원 · 손익 ${wonS(p[1] - p[2])}`; }, clear);
   clear();
 }
@@ -298,6 +305,7 @@ function patchMarket() {
 const NOTE0 = "가격지수 · 현지 통화 기준";
 function patchCmp() {
   const host = $("#cmp"), s = host.querySelector("svg"); if (!s) return;
+  let api = null;
   const W = host.clientWidth - 16, H = 152, L = 30, R = CMP_R, T = 10, B = 18;
   const idx = DATA.idx.map((m) => ({ key: m.key, name: m.name.replace(" 종합", ""), raw: m.s, s: m.s.map((p) => [p[0], (p[1] / m.s[0][1] - 1) * 100]) }));
   const mine = DATA.mine, days = mine.map((p) => p[0]);
@@ -321,7 +329,7 @@ function patchCmp() {
       + rs.map((r) => { const w = (Math.abs(r.v) / mx) * 50; return row(`${swatch(r)}${r.name}`, `<span class="t-dv"><i style="left:${r.v >= 0 ? 50 : 50 - w}%;width:${Math.max(1, w)}%;background:${r.key === "mine" ? "var(--line-mine)" : `var(--bar-${r.v >= 0 ? "rise" : "fall"})`}"></i></span>`, `<span class="${dir(r.v)}">${pct(r.v, r.key === "mine" ? 2 : 1)}</span>`, r.key === "mine" ? "me" : ""); }).join("")
       + note("지수는 가격지수·현지 통화 기준이고, 해외는 하루 늦은 현지 종가다."); };
   // (a) 리드아웃: 오른쪽 라벨 칸(R) 5행 = 그 날짜 순위. 선 견본 + 이름 + %(손익색). 행 간격 24
-  const readout = (i) => {
+  const readout = (i, how) => {
     const { d, rs, me } = ranked(i), x0 = W - R + 8;
     rog.innerHTML = "";
     s.querySelectorAll(".cmp-lab").forEach((t) => t.setAttribute("visibility", "hidden"));
@@ -332,7 +340,7 @@ function patchCmp() {
       const v = svg("text", { x: W, y: y + 4, "text-anchor": "end", class: "ro-v", fill: `var(--${r.v > 0 ? "rise" : r.v < 0 ? "fall" : "muted"})` }, gg); v.textContent = pct(r.v, 2);
     });
     note0.classList.add("ro");
-    note0.innerHTML = `${d.slice(2).replace(/-/g, ".")} · 기간 시작 대비 · 내 투자 <span class="n">${me}위</span> / ${rs.length}`;
+    note0.innerHTML = `${d.slice(2).replace(/-/g, ".")} · 기간 시작 대비 · 내 투자 <span class="n">${me}위</span> / ${rs.length}${pinChip(how)}`;
   };
   const restore = () => { rog.innerHTML = ""; s.querySelectorAll(".cmp-lab").forEach((t) => t.removeAttribute("visibility")); note0.classList.remove("ro"); note0.textContent = NOTE0; };
   const placePanel = (i, cx) => {
@@ -341,17 +349,17 @@ function patchCmp() {
     if (CMP_MODE === "b") { tipEl.style.left = clampX(hr.left + 16) + "px"; tipEl.style.top = clampY(hr.bottom - t.height) + "px"; }
     else { const leftSide = cx > hr.left + hr.width / 2; tipEl.style.left = clampX(leftSide ? hr.left + 16 : hr.right - t.width) + "px"; tipEl.style.top = clampY(hr.top) + "px"; }
   };
-  const draw = (i, cx) => {
+  const draw = (i, cx, how) => {
     const d = days[i]; g.setAttribute("visibility", "visible"); vl.setAttribute("x1", X(d)); vl.setAttribute("x2", X(d));
     [...idx, { s: mine }].forEach((m, k) => { const p = valAt(m.s, d); dots[k].setAttribute("visibility", p ? "visible" : "hidden"); if (p) { dots[k].setAttribute("cx", X(d)); dots[k].setAttribute("cy", Y(p[1])); } });
-    if (CMP_MODE === "a") { tipHide(); readout(i); } else placePanel(i, cx ?? host.getBoundingClientRect().left + X(d));
+    if (CMP_MODE === "a") { tipHide(); readout(i, how); } else placePanel(i, cx ?? host.getBoundingClientRect().left + X(d));
   };
   const clear = () => { g.setAttribute("visibility", "hidden"); restore(); tipHide(); };
-  cmpGuard = (e) => { if (g.getAttribute("visibility") !== "visible" || document.activeElement === host) return; const r = s.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) clear(); };
+  cmpGuard = (e) => { if (g.getAttribute("visibility") !== "visible" || document.activeElement === host || api?.isPinned()) return; const r = s.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) clear(); };
   s.onpointerleave = s.onmousemove = s.onmouseleave = null;
   const near = (cx) => { const rx = cx - host.getBoundingClientRect().left - 16, f = Math.max(0, Math.min(1, (rx - L) / (W - L - R))); let i = 0, best = 9; days.forEach((d, k) => { const gg = Math.abs(fx01(d) - f); if (gg < best) { best = gg; i = k; } }); return i; };
-  // 카드 안 리드아웃 스크럽(03 §4-4): 0.5px/ms 이하 80ms 뒤 시작, 떠 있는 상자 없음, 떠나면 끝 라벨
-  HV.reg(s, "scrub", { group: host, at: (x) => near(x), open: (i, how, pt) => draw(i, pt.x), close: clear });
+  // 카드 안 리드아웃 스크럽(03 §4-4): 0.5px/ms 이하 80ms 뒤 시작, 떠 있는 상자 없음, 떠나면 끝 라벨. 클릭 = 그 날짜 고정(주석 끝 '고정' 칩, U-4 A)
+  api = HV.reg(s, "scrub", { group: host, clickPin: true, at: (x) => near(x), open: (i, how, pt) => draw(i, pt.x, how), close: clear });
   keyNav2(host, days.length, (i) => { draw(i); const { rs, me } = ranked(i); live.textContent = `${md(days[i])} · 내 투자 ${pct(mine[i][1])} · ${me}위 / ${rs.length} · ${rs.map((r) => `${r.name} ${pct(r.v, 2)}`).join(" · ")}`; }, clear);
 }
 
@@ -413,7 +421,7 @@ function patchSummary() {
   const t = DATA.trades, top = t.rows.filter((r) => r.side === "buy").sort((a, b) => b.a - a.a).slice(0, 5), lis = [...document.querySelectorAll("#trR li")];
   const hT = (i) => { const r = top[i]; return head(r.n, `매수 ${i + 1}위`) + hero(`${(r.a / 1e4).toFixed(1)}만원`, "")
     + row("매수 총액 중", meter(r.a / t.buy, "var(--trade-buy)"), `${Math.round((r.a / t.buy) * 100)}%`)
-    + row("수량 · 횟수", "", `${nf.format(r.q)} · ${r.cnt}회`) + row("마지막 매수", "", md(r.d)); };
+    + row("수량 · 횟수", "", `${nf.format(r.q)} · ${r.cnt}회`) + row("마지막 매수", "", md(r.d)) + note("클릭 · <kbd>Enter</kbd> 종목 상세"); };
   const onT = (i) => lis.forEach((l, k) => { l.classList.toggle("hv-dim", k !== i); l.classList.toggle("hl", k === i); });
   const clT = () => { lis.forEach((l) => l.classList.remove("hv-dim", "hl")); tipHide(); };
   lis.forEach((l) => { l.onmousemove = l.onmouseleave = null; });
@@ -437,7 +445,7 @@ function patchSummary() {
     return head(x.l, "2026년") + hero(`실적 ${x.pct}%`, `진행 눈금 ${x.pace}%`)
       + row("눈금과 차", meter(Math.min(1, Math.abs(gap) / 100), gap >= 0 ? "var(--series-primary)" : "var(--st-warn)"), pp1(gap))
       + row("남은 금액", "", manU(left) + "원") + row("월 필요액", "", left ? `${manU(left / 2)}원 × 2개월` : "—")
-      + (x.ok ? note("진행 눈금보다 앞선다.") : `<div class="t-act"><span style="color:var(--tooltip-label)">진행 눈금 미달</span><a href="#">납입 계획 ›</a></div>`); };
+      + note(x.ok ? "진행 눈금보다 앞선다." : "진행 눈금보다 뒤처진다."); }; // 툴팁에 링크 없음 — 행동은 머리 링크 '납입 ›'(06 §2.1)
   const onG = (i) => { gls.forEach((l, k) => { l.classList.toggle("hv-dim", k !== i); l.classList.toggle("hl", k === i); }); unlink(); if (DATA.checks.some((c) => c.g === "part" && c.t === gs[i].l)) link($("#chk"), "점검 띠의 같은 항목"); };
   const clG = () => { gls.forEach((l) => l.classList.remove("hv-dim", "hl")); unlink(); tipHide(); };
   gls.forEach((l) => { l.onmousemove = l.onmouseleave = null; });
@@ -447,15 +455,15 @@ function patchSummary() {
   keyNav2($("#gl"), gs.length, (i) => { onG(i); tipBeside(hG(i), gls[i].getBoundingClientRect()); live.textContent = `${gs[i].l} ${gs[i].pct}%, 진행 눈금 ${gs[i].pace}%`; }, clG);
 }
 
-/* ── H-02 펼친 행: C 밴드 막대(데이터 행이라 0ms) ── */
+/* ── H-02 펼친 행: C 밴드 막대(머무름 200ms). ④ 키 힌트만 — 행동은 행의 버튼(링크 없음, 06 §2.1) ── */
 function patchChkRows() {
   const lis = [...document.querySelectorAll("#chkL li")];
-  const html = (x) => { const p = parseChk(x); return p ? head(x.t, "범위 밖") + hero(`${p.cur}%`, pp1(p.off)) + row("허용 범위", band(p.cur, p.tg, p.bd), `목표 ${p.tg}±${p.bd}`) + `<div class="t-act"><span></span><a href="#">${x.go} ›</a></div>` : head(x.t, "남은 납입") + hero(x.m.split(" · ")[0], "") + row("월 필요액", "", (x.m.split(" · ")[1] || "").replace(/^월 /, "")) + `<div class="t-act"><span></span><a href="#">${x.go} ›</a></div>`; };
+  const html = (x) => { const p = parseChk(x); return p ? head(x.t, "범위 밖") + hero(`${p.cur}%`, pp1(p.off)) + row("허용 범위", band(p.cur, p.tg, p.bd), `목표 ${p.tg}±${p.bd}`) + note(`<kbd>Enter</kbd> ${x.go}`) : head(x.t, "남은 납입") + hero(x.m.split(" · ")[0], "") + row("월 필요액", "", (x.m.split(" · ")[1] || "").replace(/^월 /, "")) + note(`<kbd>Enter</kbd> ${x.go}`); };
   // 데이터 행(머무름 200ms, 펼친 행끼리 이웃 즉시)
   lis.forEach((li, i) => { const x = DATA.checks[i], cell = li.children[2]; li.onmouseenter = li.onmouseleave = null; HV.reg(li, "mark", { group: "chkL", open: () => tipBeside(html(x), cell.getBoundingClientRect()), close: tipHide }); });
 }
 
-/* ── UI 요소(300ms·150ms 유예): 패널 배지 · 점검 띠 요약줄 · footer 칩 ── */
+/* ── UI 요소(300ms·150ms 유예): 패널 배지 · footer 칩. 카드 안에 링크 · 버튼 없음(hover E U-1 A — 누르면 항목 자체가 이동) ── */
 function patchBadges() {
   const items = [...document.querySelectorAll("#nav .nav")].filter((n) => n.querySelector(".badge"));
   const html = (n) => {
@@ -464,27 +472,23 @@ function patchBadges() {
       w.forEach((x) => { const [sc, ...rest] = x.t.split(" "); (grp[sc] = grp[sc] || []).push({ ...x, nm: rest.join(" ") }); });
       return head("목표 대비", `◆ 범위 밖 묶음 ${Object.keys(grp).length} · 항목 ${w.length}`)
         + Object.entries(grp).map(([sc, xs]) => `<div class="t-grp">${sc}</div>` + xs.map((x) => { const p = parseChk(x); return row(x.nm, band(p.cur, p.tg, p.bd), `${p.cur}% <span style="color:var(--tooltip-label);font-weight:400">${pp1(p.off)}</span>`); }).join("")).join("")
-        + `<div class="t-act"><span style="color:var(--tooltip-label);display:inline-flex;align-items:center;gap:4px"><i style="display:inline-block;width:14px;height:6px;border-radius:2px;background:var(--hair-strong)"></i>허용 범위 · <span class="g" style="color:var(--st-warn)">◆</span> 지금</span><a href="#">리밸런싱 계산 ›</a></div>`;
+        + `<div class="t-act"><span style="color:var(--tooltip-label);display:inline-flex;align-items:center;gap:4px"><i style="display:inline-block;width:14px;height:6px;border-radius:2px;background:var(--hair-strong)"></i>허용 범위 · <span class="g" style="color:var(--st-warn)">◆</span> 지금</span></div><div class="t-n" style="border:0;margin-top:4px;padding-top:0">누르면 목표 대비 화면으로 간다.</div>`;
     }
     return head("흐름", `${BAD} 실패 1`)
       + row("환율 수집", "", `<span style="color:var(--q-bad)">${BAD} 실패</span>`) + row("마지막 성공", "", "10/22 18:00") + row("영향", "", "해외 2종목 원화 평가")
-      + note("환율 지연 1일과 같은 원인이다(예시).") + `<div class="t-act"><span></span><a href="#">흐름 ›</a></div>`;
+      + note("환율 지연 1일과 같은 원인이다(예시). 누르면 흐름 화면으로 간다.");
   };
   items.forEach((n) => {
     delete n.dataset.tip;
     uiHover(n, () => { tipBeside(html(n), n.getBoundingClientRect(), true); if (n.querySelector(".badge.warn")) link($("#chk"), "점검 띠의 같은 항목"); else document.querySelectorAll(".foot .chip").forEach((c) => c.classList.add("hv-on")); }, "nav");
   });
 }
+/* H-02 요약줄: hover 카드 없음(hover E U-3 A — 누르면 띠가 펼쳐진다, 클릭 결과를 미리 그리지 않는다 06 §2.1).
+   연동(→ 패널 '목표 대비' 배지 테두리)은 띠를 펼친 동안 붙인다 */
 function patchChk() {
-  const t = $("#chkT"), w = DATA.checks.filter((x) => x.g === "warn"), part = DATA.checks.filter((x) => x.g === "part");
-  const worst = w.map((x) => ({ x, p: parseChk(x) })).sort((a, b) => Math.abs(b.p.off) - Math.abs(a.p.off))[0];
-  const html = head(`점검 ${DATA.checks.length}`, "가장 벗어난 항목")
-    + hero(`${worst.x.t} ${worst.p.cur}%`, pp1(worst.p.off))
-    + row("허용 범위", band(worst.p.cur, worst.p.tg, worst.p.bd), `목표 ${worst.p.tg}±${worst.p.bd}`)
-    + row(`<span class="g" style="color:var(--st-warn)">◆</span> 범위 밖`, "", `${w.length}항목`)
-    + row(`<span class="g" style="color:var(--q-part)">◐</span> 남은 납입`, "", `${part.length}항목`)
-    + note("<kbd>Enter</kbd> 펼침");
-  uiHover(t, () => { if ($("#chkL").hidden) { tipBelow(html, t.getBoundingClientRect(), true); const a = [...document.querySelectorAll("#nav .nav")].find((n) => n.querySelector(".badge.warn")); a && a.classList.add("hv-on"); } else tipHide(); });
+  const t = $("#chkT"), l = $("#chkL");
+  const sync = () => { const a = [...document.querySelectorAll("#nav .nav")].find((n) => n.querySelector(".badge.warn")); document.querySelectorAll(".nav.hv-keep").forEach((n) => n.classList.remove("hv-keep")); if (a && !l.hidden && DATA.checks.some((x) => x.g === "warn")) a.classList.add("hv-keep"); };
+  t.addEventListener("click", sync); sync();
 }
 function patchChips() {
   document.querySelectorAll(".foot .chip").forEach((c) => {
@@ -492,7 +496,7 @@ function patchChips() {
     const part = c.classList.contains("part");
     const html = part
       ? head("◐ 환율 지연 1일", "예시") + row("마지막 수집", "", "10/22 18:00") + row("영향", "", "해외 2종목 원화 평가") + note("환율 타일과 기간 증감의 환 요인은 전일 환율 기준이다.")
-      : head(`${BAD} 실패 1`, "예시") + row("실패 단계", "", "환율 수집") + row("원인", "", "환율 지연과 같음") + `<div class="t-act"><span></span><a href="#">흐름 ›</a></div>`;
+      : head(`${BAD} 실패 1`, "예시") + row("실패 단계", "", "환율 수집") + row("원인", "", "환율 지연과 같음") + note("상세는 데이터 › 흐름에 있다.");
     uiHover(c, () => { tipAbove(html, c.getBoundingClientRect()); if (part) { DATA.fx.forEach((m) => $(`#tiles .tile[data-k="${m.key}"]`)?.classList.add("hv-on")); link($("#zb").closest(".card"), "전일 환율 기준 환 요인"); zbVeil && zbVeil(1); } else { const a = [...document.querySelectorAll("#nav .nav")].find((n) => n.querySelector(".badge.bad")); a && a.classList.add("hv-on"); } }, "foot");
   });
 }

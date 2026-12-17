@@ -1,7 +1,7 @@
-// 흐름 시안 빌드 — 셸은 홈 원본, 토큰은 src/styles/tokens.css, hover 시간은 src/cl/tip.js(kit-s2/build.mjs).
+// 흐름 시안 빌드 — 셸은 홈 원본, 토큰은 src/styles/tokens.css, hover 시간 · 위치는 src/cl/tip.js 사본, 조립 · 공용은 tools/kit(kit.mjs · core · s2).
 // 본문 data-lineage/lineage.tpl.html + /lineage/graph · /lineage/nodes/{id} 픽스처 → docs/redesign/assets/data-lineage.html
 // 실행(어느 폴더에서든): node docs/redesign/tools/build-data-lineage.mjs
-import { build, fx, hasFx, outScopes } from "./kit-s2/build.mjs";
+import { build, fx, hasFx, outScopes } from "./kit/kit.mjs";
 
 const g = fx("/lineage/graph");
 const health = fx("/data-health");
@@ -28,5 +28,5 @@ const DATA = {
   asOf: g.as_of, loadedAt: health.loaded_at, outScopes: outScopes(), gen: g.generated_at, sources: g.sources, stages: g.stages, groups: g.groups, days: g.days,
   nodes, edges: g.edges.map((e) => [e.from, e.to, e.ref ? 1 : 0]), badDags,
 };
-const r = build({ screen: "data-lineage", tpl: "data-lineage/lineage.tpl.html", crumb: "데이터", title: "흐름", nav: "lineage", hr: "", data: DATA });
-console.log("data-lineage.html ok", { nodes: nodes.length, edges: g.edges.length, badDags, kb: Math.round(r.bytes / 1024) });
+const r = build({ out: "data-lineage.html", layer: "s2", hsub: true, stateOk: "SHELL_OK", tpl: "data-lineage/lineage.tpl.html", crumb: "데이터", title: "흐름", nav: "lineage", data: DATA });
+console.log("data-lineage.html ok", { nodes: nodes.length, edges: g.edges.length, badDags, kb: r.kb });

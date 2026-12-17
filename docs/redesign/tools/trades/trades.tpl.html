@@ -8,12 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<!-- 빌드: node docs/redesign/tools/build-trades.mjs (셸 = home 원본 표식 구간, 토큰 · hover = screen-kit 사본, 본문 = 이 파일 → docs/redesign/assets/trades.html). 규격 10-trades.md
+<!-- 빌드: node docs/redesign/tools/build-trades.mjs (tools/kit 조립: 셸 = home 원본 표식 구간, 토큰 = src/styles/tokens.css, hover = kit/tip.js(src/cl/tip.js 사본), 공용 = kit/core + kit/hold, 본문 = 이 파일 → docs/redesign/assets/trades.html). 규격 10-trades.md
      URL 옵션: ?theme= · ?sign=global · ?rail · ?scope=<묶음> · ?p=1m|3m|ytd|6m|1y|all · ?view=product · ?side=buy|sell · ?all(접힌 행 펼침) · ?amt=bar(금액 막대 B안) · ?item=<코드> · ?qa
      ?state= loading · error · empty · excl([시안] 제외 건 주석) -->
 <style>
 /*__CSS_SHELL__*/
-/*__CSS_TOK__*/
 /*__CSS_TIP__*/
 /*__CSS_KIT__*/
 /* ── 매매 본문 (10-trades.md §2 · §3) ── */
@@ -62,7 +61,6 @@
 <script>
 const DATA = /*__DATA__*/null;
 /*__JS_SHELL__*/
-/*__JS_HOVER__*/
 /*__JS_KIT__*/
 /* ══ 매매 본문 ══ */
 const SCOPES6 = [["all", "전체"], ["ISA", "ISA"], ["BROKERAGE", "위탁"], ["PENSION_SAVINGS", "연금저축"], ["RETIREMENT", "퇴직연금"], ["CRYPTO", "가상자산"]];

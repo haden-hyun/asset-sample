@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<!-- 빌드: node docs/redesign/tools/build-concentration.mjs (셸 = home/ 원본 표식 구간, 토큰 = src/styles/tokens.css, hover 시간 = src/cl/tip.js, 공용 = kit-s2/ → docs/redesign/assets/concentration.html).
+<!-- 빌드: node docs/redesign/tools/build-concentration.mjs (tools/kit 조립: 셸 = home 원본 표식 구간, 토큰 = src/styles/tokens.css, hover = kit/tip.js(src/cl/tip.js 사본), 공용 = kit/core + kit/s2, 본문 = 이 파일 → docs/redesign/assets/concentration.html).
      규격: docs/redesign/12-concentration.md
      URL 옵션: ?theme=system|light|dark · ?sign=global · ?rail · ?open=<규칙 id>(행 펼침) · ?focus=rows&k=n(키보드 n번째 행) · ?qa
      ?state= loading · error · empty · warn(경고 1행 합성) · na(확인 불가 1행 합성) -->
@@ -81,7 +81,6 @@
 const DATA = /*__DATA__*/null;
 const SHELL_OK = true; // footer · 패널 배지 = 샘플 실제 상태(이상 없음)
 /*__JS_SHELL__*/
-/*__JS_HV__*/
 /*__JS_KIT__*/
 /* ══ 쏠림 점검 본문 ══ */
 $("#asof").textContent = `${md(DATA.asOf)} 종가`;
@@ -144,7 +143,7 @@ function draw() {
   }).join("");
   $("#rows").onclick = (e) => { const tr = e.target.closest("tr.rw"); if (!tr) return; const b = tr.querySelector(".rn"), w = $("#why-" + tr.dataset.id), on = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", on); w.hidden = !on; };
 }
-/* hover: 틀 C, 행 hover(넓은 행 = 커서 추종, 키보드 = 행 아래 고정). ③ 미니 띠 · 경고까지 여유 · 주의 기준, ④ 이유 한 줄 */
+/* hover: 틀 C, 행 hover(넓은 행 = 커서 추종, 키보드 = 행 아래 고정). ③ 미니 띠 · 경고까지 여유 · 주의 기준, ④ 펼침 안내(이유 한 줄은 펼친 행에만 — hover E S14) */
 const miniBand = (r) => `<span class="t-xb"><i style="left:0;width:${X(r.cr)};background:var(--band-ok)"></i><i style="left:${X(r.cr)};width:calc(${X(100)} - ${X(r.cr)});background:var(--band-part)"></i><i style="left:${X(100)};right:0;background:var(--band-warn)"></i>${r.ratio == null ? "" : `<i class="v" style="left:0;width:${X(r.ratio)}"></i>`}<i class="l" style="left:${X(100)}"></i></span>`;
 function tipOf(i) {
   const r = rules[i], [, , t] = VD[r.verdict] || VD.unknown;
@@ -152,7 +151,7 @@ function tipOf(i) {
   return tH(r.name, t) + tV(fv(r, r.v), `/ ${op(r)}${fv(r, r.warn)}`)
     + tR("경고 기준 대비", miniBand(r), r.ratio == null ? "—" : `${Math.round(r.ratio)}%`)
     + tR("경고까지", "", roomTxt) + tR("주의 기준", "", `${op(r)}${fv(r, r.caution)}`)
-    + tN(r.v == null ? "값을 계산할 원천이 없어 판정하지 않는다." : r.why);
+    + tN(r.v == null ? "값을 계산할 원천이 없어 판정하지 않는다." : "누르면 이유를 펼친다."); // 이유는 행 펼침이 보여 준다 — 클릭 결과를 hover 에 미리 그리지 않는다(hover E S14, 06 §2.1)
 }
 const sayOf = (i) => { const r = rules[i], [, , t] = VD[r.verdict] || VD.unknown; return `${r.name}, ${t}, 현재 ${fv(r, r.v)}, 경고 기준 ${op(r)}${fv(r, r.warn)}, 경고 기준 대비 ${r.ratio == null ? "확인 불가" : Math.round(r.ratio) + "%"}`; };
 

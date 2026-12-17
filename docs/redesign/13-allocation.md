@@ -175,10 +175,9 @@ y:584                                              └────────�
 | 파일 | 내용 |
 |---|---|
 | `docs/redesign/assets/allocation.html` · `allocation-settings.html` · `allocation-contrib.html` · `allocation-rebal.html` | 시안(빌드 결과, 손 편집 금지). 외부 의존은 폰트 CDN뿐, 픽스처 값 인라인 |
-| `docs/redesign/tools/build-allocation*.mjs` (4) | 화면별 빌드 입구(한 줄). 공용 빌드 `tools/allocation/plan-build.mjs`를 부른다 |
-| `tools/allocation/plan-build.mjs` | 데이터 적재 · 자기 검사 · 조립. **셸**(패널 · 헤더 · footer · 표시 설정 · 셸 CSS)은 `home/home.tpl.html` 표식 구간(성과 시안과 같은 방식), **툴팁 CSS**는 `home/hover.v2.html`, **토큰**은 `tools/allocation/tokens.css`, **hover 시간 · 위치**는 `src/cl/tip.js`(HOVER 표 · `intent` · `place`)를 빌드 때 읽어 그대로 넣는다(`PHV`로 감싸 홈 셸 hover 엔진과 이름이 겹치지 않게) |
-| `tools/allocation/tokens.css` | `src/styles/tokens.css`(커밋 `51f74b9`) 사본. depth R + DK5(`--card-shadow` = `--elev-ground`, 다크 `--canvas` #060B0D)와 꺾은선 면 토큰이 들어 있다. 홈 시안 토큰 사본(home.tpl §1 · §2)은 쓰지 않는다 |
-| `tools/allocation/plan.common.html` | 계획 공용 CSS · JS: 카드 깊이, 버튼 · 입력 · 표, 목표 대비 트랙(`.tk`, 13 · 14), 계산 결과 부품(15 · 16 `drawResult`), 지난 계획 표, 행 마크 hover(`markRows`) · 용어 툴팁, 이탈 확인 O7, [시안] 비교 토글, `?qa` 공용 검사 |
+| `docs/redesign/tools/build-allocation*.mjs` (4) | 화면별 빌드 입구(한 줄). `tools/kit/plan.mjs` `buildPlan`을 부른다 |
+| `tools/kit/plan.mjs` | 데이터 적재 · 자기 검사 · 조립(`kit.mjs` `build`, 묶음 `plan`). **셸**(패널 · 헤더 · footer · 표시 설정 · 셸 CSS · 툴팁 CSS)은 `home/home.tpl.html` · `home/hover.v2.html` 표식 구간, **토큰**은 `src/styles/tokens.css` 그대로, **hover 시간 · 위치**는 `kit/tip.js`(`src/cl/tip.js` 사본, 다르면 빌드 실패) → `HVK` |
+| `tools/kit/plan.js` · `plan.css` | 계획 공용 CSS · JS: 버튼 · 입력 · 표, 목표 대비 트랙(`.tk`, 13 · 14), 계산 결과 부품(15 · 16 `drawResult`), 지난 계획 표, 행 마크 hover(`markRows`), 이탈 확인 O7, `?qa` 계획 검사(`runQA`). 툴팁 4단 · 용어 버튼(클릭 토글팁) · A/B 패널 · `?qa` 공통은 `kit/core.*` |
 | `tools/<screen>/<screen>.tpl.html` | 화면 본문(마크업 · CSS · 그리기 · 상태). `allocation/allocation.tpl.html` · `allocation-settings/settings.tpl.html` · `allocation-contrib/contrib.tpl.html` · `allocation-rebal/rebal.tpl.html` |
 
 ### 5.2 빌드
@@ -270,7 +269,7 @@ node docs/redesign/tools/build-allocation-rebal.mjs     # → assets/allocation-
 | 5 | 03 §5-5 용어표 | 없음 | `대기 현금`(RP · 예수금, 목표 밖), `허용 범위`(5/25), `목표까지`(목표로 되돌릴 매매 금액) 추가 |
 | 6 | 01 §4.2 #30 | 높이 미정 27 | 목표 대비 3.1 = 360 확정, 3.2 = 행 높이. 1.1 = 88 확정 |
 | 7 | 00-README 문서 표 · 자산 표 | 13 없음 | `13-allocation.md` · `assets/allocation.html` 행 추가(14 · 15 · 16과 같이) |
-| 8 | tools/README 파일 표 | 계획 4화면 없음 | `build-allocation*.mjs` 4개, `allocation/`(plan-build.mjs · plan.common.html · tokens.css · allocation.tpl.html), `allocation-settings/` · `allocation-contrib/` · `allocation-rebal/` 행 추가. 계획 시안 QA는 `page.mjs "<시안>?qa&<쿼리>" --qa --cards .card --dom out.html`(§5.4) |
+| 8 | tools/README 파일 표 | 계획 4화면 없음 | `build-allocation*.mjs` 4개, `allocation/`(allocation.tpl.html) · `kit/plan.mjs` · `kit/plan.*`(2026-12-17 반영), `allocation-settings/` · `allocation-contrib/` · `allocation-rebal/` 행 추가. 계획 시안 QA는 `page.mjs "<시안>?qa&<쿼리>" --qa --cards .card --dom out.html`(§5.4) |
 
 ---
 

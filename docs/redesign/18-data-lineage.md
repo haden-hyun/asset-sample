@@ -132,7 +132,7 @@ y:710 ┌ 단계별 상태  수집 7 · 문제 행 위            14일 10/10–
 | `assets/data-lineage.html` | 빌드 결과(손 편집 금지) |
 | `tools/data-lineage/lineage.tpl.html` | 본문 마크업 · CSS · 배치(띠 격자 · 무게중심) · 그래프 · 표 · hover · 상태 · A/B · `?qa` |
 | `tools/build-data-lineage.mjs` | 노드마다 영향 화면(뒤 단계 중 화면) · 실행 이력 5건 인라인. 자기 검사: 단계 5 · 노드 단계 0–4 · 연결 양 끝 존재 · 14일 칸 = `days` 길이 |
-| `tools/kit-s2/` | 4화면 공용(12-concentration §6) |
+| `tools/kit/` | 공용 키트 `tools/kit/`(조립 `kit.mjs` · hover `tip.js` = `src/cl/tip.js` 사본 · 공용 `core` · 화면 묶음 `s2`, 토큰은 `src/styles/tokens.css` 그대로 — tools/README) |
 
 URL: `?stage=0..4` · `?node=<id>` · `?label=b` · `?theme=` · `?sign=global` · `?rail` · `?tip=g:<노드 번호>` · `?tip=strip:<행*100+일>` · `?qa` · `?state=`.
 

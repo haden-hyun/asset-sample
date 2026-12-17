@@ -1,0 +1,83 @@
+/* ══ 화면 묶음 hold — 보유 08 · 입출금 09 · 매매 10 (구 screen-kit/kit.html <style>) ══ */
+.c1-3{grid-column:1/4}.c4-6{grid-column:4/7}.c7-9{grid-column:7/10}.c10-12{grid-column:10/13}.c1-5{grid-column:1/6}.c6-12{grid-column:6/13}.c1-8{grid-column:1/9}
+/* KPI 칸 118 (02 §2.8: 16 + 머리 24 + 8 + 값 36 + 꼬리 18 + 16) */
+.kpi{height:118px}
+.kl{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+.kv{height:36px;margin-top:8px;display:flex;align-items:baseline;gap:2px;line-height:36px;white-space:nowrap;width:max-content;max-width:100%}
+.kv .g{font-size:16px;margin-right:4px}
+.kv b{font:600 28px/36px var(--f-num);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.kv b.up{color:var(--rise)}.kv b.dn{color:var(--fall)}
+.kv .u{font-size:15px;font-weight:500;color:var(--body);margin-left:1px}
+.kt{height:18px;line-height:18px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kt .n{color:var(--body)}
+/* 한 줄 막대 48 (02 §2.8 안쪽 여백 예외: 0 · 좌 20 우 12 · 0, 머리 없음) */
+.bar1{height:48px;padding:0 12px 0 20px;display:flex;align-items:center;gap:16px;white-space:nowrap;font-size:13px;color:var(--body)}
+.bar1 .grpk{font-size:12px;color:var(--muted);margin-right:-8px}
+.bar1 .sum{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}
+.bar1 .sum b{font:600 13px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.bar1 .sep{color:var(--faint)}
+.bar1 .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+/* 표 (03 §1-3 표 머리선 --hair-strong · 행 --hair, 숫자 --f-num 탭 숫자 오른쪽 정렬) */
+.tbl{width:100%;border-collapse:collapse;font-size:13px;color:var(--ink);margin-top:8px;table-layout:auto}
+.tbl th{height:32px;padding:0 8px;font-size:12px;font-weight:500;color:var(--muted);text-align:left;white-space:nowrap;border-bottom:1px solid var(--hair-strong)}
+.tbl td{height:40px;padding:0 8px;border-bottom:1px solid var(--hair);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{padding-left:0}
+.tbl th:last-child,.tbl td:last-child{padding-right:0}
+.tbl .r{text-align:right}
+.tbl td.r,.tbl td .n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.tbl tbody tr:hover td{background:var(--ink-wash)}
+.tbl tfoot td{border-top:1px solid var(--hair-strong);border-bottom:0;font-weight:600}
+.tbl .mut{color:var(--muted)}
+.tbl small{display:block;font:400 12px/16px var(--f-ui);color:var(--muted)}
+.tbl td.up{color:var(--rise)}.tbl td.dn{color:var(--fall)}
+.sortb{display:inline-flex;align-items:center;gap:2px;height:32px;font:inherit;color:inherit;white-space:nowrap}
+.sortb:hover{color:var(--ink)}
+th[aria-sort="ascending"] .sortb,th[aria-sort="descending"] .sortb{color:var(--ink);font-weight:600}
+.sortb svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
+.nmb{max-width:100%;text-align:left;color:var(--ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
+.nmb:hover{text-decoration-color:var(--hair-strong)}
+.tagx{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 11px/18px var(--f-ui);white-space:nowrap;vertical-align:middle}
+.sidec{display:inline-block;height:18px;padding:0 7px;border-radius:9px;font-size:11px;line-height:18px;font-weight:600;white-space:nowrap}
+.sidec.b{background:var(--trade-buy);color:var(--on-accent)}
+:root[data-theme="dark"] .sidec.b{background:var(--accent-fill)}
+.sidec.s{box-shadow:inset 0 0 0 1px var(--trade-sell);color:var(--body)}
+.foldb{height:32px;font-size:12px;font-weight:600;color:var(--accent)}
+.foldb:hover{text-decoration:underline;text-underline-offset:3px}
+.note{margin:8px 0 0;font-size:12px;line-height:18px;color:var(--muted)}
+/* ── O2a 종목 드로어(06 §5.1, 오른쪽 슬롯 480 · 비모달) ── */
+.ov-d{position:fixed;top:56px;bottom:32px;right:0;width:480px;z-index:35;display:flex;flex-direction:column;background:var(--surface-2);border-left:1px solid var(--tooltip-line);box-shadow:var(--shadow-pop)}
+.ov-head{flex:none;display:flex;align-items:flex-start;gap:12px;min-height:64px;padding:12px 12px 10px 20px;border-bottom:1px solid var(--hair)}
+.ov-tt{min-width:0;flex:1}
+.ov-tt h2{margin:0;font-size:17px;line-height:24px;font-weight:650;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-sub{margin-top:2px;font-size:12px;line-height:18px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-x{flex:none;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted)}
+.ov-x:hover{background:var(--ink-wash);color:var(--ink)}
+.ov-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 20px 24px;display:flex;flex-direction:column;gap:18px}
+.ov-sec h3{margin:0 0 6px;display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:20px;font-weight:650;color:var(--ink)}
+.ov-sec h3 .aux{font-size:12px;font-weight:500;color:var(--muted)}
+.ov-sec h3 a{margin-left:auto;font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}
+.ov-val{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ov-val .bn{font:600 24px/30px var(--f-num);color:var(--ink);letter-spacing:-.01em}
+.ov-val .d{font-size:14px}
+.ov-val2{font-size:12px;line-height:18px;color:var(--muted);margin-top:2px}
+.ov-ro{height:20px;margin-top:8px;font-size:12px;line-height:20px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-ro b{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.ov-plot{display:block;width:100%;height:200px;overflow:visible;outline:none}
+.ov-plot:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:4px}
+.ov-plot text{font:500 10.5px var(--f-num);fill:var(--muted)}
+.ov-lg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:12px;color:var(--muted)}
+.ov-lg span{display:inline-flex;align-items:center;gap:5px}
+.ov-lg i{display:inline-block;width:14px;height:0;border-top:2px solid var(--rise)}
+.ov-lg i.ref{border-top:1.5px dashed var(--ref-line)}
+.ov-lg i.pre{border-top:1.5px solid var(--faint)}
+.ov-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px;margin:0}
+.ov-kv div{padding:6px 0 5px;border-top:1px solid var(--hair);min-width:0}
+.ov-kv dt{font-size:12px;line-height:18px;color:var(--muted)}
+.ov-kv dd{margin:0;font:500 14px/20px var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-tbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.ov-tbl th{height:26px;text-align:left;font-size:12px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--hair)}
+.ov-tbl td{height:30px;border-bottom:1px solid var(--hair);color:var(--ink);white-space:nowrap}
+.ov-tbl .r{text-align:right}
+.ov-tbl .n{font-family:var(--f-num)}
+.ov-note{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
+.ov-empty{margin:0;font-size:13px;color:var(--body)}

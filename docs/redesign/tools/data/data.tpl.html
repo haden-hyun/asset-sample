@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<!-- 빌드: node docs/redesign/tools/build-data.mjs (셸 = home/ 원본 표식 구간, 토큰 = src/styles/tokens.css, hover 시간 = src/cl/tip.js, 공용 = kit-s2/ → docs/redesign/assets/data.html).
+<!-- 빌드: node docs/redesign/tools/build-data.mjs (tools/kit 조립: 셸 = home 원본 표식 구간, 토큰 = src/styles/tokens.css, hover = kit/tip.js(src/cl/tip.js 사본), 공용 = kit/core + kit/s2, 본문 = 이 파일 → docs/redesign/assets/data.html).
      규격: docs/redesign/17-data.md
      URL 옵션: ?account=IRP|DC|INSTALLMENT_SAVINGS|HOUSING_SUBSCRIPTION · ?day=YYYY-MM-DD(날짜 예: 09-28 = 덮어씀, 09-01 = 과거 날짜) · ?theme= · ?sign=global · ?rail · ?qa · ?tip=hist:<n>
      A/B: ?side=b(제출 전 오른쪽 칸에 계좌 원장)
@@ -115,7 +115,6 @@
 const DATA = /*__DATA__*/null;
 const SHELL_OK = true;
 /*__JS_SHELL__*/
-/*__JS_HV__*/
 /*__JS_KIT__*/
 /* ══ 수기 입력 본문 ══ */
 const SIDE = abToggle("오른쪽 칸", "side", [["a", "A 제출 후만"], ["b", "B 계좌 원장"]]);

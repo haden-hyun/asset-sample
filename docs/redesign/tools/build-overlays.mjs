@@ -2,23 +2,14 @@
 // 실행(어느 폴더에서든): node docs/redesign/tools/build-home.mjs && node docs/redesign/tools/build-overlays.mjs
 // 원본: tools/overlays/overlays.frag.html(CSS·마크업·스크립트). 홈 시안 원본은 고치지 않는다(홈 구조를 그대로 재사용).
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { get, has, read, outPath, hvk } from "./kit/kit.mjs";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, "../../..");
-const fx = join(root, "public-sample/fixtures");
-const homeFile = join(here, "../assets/home.html");
-const outFile = join(here, "../assets/overlays.html");
-const frag = readFileSync(join(here, "overlays/overlays.frag.html"), "utf8");
-const ix = JSON.parse(readFileSync(join(fx, "index.json"), "utf8"));
-const has = (k) => !!ix[k];
-const get = (k) => {
-  if (!ix[k]) throw new Error(`fixture 없음: ${k}`);
-  return JSON.parse(readFileSync(join(fx, ix[k].f), "utf8"));
-};
+const homeFile = outPath("home.html");
+const outFile = outPath("overlays.html");
+const frag = read("overlays/overlays.frag.html");
 const R = "date_from=2026-09-23&date_to=2026-10-23";
 if (!existsSync(homeFile)) throw new Error("홈 시안이 없다. build-home.mjs 를 먼저 돌린다");
+hvk(); // kit/tip.js = src/cl/tip.js 확인(홈 시안이 그 사본으로 만들어졌는지는 아래에서 본다)
 
 const mv = get(`/positions/movers?${R}`);
 const trd = get(`/positions/trades?${R}`);
@@ -68,6 +59,8 @@ if (moverMiss.length) throw new Error("트리맵 종목 정보 없음: " + mover
 if (!frag.includes("/*__OV__*/") || !frag.includes("</script>")) throw new Error("조각 자리표시 없음");
 
 let html = readFileSync(homeFile, "utf8");
+if (!html.includes(hvk().split("\n")[1])) throw new Error("홈 시안이 지금 kit/tip.js 로 빌드되지 않았다 → build-home.mjs 를 먼저 돌린다");
+if (!html.includes("const PTIP = ")) throw new Error("홈 시안에 셸 토글팁(PTIP)이 없다 → build-home.mjs 를 먼저 돌린다");
 // 픽스처 값은 홈 DATA 와 같은 줄에 둔다(textcheck.mjs 가 그 줄을 데이터로 보고 건너뛴다)
 html = html.replace(/^(const DATA = .*?;?)\s*$/m, (m, l) => `${l.endsWith(";") ? l : l + ";"} const OVD = ${JSON.stringify(OVD)};`);
 if (!html.includes("const OVD = ")) throw new Error("DATA 줄을 찾지 못했다");

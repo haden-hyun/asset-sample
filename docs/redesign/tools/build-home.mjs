@@ -1,19 +1,10 @@
 // 홈 시안 데이터 인라인 — public-sample/fixtures(1개월, 기준일 2026-10-23)에서 홈이 쓰는 값만 뽑아 home.tpl.html 의 /*__DATA__*/null 자리에 넣는다.
 // 실행(어느 폴더에서든): node docs/redesign/tools/build-home.mjs  → docs/redesign/assets/home.html
-// 원본: tools/home/home.tpl.html(마크업·CSS·그리기) + tools/home/hover.v2.html(hover 조각) + src/styles/tokens.css(토큰, 빌드 때 그대로 인라인)
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+// 원본: tools/home/home.tpl.html(마크업·CSS·그리기·셸) + tools/home/hover.v2.html(hover 조각) + src/styles/tokens.css(토큰) + tools/kit/tip.js(hover 시간 · 위치 = src/cl/tip.js 사본). 조립 · 검사는 tools/kit/kit.mjs
+import { writeFileSync } from "node:fs";
+import { get, homeTpl, hoverFrag, fillHome, check, outPath } from "./kit/kit.mjs";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const root = join(here, "../../..");
-const fx = join(root, "public-sample/fixtures");
-const outFile = join(here, "../assets/home.html");
-const ix = JSON.parse(readFileSync(join(fx, "index.json"), "utf8"));
-const get = (k) => {
-  if (!ix[k]) throw new Error(`fixture 없음: ${k}`);
-  return JSON.parse(readFileSync(join(fx, ix[k].f), "utf8"));
-};
+const outFile = outPath("home.html");
 const R = "date_from=2026-09-23&date_to=2026-10-23";
 
 const s1 = get(`/performance/summary?${R}`);
@@ -82,16 +73,12 @@ const eq = (a, b) => Math.abs(a - b) < 1;
 if (!eq(DATA.dec.start + DATA.dec.flow + DATA.dec.market, DATA.dec.end)) throw new Error("증감 = 입금 + 시장 불일치");
 if (!eq(DATA.dec.price + DATA.dec.fx + DATA.dec.div + DATA.dec.other, DATA.dec.market)) throw new Error("분해 합 불일치");
 
-const tpl = readFileSync(join(here, "home/home.tpl.html"), "utf8");
+const tpl = homeTpl();
 if (!tpl.includes("/*__DATA__*/null")) throw new Error("템플릿 자리표시 없음");
-const hover = readFileSync(join(here, "home/hover.v2.html"), "utf8"); // v2: 11-hover 제안안 본체 통합
+const hover = hoverFrag(); // v2: 11-hover 제안안 본체 통합 + hover E(클릭 고정 · 링크 없는 미리보기)
 if (!tpl.includes("<!--__HOVER__-->")) throw new Error("템플릿 hover 자리표시 없음");
-// 토큰: src/styles/tokens.css 를 그대로 넣는다(시안 사본을 두지 않아 운영 값과 어긋나지 않는다 — 다크 canvas · --card-shadow · 면 --*-area-op)
-const tokens = readFileSync(join(root, "src/styles/tokens.css"), "utf8");
-if (!tpl.includes("/*__TOKENS__*/") || !tokens.includes("--elev-ground")) throw new Error("토큰 자리표시 또는 tokens.css 없음");
-const out = tpl.replace("/*__TOKENS__*/", () => tokens).replace("/*__DATA__*/null", () => JSON.stringify(DATA)).replace("<!--__HOVER__-->", () => hover);
-// 주석 누출 검사(v2 리뷰 H1): 주석을 다 지운 본문에 "-->" 가 남으면 주석이 조기 종료된 것
-const body = out.split("<body>")[1];
-if (/-->/.test(body.replace(/<!--[\s\S]*?-->/g, ""))) throw new Error("주석 누출");
+// 토큰 = src/styles/tokens.css 그대로, hover 시간 · 위치 = kit/tip.js(src/cl/tip.js 사본, 다르면 실패) — tools/kit/kit.mjs
+const out = fillHome(tpl).replace("/*__DATA__*/null", () => JSON.stringify(DATA)).replace("<!--__HOVER__-->", () => hover);
+check(out, "home");
 writeFileSync(outFile, out);
 console.log("home.html ok", { checks: checks.length, outScopes: outScopes.size, other: Math.round(other), weekly: weekly.length, mine: mine.length });

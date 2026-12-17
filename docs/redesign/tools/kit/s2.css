@@ -1,13 +1,10 @@
-/* ── 시안 2 공용(kit-s2) — 색은 토큰 이름만. 02 §2.8 · §2.9 수치 ── */
+/* ══ 화면 묶음 s2 — 배당 11 · 쏠림 점검 12 · 수기 입력 17 · 흐름 18 (구 kit-s2/kit.css) — 색은 토큰 이름만. 02 §2.8 · §2.9 수치 ══ */
 .hsub{font-size:13px;color:var(--head-sub);white-space:nowrap}
 .hsub:not(:empty)::before{content:"·";margin:0 6px 0 2px;color:var(--faint)}
 .c1-3{grid-column:1/4}.c4-6{grid-column:4/7}.c7-9{grid-column:7/10}.c10-12{grid-column:10/13}.c1-8{grid-column:1/9}
 /* KPI 칸 118 (02 §2.8 KPI 규격: 16 + 머리 24 + 8 + 값 36 + 꼬리 18 + 16) */
 .kpi{height:118px}
 .kl{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
-.it{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;color:var(--muted);flex:none}
-.it:hover{color:var(--ink)}
-.it svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
 .kv{height:36px;margin-top:8px;display:flex;align-items:baseline;gap:2px;line-height:36px;white-space:nowrap;width:max-content;max-width:100%}
 .kv b{font:600 28px/36px var(--f-num);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
 .kv .u{font-size:15px;font-weight:500;color:var(--body);margin-left:1px}
@@ -60,10 +57,6 @@
 .is-loading .card.var{height:auto}
 .is-loading .card.var > :not(.ch){display:none}
 .is-loading .card.var::after{position:static;display:block;height:60px;margin-top:8px}
-/* A/B 비교 토글(시안 전용, 운영 아님) */
-.ab{position:fixed;right:16px;bottom:44px;z-index:60;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-.ab .pills{box-shadow:var(--shadow-pop)}
-.ab-l{font-size:11px;color:var(--muted);background:var(--surface-2);border:1px solid var(--hair);border-radius:6px;padding:2px 6px}
 /* M 모달(O7 확인) — 06 §3 · §5.5 */
 .mscrim{position:fixed;inset:0;z-index:44;background:var(--scrim)}
 .modal{position:fixed;z-index:45;left:50%;top:50%;transform:translate(-50%,-50%);width:440px;max-width:calc(100vw - 32px);background:var(--surface-2);border:1px solid var(--tooltip-line);box-shadow:var(--shadow-pop);border-radius:14px;padding:20px 24px 18px;color:var(--body);font-size:13px}

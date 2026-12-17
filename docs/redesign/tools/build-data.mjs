@@ -1,7 +1,7 @@
-// 수기 입력 시안 빌드 — 셸은 홈 원본, 토큰은 src/styles/tokens.css, hover 시간은 src/cl/tip.js(kit-s2/build.mjs).
+// 수기 입력 시안 빌드 — 셸은 홈 원본, 토큰은 src/styles/tokens.css, hover 시간 · 위치는 src/cl/tip.js 사본, 조립 · 공용은 tools/kit(kit.mjs · core · s2).
 // 본문 data/data.tpl.html + /manual-entry 픽스처 → docs/redesign/assets/data.html
 // 실행(어느 폴더에서든): node docs/redesign/tools/build-data.mjs
-import { build, fx, outScopes } from "./kit-s2/build.mjs";
+import { build, fx, outScopes } from "./kit/kit.mjs";
 
 const me = fx("/manual-entry");
 const health = fx("/data-health");
@@ -16,5 +16,5 @@ for (const a of accts) {
 }
 if (!Array.isArray(me.recent)) throw new Error("recent 없음");
 const DATA = { asOf: health.as_of, loadedAt: health.loaded_at, outScopes: outScopes(), enabled: me.enabled, accts, recent: me.recent };
-const r = build({ screen: "data", tpl: "data/data.tpl.html", crumb: "데이터", title: "수기 입력", nav: "manual", hr: "", data: DATA });
-console.log("data.html ok", { accounts: accts.length, recent: me.recent.length, kb: Math.round(r.bytes / 1024) });
+const r = build({ out: "data.html", layer: "s2", hsub: true, stateOk: "SHELL_OK", tpl: "data/data.tpl.html", crumb: "데이터", title: "수기 입력", nav: "manual", data: DATA });
+console.log("data.html ok", { accounts: accts.length, recent: me.recent.length, kb: r.kb });

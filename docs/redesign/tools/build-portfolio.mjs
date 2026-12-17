@@ -1,7 +1,7 @@
-// 보유 시안 빌드 — 셸은 홈 원본 표식 구간, 토큰 · hover 는 screen-kit 사본, 본문은 portfolio/portfolio.tpl.html, 픽스처 값(기준일 2026-10-23)을 합쳐
+// 보유 시안 빌드 — 셸은 홈 원본 표식 구간, 토큰 · hover · 공용은 tools/kit(kit.mjs · core · hold), 본문은 portfolio/portfolio.tpl.html, 픽스처 값(기준일 2026-10-23)을 합쳐
 // docs/redesign/assets/portfolio.html 을 만든다. 규격 ../08-portfolio.md
 // 실행(어느 폴더에서든): node docs/redesign/tools/build-portfolio.mjs
-import { build, get, outScopes, drawerData, SCOPES6 } from "./screen-kit/kit.mjs";
+import { build, get, outScopes, drawerData, SCOPES6 } from "./kit/kit.mjs";
 
 const health = get("/data-health");
 const ap = get("/positions?view=account_product");
@@ -38,8 +38,9 @@ if (miss.length) throw new Error("스파크 없음: " + miss.join(","));
 const noDr = codes.filter((c) => !DATA.dr.items[c] && !DATA.dr.pos[c]);
 if (noDr.length) throw new Error("드로어 정보 없음: " + noDr.join(","));
 
-const kb = build({
-  tpl: "portfolio/portfolio.tpl.html", out: "portfolio.html", data: DATA, crumb: "포트폴리오", title: "보유", navKey: "hold",
+const { kb } = build({
+  layer: "hold",
+  tpl: "portfolio/portfolio.tpl.html", out: "portfolio.html", data: DATA, crumb: "포트폴리오", title: "보유", nav: "hold",
   hr: '<div class="pills" role="group" aria-label="묶음" id="scopeP"></div>',
 });
 console.log("portfolio.html ok", { kb, rows: AP.length, products: prod.all.length, held: codes.length, drawer: Object.keys(DATA.dr.items).length, outScopes: DATA.outScopes });

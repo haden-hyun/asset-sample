@@ -8,20 +8,20 @@
  *         단 0.6px/ms 넘게 움직이는 동안은 숨기고 같은 무리에서 다시 느려지면 즉시 다시. 이탈 100ms 유예.
  *   scrub 시계열 스크럽(상자 없음): ≤ 0.5px/ms 가 80ms. 열린 뒤에는 끊김 없이 따라간다. 이탈 즉시.
  *   ui    아이콘 · 배지 · 칩: 300ms(시간만) · 150ms 유예 · 툴팁 위로 옮길 수 있다(hoverable).
- *   term  용어 툴팁(InfoTip): 450ms · 200ms 유예 · hoverable.
+ *   (용어 ? 는 hover 대상이 아니다 — 클릭 토글팁 InfoTip, 06 P-tip. proposals/hover/click-vs-delay U-2 A)
  *   warm  닫힌 뒤 300ms 안에 같은 무리로 돌아오면 판정 없이 즉시(스크럽 제외).
- *   link  연동 테두리 · 이유 칩 · 형제 흐림은 툴팁이 250ms 머문 뒤(ui · term · 키보드 · 탭 고정은 즉시).
+ *   link  연동 테두리 · 이유 칩 · 형제 흐림은 툴팁이 250ms 머문 뒤(ui · 키보드 · 탭 고정은 즉시).
  *   키보드 포커스(:focus-visible)는 0ms(show), 터치 탭 = 고정 · 다시 탭 · 바깥 탭 = 해제. Esc 는 닫고 그 요소를 떠날 때까지 다시 열지 않는다.
+ *   마우스 클릭으로 고정하는 것은 시계열 스크럽뿐이다(차트가 pin() 을 부른다, U-4 A). 클릭 동작 없는 데이터 마크는 마우스 클릭 고정 없음(U-6 A).
  * 한 번에 하나만 열린다(포인터가 하나라서). D · M 오버레이가 열리면('cl:overlay') 닫는다(06 §2.1).
  */
 
-// (tip.css 는 시안 툴팁 CSS — 홈 hover.v2 조각 — 가 대신한다)
+// (tip.css 는 시안 툴팁 CSS — home/hover.v2.html 조각 — 가 대신한다)
 
 const HOVER = {
   mark: { dwell: 200, vmax: 0.2, grace: 100, link: 250 },
   scrub: { dwell: 80, vmax: 0.5, grace: 0, link: 250 },
   ui: { dwell: 300, vmax: Infinity, grace: 150, link: 0 },
-  term: { dwell: 450, vmax: Infinity, grace: 200, link: 0 },
   warm: 300,
   fast: 0.6,
   span: 100, // 속도를 재는 창(ms)
@@ -101,10 +101,7 @@ function evaluate(tg) {
   const t = now(), v = speed(t);
   if (tg === undefined) tg = ST.last; else ST.last = tg;
   if (ST.supp && tg?.reg.el !== ST.supp) ST.supp = null; // Esc 억제는 그 요소를 떠나면 풀린다
-  if (ST.pinned) {
-    if (ST.cur?.kind === "scrub" && tg?.reg === ST.cur.reg && tg.key !== ST.cur.key) { const how = ST.cur.how; ST.cur = null; open(tg, how); }
-    return;
-  }
+  if (ST.pinned) return; // 고정 중(터치 탭 · 시계열 클릭)에는 포인터 이동을 무시한다
   // 1) 열려 있는 것
   if (ST.cur) {
     const cur = ST.cur, c = HOVER[cur.kind];
@@ -116,7 +113,7 @@ function evaluate(tg) {
       tick();
       return;
     }
-    if (ST.overTip && (cur.kind === "ui" || cur.kind === "term")) { clearTimeout(ST.closeT); ST.closeT = 0; return; }
+    if (ST.overTip && cur.kind === "ui") { clearTimeout(ST.closeT); ST.closeT = 0; return; }
     if (tg && tg.reg.kind === cur.kind && groupOf(tg) === cur.reg.group && cur.kind !== "scrub") {
       if (cur.kind === "mark" && v > HOVER.fast) { close("fast"); ST.cand = { tg, since: null }; tick(); return; }
       open(tg); // 같은 무리 이웃 = 즉시
@@ -168,13 +165,15 @@ function wire() {
     const c = ST.cur;
     if (!c) return;
     if (c.how === "key") c.reg.h.open?.(c.key, "key", { x: ST.x, y: ST.y });
+    else if (c.how === "pin" && c.kind === "scrub") return; // 시계열 고정은 화면 상태 — 스크롤로 풀지 않는다
     else { ST.pinned = null; close("scroll"); }
   }, { capture: true, passive: true });
   // 탭(터치) = 고정 토글, 바깥 누름 = 해제. 툴팁 안 누름은 그대로 둔다
   document.addEventListener("pointerdown", (e) => {
+    ST.downType = e.pointerType;
     if (e.target?.closest?.("[data-hv-tip]")) return;
     const tg = e.pointerType === "touch" ? resolve(e.target, e.clientX, e.clientY) : null;
-    // 용어 툴팁(term)은 버튼 자신의 누름 토글이 맡는다. 마크: 첫 탭 = 고정(그 탭의 click 은 삼킨다 — 칸 · 행의 드로어가 바로 열리지 않게),
+    // 마크: 첫 탭 = 고정(그 탭의 click 은 삼킨다 — 칸 · 행의 드로어가 바로 열리지 않게),
     // 같은 마크를 다시 탭 = 해제하고 click 을 그대로 보낸다(행동은 두 번째 탭, 03 §4-7)
     if (tg && tg.reg.kind === "mark") {
       ST.x = e.clientX; ST.y = e.clientY;
@@ -197,6 +196,7 @@ function wire() {
   }, true);
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || !ST.cur) return;
+    if (ST.pinned && ST.cur.kind === "scrub") e.preventDefault(); // 시계열 고정 해제가 이 Esc 를 쓴다 — 아래 드로어는 다음 Esc(overlay.jsx)
     ST.supp = ST.cur.reg.el; ST.pinned = null; ST.cand = null;
     close("esc");
   });
@@ -204,7 +204,7 @@ function wire() {
 }
 
 /**
- * 요소 하나를 hover 대상으로 등록한다. kind = "mark" | "scrub" | "ui" | "term".
+ * 요소 하나를 hover 대상으로 등록한다. kind = "mark" | "scrub" | "ui".
  * h = {
  *   group     같은 무리 키(이웃 즉시 · warm 범위). 기본 = 요소 자신
  *   at(x, y)  호스트 하나에 마크가 여럿일 때 포인터 아래 키(없으면 null). 없으면 키 = 요소
@@ -213,8 +213,10 @@ function wire() {
  *   close(reason)
  *   link(key) · unlink(key)  연동 테두리 · 이유 칩 · 형제 흐림
  *   focus     true 면 :focus-visible 포커스에 즉시 열고 blur 에 닫는다(단일 요소용. 차트 호스트는 show 를 직접 부른다)
+ *   clickPin  true 면 마우스 클릭 = 그 키 고정(open(key, "pin")), 고정 중 다시 클릭 = 해제하고 포인터 자리에서 바로 스크럽을 잇는다.
+ *             고정 중 포인터 이동은 무시, Esc · 바깥 누름 · blur(hide) = 해제. 시계열 스크럽 전용(03 §4-5 '시계열 고정', U-4 A)
  * }
- * 반환: { show(key, how="key"), hide(), toggle(key), destroy() }
+ * 반환: { show(key, how="key"), hide(), toggle(key), pin(key), isPinned(), destroy() }
  */
 function intent(el, kind, h = {}) {
   wire();
@@ -223,7 +225,7 @@ function intent(el, kind, h = {}) {
   el.dataset.hv = kind;
   const api = {
     show(key = el, how = "key") {
-      if (ST.pinned && ST.pinned.reg !== reg) ST.pinned = null;
+      ST.pinned = null; // 키보드 이동이 고정을 대신한다(← / → 로 옮기면 고정 칩이 사라진다)
       const tg = { reg, key };
       if (same(ST.cur, tg) && ST.cur.how !== how) { ST.cur.how = how; return; }
       open(tg, how);
@@ -234,6 +236,13 @@ function intent(el, kind, h = {}) {
       if (same(ST.cur, tg) && (ST.pinned || ST.cur.how !== "hover")) { ST.pinned = null; ST.supp = el; close("unpin"); return; }
       ST.pinned = null; ST.pinned = tg; open(tg, "pin"); if (ST.cur) ST.cur.how = "pin";
     },
+    pin(key) {
+      const tg = { reg, key };
+      ST.pinned = tg; ST.cand = null; ST.supp = null;
+      if (same(ST.cur, tg)) { ST.cur.how = "pin"; unlink(); h.open?.(key, "pin", { x: ST.x, y: ST.y }); doLink(tg); }
+      else open(tg, "pin");
+    },
+    isPinned: () => ST.pinned?.reg === reg,
     isOpen: () => ST.cur?.reg === reg,
     destroy() {
       if (ST.cur?.reg === reg) close("destroy");
@@ -243,8 +252,22 @@ function intent(el, kind, h = {}) {
       if (REG.get(el) === reg) { REG.delete(el); delete el.dataset.hv; }
       el.removeEventListener("focus", onFocus);
       el.removeEventListener("blur", onBlur);
+      el.removeEventListener("click", onClick);
     },
   };
+  // 시계열 클릭 고정 — 마우스만(터치는 차트의 누른 채 끌기, 키보드는 ←/→). click(뗄 때)에서 판정한다(WCAG 2.5.2)
+  const onClick = (e) => {
+    if (e.button !== 0 || (e.pointerType || ST.downType) !== "mouse") return;
+    ST.x = e.clientX; ST.y = e.clientY;
+    const key = h.at ? h.at(e.clientX, e.clientY) : el;
+    if (ST.pinned?.reg === reg) {
+      ST.pinned = null; close("unpin");
+      if (key != null) open({ reg, key }, "hover");
+      return;
+    }
+    if (key != null) api.pin(key);
+  };
+  if (h.clickPin) el.addEventListener("click", onClick);
   const onFocus = () => { if (el.matches(":focus-visible")) api.show(el, "key"); };
   const onBlur = () => { if (ST.cur?.reg === reg && ST.cur.how === "key") close("blur"); };
   if (h.focus) { el.addEventListener("focus", onFocus); el.addEventListener("blur", onBlur); }

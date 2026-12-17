@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<!-- 빌드: node docs/redesign/tools/build-data-lineage.mjs (셸 = home/ 원본 표식 구간, 토큰 = src/styles/tokens.css, hover 시간 = src/cl/tip.js, 공용 = kit-s2/ → docs/redesign/assets/data-lineage.html).
+<!-- 빌드: node docs/redesign/tools/build-data-lineage.mjs (tools/kit 조립: 셸 = home 원본 표식 구간, 토큰 = src/styles/tokens.css, hover = kit/tip.js(src/cl/tip.js 사본), 공용 = kit/core + kit/s2, 본문 = 이 파일 → docs/redesign/assets/data-lineage.html).
      규격: docs/redesign/18-data-lineage.md
      URL 옵션: ?stage=0..4(단계 · 기본 1 수집) · ?node=<id>(경로 고정) · ?theme= · ?sign=global · ?rail · ?qa · ?tip=g:<노드 번호> · ?tip=strip:<행*100+일>
      A/B: ?label=b(노드 이름을 기술 이름으로)
@@ -103,7 +103,6 @@ const DATA = /*__DATA__*/null;
 const _st = new URLSearchParams(location.search).get("state");
 const SHELL_OK = _st !== "fail"; // 수집 실패 예시만 footer ✖ · 패널 흐름 배지
 /*__JS_SHELL__*/
-/*__JS_HV__*/
 /*__JS_KIT__*/
 /* ══ 흐름 본문 ══ */
 const LABEL = abToggle("노드 이름", "label", [["a", "A 역할(한글)"], ["b", "B 기술 이름"]]);

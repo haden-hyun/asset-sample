@@ -1,56 +1,98 @@
-# tools · 시각 검증 도구와 홈 시안 원본
+# tools · 시안 빌드 · 공용 키트 · 시각 검증 도구
 
 | 항목 | 내용 |
 |---|---|
-| 이 폴더로 할 수 있는 것 | 홈 시안(`../assets/home.html`)을 다시 빌드한다. 시안과 **구현 화면(dev·preview URL)** 모두에 배치 QA·캡처·글자 규칙 검사·유채색 면적을 돌린다. 토큰 대비 감사를 돌린다 |
+| 이 폴더로 할 수 있는 것 | 화면 시안 14장(`../assets/<screen>.html`)을 원본에서 다시 빌드한다. 시안과 **구현 화면(dev·preview URL)** 모두에 배치 QA·캡처·글자 규칙 검사·유채색 면적을 돌린다. 토큰 대비 감사를 돌린다 |
 | 전제 | Node.js 24(레포 `.nvmrc`). 의존성 없음(표준 라이브러리만). QA·캡처는 headless Edge 또는 Chrome. 모든 명령은 **어느 폴더에서 실행해도** 레포 기준 경로를 스스로 찾는다 |
-| 관련 문서 | 04 §5(시안 빌드·QA 판정 기준), 03 §1-8(유채색 3%)·§1-11(대비)·§1-12(운영 토큰 적용·검증), 01 §3(단계별 검증) |
+| 관련 문서 | 01 §5.1(새 화면 시안 절차), 04 §5(시안 빌드·QA 판정 기준), 03 §1-8(유채색 3%)·§1-11(대비)·§1-12(운영 토큰)·§4(hover E), 06 P-tip, 08~18 각 §6(시안 파일 · QA) |
 
 ## 파일
 
+### 시안 빌드 — `build-<screen>.mjs` 14개
+
+| 빌드 | 원본(`tools/<screen>/`) | 키트 묶음 | 산출 | 규격 |
+|---|---|---|---|---|
+| `build-home.mjs` | `home/home.tpl.html`(셸 · 카드 · 그리기 · `?qa`) + `home/hover.v2.html`(툴팁 4틀 · 연동 · 스크럽 · 클릭 고정) | 셸 원본 자신(`kit.mjs` fillHome · check) | `home.html` | 04 |
+| `build-performance.mjs` | `performance/perf.tpl.html` | 셸(`kit.mjs` shell) | `performance.html` | 05 |
+| `build-overlays.mjs` | `overlays/overlays.frag.html`(`?ovqa`). **홈 시안 위에 얹는다 → 홈 다음에 돌린다** | 홈 시안 | `overlays.html` | 06 |
+| `build-portfolio.mjs` · `build-flows.mjs` · `build-trades.mjs` | `portfolio/` · `flows/` · `trades/` | `hold` | `portfolio.html` · `flows.html` · `trades.html` | 08 · 09 · 10 |
+| `build-dividend.mjs` · `build-concentration.mjs` · `build-data.mjs` · `build-data-lineage.mjs` | `dividend/` · `concentration/` · `data/` · `data-lineage/` | `s2` | `dividend.html` · `concentration.html` · `data.html` · `data-lineage.html` | 11 · 12 · 17 · 18 |
+| `build-allocation.mjs` · `build-allocation-settings.mjs` · `build-allocation-contrib.mjs` · `build-allocation-rebal.mjs` | `allocation/` · `allocation-settings/` · `allocation-contrib/` · `allocation-rebal/` | `plan`(데이터 · 자기 검사 `kit/plan.mjs`) | `allocation*.html` 4장 | 13 · 14 · 15 · 16 |
+
+- 시안을 고칠 때는 `tools/<screen>/` 원본이나 `kit/`를 고치고 다시 빌드한다. `../assets/*.html`을 손으로 고치지 않는다.
+- **홈 셸(`home/home.tpl.html` 표식 구간) · `home/hover.v2.html` · `kit/`을 고치면 14장 모두 다시 빌드한다**(셸 · 툴팁 CSS · hover를 모두 거기서 잘라 쓴다).
+- 빌드는 자기 검사가 하나라도 어긋나면 멈춘다: 화면별 데이터 검사(각 빌드 머리 주석 · 규격 §6) + 공통(자리표시 · 주석 누출 · DATA 한 줄 · 화면 CSS 색 하드코딩 · `kit/tip.js` = `src/cl/tip.js` · 용어 hover(`term`) 잔여 없음).
+
+### 공용 키트 — `kit/`
+
+| 파일 | 하는 일 |
+|---|---|
+| `kit.mjs` | 조립 한 곳: 픽스처(`fx` · `get` · `has`), 홈 원본 표식 구간 자르기(`shell()` = 셸 CSS · 툴팁 CSS · 패널 · 헤더 · footer · 셸 스크립트), 토큰(`src/styles/tokens.css`를 그대로 넣는다, 사본 없음), hover 사본 대조(`hvk()`), 시안 한 장 조립(`build()`), 산출 검사(`check()`), 패널 배지 원천(`outScopes`), O2a 드로어 데이터(`drawerData`). 직접 실행 = `tip.js` 대조, `--sync-tip` = 사본 다시 만들기 |
+| `tip.js` | `src/cl/tip.js` 사본(import 한 줄 · `export`만 뺌). 셸 스크립트의 `/*__HVK__*/` 자리에 IIFE `HVK`({ HOVER, intent, place, placeIn, floatTip })로 들어간다. **다르면 빌드 실패** → `node docs/redesign/tools/kit/kit.mjs --sync-tip` 뒤 14장 다시 빌드 |
+| `core.js` · `core.css` | 화면 시안 11장 공용: 툴팁 4단(`tH` · `tV` · `tR` · `tM` · `tN` · `tBA`), `tipShow`(위치 = `HVK.place` 하나), 연동(`link` · `unlinkAll` · `unlink`), UI 툴팁(`uiTip`, ui 300/150 · 링크 없음), 용어 버튼(`termBtn` · `bindTerm` · `termEl` = 셸 `toggleTip`), 데이터 마크 호스트(`markHost`, mark 200ms · 키보드 G2), 시계열 스크럽(`scrubHost`, 80ms + 클릭 고정), 카드 상태(`cardErr` · `shellLoading`), A/B 비교 패널(`abToggle` · `abPanel`), `?qa` 공통(`qaCore` · `qaContrast`) |
+| `hold.js` · `hold.css` | 보유 · 입출금 · 매매: KPI 칸 118(`kpiCell` · `GL` · `infoBtn`), 한 줄 막대 · 표 · 구분 칩, O2a 종목 드로어(면 D, 시세 스크럽 + 클릭 고정), `qaCommon` |
+| `s2.js` · `s2.css` | 배당 · 쏠림 점검 · 수기 입력 · 흐름: KPI 118 · 띠 40 · 한 줄 막대 48 · 표 · 모달, `infoBtn(이름, 뜻)`, `qaRun`(글리프 검사 포함) |
+| `plan.mjs` · `plan.js` · `plan.css` | 계획 4화면: 데이터 적재 · 자기 검사 · `buildPlan`, 묶음 칸 · 행 마크(`markRows`) · 목표 트랙 · 계산 결과 부품 · 지난 계획 · 이탈 확인 O7, `runQA` |
+
+셸(홈 원본)에 있어 모든 시안이 같이 쓰는 것: 패널 · 레일 · 헤더 · footer · O3 · O4, 툴팁 한 벌(`#tip`), `HV`(시안 코드의 `reg(el, kind, h)` 등록을 `HVK.intent`로 옮기는 얇은 어댑터 — `?demo=` · `?measure=` 합성 이벤트는 판정 없이 바로 연다), `toggleTip`(용어 `?` 클릭 토글팁, 06 P-tip), `pinChip(how)`(시계열 `고정` 칩).
+
+hover 규칙(03 §4 · 06 P-tip, hover E): 시간 · 위치 판정은 `src/cl/tip.js` 하나. 용어 `?`는 hover · 포커스로 열지 않고 클릭 · Enter · Space로 열고 다시 누름 · Esc · 바깥 누름 · Tab 이탈로 닫는다. 시계열(홈 H-06 · H-07 비교선, 성과 P-02f · P-04f, 드로어 시세, 납입 A-04)은 hover 스크럽 + 클릭 고정(`clickPin`, 읽기 줄 `고정` 칩, ←/→ · Esc · 바깥 누름 · 다시 클릭 해제). hover 미리보기(UI 툴팁 · 배지 카드 포함) 안에는 링크 · 버튼을 두지 않는다. 태그 설명 · 실패 사유 · 입력 오류는 상시 표시.
+
+### 검사 도구
+
 | 파일 | 하는 일 | 읽는 것 | 쓰는 것 |
 |---|---|---|---|
-| `build-home.mjs` | 홈 시안 빌드. 픽스처 값 인라인 + hover 조각 결합 + 자기 검사 4종 | `public-sample/fixtures/`, `home/home.tpl.html`, `home/hover.v2.html` | `../assets/home.html` |
-| `home/home.tpl.html` | 시안 원본(셸·카드 마크업, CSS 토큰, 그리기, 상태 변형, `?qa`) | — | — |
-| `home/hover.v2.html` | 시안 hover 조각(툴팁 4틀, 연동, 키보드) | — | — |
-| `build-performance.mjs` | 성과 시안 빌드. 셸(토큰·패널·헤더·footer·툴팁 CSS)은 `home/` 원본의 표식 구간을 잘라 넣고 성과 본문·픽스처 값을 합친다. 자기 검사 6종 | `public-sample/fixtures/`, `home/home.tpl.html`, `home/hover.v2.html`, `performance/perf.tpl.html` | `../assets/performance.html` |
-| `performance/perf.tpl.html` | 성과 시안 원본(본문 마크업·CSS·그리기·hover·`?state=`·`?qa`). 규격은 `../05-performance.md` | — | — |
-| `build-overlays.mjs` | 오버레이 시안 빌드. 홈 시안(`../assets/home.html`) 위에 오버레이 조각과 픽스처 값을 얹는다. 홈 빌드 다음에 돌린다 | `../assets/home.html`, `overlays/overlays.frag.html`, `public-sample/fixtures/` | `../assets/overlays.html` |
-| `overlays/overlays.frag.html` | 오버레이 시안 원본(CSS · 팝오버 마크업 · 스크립트, `?ovqa`). 규격은 `../06-overlays.md` | — | — |
 | `wireframe/wireframe.html` | 13화면 + 오버레이 3장(D 드로어 · M 찾기 · P 표시 설정) 회색 와이어. 셸 02 §2, 칸 · 높이 02 §4 · 04 · 05 · 06. `#<화면>` 또는 `?s=<화면>`, `?qa` = 칸 · 높이 자체 검사(`RESULT fail=n`), `?shot` = 개발 버튼 숨김. 캡처: `page.mjs "…/wireframe.html?s=<화면>&shot" --full --shot ../assets/wireframe/wf-<화면>.png` | — | `../assets/wireframe/wf-*.png`(page.mjs로) |
-| `qa.sh` | 시안 `?qa` 결과 출력, 또는 뷰포트 크기 캡처 | `../assets/home.html` | 표준 출력 / PNG |
+| `qa.sh` | 홈 시안 `?qa` 결과 출력, 또는 뷰포트 크기 캡처 | `../assets/home.html` | 표준 출력 / PNG |
 | `page.mjs` | 아무 URL·HTML 파일을 headless 브라우저(CDP)로 열어 QA 프로브·렌더 DOM 덤프·캡처·영역 좌표를 뽑는다 | URL 또는 파일 경로 | 표준 출력 / HTML / PNG |
 | `qa-probe.js` | `page.mjs --qa`가 페이지에 넣는 배치 검사(가로 넘침, 카드 세로 넘침, 카드 밖 글자, nowrap 글자 넘침) | — | — |
 | `textcheck.mjs` | 화면 문자열 글자 규칙 검사(03 §5) | `../assets/home.html` 또는 인자 경로 | 표준 출력 |
 | `chroma-area.mjs` | 유채색 면적 비율(HSV 채도 > 0.45 · 명도 > 0.3, 2px 샘플) | PNG | 표준 출력(JSON) |
 | `color-audit.mjs` | 토큰 대비비(WCAG)·색각이상 구분·라이트/다크 동등성·미사용/미정의 토큰 | `src/styles/tokens.css`(또는 `--tokens`), `src/` | 표준 출력(Markdown) |
-
-- 시안을 고칠 때는 `home/`의 원본을 고치고 `build-home.mjs`로 다시 만든다. `../assets/home.html`을 손으로 고치지 않는다. 성과 시안은 `performance/perf.tpl.html`을 고치고 `build-performance.mjs`로 만든다. 홈 셸을 고치면 성과도 다시 빌드한다.
-- 성과 시안 QA는 `qa.sh`(홈 전용) 대신 `page.mjs "docs/redesign/assets/performance.html?qa&<쿼리>" --dom out.html` 후 `<pre class="qa-out">`의 `RESULT fail=n`을 읽는다(05 §5.4).
+| `../proposals/hover/measure-home.mjs` | 홈 시안에 실제 마우스 궤적(CDP)을 지나가게 해 툴팁 · 연동 · 흐림 · 스크럽이 몇 번 반응하는지 잰다(지나가기 = 0이 통과) | `../assets/home.html` | 표준 출력 |
 
 ## 사용법
 
 ### 1. 시안 빌드
 
 ```sh
-node docs/redesign/tools/build-home.mjs
-# home.html ok { checks: 6, outScopes: 2, other: -94638, weekly: 61, mine: 31 }
+# 순서: 홈 → 성과 → 오버레이(홈 시안 위에 얹는다) → 나머지
+for s in home performance overlays portfolio flows trades dividend concentration data data-lineage \
+         allocation allocation-settings allocation-contrib allocation-rebal; do
+  node docs/redesign/tools/build-$s.mjs
+done
+# home.html ok { checks: 6, outScopes: 2, other: -94638, weekly: 61, mine: 31 } …
+
+node docs/redesign/tools/kit/kit.mjs              # kit/tip.js = src/cl/tip.js 확인
+node docs/redesign/tools/kit/kit.mjs --sync-tip   # src/cl/tip.js 가 바뀐 뒤: 사본 다시 만들기 → 14장 다시 빌드
 ```
 
-자기 검사(하나라도 어긋나면 빌드 실패): ① 증감 = 입금 + 시장(1원 이내) ② 가격 + 환 + 배당 + 기타 = 시장 ③ 템플릿 자리표시 2개 존재 ④ 주석 누출(본문에 `-->` 잔여) 없음.
+홈 자기 검사: ① 증감 = 입금 + 시장(1원 이내) ② 가격 + 환 + 배당 + 기타 = 시장 ③ 템플릿 자리표시 ④ 주석 누출 없음. 다른 화면은 각 빌드 머리 주석과 규격 §6.
 
-### 2. 배치 QA
+### 2. 배치 QA (시안 14장 공통)
 
 ```sh
-sh docs/redesign/tools/qa.sh 1440 900 ""            # 1440 펼침
-sh docs/redesign/tools/qa.sh 1280 900 "theme=dark"  # 1280 자동 레일 + 다크
-sh docs/redesign/tools/qa.sh 1440 900 "state=tm-clamp"
+# 시안 자체 ?qa(화면별 부품 검사 포함) + page.mjs 공통 프로브를 한 번에
+node docs/redesign/tools/page.mjs "docs/redesign/assets/<screen>.html?qa&theme=dark" --size 1440x900 --wait 2500 \
+  --qa --cards .card --dom out/<screen>.html
+grep -o "RESULT fail=[0-9]*" out/<screen>.html   # 시안 ?qa 결과(<pre id="qa">). 프로브 결과는 표준 출력 끝 줄
 ```
 
-- 인자 = 뷰포트 폭·높이(창 크기 보정 +24 × +92는 스크립트가 더한다)와 URL 쿼리(04 §5.3).
-- 출력 끝 줄 `RESULT fail=0`이 통과다. 판정 항목은 04 §5.4.
-- 브라우저 경로는 환경 변수 `BROWSER`로 바꾼다. 기본값은 Windows Edge(`/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`)다. 예: `BROWSER="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" sh …`.
-- Windows는 Git Bash에서 실행한다(`cygpath`로 파일 URL을 만든다).
+- 두 값 모두 `RESULT fail=0`이 통과다. 폭 1280 · 1366×768 · 1440 · 1920, `?theme=light|dark`, `?sign=global`, `?rail`, 각 화면 `?state=`(규격 §4 · 각 템플릿 머리 주석)을 조합한다. 오버레이는 `?ovqa`(키보드 · 층 · URL 자기 검사, `OVQA fail=0`)도 돌린다.
+- 시안은 `?theme=dark`로 다크를 연다(구현 화면은 테마 옵션이 없어 `localStorage["hja.display"]`를 새 문서 전에 넣는다, 07 §6).
+- 홈 전용 `qa.sh`도 그대로 쓴다: `sh docs/redesign/tools/qa.sh 1440 900 ""`, `sh docs/redesign/tools/qa.sh 1280 900 "theme=dark"`, `sh docs/redesign/tools/qa.sh 1440 900 "state=tm-clamp"`(인자 = 뷰포트 폭·높이, 창 보정 +24 × +92는 스크립트가 더한다, 04 §5.3 · §5.4).
+- 브라우저 경로는 환경 변수 `BROWSER`로 바꾼다. 기본값은 Windows Edge(`/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`)다. 예: `BROWSER="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node …`. 리눅스 headless는 `--no-sandbox`를 붙인 래퍼 스크립트를 준다.
+- Windows는 Git Bash에서 실행한다(`qa.sh`는 `cygpath`로 파일 URL을 만든다).
+
+### 2-1. hover 실측 (hover를 고친 뒤)
+
+```sh
+BROWSER=<chrome> node docs/redesign/proposals/hover/measure-home.mjs            # 홈 시안: 지나가기 궤적 6개 → 합계 0 0 0 0 이 통과
+BROWSER=<chrome> node docs/redesign/proposals/hover/measure-home.mjs http://localhost:5173/   # 구현 화면
+```
+
+- 판정은 실제 마우스 이벤트(CDP `Input.dispatchMouseEvent`)로만 한다. 스크립트 `focus()` · 합성 `MouseEvent`로 키보드 · hover를 판정하지 않는다(03 §6-1). 읽기 성공(머무름 뒤 상자, 스크럽, 클릭 고정 · 해제, 용어 `?` 클릭 · Enter · Space · Esc · 바깥 · Tab 이탈)도 같은 방식으로 확인한다.
+- `?demo=<키>`(홈 · 04 §5.3)는 캡처용 합성 이벤트라 판정 없이 바로 연다.
 
 ### 3. 캡처
 
@@ -120,3 +162,5 @@ node docs/redesign/tools/chroma-area.mjs out/home.png <rect 출력 값>
 ## 원천
 
 `.omc/design/visual/`(build-home·qa·textcheck·home.tpl·hover.v2), `.omc/design/`(color-audit·chroma-area)에서 2026-12-16 옮겼다. 바꾼 점: 경로를 이 폴더 기준으로 고침, `qa.sh` 창 크기 보정 자동화·`BROWSER` 변수, `color-audit.mjs --tokens`, `chroma-area.mjs` `excluded` 출력. 2차(같은 날): `page.mjs`·`qa-probe.js` 추가, `textcheck.mjs` 종결 어미 규칙을 `~니다` 전체로 넓힘.
+
+2026-12-17: 화면 시안 공용 조각 세 벌(`screen-kit/` · `kit-s2/` · `allocation/plan-build.mjs` · `plan.common.html` · 토큰 사본 2개)을 `kit/` 하나로 합쳤다. 홈 셸의 손 사본 hover 엔진을 `src/cl/tip.js` 사본(`kit/tip.js`) 위 어댑터로 바꾸고, hover E(용어 `?` 클릭 토글팁 · 시계열 클릭 고정 · 미리보기 링크 없음 · H-02 요약줄 카드 없음 · 태그 설명 상시)를 14장에 반영했다.

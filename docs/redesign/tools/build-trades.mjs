@@ -1,7 +1,7 @@
-// 매매 시안 빌드 — 셸은 홈 원본 표식 구간, 토큰 · hover 는 screen-kit 사본, 본문은 trades/trades.tpl.html, 픽스처 값(기준일 2026-10-23)을 합쳐
+// 매매 시안 빌드 — 셸은 홈 원본 표식 구간, 토큰 · hover · 공용은 tools/kit(kit.mjs · core · hold), 본문은 trades/trades.tpl.html, 픽스처 값(기준일 2026-10-23)을 합쳐
 // docs/redesign/assets/trades.html 을 만든다. 규격 ../10-trades.md
 // 실행(어느 폴더에서든): node docs/redesign/tools/build-trades.mjs
-import { build, get, outScopes, drawerData, SCOPES6 } from "./screen-kit/kit.mjs";
+import { build, get, outScopes, drawerData, SCOPES6 } from "./kit/kit.mjs";
 
 const health = get("/data-health");
 const sq = (sc) => (sc === "all" ? "" : `&scope_code=${sc}`);
@@ -27,8 +27,9 @@ for (const [k, h] of Object.entries(head)) {
 }
 const noDr = codes.filter((c) => !DATA.dr.items[c] && !DATA.dr.pos[c]);
 
-const kb = build({
-  tpl: "trades/trades.tpl.html", out: "trades.html", data: DATA, crumb: "포트폴리오", title: "매매", navKey: "trades",
+const { kb } = build({
+  layer: "hold",
+  tpl: "trades/trades.tpl.html", out: "trades.html", data: DATA, crumb: "포트폴리오", title: "매매", nav: "trades",
   hr: '<div class="pills" role="group" aria-label="묶음" id="scopeP"></div><div class="pills" role="group" aria-label="기간" id="period"></div>',
 });
 console.log("trades.html ok", { kb, events: ev.all.length, products: codes.length, drawer: Object.keys(DATA.dr.items).length, noDrawer: noDr.join(",") || "-", outScopes: DATA.outScopes });

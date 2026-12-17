@@ -8,13 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<!-- 빌드: node docs/redesign/tools/build-allocation-rebal.mjs (셸 = home/home.tpl.html 표식 구간, 토큰 = allocation/tokens.css, 공용 = allocation/plan.common.html, 본문 = 이 파일 → docs/redesign/assets/allocation-rebal.html).
+<!-- 빌드: node docs/redesign/tools/build-allocation-rebal.mjs (tools/kit 조립: 셸 = home 원본 표식 구간, 토큰 = src/styles/tokens.css, hover = kit/tip.js(src/cl/tip.js 사본), 공용 = kit/core + kit/plan, 본문 = 이 파일 → docs/redesign/assets/allocation-rebal.html).
      규격: docs/redesign/16-allocation-rebal.md. URL 옵션: ?theme= · ?sign=global · ?rail · ?scope= · ?sell=0|1 · ?amt=0|1000000 · ?h=a|b · ?fit=a|b · ?focus=rsG&k=n · ?qa
      ?state= loading · error · precalc · saving · saved · fail · hist -->
 <style>
 /*__CSS_SHELL__*/
 /*__CSS_TIP__*/
-/*__CSS_PLAN__*/
+/*__CSS_KIT__*/
 /* ── 리밸런싱 본문 (16-allocation-rebal.md §2 · §3) ── */
 .inc{display:flex;flex-direction:column}
 .inc.fitb{align-self:start}
@@ -70,7 +70,7 @@
 <script>
 const DATA = /*__DATA__*/null;
 /*__JS_SHELL__*/
-/*__JS_PLAN__*/
+/*__JS_KIT__*/
 /* ══ 리밸런싱 본문 ══ */
 /** 결과 아래 묶음별 세금 안내(현행 Allocation.jsx NOTES 를 03 §5 문체로) */
 const TAX = {

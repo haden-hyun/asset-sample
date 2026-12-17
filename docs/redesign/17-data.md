@@ -142,7 +142,7 @@ y:455  ┌ 입력 내역 c1–12 (최근 10) ───────────�
 | `assets/data.html` | 빌드 결과(손 편집 금지) |
 | `tools/data/data.tpl.html` | 본문 마크업 · CSS · 폼 · 확인 창 · 진행 · 내역 · 상태 · A/B · `?qa` |
 | `tools/build-data.mjs` | 자기 검사: 계좌 4 · 원장 날짜 오름차순 · 마지막 기록 = `last_date`/`last_total` · `recent` 배열 |
-| `tools/kit-s2/` | 4화면 공용(12-concentration §6) |
+| `tools/kit/` | 공용 키트 `tools/kit/`(조립 `kit.mjs` · hover `tip.js` = `src/cl/tip.js` 사본 · 공용 `core` · 화면 묶음 `s2`, 토큰은 `src/styles/tokens.css` 그대로 — tools/README) |
 
 URL: `?account=` · `?day=YYYY-MM-DD`(`2026-09-28` = 덮어씀 주석, `2026-09-01` = 과거 날짜 체크) · `?side=b` · `?theme=` · `?sign=global` · `?rail` · `?tip=hist:<n>` · `?qa` · `?state=`.
 

@@ -1,7 +1,7 @@
-// 입출금 시안 빌드 — 셸은 홈 원본 표식 구간, 토큰 · hover 는 screen-kit 사본, 본문은 flows/flows.tpl.html, 픽스처 값(기준일 2026-10-23)을 합쳐
+// 입출금 시안 빌드 — 셸은 홈 원본 표식 구간, 토큰 · hover · 공용은 tools/kit(kit.mjs · core · hold), 본문은 flows/flows.tpl.html, 픽스처 값(기준일 2026-10-23)을 합쳐
 // docs/redesign/assets/flows.html 을 만든다. 규격 ../09-flows.md
 // 실행(어느 폴더에서든): node docs/redesign/tools/build-flows.mjs
-import { build, get, outScopes, SCOPES6 } from "./screen-kit/kit.mjs";
+import { build, get, outScopes, SCOPES6 } from "./kit/kit.mjs";
 
 const health = get("/data-health");
 const asOf = health.as_of;
@@ -41,8 +41,9 @@ for (const [sc] of SCOPES6) for (const [p, s] of Object.entries(starts)) {
 // 묶음 5 합 ≤ 전체(계좌 사이 이체는 전체에서 상쇄된다) — 날짜 수만 확인
 if (!flows.all.length) throw new Error("입출금 없음");
 
-const kb = build({
-  tpl: "flows/flows.tpl.html", out: "flows.html", data: DATA, crumb: "포트폴리오", title: "입출금", navKey: "flows",
+const { kb } = build({
+  layer: "hold",
+  tpl: "flows/flows.tpl.html", out: "flows.html", data: DATA, crumb: "포트폴리오", title: "입출금", nav: "flows",
   hr: '<div class="pills" role="group" aria-label="묶음" id="scopeP"></div><div class="pills" role="group" aria-label="기간" id="period"></div>',
 });
 console.log("flows.html ok", { kb, points: flows.all.length, evDemo: evDemo.map((e) => e.join(" ")).join(", "), outScopes: DATA.outScopes });

@@ -182,7 +182,7 @@ y:0     ┌──┬────────────────────
 | 파일 | 위치 |
 |---|---|
 | 시안(산출물) | `docs/redesign/assets/trades.html`(손 편집 금지) |
-| 원본 | `docs/redesign/tools/trades/trades.tpl.html` + `tools/build-trades.mjs`. 셸은 홈 원본 표식 구간, 공용 조각은 `tools/screen-kit/`(§6.4) |
+| 원본 | `docs/redesign/tools/trades/trades.tpl.html` + `tools/build-trades.mjs`. 셸은 홈 원본 표식 구간, 공용 키트 `tools/kit/`(조립 `kit.mjs` · hover `tip.js` = `src/cl/tip.js` 사본 · 공용 `core` · 화면 묶음 `hold`, 토큰은 `src/styles/tokens.css` 그대로 — tools/README)(§6.4) |
 
 ```sh
 node docs/redesign/tools/build-trades.mjs   # → docs/redesign/assets/trades.html
@@ -216,14 +216,14 @@ node docs/redesign/tools/build-trades.mjs   # → docs/redesign/assets/trades.ht
 | 대비 표본 | `?qa` `contrast:` | KPI 값 16.26 · 꼬리 5.77 · 표 숫자 16.26 · 표 머리 5.77 · 계좌 10.27 · 펼치기 5.47(라이트) |
 | 토큰 회귀 | `color-audit.mjs` | §6.5 |
 
-### 6.4 공용 조각 `tools/screen-kit/` (보유 · 입출금 · 매매 공통)
+### 6.4 공용 조각 `tools/kit/` (시안 11장 공통, 2026-12-17 `screen-kit/`에서 옮김)
 
 | 파일 | 내용 |
 |---|---|
-| `kit.mjs` | 빌드 함수(홈 셸 표식 구간 잘라 붙이기 · 자리표시 치환 · 사본 검사), 픽스처 읽기, 패널 배지 수, O2a 드로어 데이터 |
-| `tokens.css` | `src/styles/tokens.css` 사본(입체감 R + DK5: `--card-shadow` = `--elev-ground`, 다크 `--canvas` #060B0D 포함). 홈 셸 토큰 뒤에 얹어 현재 값으로 덮는다. 다르면 빌드 실패 → `cp src/styles/tokens.css docs/redesign/tools/screen-kit/tokens.css` |
-| `hover.js` | `src/cl/tip.js` 사본(`HOVER` 표 · `intent` · `place`, import · export만 뺌). 즉시 실행 함수로 감싸 `HVK`로 낸다. 다르면 빌드 실패 → `sed -e 's#^import "./tip.css";#// (tip.css 는 시안 툴팁 CSS — 홈 hover.v2 조각 — 가 대신한다)#' -e 's/^export //' src/cl/tip.js > docs/redesign/tools/screen-kit/hover.js` |
-| `kit.html` | 공용 CSS(KPI 118 · 한 줄 막대 · 표 · 구분 칩 · O2a 드로어) + 스크립트(툴팁 4단 · 데이터 마크 호스트 `markHost` · `uiTip` · `scrubHost` · KPI 칸 · 상태 · A/B 토글 · O2a 드로어(면 D) · `?qa` 공통) |
+| `kit.mjs` | 조립 한 곳(홈 셸 표식 구간 · 자리표시 · `src/styles/tokens.css` 그대로 · `tip.js` 대조), 픽스처, 패널 배지 수(`outScopes`), O2a 드로어 데이터(`drawerData`) |
+| `tip.js` | `src/cl/tip.js` 사본(import · export만 뺌) → 셸에 `HVK`로 들어간다. 다르면 빌드 실패 → `node docs/redesign/tools/kit/kit.mjs --sync-tip` |
+| `core.js` · `core.css` | 툴팁 4단 · `tipShow` · 연동 · `uiTip` · 용어 버튼(06 P-tip 클릭 토글팁) · `markHost` · `scrubHost`(클릭 고정) · 카드 상태 · A/B 패널 · `?qa` 공통 |
+| `hold.js` · `hold.css` | 보유 · 입출금 · 매매: KPI 118 · 한 줄 막대 · 표 · 구분 칩 · O2a 드로어(면 D, 시세 스크럽 + 클릭 고정 `고정` 칩) · `qaCommon` |
 
 ### 6.5 유채색 · 토큰
 
@@ -300,6 +300,6 @@ node docs/redesign/tools/build-trades.mjs   # → docs/redesign/assets/trades.ht
 | 06 §4.3 | 매매 표 종목 이름 → X-01 확정(시안 구현). 매도한 종목도 연다(`보유 없음`) |
 | 06 §5.1 | 면 채움 D 적용 결과(시안 구현, §3.4) — 이미 03 §3-6 정본과 같다. 확인만 |
 | 00 README 문서 표 | `10-trades.md` 한 줄, 자산 표에 `assets/trades.html` |
-| tools/README | `build-trades.mjs` · `trades/` · `screen-kit/` 행(§6.4) |
+| tools/README | `build-trades.mjs` · `trades/` · `screen-kit/` 행(§6.4) → 반영(2026-12-17, tools/README · `kit/`) |
 
 **측정값 (2026-12-16)** — 보유 · 입출금 · 매매 공통 표는 08 §9 끝에 있다.

@@ -1,0 +1,10 @@
+/* ══ 시안 키트 공용(kit/core.css) — 색은 토큰 이름만(빌드가 hex · rgba 를 막는다). 카드 깊이(--card-shadow)는 홈 셸 .card 에 있다 ══ */
+/* 용어 버튼 ?(X-03): 16 원, hover = 색만(열지 않는다), 열림 = accent(셸 toggleTip, 06 P-tip) */
+.it{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;color:var(--muted);flex:none;vertical-align:-3px}
+.it:hover{color:var(--ink)}
+.it svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+/* A/B 비교 패널(시안 전용 · 운영 아님) */
+.abx{position:fixed;right:16px;bottom:44px;z-index:60;display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px dashed var(--hair-strong);box-shadow:var(--shadow-pop);font-size:12px;color:var(--body)}
+.abx b{font-size:11px;color:var(--muted);font-weight:600}
+.abx .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.abx[hidden]{display:none}

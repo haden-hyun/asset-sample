@@ -156,7 +156,7 @@ y:0     ┌──┬────────────────────
 | 파일 | 위치 |
 |---|---|
 | 시안 | `docs/redesign/assets/flows.html`(손 편집 금지) |
-| 원본 | `docs/redesign/tools/flows/flows.tpl.html` + `tools/build-flows.mjs`, 공용 `tools/screen-kit/`(10 §6.4) |
+| 원본 | `docs/redesign/tools/flows/flows.tpl.html` + `tools/build-flows.mjs`, 공용 키트 `tools/kit/`(조립 `kit.mjs` · hover `tip.js` = `src/cl/tip.js` 사본 · 공용 `core` · 화면 묶음 `hold`, 토큰은 `src/styles/tokens.css` 그대로 — tools/README) |
 
 ```sh
 node docs/redesign/tools/build-flows.mjs   # → docs/redesign/assets/flows.html

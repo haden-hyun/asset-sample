@@ -8,13 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<!-- 빌드: node docs/redesign/tools/build-allocation-contrib.mjs (셸 = home/home.tpl.html 표식 구간, 토큰 = allocation/tokens.css, 공용 = allocation/plan.common.html, 본문 = 이 파일 → docs/redesign/assets/allocation-contrib.html).
+<!-- 빌드: node docs/redesign/tools/build-allocation-contrib.mjs (tools/kit 조립: 셸 = home 원본 표식 구간, 토큰 = src/styles/tokens.css, hover = kit/tip.js(src/cl/tip.js 사본), 공용 = kit/core + kit/plan, 본문 = 이 파일 → docs/redesign/assets/allocation-contrib.html).
      규격: docs/redesign/15-allocation-contrib.md. URL 옵션: ?theme= · ?sign=global · ?rail · ?scope= · ?amt=500000 · ?h=a|b(결과 높이 식) · ?fit=a|b(입력 카드 높이) · ?focus=ctb|gl|rsG&k=n · ?qa
      ?state= loading · error · precalc · saving · saved · fail · hist -->
 <style>
 /*__CSS_SHELL__*/
 /*__CSS_TIP__*/
-/*__CSS_PLAN__*/
+/*__CSS_KIT__*/
 /* ── 납입 본문 (15-allocation-contrib.md §2 · §3) ── */
 .h280{height:280px}
 .fig{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
@@ -105,7 +105,7 @@
 <script>
 const DATA = /*__DATA__*/null;
 /*__JS_SHELL__*/
-/*__JS_PLAN__*/
+/*__JS_KIT__*/
 /* ══ 납입 본문 ══ */
 const G = DATA.goals, CH = G.chart;
 const AS = DATA.asOf, Y = G.year;
@@ -120,10 +120,10 @@ const paceAt = (t) => CH.t * ((t - t0) / (t1 - t0));
 const mdT = (t) => { const d = new Date(t); return `${String(d.getUTCMonth() + 1).padStart(2, "0")}/${String(d.getUTCDate()).padStart(2, "0")}`; };
 const niceStep = (v) => { const e = 10 ** Math.floor(Math.log10(v)), f = v / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * e; };
 let geo = null;
-function ctLegend(k) { // k = 계단 꼭짓점 번호(1…) 또는 null(최근)
+function ctLegend(k, how) { // k = 계단 꼭짓점 번호(1…) 또는 null(최근), how = "pin" 이면 날짜 뒤 '고정' 칩(03 §4-5 시계열 고정)
   const p = k == null ? STEPS.at(-1) : STEPS[k], pc = paceAt(p.t), d = p.cum - pc;
   const sw = (kind) => kind === "s" ? '<svg width="14" height="8" aria-hidden="true"><path d="M0 6h6V2h8" fill="none" stroke="var(--a-pension)" stroke-width="2"/></svg>' : kind === "p" ? '<svg width="14" height="8" aria-hidden="true"><path d="M0 7L14 1" stroke="var(--faint)" stroke-width="1.5" stroke-dasharray="3 3"/></svg>' : '<svg width="14" height="8" aria-hidden="true"><path d="M0 4h14" stroke="var(--ink)" stroke-width="1" stroke-dasharray="6 3"/></svg>';
-  $("#ctLg").innerHTML = `<span class="ro-d">${k == null ? "최근 " + mdT(p.t) : mdT(p.t)}</span><span>${sw("s")}누적 납입 <b>${manU(p.cum)}</b></span><span>${sw("p")}균등 페이스 <b>${manU(pc)}</b></span><span>차 <b>${manS(d)}</b></span><span>${sw("c")}한도 <b>${manU(CH.t)}</b></span>`;
+  $("#ctLg").innerHTML = `<span class="ro-d">${k == null ? "최근 " + mdT(p.t) : mdT(p.t)}${pinChip(how)}</span><span>${sw("s")}누적 납입 <b>${manU(p.cum)}</b></span><span>${sw("p")}균등 페이스 <b>${manU(pc)}</b></span><span>차 <b>${manS(d)}</b></span><span>${sw("c")}한도 <b>${manU(CH.t)}</b></span>`;
 }
 function drawChart() {
   const host = $("#ctb"), W = host.clientWidth, H = 188, m = { l: 48, r: 12, t: 10, b: 22 }, pb = H - m.b;
@@ -144,20 +144,20 @@ function drawChart() {
   host.setAttribute("aria-label", `${Y}년 ${CH.l} 누적 납입 ${won(CH.a)}원, 한도 ${won(CH.t)}원, 균등 페이스 대비 ${man1(CH.a - paceAt(aMs))}. 화살표로 달마다 읽는다`);
   ctLegend(null);
 }
-function ctShow(k) {
+function ctShow(k, how) {
   const p = STEPS[k], { x, y, pb, m } = geo, X = x(p.t), lab = mdT(p.t), w = lab.length * 6.2 + 10;
   $("#ctX").innerHTML = `<line class="ctb-x" x1="${X}" x2="${X}" y1="${m.t}" y2="${pb}"/><circle cx="${X}" cy="${y(p.cum)}" r="4" fill="var(--a-pension)"/><circle cx="${X}" cy="${y(paceAt(p.t))}" r="3" fill="var(--surface)" stroke="var(--faint)" stroke-width="1.5"/><rect class="pill" x="${Math.max(m.l, Math.min(geo.W - m.r - w, X - w / 2))}" y="${pb + 2}" width="${w}" height="18" rx="4"/><text class="pill-t" x="${Math.max(m.l + w / 2, Math.min(geo.W - m.r - w / 2, X))}" y="${pb + 15}" text-anchor="middle">${lab}</text>`;
-  ctLegend(k);
+  ctLegend(k, how);
   live.textContent = `${lab}, 누적 납입 ${won(p.cum)}원, 균등 페이스 ${won(paceAt(p.t))}원`;
 }
 function ctHide() { $("#ctX") && ($("#ctX").innerHTML = ""); ctLegend(null); }
 function bindChart() {
   const host = $("#ctb"); host.tabIndex = 0; let ki = STEPS.length - 1;
   const near = (px) => { let b = 1, bd = 1e9; for (let i = 1; i < STEPS.length; i++) { const d = Math.abs(geo.x(STEPS[i].t) - px); if (d < bd) { bd = d; b = i; } } return b; };
-  const api = intent(host, "scrub", { at: (cx, cy) => { const r = host.getBoundingClientRect(); const px = cx - r.left; return px < geo.m.l - 4 || px > geo.W ? null : near(px); }, open: (k) => ctShow(k), close: () => ctHide() });
+  const api = intent(host, "scrub", { at: (cx, cy) => { const r = host.getBoundingClientRect(); const px = cx - r.left; return px < geo.m.l - 4 || px > geo.W ? null : near(px); }, open: (k, how) => ctShow(k, how), close: () => ctHide(), clickPin: true }); // 클릭 = 그 달 고정(hover E U-4 A)
   host.onkeydown = (e) => { const n = STEPS.length - 1; if (["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) { e.preventDefault(); ki = e.key === "Home" ? 1 : e.key === "End" ? n : Math.max(1, Math.min(n, ki + (e.key === "ArrowRight" ? 1 : -1))); api.show(ki, "key"); } if (e.key === "Escape") api.hide("esc"); };
   host.onfocus = () => { if (host.matches(":focus-visible") || Q.get("focus")) api.show(ki, "key"); };
-  host.onblur = () => api.hide("blur");
+  host.onblur = () => { if (!api.isPinned()) api.hide("blur"); };
 }
 
 /* ── 1.2 납입 목표(목표 막대 + 진행 눈금) ── */

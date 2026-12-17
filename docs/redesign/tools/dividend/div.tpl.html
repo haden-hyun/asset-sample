@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<!-- 빌드: node docs/redesign/tools/build-dividend.mjs (셸 = home/ 원본 표식 구간, 토큰 = src/styles/tokens.css, hover 시간 = src/cl/tip.js, 공용 = kit-s2/ → docs/redesign/assets/dividend.html).
+<!-- 빌드: node docs/redesign/tools/build-dividend.mjs (tools/kit 조립: 셸 = home 원본 표식 구간, 토큰 = src/styles/tokens.css, hover = kit/tip.js(src/cl/tip.js 사본), 공용 = kit/core + kit/s2, 본문 = 이 파일 → docs/redesign/assets/dividend.html).
      규격: docs/redesign/11-dividend.md
      URL 옵션: ?scope=all|ISA|BROKERAGE|PENSION_SAVINGS · ?tax=post · ?mx=ytd · ?theme= · ?sign=global · ?rail · ?qa · ?tip=<호스트>:<키>
      A/B: ?trend=b(배당 추이 단색) · ?hm=b(지급 내역 전 종목 카드 안 스크롤)
@@ -17,6 +17,7 @@
 /*__CSS_SHELL__*/
 /*__CSS_TIP__*/
 /*__CSS_KIT__*/
+.pr-note{margin:8px 0 0;font-size:12px;line-height:18px;color:var(--muted)}
 /* ── 배당 본문 (11-dividend.md §2·§3) ── */
 .h300{height:300px}
 /* D-03 배당 추이: 머리 24 + 8 + 범례 20 + 8 + 플롯 208 */
@@ -116,7 +117,6 @@
 const DATA = /*__DATA__*/null;
 const SHELL_OK = new URLSearchParams(location.search).get("state") !== "stale"; // 배당 지연 예시만 footer ◐
 /*__JS_SHELL__*/
-/*__JS_HV__*/
 /*__JS_KIT__*/
 /* ══ 배당 본문 ══ */
 const STALE = ST === "stale";
@@ -284,6 +284,9 @@ function drawProducts() {
     <tfoot><tr><td>합계 · ${sorted.length}종목</td><td></td><td></td><td></td><td class="r n c-exp">${wonU(sum)}</td><td class="r n">${ev ? rate((sum / ev) * 100) : "—"}</td><td class="r n">${cost ? rate((sum / cost) * 100) : "—"}</td><td></td></tr></tfoot>`;
   $("#pr").querySelectorAll("[data-sort]").forEach((b) => (b.onclick = () => { sortKey = b.dataset.sort; drawProducts(); }));
   const more = $("#prMore"); if (more) more.onclick = () => { allRows = !allRows; drawProducts(); };
+  // '참고치' 뜻은 숨긴 title · hover 가 아니라 카드 주석에 상시 적는다(hover E click-vs-delay K43 · S07). 참고치 종목이 있을 때만
+  let rn = $("#prRef"); if (!rn) { rn = document.createElement("p"); rn.id = "prRef"; rn.className = "pr-note"; $("#pr").after(rn); }
+  rn.hidden = !sorted.some((p) => p.ref); rn.textContent = "참고치: 지급 주기를 판정할 수 없어 최근 12개월 실지급 합으로 계산한 예상 연배당이다.";
 }
 
 /* ── r4 D-06 지급 내역 히트맵(종목 × 월). A = 상위 7 + 그 외 + 월 합계(고정 300), B = 전 종목 카드 안 세로 스크롤 ── */

@@ -445,7 +445,7 @@ function tipAt(html, x, y) {
   if (T + r.height > innerHeight - 40) T = y - 14 - r.height;
   tipEl.style.left = Math.max(8, L) + "px"; tipEl.style.top = Math.max(8, T) + "px";
 }
-const tipHide = () => { tipEl.hidden = true; tipEl.classList.remove("nm"); };
+const tipHide = () => { tipEl.hidden = true; tipEl.classList.remove("nm"); delete tipEl.dataset.hvTip; }; // data-hv-tip = 툴팁 위로 옮겨도 열린 채(ui, tip.js overTip)
 /** 그래프 호스트 키보드: ←/→·↑/↓ 이동, Esc 닫기. show(i) 는 {html, x, y, say} 반환 */
 function keyNav(host, n, show, clear) {
   let i = -1;
@@ -459,110 +459,73 @@ function keyNav(host, n, show, clear) {
   host.onblur = () => { tipHide(); clear && clear(); };
 }
 
-/* ── hover 시간 함수 1개 — 03 §4-5 D안. 값 · 판정은 앱 src/cl/tip.js 의 HOVER 표 · intent() 와 같다(시안 사본).
+/* ── hover — 시간 · 위치 판정은 앱 src/cl/tip.js 하나다(tools/kit/tip.js 사본을 빌드가 HVK 로 넣는다. 사본이 src 와 다르면 빌드 실패). 03 §4-5 · §4-4, hover E.
    mark  데이터 마크 상자: 최근 100ms 속도 ≤ 0.2px/ms 가 200ms. 같은 무리 이웃 즉시, 0.6px/ms 넘게 움직이면 숨겼다가 느려지면 즉시 다시. 이탈 100ms 유예
-   scrub 시계열 스크럽(상자 없음): ≤ 0.5px/ms 가 80ms, 열린 뒤 끊김 없이 따라감, 이탈 즉시
-   ui    아이콘 · 배지 · 칩 300ms + 150ms 유예(툴팁 위로 옮길 수 있음) · term 용어 450ms + 200ms 유예
-   warm  닫힌 뒤 300ms 안에 같은 무리로 돌아오면 즉시(스크럽 제외) · link 연동 테두리 · 이유 칩 · 형제 흐림은 250ms 뒤(ui · term 즉시)
-   키보드는 각 호스트의 keyNav 가 지연 없이 연다. 터치 탭 = 고정, 다시 탭 = 해제. Esc = 닫고 그 요소를 떠날 때까지 다시 열지 않는다.
-   ?demo= · ?measure= 캡처는 합성 이벤트라 판정을 건너뛴다(instant) ── */
-const HV = (() => { // 표 이름 HOVER 는 이 안에만 둔다(셸을 잘라 쓰는 다른 시안의 전역 HOVER 와 겹치지 않게). 바깥에서는 HV.HOVER
-  const HOVER = {
-    mark: { dwell: 200, vmax: 0.2, grace: 100, link: 250 },
-    scrub: { dwell: 80, vmax: 0.5, grace: 0, link: 250 },
-    ui: { dwell: 300, vmax: Infinity, grace: 150, link: 0 },
-    term: { dwell: 450, vmax: Infinity, grace: 200, link: 0 },
-    warm: 300, fast: 0.6, span: 100,
-  };
-  const REG = new WeakMap(), now = () => performance.now();
-  const S = { cur: null, cand: null, last: null, closeT: 0, linkT: 0, tickT: 0, warm: { g: null, until: 0 }, pinned: null, supp: null, overTip: false, linked: null, x: 0, y: 0, smp: [], instant: Q.has("demo") || Q.has("measure") };
-  const speed = (t) => { const A = S.smp; let i = A.length - 1; if (i < 0 || t - A[i].t > 60) return 0; while (i > 0 && t - A[i - 1].t <= HOVER.span) i--; const a = A[Math.max(0, i - 1)], b = A[A.length - 1]; return Math.hypot(b.x - a.x, b.y - a.y) / Math.max(16, b.t - a.t); };
-  const same = (a, b) => !!a && !!b && a.reg === b.reg && a.key === b.key;
-  const resolve = (target, x, y) => { const el = target?.closest?.("[data-hv]"), reg = el && REG.get(el); if (!reg) return null; const key = reg.h.at ? reg.h.at(x, y, target) : el; return key == null ? null : { reg, key }; };
-  const unlinkNow = () => { clearTimeout(S.linkT); S.linkT = 0; if (S.linked) { const l = S.linked; S.linked = null; l.reg.h.unlink?.(l.key); } };
-  const doLink = (tg) => { if (!tg.reg.h.link) return; S.linked = tg; tg.reg.h.link(tg.key); };
-  const linkLater = (tg, how) => { const L = HOVER[tg.reg.kind].link; if (!L || how !== "hover" || S.instant) doLink(tg); else S.linkT = setTimeout(() => { S.linkT = 0; if (same(S.cur, tg)) doLink(tg); }, L); };
-  function open(tg, how = "hover") {
-    clearTimeout(S.closeT); S.closeT = 0;
-    const prev = S.cur; if (same(prev, tg)) return;
-    unlinkNow();
-    if (prev && prev.reg !== tg.reg) prev.reg.h.close?.("switch");
-    S.cur = { ...tg, kind: tg.reg.kind, how }; S.cand = null;
-    tg.reg.h.open?.(tg.key, how, { x: S.x, y: S.y });
-    linkLater(tg, how);
-  }
-  function close(reason) {
-    clearTimeout(S.closeT); S.closeT = 0;
-    const c = S.cur; if (!c) return;
-    unlinkNow(); S.cur = null;
-    S.warm = reason === "esc" || c.kind === "scrub" ? { g: null, until: 0 } : { g: c.reg.group, until: now() + HOVER.warm };
-    c.reg.h.close?.(reason);
-  }
-  const tick = () => { clearTimeout(S.tickT); S.tickT = S.cand && !S.pinned ? setTimeout(() => evaluate(), 16) : 0; };
-  function evaluate(tg) {
-    const t = now(), v = speed(t);
-    if (tg === undefined) tg = S.last; else S.last = tg;
-    if (S.supp && tg?.reg.el !== S.supp) S.supp = null;
-    if (S.pinned) return;
-    if (S.cur) {
-      const cur = S.cur, c = HOVER[cur.kind];
-      if (tg && tg.reg === cur.reg && (tg.key === cur.key || cur.kind === "scrub")) {
-        clearTimeout(S.closeT); S.closeT = 0;
-        if (cur.kind === "scrub") { if (tg.key !== cur.key) { unlinkNow(); S.cur = { ...tg, kind: "scrub", how: cur.how }; tg.reg.h.open?.(tg.key, "move", { x: S.x, y: S.y }); linkLater(S.cur, cur.how); } }
-        else if (cur.kind === "mark" && v > HOVER.fast && !S.instant) close("fast");
-        else if (cur.kind === "mark") cur.reg.h.move?.(cur.key, { x: S.x, y: S.y });
-        tick(); return;
-      }
-      if (S.overTip && (cur.kind === "ui" || cur.kind === "term")) { clearTimeout(S.closeT); S.closeT = 0; return; }
-      if (tg && tg.reg.kind === cur.kind && tg.reg.group === cur.reg.group && cur.kind !== "scrub") {
-        if (cur.kind === "mark" && v > HOVER.fast && !S.instant) { close("fast"); S.cand = { tg, since: null }; tick(); return; }
-        open(tg); return; // 같은 무리 이웃 = 즉시
-      }
-      if (!S.closeT) { if (c.grace && !S.instant) S.closeT = setTimeout(() => { S.closeT = 0; close("leave"); evaluate(); }, c.grace); else close("leave"); }
-      if (S.cur && S.closeT) return;
-    }
-    if (!tg || tg.reg.el === S.supp) { S.cand = null; tick(); return; }
-    if (S.instant) { open(tg); return; }
-    const kind = tg.reg.kind, c = HOVER[kind];
-    if (kind !== "scrub" && S.warm.g === tg.reg.group && t < S.warm.until) {
-      if (kind !== "mark" || v <= HOVER.fast) { open(tg); return; }
-      S.warm.until = t + HOVER.warm; S.cand = { tg, since: null }; tick(); return;
-    }
-    if (!same(S.cand?.tg, tg)) S.cand = { tg, since: v <= c.vmax ? t : null };
-    else if (v > c.vmax) S.cand.since = null;
-    else if (S.cand.since == null) S.cand.since = t;
-    if (S.cand.since != null && t - S.cand.since >= c.dwell) open(tg); else tick();
-  }
-  document.addEventListener("mousemove", (e) => {
-    if (e.sourceCapabilities?.firesTouchEvents) return; // 터치가 만든 mousemove 는 탭 고정이 맡는다
-    S.x = e.clientX; S.y = e.clientY;
-    S.smp.push({ x: S.x, y: S.y, t: now() }); if (S.smp.length > 30) S.smp.shift();
-    S.overTip = !!e.target?.closest?.("#tip.hov");
-    evaluate(S.overTip ? null : resolve(e.target, S.x, S.y));
-  }, { passive: true });
-  document.documentElement.addEventListener("mouseleave", () => { S.overTip = false; evaluate(null); });
-  addEventListener("scroll", () => { const c = S.cur; if (!c) return; if (c.how === "key") c.reg.h.open?.(c.key, "key", { x: S.x, y: S.y }); else { S.pinned = null; close("scroll"); } }, { capture: true, passive: true });
-  document.addEventListener("pointerdown", (e) => {
-    if (e.target?.closest?.("#tip")) return;
-    const tg = e.pointerType === "touch" ? resolve(e.target, e.clientX, e.clientY) : null;
-    if (tg && (tg.reg.kind === "mark" || tg.reg.kind === "scrub")) { // 터치: 첫 탭 = 고정(그 탭의 click 은 삼킨다), 다시 탭 = 해제 + 동작(03 §4-7)
-      S.x = e.clientX; S.y = e.clientY;
-      if (S.pinned && same(S.cur, tg)) { S.pinned = null; close("unpin"); return; }
-      S.pinned = null; close("switch"); S.pinned = tg; open(tg, "pin"); S.eat = now(); return;
-    }
-    if (S.pinned && !S.pinned.reg.el.contains(e.target)) { S.pinned = null; close("unpin"); }
-    const c = S.cur; // UI 요소를 누르면 그 행동이 미리보기를 대신한다. 떠날 때까지 다시 열지 않는다
-    if (c && c.kind === "ui" && c.reg.el.contains(e.target)) { S.supp = c.reg.el; S.cand = null; close("click"); }
-    else if (S.cand?.tg.reg.kind === "ui" && S.cand.tg.reg.el.contains(e.target)) { S.supp = S.cand.tg.reg.el; S.cand = null; }
-  }, true);
-  document.addEventListener("click", (e) => { if (!S.eat) return; const fresh = now() - S.eat < 1000; S.eat = 0; if (fresh) { e.preventDefault(); e.stopPropagation(); } }, true);
-  document.addEventListener("keydown", (e) => { if (e.key !== "Escape" || !S.cur) return; S.supp = S.cur.reg.el; S.pinned = null; S.cand = null; close("esc"); });
+   scrub 시계열 스크럽(상자 없음): ≤ 0.5px/ms 가 80ms, 열린 뒤 끊김 없이 따라감, 이탈 즉시. h.clickPin = 마우스 클릭 → 그 날짜 고정(how "pin", 범례에 '고정' 칩),
+         고정 중 포인터 이동 무시, 다시 클릭 · Esc · 바깥 누름 · ←/→ 로 해제(U-4 A)
+   ui    아이콘 · 배지 · 칩 300ms + 150ms 유예(툴팁 위로 옮길 수 있음, 툴팁에 링크 · 버튼 없음 — 06 §2.1)
+   용어 ? 는 hover 대상이 아니다 — 아래 toggleTip(06 P-tip, U-2 A)
+   warm  닫힌 뒤 300ms 안에 같은 무리로 돌아오면 즉시(스크럽 제외) · link 연동 테두리 · 이유 칩 · 형제 흐림은 250ms 뒤(ui 즉시)
+   HV 는 시안 코드의 등록 모양(reg(el, kind, h), h.at(x, y, target))을 tip.js intent() 로 옮기는 얇은 어댑터다. 키보드는 각 호스트의 keyNav 가 지연 없이 연다.
+   ?demo= · ?measure= 캡처는 합성 mousemove 라 판정을 건너뛰고 바로 연다(instant) ── */
+/*__HVK__*/
+const HV = (() => {
+  const instant = Q.has("demo") || Q.has("measure"), APIS = new Set();
+  let ipt = null;
+  const pt = (p) => (instant && ipt ? ipt : p);
   return {
-    /** el 하나를 hover 대상으로 등록. kind = mark · scrub · ui · term. h = { group, at(x, y, target) → 키 | null, open(key, how, pt), move(key, pt), close(reason), link(key), unlink(key) } */
-    reg(el, kind, h = {}) { const r = { el, kind, group: h.group ?? el, h }; REG.set(el, r); el.dataset.hv = kind; return r; },
-    close, HOVER, get instant() { return S.instant; },
+    /** el 하나를 hover 대상으로 등록. kind = mark · scrub · ui. h = { group, at(x, y, target) → 키 | null, open(key, how, pt), move(key, pt), close(reason), link(key), unlink(key), clickPin } → tip.js api */
+    reg(el, kind, h = {}) {
+      if (!HVK.HOVER[kind]) throw new Error("hover 종류 없음: " + kind);
+      const hh = { ...h };
+      if (h.at) hh.at = (x, y) => h.at(x, y, document.elementFromPoint(x, y));
+      if (h.open) hh.open = (k, how, p) => h.open(k, how, pt(p));
+      if (h.move) hh.move = (k, p) => h.move(k, pt(p));
+      const api = HVK.intent(el, kind, hh);
+      APIS.add(api);
+      if (instant) el.addEventListener("mousemove", (e) => { ipt = { x: e.clientX, y: e.clientY }; const k = h.at ? h.at(e.clientX, e.clientY, e.target) : el; if (k != null) api.show(k, "hover"); });
+      return api;
+    },
+    close(reason = "switch") { APIS.forEach((a) => { if (a.isOpen()) a.hide(reason); }); },
+    HOVER: HVK.HOVER, instant,
   };
 })();
+/** 시계열 고정 표시(03 §4-5 '시계열 고정'): 읽기 줄 · 범례 끝에 붙이는 '고정' 칩. how === "pin" 일 때만 */
+const pinChip = (how) => (how === "pin" ? '<span class="pin-chip">고정</span>' : "");
+
+/* ── 용어 토글팁(06 P-tip, X-03) — 정보 전용 아이콘 ? 는 hover · 포커스로 열지 않는다(hover E, 03 §4-5 · §4-7).
+   클릭 · 탭 · Enter · Space 로 열고(0ms), 다시 누름 · Esc · 바깥 누름 · Tab 으로 버튼을 떠남 = 닫기. 스크롤 · 크기 바뀜은 자리만 다시 잰다.
+   초점은 옮기지 않는다(조작 없음). 내용은 role="status" 로 낭독. P 하나 — 표시 설정(O3) · 데이터 상태(O4)를 닫는다. hover 는 아이콘 색만 ── */
+const PTIP = (() => {
+  const box = document.createElement("div"), sr = document.createElement("span");
+  box.className = "tip v2 ptip"; box.id = "ptip"; box.setAttribute("role", "note"); box.hidden = true;
+  sr.className = "sr"; sr.setAttribute("role", "status");
+  document.body.append(box, sr);
+  let cur = null;
+  const put = () => { if (!cur) return; const p = HVK.place({ width: box.offsetWidth, height: box.offsetHeight }, cur.getBoundingClientRect(), "below"); box.style.left = p.left + "px"; box.style.top = p.top + "px"; };
+  const close = () => { if (!cur) return; cur.setAttribute("aria-expanded", "false"); cur.removeAttribute("aria-controls"); cur = null; box.hidden = true; sr.textContent = ""; };
+  const open = (b, html) => {
+    close(); tipHide();
+    for (const [p, t] of [["#o3", "#setBtn"], ["#o4", "#fl"]]) { const e = $(p); if (e && !e.hidden) { e.hidden = true; $(t)?.setAttribute("aria-expanded", "false"); } }
+    cur = b; box.innerHTML = html; box.hidden = false;
+    b.setAttribute("aria-expanded", "true"); b.setAttribute("aria-controls", "ptip");
+    sr.textContent = box.textContent; put();
+  };
+  document.addEventListener("pointerdown", (e) => { if (cur && !cur.contains(e.target) && !box.contains(e.target)) close(); }, true);
+  document.addEventListener("keydown", (e) => { if (cur && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } }, true); // P > D: 아래 드로어 · 차트 고정은 다음 Esc
+  addEventListener("scroll", put, { capture: true, passive: true }); addEventListener("resize", put); addEventListener("cl:overlay", close);
+  return {
+    /** b = 용어 버튼(.it), html() = 토글팁 내용(03 §5-3 형식, ≤ 6행) */
+    bind(b, html) {
+      if (b.dataset.ptip) return; b.dataset.ptip = "1";
+      b.setAttribute("aria-expanded", "false");
+      b.addEventListener("click", (e) => { e.stopPropagation(); if (cur === b) close(); else open(b, html()); });
+      b.addEventListener("blur", (e) => { if (cur === b && !(e.relatedTarget && box.contains(e.relatedTarget))) close(); });
+    },
+    close, get cur() { return cur; },
+  };
+})();
+const toggleTip = (b, html) => PTIP.bind(b, html);
 /** 꺾은선 면(03 §3-6): 앱 charts.js areaGrad 와 같은 규칙 — 극값 y(진한 끝, 불투명도 토큰) → 기준 y(0%). 1px 미만이면 null(면 없음) */
 function areaGrad(yFar, yBase, color, op) {
   if (!Number.isFinite(yFar) || !Number.isFinite(yBase) || Math.abs(yFar - yBase) < 1) return null;

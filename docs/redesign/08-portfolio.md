@@ -189,7 +189,7 @@ y:0     ┌──┬────────────────────
 | 파일 | 위치 |
 |---|---|
 | 시안 | `docs/redesign/assets/portfolio.html`(손 편집 금지) |
-| 원본 | `docs/redesign/tools/portfolio/portfolio.tpl.html` + `tools/build-portfolio.mjs`. 공용 조각 `tools/screen-kit/`(10 §6.4) |
+| 원본 | `docs/redesign/tools/portfolio/portfolio.tpl.html` + `tools/build-portfolio.mjs`. 공용 키트 `tools/kit/`(조립 `kit.mjs` · hover `tip.js` = `src/cl/tip.js` 사본 · 공용 `core` · 화면 묶음 `hold`, 토큰은 `src/styles/tokens.css` 그대로 — tools/README) |
 
 ```sh
 node docs/redesign/tools/build-portfolio.mjs   # → docs/redesign/assets/portfolio.html
@@ -283,7 +283,7 @@ node docs/redesign/tools/build-portfolio.mjs   # → docs/redesign/assets/portfo
 | 03 §1-8 | 보유 측정값 추가(아래 표) |
 | 06 §4.3 보유 | '계좌 막대 조각 · 도넛 → 묶음 필터' → '계좌 막대 조각 · 계좌별 손익 행 → 묶음(현금성 → 현금성 줄)'. 도넛 클릭 없음 |
 | 00 README | 문서 표 `08-portfolio.md` · `09-flows.md` · `10-trades.md`, 자산 표 `assets/portfolio.html` · `flows.html` · `trades.html` |
-| tools/README | `build-portfolio.mjs` · `build-flows.mjs` · `build-trades.mjs` · `portfolio/` · `flows/` · `trades/` · `screen-kit/`(10 §6.4) 행. 토큰 · hover 사본 갱신 명령 |
+| tools/README | `build-portfolio.mjs` · `build-flows.mjs` · `build-trades.mjs` · `portfolio/` · `flows/` · `trades/` · `screen-kit/`(10 §6.4) 행. 토큰 · hover 사본 갱신 명령 → 반영(2026-12-17, tools/README · `kit/`) |
 | 07 | ⑥ 보유 · 입출금 · 매매 시안 완료, 결정 대기 3건(08 §8.2 #1, 10 §8.2 #1, 09 §8.2 #1) |
 
 **측정값 (2026-12-16, 1440, `chroma-area.mjs` 제외 사각형 없음 — 세 화면 모두 데이터 인코딩 그래프가 없다)**

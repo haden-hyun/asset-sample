@@ -158,7 +158,7 @@ y:1045 ┌ 지급 내역 c1–12 h300 (12개월/올해) ────────
 | `assets/dividend.html` | 빌드 결과(손 편집 금지). 묶음 4 × 세전/세후 + 내역 12개월/올해 픽스처 인라인(약 200KB) |
 | `tools/dividend/div.tpl.html` | 본문 마크업 · CSS · 그리기 · hover · 상태 · A/B · `?qa` |
 | `tools/build-dividend.mjs` | 자기 검사: ① 받은 배당 = 12개월 월 합(지난달까지 + 이번 달) ② = 내역 합계 ③ 내역 월 합 = 행 칸 합 ④ 월 막대 24 ⑤ 전체 막대 = 묶음 쌓기 합(묶음 4 × 세금 2 모두) |
-| `tools/kit-s2/` | 4화면 공용(12-concentration §6) |
+| `tools/kit/` | 공용 키트 `tools/kit/`(조립 `kit.mjs` · hover `tip.js` = `src/cl/tip.js` 사본 · 공용 `core` · 화면 묶음 `s2`, 토큰은 `src/styles/tokens.css` 그대로 — tools/README) |
 
 URL: `?scope=` · `?tax=post` · `?mx=ytd` · `?trend=b` · `?hm=b` · `?theme=` · `?sign=global` · `?rail` · `?tip=tr:<달 번호>` · `?tip=up:<n>` · `?tip=hm:<행*100+달>` · `?qa` · `?state=`.
 
