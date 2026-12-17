@@ -47,7 +47,7 @@
 .cl-app .dv-lgd span{display:inline-flex;align-items:center;gap:5px}
 .cl-app .dv-lgd i{display:inline-block;width:10px;height:10px;border-radius:2px}
 .cl-app .dv-k-rv{background:var(--accent-fill)}
-.cl-app .dv-k-pj{background:color-mix(in srgb,var(--accent) 12%,var(--surface));box-shadow:inset 0 0 0 1.25px var(--accent)}
+.cl-app .dv-k-pj{background:var(--series-expected);box-shadow:inset 0 0 0 1.25px var(--accent)}
 .cl-app .dv-lgd i.dv-k-gh{width:12px;height:2px;border-radius:0;background:var(--ink)}
 .cl-app .dv-sum{height:40px;margin-top:8px;display:flex;align-items:stretch;white-space:nowrap;min-width:0}
 .cl-app .dv-f{display:flex;flex-direction:column;justify-content:space-between;padding:0 20px;border-left:1px solid var(--hair);min-width:0}
@@ -70,7 +70,7 @@
 .cl-app .dv-g0{stroke:var(--hair-strong);stroke-width:1}
 .cl-app .dv-sep{stroke:var(--hair-strong);stroke-dasharray:3 3}
 .cl-app .dv-rv{fill:var(--accent-fill)}
-.cl-app .dv-pj{fill:color-mix(in srgb,var(--accent) 12%,var(--surface));stroke:var(--accent);stroke-width:1.25}
+.cl-app .dv-pj{fill:var(--series-expected);stroke:var(--accent);stroke-width:1.25}
 .cl-app .dv-gh{stroke:var(--ink);stroke-width:2}
 .cl-app .dv-hit{fill:transparent}
 .cl-app .dv-col.hv-me .dv-hit{fill:var(--ink-wash)}
@@ -144,7 +144,7 @@
 .cl-app .dv-sv svg{display:block;overflow:visible}
 .cl-app .dv-trk{stroke:var(--hair-strong);stroke-width:1}
 .cl-app .dv-bar{fill:var(--series-primary)}
-.cl-app .dv-fut{fill:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.cl-app .dv-fut{fill:var(--series-expected)}
 .cl-app .dv-fut-a{stroke:var(--series-expected-line);stroke-width:1}
 .cl-app .dv-fut-e{stroke:var(--series-expected-line);stroke-width:1;stroke-dasharray:2 2}
 .cl-app .dv-upt{fill:var(--ink);font:600 10px var(--f-ui)}
@@ -207,7 +207,7 @@
 .cl-app .dv-mt td.dv-xc{color:var(--body);font-weight:400}
 .cl-app .dv-mt thead th.dv-xc{color:var(--body)}
 .cl-app .dv-mt .dv-b0{border-left:1px dashed var(--hair-strong)}
-.cl-app .dv-xv{display:inline-block;padding:0 3px;border-radius:3px;line-height:16px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));box-shadow:inset 0 0 0 1px var(--series-expected-line)}
+.cl-app .dv-xv{display:inline-block;padding:0 3px;border-radius:3px;line-height:16px;background:var(--series-expected);box-shadow:inset 0 0 0 1px var(--series-expected-line)}
 .cl-app .dv-xv-e{box-shadow:none;outline:1px dashed var(--series-expected-line);outline-offset:-1px}
 .cl-app .dv-dot{color:var(--faint)}
 .cl-app .dv-mt .dv-upg{margin-right:1px}
@@ -221,5 +221,5 @@
 .cl-app .dv-mt tr.dv-xr{background:var(--ink-wash)}
 .cl-app .dv-mt .dv-mo-link{background:var(--accent-wash)}
 .cl-app .dv-mt thead th.dv-mo-link{color:var(--accent);font-weight:700}
-.cl-app .dv-xk{width:12px;height:10px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));box-shadow:inset 0 0 0 1px var(--series-expected-line)}
+.cl-app .dv-xk{width:12px;height:10px;background:var(--series-expected);box-shadow:inset 0 0 0 1px var(--series-expected-line)}
 .cl-app .dv-xk-e{box-shadow:none;outline:1px dashed var(--series-expected-line);outline-offset:-1px}

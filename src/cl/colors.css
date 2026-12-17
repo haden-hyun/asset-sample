@@ -12,7 +12,7 @@
 /* ── 카드: --card-bg + 1px --card-line + --r-panel + --card-shadow, 여백 16 · 20 ── */
 .cl-app .cm-card{position:relative;min-width:0;box-sizing:border-box;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;box-shadow:var(--card-shadow)}
 .cl-app .cm-ch{display:flex;align-items:center;gap:8px;height:24px;min-width:0;white-space:nowrap;margin-bottom:12px}
-.cl-app .cm-ch h2{margin:0;font-size:15px;font-weight:650;line-height:24px;letter-spacing:-.01em;color:var(--ink)}
+.cl-app .cm-ch h2{flex:none;margin:0;font-size:15px;font-weight:650;line-height:24px;letter-spacing:-.01em;color:var(--ink)}
 .cl-app .cm-sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
 
 /* r1 가독성 기준 칩 */
@@ -81,3 +81,15 @@
 .cl-app .cm-hx{display:inline-flex;align-items:center;gap:6px;font:500 11px var(--f-num);color:var(--ink);background:var(--surface);border:1px solid var(--hair);border-radius:6px;padding:2px 8px 2px 4px}
 .cl-app .cm-hx i{width:16px;height:16px;border-radius:4px;border:1px solid var(--hair);flex:none}
 @container (width < 900px){.cl-app .cm-comp thead th:first-child{width:auto}.cl-app .cm-comp :is(th,td):nth-child(2){display:none}}
+/* 좁은 폭(본문 < 600, 760 이하 임시 모바일 상태): 표 줄을 두 줄로 — 토큰 · 라이트 · 다크 / 쓰임. 가로 넘침 없이 같은 정보 */
+@container (width < 600px){
+  .cl-app .cm-comp,.cl-app .cm-comp tbody{display:block}
+  .cl-app .cm-comp thead{display:none}
+  .cl-app .cm-comp tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--hair)}
+  .cl-app .cm-comp tbody :is(th,td){height:auto;padding:0;border:0}
+  .cl-app .cm-comp tbody th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cl-app .cm-comp td.cm-use{grid-column:1/-1;padding-top:2px}
+  .cl-app .cm-pal-row{grid-template-columns:minmax(0,1fr)}
+  .cl-app .cm-tile{width:calc(50% - 4px)}
+}
+@container (width < 600px){.cl-app .cm-mx thead th:first-child{width:68px}.cl-app .cm-mx tbody th small{display:none}.cl-app .cm-aa{font-size:11px}}

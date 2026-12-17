@@ -320,7 +320,7 @@ function Trades({ cutv, a, period, selD, onLink }) {
   const on = selD || hovD;
   return (
     <section className="pd-sec" aria-labelledby="pd-tr-h">
-      <h3 id="pd-tr-h">매매{evs.length > 0 && <span className="aux">{PNAME[period]} {evs.length}건 · 매수 {nB} · 매도 {nS}</span>}<Link to="/trades">매매 ›</Link></h3>
+      <h3 id="pd-tr-h">매매{evs.length > 0 && <span className="aux">{PNAME[period]} {evs.length}건 · 매수 {nB} · 매도 {nS}</span>}<Link to="/trades?kind=buy,sell">거래내역 ›</Link></h3>
       {rows.length ? (
         <>
           <table className="pd-tbl" ref={mk.ref}>

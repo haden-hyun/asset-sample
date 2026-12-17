@@ -104,7 +104,7 @@ function Kpis({ d, F, period, tState, fState }) {
   const tags = [period];
   return (
     <>
-      <Kpi col="c1-3" label="순입금" tags={tags} state={fState} what="입출금"
+      <Kpi col="c1-3" label="순입금" tags={tags} term="netIn" state={fState} what="입출금"
         value={<><b>{sWonN(net)}</b><span className="tx-u">원</span></>}
         tail={F?.n ? <>입금 <span className="n">{manS(fin)}</span> · 출금 <span className="n">{manS(fout)}</span></> : "기간 내 입출금 없음"}
         aria={`순입금 ${period} ${sWonN(net)}원, 입금 ${wonU(fin)}, 출금 ${sWonN(fout)}원`} />
@@ -197,7 +197,7 @@ function DayTable({ rows, kinds, scope, fd, cross, openSet, onToggle, onOpenAll,
               <td className="tx-kd"><KindMark k={r.k} /></td>
               <td className="tx-dt">{fd(r.d)}</td>
               <td className="tx-nm" colSpan={4}><span className="tx-rd">{r.k === "q" ? `적재 · ${r.n}건 직전 값으로 채움` : `일간 ${pct2(r.mg)} · 성과에 포함`}{scope !== "all" && <span className="lk-tag">전체 기준</span>}</span></td>
-              <td className="r"><Link className="tx-lk" to="/data/lineage">흐름<ChevR /></Link></td>
+              <td className="r"><Link className="tx-lk" to="/data/lineage">데이터 흐름<ChevR /></Link></td>
             </tr>
           );
           const pl = plCell(r.k, r.e?.realized_krw);

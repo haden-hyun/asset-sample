@@ -87,7 +87,7 @@ function CheckBand({ sumAll, link }) {
   const [open, setOpen] = useState(false);
   const { items, loading, failed } = useCheckItems(sumAll);
   // 요약줄에는 hover 카드가 없다 — 누르면 펼쳐지는 목록을 미리 그리지 않는다(06 §2.1, click-vs-delay U-3 A).
-  // 연동(→ 패널 '목표 대비' 배지 테두리)은 펼친 동안 붙인다(범위 밖 항목이 있을 때)
+  // 연동(→ 패널 '목표' 배지 테두리)은 펼친 동안 붙인다(범위 밖 항목이 있을 때)
   const hasOut = items.some((x) => x.cat === "out");
   useEffect(() => {
     if (!open || !hasOut) return undefined;
@@ -386,7 +386,7 @@ function TradesCard({ rg, onPick, wide }) {
   const onKey = (e) => { if (e.key === "Enter" && nav.cur >= 0) open(rows[nav.cur].product_code, e.currentTarget); };
   return (
     <section className={`hm-card hm-h216 ${wide ? "hm-c1-6" : "hm-c1-4"}`} aria-labelledby="hm-tr-h" aria-busy={q.isFetching} onKeyDown={onKey}>
-      <div className="hm-ch"><h2 id="hm-tr-h">기간 매매</h2><span className="hm-sub">{rg.label}</span><Go to="/trades">매매</Go></div>
+      <div className="hm-ch"><h2 id="hm-tr-h">기간 매매</h2><span className="hm-sub">{rg.label}</span><Go to="/trades?kind=buy,sell">거래내역</Go></div>
       {body}
     </section>
   );
@@ -502,7 +502,7 @@ export default function Home() {
   const [link, setLink] = useState(null); // { to: 'chk'|'tot'|'tm'|'mkt'|'dv', cue, fx }
   const pick = useCallback((k) => setSp(rangeQuery(k), { replace: true }), [setSp]);
   const custom = useCallback((v) => setSp({ r: "custom", from: v.from, to: v.to }, { replace: true }), [setSp]);
-  const shell = useHvLink("chk", "fx"); // 패널 '목표 대비' 배지 · footer 환율 지연 칩 hover(03 §4-6)
+  const shell = useHvLink("chk", "fx"); // 패널 '목표' 배지 · footer 환율 지연 칩 hover(03 §4-6)
   const ext = shell?.to === "chk" ? { chk: { to: "chk", cue: shell.cue } } : shell?.to === "fx" ? { tot: { to: "tot", cue: shell.cue }, mkt: { to: "mkt", fx: true } } : {};
   const lk = (to) => (link?.to === to ? link : ext[to] || null);
   const divOn = src.dividend && !(divQ.data && !divQ.data.available);

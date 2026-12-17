@@ -155,4 +155,11 @@ span.sh-chip{cursor:default}
   .sh-side,.sh-foot,.sh-scrim{display:none}
   .sh-app{--pad:16px}
   .cl-app main.sh-main{padding:20px 0 calc(96px + env(safe-area-inset-bottom,0px))}
+  /* 헤더: 제목 줄 아래 컨트롤 줄(가로 스크롤) — 알약이 제목을 덮거나 화면 밖으로 넘치지 않게. 모바일 설계 전 임시 */
+  .sh-head{height:auto;min-height:56px}
+  .sh-head .sh-wrap{flex-wrap:wrap;row-gap:6px;column-gap:12px;padding-block:8px}
+  .sh-hl{flex:1 1 100%;overflow:hidden}
+  .sh-hr{flex:1 1 100%;min-width:0;margin-left:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px}
+  .sh-hr::-webkit-scrollbar{display:none}
+  .sh-hr > *{flex:none}
 }

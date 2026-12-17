@@ -172,7 +172,7 @@
 .cl-app .hm-dvhit{height:20px;display:flex;align-items:center;margin-top:4px}
 .cl-app .hm-dvbar{display:flex;flex:1;height:8px;border-radius:4px;overflow:hidden;background:var(--sunk)}
 .cl-app .hm-dvbar i{display:block;height:100%;background:var(--series-primary)}
-.cl-app .hm-dvbar i.exp{background:repeating-linear-gradient(135deg,var(--series-expected) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px var(--series-expected-line)}
+.cl-app .hm-dvbar i.exp{background:var(--series-expected);box-shadow:inset 0 0 0 1px var(--series-expected-line)}
 .cl-app .hm-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:12px 0 0;font-size:12px;line-height:18px}
 .cl-app .hm-dl dt{color:var(--muted)}
 .cl-app .hm-dl dd{margin:0;text-align:right;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

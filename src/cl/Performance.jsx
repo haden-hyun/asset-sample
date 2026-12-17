@@ -141,12 +141,12 @@ function RecalcBand({ s, scope, preset, fd }) {
   const ev = s?.event_dates || [];
   if (!ev.length) return null;
   const ex = s.return_basis === "total" ? s.twr_total_ex_events_pct ?? s.twr_ex_events_pct : s.twr_ex_events_pct;
-  const q = new URLSearchParams({ p: preset, ...(scope === "all" ? {} : { scope }) });
+  const q = new URLSearchParams({ kind: "ev", p: preset, ...(scope === "all" ? {} : { scope }) });
   return (
     <section className="pf-card pf-band c1-12" aria-label="재산정">
       <span className="pf-band-g" aria-label="재산정">◐</span>
       <span>재산정 <b className="cl-num">{ev.length}</b> · <span className="cl-num">{ev.map(fd).join(", ")}</span> · 제외 시 {scope === "all" ? "총자산" : "운용"} 수익률 <b className={`cl-num cl-${dir(ex)}`}>{pc2(ex)}</b></span>
-      <Link className="pf-lnk" to={`/flows?${q}`}>입출금 ›</Link>
+      <Link className="pf-lnk" to={`/trades?${q}`}>거래내역 ›</Link>
     </section>
   );
 }
