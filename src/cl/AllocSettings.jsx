@@ -1,24 +1,25 @@
 /*
- * 목표 설정 `/allocation/settings` — 14-allocation-settings.md(시안 assets/allocation-settings.html).
- * 1.1 카테고리 비중(c1–8, 86 + 46n, 1.2 보다 작으면 260) · 1.2 합계 · 저장 묶음(c9–12 sticky top 80, h260).
- * 저장 슬롯(02 §3.4): idle · saving · saved · fail · field(4xx) · conflict(409) · sample. X-09 이탈 확인 = save.jsx useLeaveGuard(링크 · 새로고침) + 헤더 묶음 칸.
+ * 목표 편집 상태 `/allocation/settings` — 13-allocation.md §4(목표 보기 ↔ 편집, IA v2 안 B). 화면 틀 · 카드 5장 · 전환 버튼은 Allocation.jsx Goal.
+ * 이 파일 = 편집 상태의 r3 두 칸: 왼쪽 목표 비중 스테퍼(c1–8, 트랙 열 포함, 보기 트랙과 같은 min 360) · 오른쪽 합계 · 저장 묶음(c9–12 sticky top 80, h260).
+ * 저장 슬롯(02 §3.4): idle · saving · saved · fail · field(4xx) · conflict(409) · sample.
+ * X-09 이탈 확인 = save.jsx useLeaveGuard(패널 · 링크 · 전환 버튼 `보기` · 새로고침) + 카드 5장(confirmRef).
  */
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { CardError, InfoTip, Skeleton } from "./parts.jsx";
 import { useLeaveGuard } from "./save.jsx";
 import { errorCode } from "./states.jsx";
 import { TipBand, TipHead, TipHero, TipNote, TipRow } from "./tip.jsx";
-import { Check, MINUS, ScopePills, Track, TrackAxis, bandOf, fT, nameOf, nowStamp, p1, pp1, useAllocData, useF, useRowNav, useScope } from "./alloc-parts.jsx";
+import { Check, MINUS, Track, TrackAxis, bandOf, fT, nameOf, nowStamp, p1, pp1, useAllocData, useF, useRowNav, useScope } from "./alloc-parts.jsx";
 
 const snap = (v) => Math.min(100, Math.max(0, Math.round(v * 2) / 2));
 const numv = (s) => { const t = String(s).replace(/[^\d.]/g, ""); return t === "" || Number.isNaN(+t) ? NaN : +t; };
 const near100 = (v) => Math.abs(v - 100) < 0.05;
 const show = (v) => (v % 1 ? v.toFixed(1) : String(v));
 
-/** 묶음 하나의 편집기 — key = 묶음이라 묶음이 바뀌면 입력이 처음부터다 */
-function Editor({ d, confirmRef }) {
+/** 묶음 하나의 편집기 — key = 묶음이라 묶음이 바뀌면 입력이 처음부터다. confirmRef.current = 이동 전 확인(카드 5장이 부른다) */
+export function Editor({ d, confirmRef }) {
   const qc = useQueryClient();
   const cats = d.categories;
   const init = useMemo(() => Object.fromEntries(cats.map((c) => [c.category_id, c.target_ratio_pct])), [cats]);
@@ -106,7 +107,7 @@ function Editor({ d, confirmRef }) {
   return (
     <>
       <section className="al-card al-st c1-8" aria-labelledby="al-st-h">
-        <div className="al-ch"><h2 id="al-st-h">카테고리 비중</h2><span className="al-sub">{name} · 허용 {d.band_rule || "5/25"}</span><InfoTip term="band" /><span className="al-sub">· 0.5%p 단위</span></div>
+        <div className="al-ch"><h2 id="al-st-h">목표 비중</h2><span className="al-sub">{name} · 허용 {d.band_rule || "5/25"}</span><InfoTip term="band" /><span className="al-sub">· 0.5%p 단위</span></div>
         <div className="al-sth" aria-hidden="true"><span>카테고리</span><TrackAxis mx={mx} /><span>목표</span><span>현재</span></div>
         <div className="al-stl al-host" {...nav.host} role="group" aria-label="카테고리 목표 비중. 화살표로 카테고리를 읽는다">
           {nav.tip}
@@ -157,7 +158,7 @@ function Editor({ d, confirmRef }) {
                   : s === "field" ? <span className="t"><b>저장 실패</b> · 입력값 확인 {slot.n}</span>
                     : s === "conflict" ? <><span className="t"><b>다른 곳에서 바뀐 목표</b></span><button type="button" className="al-btn-text" onClick={reload}>최신 값 불러오기</button></>
                       : !ok ? <span className="t"><b>합계 100%일 때 저장</b></span>
-                        : dirty ? <span className="t"><b>저장 안 한 변경 {changed.length}</b> · 저장하면 목표 대비 · 홈 점검에 반영</span>
+                        : dirty ? <span className="t"><b>저장 안 한 변경 {changed.length}</b> · 저장하면 목표 보기 · 홈 점검에 반영</span>
                           : <span className="t">저장된 목표 · {name}</span>}
         </div>
         <div className="al-sm-btns">
@@ -170,30 +171,22 @@ function Editor({ d, confirmRef }) {
   );
 }
 
-/** 목표 설정 `/allocation/settings`(14) */
-export default function Settings() {
-  const A = useAllocData();
-  const { scope, pick, d } = useScope(A.managed);
-  const confirmRef = useRef(null);
-  // 헤더 묶음 칸: 저장 안 한 변경이 있으면 바꾸기 전에 O7(X-09)
-  const onPick = async (k) => { if (confirmRef.current && !(await confirmRef.current())) return; pick(k); };
+/** 편집 상태 자리(불러오는 중 · 묶음 없음 · 실패) — 같은 두 칸 */
+export function EditorPlaceholder({ A }) {
+  const btns = (b) => <div className={`al-sm-btns${b ? " al-sm-btns-b" : ""}`}><button type="button" className="al-btn al-gh" disabled>되돌리기</button><button type="button" className="al-btn" disabled>목표 저장</button></div>;
+  if (A.loading) {
+    return (
+      <>
+        <section className="al-card al-st c1-8" aria-label="목표 비중"><div className="al-ch"><h2>목표 비중</h2></div><Skeleton h={294} className="al-mt8" /></section>
+        <section className="al-card al-sm c9-12" aria-label="합계"><div className="al-ch"><h2>합계</h2></div><Skeleton h={120} className="al-mt8" />{btns(false)}</section>
+      </>
+    );
+  }
   return (
-    <div className="al-grid">
-      <ScopePills managed={A.managed} value={scope} onPick={onPick} />
-      {A.loading ? (
-        <>
-          <section className="al-card al-st c1-8" aria-label="카테고리 비중"><div className="al-ch"><h2>카테고리 비중</h2></div><Skeleton h={194} className="al-mt8" /></section>
-          <section className="al-card al-sm c9-12" aria-label="합계"><div className="al-ch"><h2>합계</h2></div><Skeleton h={120} className="al-mt8" />
-            <div className="al-sm-btns"><button type="button" className="al-btn al-gh" disabled>되돌리기</button><button type="button" className="al-btn" disabled>목표 저장</button></div></section>
-        </>
-      ) : !d ? (
-        <>
-          <section className="al-card al-st c1-8" aria-label="카테고리 비중"><div className="al-ch"><h2>카테고리 비중</h2></div>
-            {A.failed ? <CardError what="목표" error={A.error} onRetry={A.retry} h={192} className="al-mt8" /> : <p className="al-none">목표 관리 묶음 없음</p>}</section>
-          <section className="al-card al-sm c9-12" aria-label="합계"><div className="al-ch"><h2>합계</h2></div>
-            <div className="al-sm-btns al-sm-btns-b"><button type="button" className="al-btn al-gh" disabled>되돌리기</button><button type="button" className="al-btn" disabled>목표 저장</button></div></section>
-        </>
-      ) : <Editor key={d.scope_code} d={d} confirmRef={confirmRef} />}
-    </div>
+    <>
+      <section className="al-card al-st c1-8" aria-label="목표 비중"><div className="al-ch"><h2>목표 비중</h2></div>
+        {A.failed ? <CardError what="목표" error={A.error} onRetry={A.retry} h={294} className="al-mt8" /> : <p className="al-none">목표 관리 묶음 없음</p>}</section>
+      <section className="al-card al-sm c9-12" aria-label="합계"><div className="al-ch"><h2>합계</h2></div>{btns(true)}</section>
+    </>
   );
 }

@@ -1,14 +1,15 @@
 /*
- * 계획 4화면 — 경로 /allocation(13 목표 대비) · /allocation/settings(14) · /allocation/contrib(15) · /allocation/rebal(16).
- * 시안 docs/redesign/assets/allocation*.html. 화면 제목은 셸 헤더, 묶음은 목표 대비 = 본문 카드 5장 · 나머지 = 헤더 H-R1.
- * 이 파일 = 입구 + 목표 대비. 목표 설정 AllocSettings.jsx, 납입 · 리밸런싱 AllocPlan.jsx, 공용 alloc-parts.jsx.
+ * 계획 3화면 — 목표(13-allocation.md: 보기 /allocation ↔ 편집 /allocation/settings, 메뉴 하나) · 납입 /allocation/contrib(15) · 리밸런싱 /allocation/rebal(16).
+ * 화면 제목은 셸 헤더. 묶음은 목표 = 본문 카드 5장(보기 · 편집 모두) · 납입 · 리밸런싱 = 헤더 H-R1.
+ * 이 파일 = 입구 + 목표 화면 틀(카드 5장 · 목표 없음 줄 · r3 두 칸 · 헤더 전환 버튼) + 보기 상태 r3. 편집 상태 r3 AllocSettings.jsx, 납입 · 리밸런싱 AllocPlan.jsx, 공용 alloc-parts.jsx.
  */
+import { useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useHeadSub } from "./Shell.jsx";
+import { HeadControls, useHeadSub } from "./Shell.jsx";
 import { CardError, EmptyState, InfoTip, Skeleton } from "./parts.jsx";
 import { TipBand, TipHead, TipHero, TipNote, TipRow } from "./tip.jsx";
 import { ChevR, In, Out, Track, TrackAxis, fT, manU, nameOf, outCount, p1, pp1, useAllocData, useF, useRowNav, useScope, wonS } from "./alloc-parts.jsx";
-import Settings from "./AllocSettings.jsx";
+import { Editor, EditorPlaceholder } from "./AllocSettings.jsx";
 import { Contrib, Rebal } from "./AllocPlan.jsx";
 import "./alloc.css";
 
@@ -123,59 +124,84 @@ function TrackPair({ d }) {
         )}
         <div className="al-oo-cta">
           <Link className={`al-btn${outs.length ? "" : " al-gh"}`} to={`/allocation/rebal?scope=${d.scope_code}`}>리밸런싱 계산<ChevR /></Link>
-          <Link className="al-btn al-gh" to={`/allocation/settings?scope=${d.scope_code}`}>목표 설정<ChevR /></Link>
+          <Link className="al-btn al-gh" to={`/allocation/settings?scope=${d.scope_code}`}>목표 편집</Link>
         </div>
       </section>
     </>
   );
 }
 
-/** 목표 대비 `/allocation`(13) */
-function Status() {
+/** 헤더 오른쪽 전환 버튼(13 §4.1) — 보기 `편집` → /allocation/settings, 편집 `보기` → /allocation. 묶음은 ?scope= 로 넘긴다.
+ *  링크라 편집 중 저장 안 한 변경이면 useLeaveGuard 가 가로채 O7(X-09)을 띄운다. 값 선택 세그먼트가 아니다(02 §1.1) */
+function ModeSwitch({ edit, scope }) {
+  const q = scope ? `?scope=${scope}` : "";
+  return (
+    <HeadControls>
+      <Link className="al-btn al-gh al-mode" to={`${edit ? "/allocation" : "/allocation/settings"}${q}`}
+        aria-label={edit ? "목표 보기로 전환" : "목표 편집으로 전환"}>{edit ? "보기" : "편집"}</Link>
+    </HeadControls>
+  );
+}
+
+/** 목표 `/allocation`(보기) · `/allocation/settings`(편집) — 같은 칸 배치, r3 두 칸만 바뀐다(13 §4) */
+function Goal({ edit }) {
   const A = useAllocData();
   const navigate = useNavigate();
   const { scope, pick, d } = useScope(A.managed);
+  const confirmRef = useRef(null);
   const outScopes = A.managed.filter((x) => outCount(x)).length;
-  useHeadSub(A.loading ? "" : A.failed && !A.managed.length ? "" : `묶음 ${A.managed.length}${A.managed.length ? ` · 범위 밖 ${outScopes}` : ""}`);
+  const sub = A.loading || (A.failed && !A.managed.length) ? "" : `묶음 ${A.managed.length}${A.managed.length ? ` · 범위 밖 ${outScopes}` : ""}`;
+  useHeadSub(sub && edit ? `${sub} · 편집 중` : sub);
+  // 편집 중 카드 5장: 저장 안 한 변경이 있으면 바꾸기 전에 O7(X-09)
+  const onPick = async (k) => { if (edit && confirmRef.current && !(await confirmRef.current())) return; pick(k); };
+  const sw = <ModeSwitch edit={edit} scope={scope} />;
   if (A.loading) {
     return (
       <div className="al-grid" aria-busy="true">
+        {sw}
         <div className="al-scs">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="al-sc al-sc-sk" aria-hidden="true"><span className="al-sk" style={{ width: 48 }} /><span className="al-sk" style={{ width: 96, height: 18 }} /><span className="al-sk" style={{ width: 120 }} /></div>)}</div>
         <p className="al-free"><span className="al-sk" style={{ width: 360 }} /></p>
-        <section className="al-card al-h360 c1-8" aria-label="목표 대비"><div className="al-ch"><h2>목표 대비</h2></div><Skeleton h={294} className="al-mt8" /></section>
-        <section className="al-card c9-12" aria-label="범위 밖"><div className="al-ch"><h2>범위 밖</h2></div><Skeleton h={294} className="al-mt8" /></section>
+        {edit ? <EditorPlaceholder A={A} /> : (
+          <>
+            <section className="al-card al-h360 c1-8" aria-label="목표 대비"><div className="al-ch"><h2>목표 대비</h2></div><Skeleton h={294} className="al-mt8" /></section>
+            <section className="al-card c9-12" aria-label="범위 밖"><div className="al-ch"><h2>범위 밖</h2></div><Skeleton h={294} className="al-mt8" /></section>
+          </>
+        )}
       </div>
     );
   }
   if (!A.managed.length && !A.failed) {
+    if (edit) return <div className="al-grid">{sw}<EditorPlaceholder A={A} /></div>;
     return (
       <section className="al-card al-empty" aria-label="목표 대비">
+        {sw}
         <div className="al-ch"><h2>목표 대비</h2></div>
-        <EmptyState title="목표 관리 묶음 없음" body="카테고리 목표 비중을 정하면 묶음 카드와 트랙이 생긴다." action={{ label: "목표 설정", onClick: () => navigate("/allocation/settings") }} />
+        <EmptyState title="목표 관리 묶음 없음" body="카테고리 목표 비중을 정하면 묶음 카드와 트랙이 생긴다." action={{ label: "목표 편집", onClick: () => navigate("/allocation/settings") }} />
       </section>
     );
   }
   const freeT = A.free.reduce((a, x) => a + (x.total_krw || 0), 0);
   return (
     <div className="al-grid">
-      {A.managed.length > 0 && <ScopeCards managed={A.managed} value={scope} onPick={pick} />}
+      {sw}
+      {A.managed.length > 0 && <ScopeCards managed={A.managed} value={scope} onPick={onPick} />}
       {A.free.length > 0 && (
         <p className="al-free">목표 없음 {A.free.length} · {A.free.map((x, i) => <span key={x.scope_code}>{i ? " · " : ""}{nameOf(x)} <b>{manU(x.total_krw)}</b></span>)} · 합계 <b>{manU(freeT)}</b></p>
       )}
-      {d ? <TrackPair key={d.scope_code} d={d} /> : (
-        <>
-          <section className="al-card al-h360 c1-8" aria-label="목표 대비"><div className="al-ch"><h2>목표 대비</h2></div><CardError what="목표 대비" error={A.error} onRetry={A.retry} h={294} className="al-mt8" /></section>
-          <section className="al-card c9-12" aria-label="범위 밖"><div className="al-ch"><h2>범위 밖</h2></div></section>
-        </>
-      )}
+      {edit ? (d ? <Editor key={d.scope_code} d={d} confirmRef={confirmRef} /> : <EditorPlaceholder A={A} />)
+        : d ? <TrackPair key={d.scope_code} d={d} /> : (
+          <>
+            <section className="al-card al-h360 c1-8" aria-label="목표 대비"><div className="al-ch"><h2>목표 대비</h2></div><CardError what="목표 대비" error={A.error} onRetry={A.retry} h={294} className="al-mt8" /></section>
+            <section className="al-card c9-12" aria-label="범위 밖"><div className="al-ch"><h2>범위 밖</h2></div></section>
+          </>
+        )}
     </div>
   );
 }
 
-/** 계획 4화면 — tab = "status" | "settings" | "contrib" | "rebal"(App.jsx 경로 표) */
+/** 계획 화면 — tab = "status"(목표 보기) | "settings"(목표 편집) | "contrib" | "rebal"(App.jsx 경로 표) */
 export default function Allocation({ tab = "status" }) {
-  if (tab === "settings") return <Settings />;
   if (tab === "contrib") return <Contrib />;
   if (tab === "rebal") return <Rebal />;
-  return <Status />;
+  return <Goal edit={tab === "settings"} />;
 }

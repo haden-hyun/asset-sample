@@ -1,5 +1,5 @@
 /*
- * 계획 4화면(13 목표 대비 · 14 목표 설정 · 15 납입 · 16 리밸런싱) 공용 — 표기 · 묶음 고르기 · 행 마크 hover · 트랙.
+ * 계획 3화면(13 목표 보기 · 편집 · 15 납입 · 16 리밸런싱) 공용 — 표기 · 묶음 고르기 · 행 마크 hover · 트랙.
  * 시안 docs/redesign/tools/kit/plan.js 를 React 로 옮긴 것. 공유 부품(parts · tip · states)은 고치지 않고 위에 얹는다.
  */
 import { useMemo, useState } from "react";
@@ -129,7 +129,7 @@ export function useRowNav(o) {
   return { host: { ref: mk.ref, tabIndex: 0, onKeyDown, onFocus, onBlur }, on: (i) => i === ti, act, tip, live, cur };
 }
 
-/** 목표 대비 트랙 한 줄(A-01 · A-03): 바탕 · 허용 띠 · (범위 밖 점선) · (저장된 목표 눈금) · 목표 눈금 · 현재 ●/◆. F(v) = 0~100(%) */
+/** 목표 트랙 한 줄(A-01 보기 · A-03 편집): 바탕 · 허용 띠 · (범위 밖 점선) · (저장된 목표 눈금) · 목표 눈금 · 현재 ●/◆. F(v) = 0~100(%) */
 export function Track({ cur, tgt, band, out, was, F, ...rest }) {
   const lo = tgt - band, hi = tgt + band;
   const gap = out ? (cur > hi ? [hi, cur] : [cur, lo]) : null;

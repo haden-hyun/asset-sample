@@ -1,4 +1,4 @@
-/* 계획 4화면 — 13 목표 대비 · 14 목표 설정 · 15 납입 · 16 리밸런싱(시안 tools/kit/plan.css + 화면 tpl 값). 색은 토큰만. 접두사 al- */
+/* 계획 3화면 — 13 목표(보기 · 편집) · 15 납입 · 16 리밸런싱(시안 tools/kit/plan.css + 화면 tpl 값). 색은 토큰만. 접두사 al- */
 
 /* ── 12컬럼 그리드(02 §2.8): 행 간격 16, 거터 24(본문 < 1100 이면 16) ── */
 .cl-app .al-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:16px}
@@ -78,7 +78,7 @@
 .cl-app .al-tbl .xb .al-chev{transition:transform var(--dur) var(--ease)}
 .cl-app .al-tbl .xb[aria-expanded="true"] .al-chev{transform:rotate(180deg)}
 
-/* ── 트랙(A-01 목표 대비 · A-03 목표 설정 공용, --db-* 토큰) ── */
+/* ── 트랙(A-01 목표 보기 · A-03 목표 편집 공용, --db-* 토큰) ── */
 .cl-app .al-tk{position:relative;display:block;height:100%;min-width:0}
 .cl-app .al-tk > i{position:absolute;top:50%;display:block;font-style:normal}
 .cl-app .al-tk .gr{left:0;right:0;height:6px;margin-top:-3px;border-radius:3px;background:var(--db-track)}
@@ -92,7 +92,9 @@
 .cl-app .al-tkax span{position:absolute;top:0;line-height:20px;transform:translateX(-50%);white-space:nowrap}
 .cl-app .al-tkax span:first-child{transform:none}.cl-app .al-tkax span:last-child{transform:translateX(-100%)}
 
-/* ══ 13 목표 대비 ══ */
+/* ══ 13 목표 ══ */
+/* 헤더 오른쪽 전환 버튼 `편집` · `보기`(외곽선 32, 두 상태 같은 폭) */
+.cl-app .al-mode{min-width:64px}
 /* 1.1 관리 묶음 카드 5장: 외곽 카드 없음, 카드 1장 h88 */
 .cl-app .al-scs{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
 .cl-app .al-sc{height:88px;box-sizing:border-box;padding:11px 16px;border-radius:var(--r-panel);background:var(--card-bg);border:1px solid var(--card-line);box-shadow:var(--card-shadow);text-align:left;display:flex;flex-direction:column;justify-content:space-between;min-width:0;font:inherit;color:var(--body);cursor:pointer}
@@ -149,8 +151,9 @@
 .cl-app .al-oo-cta .al-btn{width:100%;height:36px}
 .cl-app .al-tkr .cl-cue,.cl-app .al-ool li .cl-cue{top:-10px;right:8px}
 
-/* ══ 14 목표 설정 ══ */
-.cl-app .al-st{min-height:260px}
+/* ══ 13 목표 · 편집 상태(옛 14) ══ */
+/* r3 왼쪽 목표 비중 = 보기 트랙과 같은 칸(min 360, 묶음이 많으면 86 + 46n) */
+.cl-app .al-st{min-height:360px}
 .cl-app .al-sth,.cl-app .al-str{display:grid;grid-template-columns:96px minmax(0,1fr) 148px 56px;column-gap:16px;align-items:center}
 .cl-app .al-sth{height:20px;margin-top:8px;font-size:11px;color:var(--muted);border-bottom:1px solid var(--hair)}
 .cl-app .al-sth > span:nth-child(3),.cl-app .al-sth > span:last-child{text-align:right}
