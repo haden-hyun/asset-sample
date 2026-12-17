@@ -190,6 +190,21 @@ function MarketBody({ d, asOf, label, linkFx }) {
   const hiK = useRef(null);
   hiK.current = hiKey == null ? null : (() => { const k = cmp.series.findIndex((s) => s.key === hiKey); return k >= 0 ? k : null; })();
   useLayoutEffect(() => { chartRef.current?.lc?.highlight(hiK.current); }, [hiKey, chartRef]);
+  // `내 투자 준비 중`은 내 투자 끝 라벨 자리(오른쪽 112 칸)에 있다. 강조된 지수 끝 라벨(타일 클릭 · 선 hover)과 겹치면
+  // 라벨 반대쪽으로 비킨다 — 시안의 '강조 라벨을 내 투자 라벨에서 16px 밀기'와 같은 규칙, 데이터 위치가 없는 글자 쪽을 옮긴다(03 §3-3 비교선)
+  const pendRef = useRef(null);
+  useLayoutEffect(() => {
+    const p = pendRef.current;
+    if (!p) return;
+    p.style.marginTop = "";
+    const lab = chartRef.current?.querySelector(".cl-end-opt.on .cl-end-label");
+    if (!lab) return;
+    const a = lab.getBoundingClientRect(), b = p.getBoundingClientRect(), GAP = 4, M0 = parseFloat(getComputedStyle(p).marginTop) || 0;
+    if (a.bottom + GAP <= b.top || a.top - GAP >= b.bottom) return;
+    const col = chartRef.current.getBoundingClientRect(), top0 = b.top - M0; // 칸 맨 위(여백 0일 때 글자 위)
+    const below = a.bottom + GAP - top0, above = a.top - GAP - b.height - top0;
+    p.style.marginTop = `${Math.round(top0 + below + b.height <= col.bottom ? below : Math.max(0, above))}px`;
+  });
   // 토글팁 닫기(06 P-tip): 바깥 누름 · Esc(오버레이가 없을 때) · 오버레이 열림. 스크롤 · 크기 바뀜은 위치만 다시 잰다
   useEffect(() => {
     if (open == null) return undefined;
@@ -269,7 +284,7 @@ function MarketBody({ d, asOf, label, linkFx }) {
               <span className="hm-ro-nm">{r.name}</span>
               <b className={`cl-num cl-${r.v > 0 ? "up" : r.v < 0 ? "down" : "flat"}`}>{pct(r.v)}</b>
             </div>
-          )) : <span className="hm-mine-pend">내 투자 준비 중</span>}
+          )) : <span ref={pendRef} className="hm-mine-pend">내 투자 준비 중</span>}
         </div>
       </div>
     </>
