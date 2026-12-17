@@ -22,7 +22,7 @@ export const mlab = (m) => `${m.slice(2, 4)}년 ${+m.slice(5, 7)}월`;
 /** 25.11–27.10 */
 export const mspan = (a, b) => `${a.slice(2, 4)}.${a.slice(5, 7)}–${b.slice(2, 4)}.${b.slice(5, 7)}`;
 /** 11/03 */
-export const mmdd = (iso) => `${String(iso).slice(5, 7)}/${String(iso).slice(8, 10)}`;
+export { md as mmdd } from "./format.js";
 export const addM = (m, n) => {
   const [y, mo] = m.split("-").map(Number), t = y * 12 + mo - 1 + n;
   return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}`;
@@ -36,7 +36,6 @@ export const UPC = { confirmed: null, announced: "공시", announced_amount_pend
 export const upcKind = (st) => (st === "announced" || st === "confirmed" ? "a" : "e");
 export const isProj = (x) => x.kind === "projected";
 export const valOf = (x) => (x ? (x.total_krw || 0) + (x.pending_krw || 0) : 0);
-export const taxName = (tax) => (tax === "post" ? "세후" : "세전");
 export const shortNm = (n) => String(n || "").replace(/\(샘플\)$/, "").replace(/^VANGUARD /, "");
 /** 주당 배당 — 외화는 $ */
 export const dpsF = (v, cur) => (v == null ? "—" : cur && cur !== "KRW" ? `$${(+v).toFixed(2)}` : `${nf.format(v)}원`);

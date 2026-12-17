@@ -8,7 +8,7 @@
 import { ApiError } from "./api.js";
 
 const BASE = "/fixtures/";
-const READ_ONLY = "샘플 사이트에서는 저장되지 않습니다";
+const READ_ONLY = "샘플 사이트는 저장하지 않는다";
 const DATE_KEYS = new Set(["date_from", "date_to", "from", "to"]);
 const ORDER = ["1w", "1m", "3m", "6m", "ytd", "1y", "all", "hold"];
 
@@ -17,7 +17,7 @@ const bodies = new Map();
 
 function loadIndex() {
   indexP ||= fetch(`${BASE}index.json`).then((r) => {
-    if (!r.ok) throw new ApiError(503, "샘플 데이터를 불러오지 못했습니다");
+    if (!r.ok) throw new ApiError(503, "샘플 데이터 불러오기 실패");
     return r.json();
   });
   return indexP;
@@ -66,18 +66,18 @@ async function lookup(path, params) {
       const s = distance(params, kq);
       if (s < bestS) [best, bestS] = [k, s];
     }
-    if (!best) throw new ApiError(404, "샘플 데이터에 없는 화면입니다");
+    if (!best) throw new ApiError(404, "샘플 데이터에 없는 화면");
     console.warn(`[sample] 픽스처 없음: ${key} → ${best}`);
     hit = index[best];
   }
   if (!bodies.has(hit.f)) {
     bodies.set(hit.f, fetch(`${BASE}${hit.f}`).then((r) => {
-      if (!r.ok) throw new ApiError(503, "샘플 데이터를 불러오지 못했습니다");
+      if (!r.ok) throw new ApiError(503, "샘플 데이터 불러오기 실패");
       return r.json();
     }));
   }
   const body = await bodies.get(hit.f);
-  if (hit.s) throw new ApiError(hit.s, body?.detail || "요청을 처리하지 못했습니다");
+  if (hit.s) throw new ApiError(hit.s, body?.detail || "요청 처리 실패");
   return structuredClone(body);
 }
 

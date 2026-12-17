@@ -208,6 +208,7 @@
   --spark-grid-label:var(--muted);         /* 격자선 값 라벨 9px, 5.77/6.60 */
   --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
   --trade-buy:var(--accent); --trade-sell:var(--faint);
+  --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */
   --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
   --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
   --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */

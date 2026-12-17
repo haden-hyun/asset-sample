@@ -313,7 +313,7 @@ function Graph({ m, stage, setStage, sel, onNode, graphRef }) {
       </div>
       <div className={`ln-gw${path ? " is-path" : ""}`} ref={setRef} style={gh > 378 ? { height: gh } : undefined} tabIndex={0} onKeyDown={onKeyDown} onBlur={mk.host.onBlur}
         role="group" aria-roledescription="흐름 그래프"
-        aria-label={`전체 흐름 ${N.length}개 노드, 단계 ${stages.join(" · ")}. 화살표로 노드를 읽고 Enter 로 노드 상세를 연다.`}
+        aria-label={`전체 흐름 노드 ${N.length}, 단계 ${stages.join(" · ")}. 화살표로 노드를 읽고 Enter 로 노드 상세를 연다.`}
         onClick={(e) => { const el = e.target.closest?.("[data-n]"); if (el) onNode(N[+el.dataset.n].id, e.currentTarget); }}>
         {L && (
           <>

@@ -5,9 +5,9 @@
  */
 import { Link, useNavigate } from "react-router-dom";
 import { useHeadSub } from "./Shell.jsx";
-import { CardError, EmptyState, Skeleton } from "./parts.jsx";
+import { CardError, EmptyState, InfoTip, Skeleton } from "./parts.jsx";
 import { TipBand, TipHead, TipHero, TipNote, TipRow } from "./tip.jsx";
-import { ChevR, In, Out, Term, Track, TrackAxis, fT, manU, nameOf, outCount, p1, pp1, useAllocData, useF, useRowNav, useScope, wonS } from "./alloc-parts.jsx";
+import { ChevR, In, Out, Track, TrackAxis, fT, manU, nameOf, outCount, p1, pp1, useAllocData, useF, useRowNav, useScope, wonS } from "./alloc-parts.jsx";
 import Settings from "./AllocSettings.jsx";
 import { Contrib, Rebal } from "./AllocPlan.jsx";
 import "./alloc.css";
@@ -16,7 +16,6 @@ import "./alloc.css";
 export { Concentration } from "./Concentration.jsx";
 
 /** 목표 없음 줄 이름(13 §3.3) */
-const FREE_NAME = { LIQUIDITY: "유동성", PURPOSE_SAVINGS: "목적자금" };
 /** 묶음 평가 = 비중 분모(total_krw, 대기 현금 제외) + 대기 현금 */
 const ev = (x) => (x.total_krw || 0) + (x.mode === "categories" ? x.cash_krw || 0 : 0);
 /** 목표까지 되돌릴 금액(+매수 · −매도) = 목표 × total − 현재 금액 */
@@ -74,9 +73,9 @@ function TrackPair({ d }) {
   return (
     <>
       <section className={`al-card al-h360 c1-8${n > 8 ? " al-grow" : ""}`} aria-labelledby="al-tk-h">
-        <div className="al-ch"><h2 id="al-tk-h">목표 대비</h2><span className="al-sub">{nameOf(d)} {manU(d.total_krw)} · 허용 {rule}</span><Term k="band" /></div>
+        <div className="al-ch"><h2 id="al-tk-h">목표 대비</h2><span className="al-sub">{nameOf(d)} {manU(d.total_krw)} · 허용 {rule}</span><InfoTip term="band" /></div>
         <div className="al-tkh" aria-hidden="true"><span>카테고리</span><TrackAxis mx={mx} /><span>현재 / 목표</span></div>
-        <div className="al-tkl al-host" {...tk.host} role="img" aria-label={`${nameOf(d)} 목표 대비 ${n}개 카테고리, 범위 밖 ${outs.length}. 화살표로 카테고리를 읽는다`}>
+        <div className="al-tkl al-host" {...tk.host} role="img" aria-label={`${nameOf(d)} 목표 대비 카테고리 ${n}, 범위 밖 ${outs.length}. 화살표로 카테고리를 읽는다`}>
           {tk.tip}
           {cats.map((c, i) => {
             const o = c.in_band === false;
@@ -93,7 +92,7 @@ function TrackPair({ d }) {
         </div>
         <div className="sh-sr" aria-live="polite">{tk.live}</div>
         <div className="al-a11">
-          {d.cash_krw > 0 && <div>대기 현금(RP 등) <b>{manU(d.cash_krw)}</b> · 목표 밖, 비중 계산 제외 <Term k="cash" /></div>}
+          {d.cash_krw > 0 && <div>대기 현금(RP 등) <b>{manU(d.cash_krw)}</b> · 목표 밖, 비중 계산 제외 <InfoTip term="cash" /></div>}
           {d.unmapped_krw > 0.5 && <div>미분류 종목 <b>{manU(d.unmapped_krw)}</b> · 분모에 포함, 비중 합 100% 미만</div>}
         </div>
       </section>
@@ -161,7 +160,7 @@ function Status() {
     <div className="al-grid">
       {A.managed.length > 0 && <ScopeCards managed={A.managed} value={scope} onPick={pick} />}
       {A.free.length > 0 && (
-        <p className="al-free">목표 없음 {A.free.length} · {A.free.map((x, i) => <span key={x.scope_code}>{i ? " · " : ""}{FREE_NAME[x.scope_code] || nameOf(x)} <b>{manU(x.total_krw)}</b></span>)} · 합계 <b>{manU(freeT)}</b></p>
+        <p className="al-free">목표 없음 {A.free.length} · {A.free.map((x, i) => <span key={x.scope_code}>{i ? " · " : ""}{nameOf(x)} <b>{manU(x.total_krw)}</b></span>)} · 합계 <b>{manU(freeT)}</b></p>
       )}
       {d ? <TrackPair key={d.scope_code} d={d} /> : (
         <>

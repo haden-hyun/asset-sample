@@ -214,8 +214,7 @@
 .cl-app .pd-dot{fill:var(--surface-2);stroke:var(--ink);stroke-width:1.75}
 .cl-app .pd-flag rect{fill:var(--ink)}
 .cl-app .pd-flag text{fill:var(--surface-2);font:600 10.5px var(--f-num)}
-/* 매매 띠(trade-marks §7): 기준선 --hair-strong(별칭 --trade-lane-base), 매수 --trade-buy 위쪽 · 매도 --trade-sell 아래쪽, 선택 안내선 --ink(별칭 --trade-guide) */
-.cl-app .pd{--trade-lane-base:var(--hair-strong);--trade-guide:var(--ink)}
+/* 매매 띠(trade-marks §7): 기준선 --trade-lane-base, 매수 --trade-buy 위쪽 · 매도 --trade-sell 아래쪽, 선택 안내선 --trade-guide(tokens.css 차트 블록) */
 .cl-app .pd-lane-base{stroke:var(--trade-lane-base);stroke-width:1}
 .cl-app .pd-bar-buy{fill:var(--trade-buy);transition:opacity .12s}
 .cl-app .pd-bar-sell{fill:var(--trade-sell);transition:opacity .12s}

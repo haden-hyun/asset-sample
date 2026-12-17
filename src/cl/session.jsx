@@ -87,7 +87,7 @@ function ReloginModal({ kind }) {
     } catch (err) {
       setBusy(false);
       setPassword("");
-      setError(err?.message || "로그인하지 못했다.");
+      setError(err?.message || "로그인 실패");
       pwRef.current?.focus();
     }
   }

@@ -6,11 +6,11 @@
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
-import { CardError, Skeleton } from "./parts.jsx";
+import { CardError, InfoTip, Skeleton } from "./parts.jsx";
 import { useLeaveGuard } from "./save.jsx";
 import { errorCode } from "./states.jsx";
 import { TipBand, TipHead, TipHero, TipNote, TipRow } from "./tip.jsx";
-import { Check, MINUS, ScopePills, Term, Track, TrackAxis, bandOf, fT, nameOf, nowStamp, p1, pp1, useAllocData, useF, useRowNav, useScope } from "./alloc-parts.jsx";
+import { Check, MINUS, ScopePills, Track, TrackAxis, bandOf, fT, nameOf, nowStamp, p1, pp1, useAllocData, useF, useRowNav, useScope } from "./alloc-parts.jsx";
 
 const snap = (v) => Math.min(100, Math.max(0, Math.round(v * 2) / 2));
 const numv = (s) => { const t = String(s).replace(/[^\d.]/g, ""); return t === "" || Number.isNaN(+t) ? NaN : +t; };
@@ -106,7 +106,7 @@ function Editor({ d, confirmRef }) {
   return (
     <>
       <section className="al-card al-st c1-8" aria-labelledby="al-st-h">
-        <div className="al-ch"><h2 id="al-st-h">카테고리 비중</h2><span className="al-sub">{name} · 허용 {d.band_rule || "5/25"}</span><Term k="band" /><span className="al-sub">· 0.5%p 단위</span></div>
+        <div className="al-ch"><h2 id="al-st-h">카테고리 비중</h2><span className="al-sub">{name} · 허용 {d.band_rule || "5/25"}</span><InfoTip term="band" /><span className="al-sub">· 0.5%p 단위</span></div>
         <div className="al-sth" aria-hidden="true"><span>카테고리</span><TrackAxis mx={mx} /><span>목표</span><span>현재</span></div>
         <div className="al-stl al-host" {...nav.host} role="group" aria-label="카테고리 목표 비중. 화살표로 카테고리를 읽는다">
           {nav.tip}

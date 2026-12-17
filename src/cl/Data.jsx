@@ -11,7 +11,7 @@ import { useHeadSub } from "./Shell.jsx";
 import { CardError, EmptyState, Skeleton, WrapText } from "./parts.jsx";
 import Lineage from "./Lineage.jsx";
 import { useManualEntry } from "../lib/queries.js";
-import { won } from "./format.js";
+import { md, won, ymd } from "./format.js";
 import { ConfirmModal } from "./overlay.jsx";
 import { useSaveSlot } from "./save.jsx";
 import { TipHead, TipHero, TipNote, TipRow } from "./tip.jsx";
@@ -20,7 +20,6 @@ import "./data.css";
 
 const BAD = "✖︎";
 /** 날짜 MM/DD(03 §5-4) */
-const md = (iso) => (iso ? `${String(iso).slice(5, 7)}/${String(iso).slice(8, 10)}` : "—");
 const MINUS = "−";
 const BLOCK = ["06:50", "07:30"];   // 정기 적재 시간(KST) — 서버도 같은 시간에 저장을 거절한다
 const CASH_MODES = [["deposit", "납입액"], ["total", "총 납입액"]];
@@ -55,7 +54,6 @@ const kstOf = (iso) => {
   const x = new Date(t + 9 * 36e5).toISOString();
   return { d: x.slice(0, 10), hm: x.slice(11, 16), hms: x.slice(11, 19) };
 };
-const ymd = (iso) => (iso ? String(iso).slice(2, 10).replace(/-/g, ".") : "—");
 /** 요청 id(UUID v4). randomUUID 는 HTTPS · localhost 에서만 있어 평문 HTTP 는 getRandomValues 로 만든다 */
 const newId = () => crypto.randomUUID?.() ?? "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) =>
   (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
@@ -264,7 +262,7 @@ function EntryForm({ acct, enabled, blocked, pending, onSubmitted, onSample }) {
           : !enabled ? <span className="me-why">Airflow 연결 설정 없음</span>
           : nErr ? <span className="me-err1" role="alert">입력값 {nErr}곳 확인</span>
           : fail ? <span className="me-err1" role="alert">{fail}</span>
-          : <span className="me-why">확인 창에서 값을 한 번 더 보여 준다</span>}
+          : <span className="me-why">저장 전 확인 창</span>}
       </div>
       {confirm && (
         <ConfirmModal title="입력 확인" confirmLabel="입력 반영" busy={busy} onCancel={cancelConfirm} onConfirm={send} className="me-cf">

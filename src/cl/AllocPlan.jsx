@@ -8,13 +8,13 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { useGoals } from "../lib/queries.js";
-import { CardError, EmptyState, Skeleton, useHashScroll } from "./parts.jsx";
+import { CardError, EmptyState, InfoTip, Skeleton, useHashScroll } from "./parts.jsx";
 import { useChart } from "./charts.js";
 import { drawContrib, paceAt } from "./contrib-chart.js";
 import { monthsLeft as leftMonths } from "./format.js";
 import { errorCode } from "./states.jsx";
 import { TipHead, TipHero, TipNote, TipRow } from "./tip.jsx";
-import { Check, ChevD, In, MINUS, nowStamp, Out, ScopePills, Term, fT, manA, manS, manU, mmdd, nameOf, nfmt, outCount, p1, pp1, toNum, useAllocData, useRowNav, useScope, wonS, ymdhm } from "./alloc-parts.jsx";
+import { Check, ChevD, In, MINUS, nowStamp, Out, ScopePills, fT, manA, manS, manU, mmdd, nameOf, nfmt, outCount, p1, pp1, toNum, useAllocData, useRowNav, useScope, wonS, ymdhm } from "./alloc-parts.jsx";
 
 /** 결과 카드 높이 식 A(15 §3.4, 01 §4.2 #29) */
 const planH = (n, mode) => 153 + 54 * (n + 1) + (mode === "R" ? 30 : 0);
@@ -112,7 +112,7 @@ function GoalsCard({ g }) {
   const nav = useRowNav({ attr: "data-gl", n: list.length, tip, frame: "C", say: (i) => { const x = list[i]; return `${x.label}, 실적 ${(x.progress_pct ?? 0).toFixed(1)}%, ${wonS(x.actual_krw)}원, 목표 ${wonS(x.target_krw)}원, 진행 눈금 ${pace}%`; } });
   return (
     <section className="al-card al-h280 al-glc c9-12" aria-labelledby="al-gl-h">
-      <div className="al-ch"><h2 id="al-gl-h">납입 목표</h2>{gd && <><span className="al-sub">{gd.year}년 · 진행 눈금 {Math.round(pace)}%</span><Term k="pace" /></>}</div>
+      <div className="al-ch"><h2 id="al-gl-h">납입 목표</h2>{gd && <><span className="al-sub">{gd.year}년 · 진행 눈금 {Math.round(pace)}%</span><InfoTip term="pace" /></>}</div>
       {g.isLoading ? <Skeleton h={214} className="al-mt8" />
         : g.isError ? <CardError what="납입 목표" q={g} h={214} className="al-mt8" />
           : !list.length ? <EmptyState title="납입 목표 없음" body="연간 납입 목표를 정하면 진행 눈금과 함께 보인다." h={214} />
@@ -131,7 +131,7 @@ function GoalsCard({ g }) {
                   })}
                 </div>
                 <div className="sh-sr" aria-live="polite">{nav.live}</div>
-                {gd.tax && <div className="al-gl-tax">세액공제 예상 <b>{manU(gd.tax.estimated_saving_krw || 0)}</b> · {gd.tax.rate_pct}% <Term k="tax" /><span className="lg"><i />진행 눈금</span></div>}
+                {gd.tax && <div className="al-gl-tax">세액공제 예상 <b>{manU(gd.tax.estimated_saving_krw || 0)}</b> · {gd.tax.rate_pct}% <InfoTip term="tax" /><span className="lg"><i />진행 눈금</span></div>}
               </>
             )}
     </section>
@@ -202,7 +202,7 @@ function Result({ res, d, mode, save, onGrow }) {
   const X = (v) => ((Math.max(-D, Math.min(D, v)) + D) / (2 * D)) * 100;
   const nav = useRowNav({ attr: "data-rs", n: M2.length, tip: (i) => resultTip(M2[i]), say: (i) => resultSay(M2[i]), anchor: (h, i) => h.querySelector(`[data-rs="${i}"] .al-rs-d`) });
   const toggle = (i) => setOpen((s) => { const n = new Set(s); n.has(i) ? n.delete(i) : n.add(i); return n; });
-  const label = `${nameOf(d)} ${mode === "C" ? "납입 배분" : "리밸런싱"} 결과, 카테고리 ${M2.length}개, 매수 합계 ${wonS(res.buy_total_krw)}원, 매도 합계 ${wonS(Math.abs(res.sell_total_krw || 0))}원. 화살표로 카테고리를 읽는다`;
+  const label = `${nameOf(d)} ${mode === "C" ? "납입 배분" : "리밸런싱"} 결과, 카테고리 ${M2.length}, 매수 합계 ${wonS(res.buy_total_krw)}원, 매도 합계 ${wonS(Math.abs(res.sell_total_krw || 0))}원. 화살표로 카테고리를 읽는다`;
   return (
     <>
       <div className={`al-rs-g al-host${nav.act >= 0 ? " dim" : ""}`} {...nav.host} role="img" aria-label={label}>
@@ -361,7 +361,7 @@ function Kv({ d }) {
   return (
     <dl className="al-kvl">
       <dt>묶음 평가</dt><dd>{manU((d.total_krw || 0) + (d.cash_krw || 0))}</dd>
-      <dt>대기 현금 <Term k="cash" /></dt><dd>{manU(d.cash_krw || 0)}</dd>
+      <dt>대기 현금 <InfoTip term="cash" /></dt><dd>{manU(d.cash_krw || 0)}</dd>
       <dt>범위 밖</dt><dd>{o ? <span className="al-warn-t"><Out /> {o}</span> : "0"}</dd>
     </dl>
   );

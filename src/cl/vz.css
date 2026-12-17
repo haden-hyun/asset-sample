@@ -16,8 +16,8 @@
 
 /* ── 공통 ── */
 .vz-g{font-family:var(--f-ui)}
-.vz-ok{color:var(--q-ok)}.vz-part{color:var(--q-part)}.vz-warn{color:var(--st-warn)}
-.vz-zr-host:focus-visible,.vz-lb-host:focus-visible,.vz-dv-host:focus-visible,.vz-tm-host:focus-visible{outline:2px solid var(--focus-ring);outline-offset:4px;border-radius:4px}
+
+.vz-zr-host:focus-visible,.vz-tm-host:focus-visible{outline:2px solid var(--focus-ring);outline-offset:4px;border-radius:4px}
 
 /* ── 식 줄 ── */
 .vz-eq{display:flex;align-items:baseline;gap:8px;white-space:nowrap;overflow:hidden;color:var(--muted)}
@@ -58,55 +58,6 @@
 .vz-zr-pend{grid-column:2 / 4;justify-self:start;position:relative;z-index:1;padding-right:4px;font-size:12px;color:var(--muted);white-space:nowrap;background:var(--card-bg)}
 .vz-zr-ref{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--ref-line);pointer-events:none}
 
-/* ── 경고 기준 대비 % 막대(LimitBars) ── */
-.vz-lb-host{display:flex;flex-direction:column}
-.vz-lb-head,.vz-lb-line{display:grid;grid-template-columns:18px minmax(0,1.1fr) minmax(0,2fr) 124px;column-gap:12px;align-items:center}
-.vz-lb-head{height:24px;font-size:11px;color:var(--muted)}
-.vz-lb-scale{position:relative;height:14px}
-.vz-lb-scale span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
-.vz-lb-scale span:first-child{transform:none}
-.vz-lb-row{border-top:1px solid var(--hair)}
-.vz-lb-row.vz-on{background:var(--ink-wash)}
-.vz-lb-line{width:100%;min-height:36px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.vz-lb-g{font-size:12px;text-align:center}
-.vz-lb-nm{font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vz-lb-trk{position:relative;height:14px}
-.vz-band{position:absolute;top:0;bottom:0}
-.vz-band-ok{background:var(--band-ok);border-radius:2px 0 0 2px}
-.vz-band-part{background:var(--band-part)}
-.vz-band-warn{background:var(--band-warn);border-radius:0 2px 2px 0}
-.vz-lb-val{position:absolute;left:0;top:4px;height:6px;background:var(--bullet-value);border-radius:1px}
-.vz-lb-limit{position:absolute;top:-3px;bottom:-3px;width:0;border-left:1px dashed var(--bullet-limit)}
-.vz-lb-pct{position:absolute;top:50%;transform:translateY(-50%);font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap;pointer-events:none}
-.vz-lb-num{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
-.vz-lb-num b{font-weight:600;color:var(--ink)}
-.vz-lb-why{padding:0 0 10px 30px;font-size:12px;color:var(--body)}
-
-/* ── 금액 발산 + 편차 덤벨(DevRows) ── */
-.vz-dv-host{display:flex;flex-direction:column}
-.vz-dv-row{display:grid;grid-template-columns:minmax(72px,0.9fr) minmax(120px,1.4fr) minmax(140px,1.6fr);column-gap:12px;align-items:center;height:26px}
-.vz-dv-row.vz-on{background:var(--ink-wash);border-radius:4px}
-.vz-dv-head{font-size:11px;color:var(--muted)}
-.vz-dv-head .vz-dv-amt{display:flex;justify-content:space-between}
-.vz-dv-head .vz-dv-db span{position:absolute;top:50%;transform:translate(-50%,-50%);white-space:nowrap}
-.vz-dv-head .vz-dv-db span:first-child{transform:translateY(-50%)}
-.vz-dv-head .vz-dv-db span:last-child{transform:translateY(-50%)}
-.vz-dv-nm{font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vz-dv-amt,.vz-dv-db{position:relative;height:14px}
-.vz-dv-ax{position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--hair-strong)}
-.vz-dv-bar{position:absolute;top:2px;height:10px;border-radius:2px}
-.vz-dv-bar.vz-buy{background:var(--trade-buy)}
-.vz-dv-bar.vz-sell{background:var(--trade-sell)}
-.vz-dv-lbl{position:absolute;top:50%;transform:translateY(-50%);font-size:11px;color:var(--body);white-space:nowrap}
-.vz-dv-trk{position:absolute;left:0;right:0;top:5px;height:4px;border-radius:2px;background:var(--db-track)}
-.vz-dv-band{position:absolute;top:1px;height:12px;border-radius:2px;background:var(--db-band)}
-.vz-dv-tgt{position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--db-target)}
-.vz-dv-gap{position:absolute;top:6px;height:0;border-top:1.5px dashed var(--db-out)}
-.vz-dv-link{position:absolute;top:6px;height:2px;background:var(--db-link)}
-.vz-dv-now,.vz-dv-after{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;box-sizing:border-box}
-.vz-dv-now{background:var(--db-now)}
-.vz-dv-after{border:2px solid var(--db-after);background:var(--surface)}
-
 /* ── 분리 트리맵 ── */
 .vz-tm{position:relative;height:260px}
 .vz-tm-host{position:absolute;inset:0}
@@ -142,4 +93,4 @@
 .cl-wrap2-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;overflow-wrap:anywhere}
 .cl-wrap2.open .cl-wrap2-t{display:block}
 .cl-app .cl-wrap2-b{border:0;background:none;padding:2px 0 0;font:inherit;font-size:12px;color:var(--accent);cursor:pointer}
-.cl-me-why{margin-top:3px;font-size:12px;line-height:1.45;color:var(--muted);max-width:260px}
+

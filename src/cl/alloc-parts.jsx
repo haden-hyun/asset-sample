@@ -1,8 +1,8 @@
 /*
- * 계획 4화면(13 목표 대비 · 14 목표 설정 · 15 납입 · 16 리밸런싱) 공용 — 표기 · 묶음 고르기 · 용어 토글팁 · 행 마크 hover · 트랙.
+ * 계획 4화면(13 목표 대비 · 14 목표 설정 · 15 납입 · 16 리밸런싱) 공용 — 표기 · 묶음 고르기 · 행 마크 hover · 트랙.
  * 시안 docs/redesign/tools/kit/plan.js 를 React 로 옮긴 것. 공유 부품(parts · tip · states)은 고치지 않고 위에 얹는다.
  */
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAllocations } from "../lib/queries.js";
 import { HeadControls } from "./Shell.jsx";
@@ -33,7 +33,7 @@ export const wonS = (v) => nf.format(Math.round(v || 0));
 /** 저장 시각 26.06.15 09:12 */
 export const ymdhm = (s) => { const t = String(s || ""); return `${t.slice(2, 4)}.${t.slice(5, 7)}.${t.slice(8, 10)}${t.length > 10 ? " " + t.slice(11, 16) : ""}`; };
 /** MM/DD */
-export const mmdd = (s) => `${String(s).slice(5, 7)}/${String(s).slice(8, 10)}`;
+export { md as mmdd } from "./format.js";
 /** 지금 시각 MM/DD HH:MM(저장 성공 문구) */
 export const nowStamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 /** 허용 범위(band_rule 5/25): 목표의 25%와 5%p 중 작은 값 */
@@ -95,61 +95,6 @@ export function ScopePills({ managed, value, onPick }) {
         {managed.map((d) => <button key={d.scope_code} type="button" aria-pressed={d.scope_code === value} onClick={() => d.scope_code !== value && onPick(d.scope_code)}>{nameOf(d)}</button>)}
       </div>
     </HeadControls>
-  );
-}
-
-/* ── 용어 토글팁(06 P-tip, parts InfoTip 과 같은 동작) — 계획 화면 용어는 GLOSSARY 에 없어 [이름, 설명] 두 칸만 쓴다 ── */
-export const GLOSS = {
-  band: ["허용 범위", "목표 비중에서 벗어나도 되는 폭. 목표의 25%와 5%p 중 작은 값이다(5/25). 벗어나면 범위 밖이다."],
-  cash: ["대기 현금", "계좌에 남은 RP · 예수금. 목표 비중 계산에서 빠지고 납입 · 리밸런싱 금액에 쓸 수 있다."],
-  pace: ["진행 눈금", "기준일까지 지난 날의 비율. 균등하게 나눠 넣었다면 실적이 이 눈금에 있다."],
-  tax: ["세액공제 예상", "연금저축 · IRP 납입액에 세액공제율을 곱한 값. 총급여 5,500만원 이하 16.5%, 초과 13.2%다(지방소득세 포함)."],
-};
-const itAnchor = (b) => { if (!b) return null; const r = b.getBoundingClientRect(), l = r.left + r.width / 2 - 145; return { left: l, right: l + 290, top: r.top - 2, bottom: r.bottom + 2, width: 290, height: r.height + 4 }; };
-export function Term({ k }) {
-  const [t, d] = GLOSS[k];
-  const id = useId();
-  const btn = useRef(null);
-  const box = useRef(null);
-  const [open, setOpen] = useState(false);
-  const [, reflow] = useState(0);
-  useEffect(() => {
-    if (!open) return undefined;
-    const inside = (x) => btn.current?.contains(x) || box.current?.contains(x);
-    const down = (e) => { if (!inside(e.target)) setOpen(false); };
-    const key = (e) => {
-      if (e.key !== "Escape" || document.querySelector('[aria-modal="true"]')) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setOpen(false);
-    };
-    const move = () => reflow((n) => n + 1);
-    const over = () => setOpen(false);
-    document.addEventListener("pointerdown", down, true);
-    document.addEventListener("keydown", key, true);
-    addEventListener("scroll", move, { capture: true, passive: true });
-    addEventListener("resize", move);
-    addEventListener("cl:overlay", over);
-    return () => {
-      document.removeEventListener("pointerdown", down, true);
-      document.removeEventListener("keydown", key, true);
-      removeEventListener("scroll", move, { capture: true });
-      removeEventListener("resize", move);
-      removeEventListener("cl:overlay", over);
-    };
-  }, [open]);
-  return (
-    <>
-      <button ref={btn} type="button" className="cl-info al-info" aria-label={`${t} 설명`} aria-expanded={open} aria-controls={open ? id : undefined}
-        onClick={() => setOpen((o) => !o)}
-        onBlur={(ev) => { if (ev.relatedTarget && !box.current?.contains(ev.relatedTarget)) setOpen(false); }}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></svg></button>
-      <span className="sh-sr" role="status">{open ? `${t}. ${d}` : ""}</span>
-      {open && (
-        <Tip id={id} anchor={() => itAnchor(btn.current)} place="below" role="note" className="cl-infotip" boxRef={box}>
-          <div className="cl-it-t">{t}</div><div>{d}</div>
-        </Tip>)}
-    </>
   );
 }
 

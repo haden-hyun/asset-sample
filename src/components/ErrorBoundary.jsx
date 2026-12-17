@@ -22,7 +22,7 @@ export class ErrorBoundary extends Component {
     return (
       <div className="errorbox" role="alert">
         <strong>{this.props.label ? `${this.props.label} 표시 실패` : "이 영역 표시 실패"}</strong>
-        <p>화면의 나머지는 정상입니다. 아래 내용을 알려주시면 원인을 찾을 수 있습니다.</p>
+        <p>화면의 나머지는 정상이다. 아래 내용으로 원인을 찾는다.</p>
         <code>{String(error?.message || error).slice(0, 300)}</code>
         <button type="button" className="btn btn--quiet btn--sm" onClick={() => this.setState({ error: null })}>
           다시 시도

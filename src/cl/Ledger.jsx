@@ -13,7 +13,7 @@ import { api } from "../lib/api.js";
 import { useDataHealth } from "../lib/queries.js";
 import { HeadControls } from "./Shell.jsx";
 import { CardError, PERIODS_PERF, SCOPES, Skeleton, useQueryPatch } from "./parts.jsx";
-import { MINUS, won } from "./format.js";
+import { md as mmdd, MINUS, won, ymd as yymd } from "./format.js";
 import { Tip, TipHead, TipHero, TipNote, TipRow, useHvLink, useMarkHost } from "./tip.jsx";
 import "./ledger.css";
 
@@ -39,8 +39,6 @@ const sg = (v) => (v > 0 ? "+" : v < 0 ? MINUS : "");
 const manU = (v) => { const a = Math.abs(v ?? 0); return a >= 1e8 ? `${(a / 1e8).toFixed(1)}억` : `${(Math.round(a / 1e3) / 10).toLocaleString("ko-KR")}만`; };
 const manS = (v) => (Math.round((v ?? 0) / 1e3) === 0 ? "0" : sg(v) + manU(v));
 const wonD = (v) => (Math.round(v ?? 0) === 0 ? "0원" : `${sg(Math.round(v))}${won(Math.abs(v))}원`);
-const mmdd = (d) => `${d.slice(5, 7)}/${d.slice(8, 10)}`;
-const yymd = (d) => `${d.slice(2, 4)}.${d.slice(5, 7)}.${d.slice(8, 10)}`;
 const pct2 = (v) => (v == null ? "—" : `${sg(+v.toFixed(2))}${Math.abs(v).toFixed(2)}%`);
 
 const ChevR = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>;

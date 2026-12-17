@@ -121,14 +121,3 @@ export function useMarkHost(attr, opts = {}) {
   return { ref, host, hov, linked };
 }
 
-/**
- * 요소 툴팁 묶음(네이티브 title 대신, 01 §3.6) — 호스트 안 `[attr="n"]` 마크마다 content(n)(JSX)를 틀 A 상자로 띄운다.
- * 시간은 데이터 마크(intent "mark"), 탭 = 고정. 반환 { ref(호스트), tip(그릴 요소), hov }
- */
-export function useDataTips(attr, content, { place: mode = "below", frame = "A" } = {}) {
-  const mk = useMarkHost(attr);
-  const i = mk.hov?.i;
-  const body = i != null ? content(i) : null;
-  const tip = body ? <Tip anchor={() => mk.host.current?.querySelector(`[${attr}="${i}"]`)} place={mode} frame={frame}>{body}</Tip> : null;
-  return { ref: mk.ref, tip, hov: mk.hov };
-}

@@ -16,7 +16,6 @@
 .cl-app .tx-kerr{position:absolute;left:20px;right:20px;top:44px;bottom:12px;display:flex;align-items:center;gap:10px;padding:0 12px 0 16px;border:1px dashed var(--hair-strong);border-radius:10px;font-size:13px}
 .cl-app .tx-kerr b{font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 용어 토글팁: 식 · 예가 없는 용어(매매 3개)는 빈 줄을 그리지 않는다 */
-.cl-infotip .cl-it-f:empty,.cl-infotip .cl-it-e:empty{display:none}
 
 /* ── r3 매매 내역 표(03 §1-3: 머리선 --hair-strong · 행 --hair, 숫자 --f-num 오른쪽 정렬) ── */
 .cl-app .tx-t{width:100%;border-collapse:collapse;font-size:13px;color:var(--ink);margin-top:8px;table-layout:auto}

@@ -29,4 +29,4 @@ export const num = (v) => nf.format(v);
 /** 26.10.20 */
 export const ymdDot = (iso) => String(iso).slice(2, 10).replace(/-/g, ".");
 /** 09/24 (04 표기: 월 · 일 두 자리) */
-export const mmdd = (iso) => `${String(iso).slice(5, 7)}/${String(iso).slice(8, 10)}`;
+export { md as mmdd } from "./format.js";

@@ -40,10 +40,10 @@ function HeadPills({ items, value, onChange, label }) {
 }
 
 /* ── r1 D-02 지표 칸(118: 머리 24 · 8 · 값 36 · 꼬리 18) ── */
-function Kpi({ col, label, chip, term, value, tail, aria, stale }) {
+function Kpi({ col, label, chip, term, extra, value, tail, aria, stale }) {
   return (
     <section className={`dv-card dv-kpi ${col}`} role="group" aria-label={aria}>
-      <div className="dv-ch"><span className="dv-kl">{label}</span>{chip && <span className="dv-tagc">{chip}</span>}<InfoTip term={term} />
+      <div className="dv-ch"><span className="dv-kl">{label}</span>{chip && <span className="dv-tagc">{chip}</span>}<InfoTip term={term} extra={extra} />
         {stale ? <span className="dv-qm"><span aria-hidden="true">◐</span> 지연 {stale}일</span> : null}</div>
       <div className="dv-kv cl-num">{value}</div>
       <div className="dv-kt cl-num">{tail}</div>
@@ -59,7 +59,7 @@ function Kpis({ d, scope, tax, stale }) {
   const pv = (v) => (v == null ? null : v.toFixed(2));
   return (
     <>
-      <Kpi col="c1-3" label="받은 배당" chip="12개월" term="received" stale={stale} value={<Fig n={c.received_ttm_krw == null ? null : won(c.received_ttm_krw)} u="원" />} tail={tail1}
+      <Kpi col="c1-3" label="받은 배당" chip="12개월" term="received" extra={NOTE[scope]} stale={stale} value={<Fig n={c.received_ttm_krw == null ? null : won(c.received_ttm_krw)} u="원" />} tail={tail1}
         aria={`받은 배당 12개월 ${wonU(c.received_ttm_krw)}, ${tail1}. ${NOTE[scope] || ""}`} />
       <Kpi col="c4-6" label="예상 연배당" term="expected" value={<Fig n={c.expected_annual_krw == null ? null : won(c.expected_annual_krw)} u="원" />} tail={tail2}
         aria={`예상 연배당 ${wonU(c.expected_annual_krw)}, ${tail2}`} />

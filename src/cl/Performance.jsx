@@ -15,7 +15,7 @@ import { CardError, EmptyState, InfoTip, PERIODS_PERF, Pending, SCOPES, Skeleton
 import { EqLine, ZeroRows } from "./bars.jsx";
 import { useChart } from "./charts.js";
 import { ddChart, ddMarks, pc2, retChart } from "./perf-chart.js";
-import { MINUS, dir, isoMs, sWon, won } from "./format.js";
+import { dir, isoMs, md as mmdd, MINUS, sWon, won, ymd as yymd } from "./format.js";
 import { Tip, TipHead, TipHero, TipNote, TipRow, hvLink, useHvLink, useIntent } from "./tip.jsx";
 import "./perf.css";
 
@@ -27,8 +27,6 @@ const normScope = (c) => (!c || String(c).toLowerCase() === "all" ? "all" : c);
 
 /* ── 표기(03 §5-4) ── */
 const sg = (v) => (v > 0 ? "+" : v < 0 ? MINUS : "");
-const mmdd = (d) => `${d.slice(5, 7)}/${d.slice(8, 10)}`;
-const yymd = (d) => `${d.slice(2, 4)}.${d.slice(5, 7)}.${d.slice(8, 10)}`;
 /** %p 부호 2자리 */
 const pp = (v) => { const r = +(v ?? 0).toFixed(2); return `${sg(r)}${Math.abs(r).toFixed(2)}%p`; };
 /** 부호 만 단위 소수 1자리(1억 이상 억) */
@@ -124,9 +122,9 @@ function Kpis({ sq, scope, period, fd }) {
         aria={s && `${l1} ${period} ${pc2(r1)}, ${total ? `가격·환 ${pp(s.twr_price_pct)}, 배당 ${pp(s.dividend_contrib_pct)}` : "가격 기준"}`} />
       {all ? (
         // 투자 수익률 = 서버 scope_code=INVESTED 집계(01 §4.1 A2). 없음 → 준비 중. 요약 오류와 무관
-        <Kpi col="c5-8" label="투자 수익률" period={period} value={<span className="pf-na">—</span>} tail={<Pending />} aria={`투자 수익률 ${period}, 집계 준비 중`} />
+        <Kpi col="c5-8" label="투자 수익률" period={period} term="twrInv" value={<span className="pf-na">—</span>} tail={<Pending />} aria={`투자 수익률 ${period}, 집계 준비 중`} />
       ) : (
-        <Kpi col="c5-8" label="하락 폭" period={period} state={st} onRetry={() => sq.refetch()}
+        <Kpi col="c5-8" label="하락 폭" period={period} term="dd" state={st} onRetry={() => sq.refetch()}
           value={s && <><b className="pf-ink">{dd(s.current_drawdown_pct)}</b><span className="pf-u">%</span></>}
           tail={s && `최대 ${dd(s.mdd_pct)}%${s.mdd_date ? ` · ${fd(s.mdd_date)}` : ""}`}
           aria={s && `하락 폭 ${period} ${dd(s.current_drawdown_pct)}%, 최대 ${dd(s.mdd_pct)}%`} />

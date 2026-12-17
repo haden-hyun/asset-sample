@@ -19,7 +19,7 @@ export default function Login() {
     try {
       await login(id, password);
     } catch (err) {
-      setError(err.message || "로그인에 실패했습니다");
+      setError(err.message || "로그인 실패");
     } finally {
       setBusy(false);
     }
@@ -39,7 +39,7 @@ export default function Login() {
           <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         <button className="btn" type="submit" disabled={busy} style={{ width: "100%" }}>
-          {busy ? "확인 중..." : "로그인"}
+          {busy ? "로그인 중" : "로그인"}
         </button>
         {error && <p className="error-text">{error}</p>}
       </form>

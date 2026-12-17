@@ -13,18 +13,9 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { HeadControls } from "./Shell.jsx";
 import { CardError, InfoTip, PERIODS_PERF, SCOPES, Skeleton, useOpenItem, useQueryPatch } from "./parts.jsx";
-import { GLOSSARY } from "./glossary.js";
-import { MINUS, dir, isoMs, won } from "./format.js";
+import { dir, isoMs, md as mmdd, MINUS, won, ymd as yymd } from "./format.js";
 import "./ledger.css";
 import "./trades.css";
-
-/* 용어 툴팁 문안(10 §3.1). 정본 용어표(03 §5-5)에 들어가면 glossary.js 로 옮긴다 — 지금은 없을 때만 채운다 */
-const TERMS = {
-  tradeBuy: ["매수", "매수 금액은 그날 원가 증가분이다. 수량은 원가 변화를 수량 변화로 나눠 맞춘다.", "", ""],
-  tradeSell: ["매도", "매도 금액은 그날 평가액에 판 수량을 곱한 추정값이다.", "", ""],
-  tradeRealized: ["실현손익", "매도 금액에서 판 수량의 매입 원가를 뺀 값이다. 매도 금액이 추정이라 실현손익도 추정이다.", "", ""],
-};
-for (const [k, v] of Object.entries(TERMS)) GLOSSARY[k] ||= v;
 
 const VIEWS = [["day", "날짜별"], ["product", "종목별"]];
 const SIDES = [["all", "전체"], ["buy", "매수"], ["sell", "매도"]];
@@ -33,8 +24,6 @@ const NEXT = { "1m": "3m", "3m": "ytd", ytd: "6m", "6m": "1y", "1y": "all" };
 const pick = (items, v, d) => (items.some(([k]) => k === v) ? v : d);
 /** API date_from 은 시작 전날(미포함) — 보이는 시작일은 그다음 날 */
 const nextDay = (iso) => new Date(isoMs(iso) + 864e5).toISOString().slice(0, 10);
-const mmdd = (d) => `${d.slice(5, 7)}/${d.slice(8, 10)}`;
-const yymd = (d) => `${d.slice(2, 4)}.${d.slice(5, 7)}.${d.slice(8, 10)}`;
 const sg = (v) => (v > 0 ? "+" : v < 0 ? MINUS : "");
 const sWonN = (v) => `${sg(Math.round(v))}${won(Math.abs(v))}`; // 원 단위 부호, `원` 생략(표)
 const UNIT = { FUND: "좌", CRYPTO: "개", GOLD: "g" };

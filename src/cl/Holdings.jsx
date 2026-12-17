@@ -17,7 +17,6 @@ import { Tip, TipHead, TipHero, TipNote, TipRow, useHvLink, useIntent } from "./
 import { md, sWon, shortName, won } from "./format.js";
 import { man1, manU, pct, tri, wonS, wonU } from "./homeFmt.js";
 import { Donut } from "./Donut.jsx";
-import "./hold-terms.js";
 import "./holdings.css";
 
 const SCN = Object.fromEntries(SCOPES);
@@ -27,9 +26,6 @@ const AT = { STOCK: ["주식·ETF", "c1"], FUND: ["펀드", "c4"], CASH: ["현�
 const CUR = { KRW: ["원화", "c3"], USD: ["달러", "c2"] };
 /** 추이 열은 카드 안쪽 ≥ 1100(CSS 컨테이너 쿼리)에서만 보인다. JS 는 이 폭이 된 적이 있을 때만 시세를 받는다 */
 const SPARK_MIN = 1100;
-/** O-04 보조 줄(유동성 설명) · 세제 — 시안 문구(08 §3.4). 표 폭 1440 c1–8 안쪽 709 에 맞춘 짧은 꼴 */
-const LIQ_T = { invest: "즉시 현금화", crypto: "24시간 거래", isa: "의무보유 3년", cash: "해지 시 혜택 소멸", pension: "55세 이후 수령", retire: "중도인출 제한" };
-const TAX_T = { invest: "과세", crypto: "과세 시행 전", isa: "비과세 200만원", cash: "이자 비과세 포함", pension: "과세이연", retire: "과세이연" };
 const gOf = (type) => GROUPS.find((g) => g.types.includes(type));
 const share = (v, t) => (t ? `${((v / t) * 100).toFixed(1)}%` : "—");
 /** 평가금 보조 글자 `1억` · `8,400만`(03 §3-5 #8) */
@@ -168,7 +164,7 @@ function MixCard({ m, q, scope, pick, setLinkG }) {
                 <TipHero side={share(v, T)}>{manU(v)}원</TipHero>
                 <TipRow k="전체 중" viz={<TipM f={v / T} color="var(--series-deposit)" />}>{share(v, T)}</TipRow>
                 <TipRow k="종목">{nOf(g)}</TipRow>
-                <TipRow k="세제">{TAX_T[g.id]}</TipRow>
+                <TipRow k="세제">{g.tax}</TipRow>
                 <TipNote><kbd>Enter</kbd> {g.scope ? "이 묶음 보기" : "표의 현금성 줄"}</TipNote>
               </>);
             }} />
@@ -404,7 +400,7 @@ function AcctCard({ m, q, scope, pick, linkG }) {
             const v = gv(g), c = gc(g), pl = v - c, flat = Math.abs(pl) < 1, lq = LIQ.find((l) => l[0] === g.liqk);
             const by = Object.entries(ap.filter((r) => g.types.includes(r[4])).reduce((o, r) => { const l = g.id === "cash" && r[2] === "CASH" ? r[1] : TYPE_LABEL[r[4]]; o[l] = (o[l] || 0) + r[5]; return o; }, {}))
               .filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
-            const sub = by.length > 1 ? by.slice(0, 2).map(([t, x]) => `${t} ${manE(x)}`).join(" · ") + (by.length > 2 ? ` 외 ${by.length - 2}` : "") : LIQ_T[g.id];
+            const sub = by.length > 1 ? by.slice(0, 2).map(([t, x]) => `${t} ${manE(x)}`).join(" · ") + (by.length > 2 ? ` 외 ${by.length - 2}` : "") : g.liq;
             const sel = !!g.scope && g.scope === scope;
             return (
               <tr key={g.id} className={`${sel ? "sel" : ""}${linkG === g.id ? " hl" : ""}` || undefined} aria-selected={sel || undefined} onClick={(e) => { if (!e.target.closest("button")) pick(g); }}>
@@ -418,7 +414,7 @@ function AcctCard({ m, q, scope, pick, linkG }) {
                 <td className={`r ${flat ? "po-mut" : dirOf(pl)}`}>{flat ? "0" : sWon(Math.round(pl))}</td>
                 <td className={`r ${flat ? "po-mut" : dirOf(pl)}`}>{flat ? "원금형" : pct((pl / c) * 100)}</td>
                 <td className="r">{nOf(g)}</td>
-                <td><span className="po-lq" style={{ "--c": `var(--l-${g.liqk})`, "--oc": `var(--on-l-${g.liqk})` }}>{lq[1]}</span><small>{TAX_T[g.id]}</small></td>
+                <td><span className="po-lq" style={{ "--c": `var(--l-${g.liqk})`, "--oc": `var(--on-l-${g.liqk})` }}>{lq[1]}</span><small>{g.tax}</small></td>
               </tr>
             );
           })}

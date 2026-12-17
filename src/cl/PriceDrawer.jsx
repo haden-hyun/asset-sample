@@ -13,7 +13,7 @@ import { api } from "../lib/api.js";
 import { useAccounts, useDividends, usePositions } from "../lib/queries.js";
 import { useSources } from "../lib/sources.jsx";
 import { CardError, PERIODS_DRAWER, Skeleton, TYPE_LABEL, takeItemOpener } from "./parts.jsx";
-import { MINUS, isoMs as T, md, won } from "./format.js";
+import { MINUS, isoMs as T, md, won, ymd } from "./format.js";
 import { man1, manU, pct, tri, ymdDot } from "./homeFmt.js";
 import { areaGrad, niceTicks, vGrid } from "./charts.js";
 import { useOverlay } from "./overlay.jsx";
@@ -208,7 +208,8 @@ function PriceChart({ data, cutv, a, avgNow, name, linkD, onSel }) {
     } else if (e.key === "Escape" && hi != null) { e.preventDefault(); scrub.api.current?.hide("esc"); setHi(null); } // 스크럽 · 고정 먼저, 드로어는 다음 Esc
   };
   const nB = rawEvs.filter((e) => e.side === "buy").length, nS = rawEvs.length - nB;
-  const label = `${name} 일별 종가 ${md(pts[0].d)}부터 ${md(endIso)}까지. 마지막 ${pxf(last.close, a)}${ref != null ? `, 내 평단 ${pxf(ref, a)}` : ""}${`, 매수 ${nB}건, 매도 ${nS}건`}. 좌우 화살표로 날짜를${tradeIdx.length ? ", 위아래 화살표로 이전 · 다음 매매를" : ""} 옮긴다.`;
+  const fdr = String(pts[0].d).slice(0, 4) === String(endIso).slice(0, 4) ? md : ymd; // 해를 넘는 범위는 YY.MM.DD(03 §5-4)
+  const label = `${name} 일별 종가 ${fdr(pts[0].d)}부터 ${fdr(endIso)}까지. 마지막 ${pxf(last.close, a)}${ref != null ? `, 내 평단 ${pxf(ref, a)}` : ""}${`, 매수 ${nB}건, 매도 ${nS}건`}. 좌우 화살표로 날짜를${tradeIdx.length ? ", 위아래 화살표로 이전 · 다음 매매를" : ""} 옮긴다.`;
   const flagX = h ? Math.min(Math.max(X(h.d) - 26, xL), xR - 52) : 0;
   const hev = h ? rawEvs.filter((e) => e.d === h.d) : [];
   const hAvg = h ? h.avg_cost ?? ref : null;
@@ -250,7 +251,7 @@ function PriceChart({ data, cutv, a, avgNow, name, linkD, onSel }) {
           <g key={v}><line className="pd-grid" x1={xL} x2={xR} y1={Y(v)} y2={Y(v)} /><text className="pd-ax" x={xL - 8} y={Y(v) + 4} textAnchor="end">{fmt(v)}</text></g>
         ))}
         <line className="pd-base" x1={xL} x2={xR} y1={pb} y2={pb} />
-        {xt.map((d) => <text key={d} className="pd-ax" x={X(d)} y={H - 6} textAnchor="middle">{span <= 40 * DAY ? md(d) : `${+d.slice(5, 7) === 1 ? `'${d.slice(2, 4)}.` : ""}${+d.slice(5, 7)}월`}</text>)}
+        {xt.map((d) => <text key={d} className="pd-ax" x={X(d)} y={H - 6} textAnchor="middle">{span <= 40 * DAY ? md(d) : `${+d.slice(5, 7) === 1 ? `${d.slice(2, 4)}년 ` : ""}${+d.slice(5, 7)}월`}</text>)}
         {ag.up && <path className="pd-area" d={area} fill={`url(#pd-up-${hid})`} clipPath={`url(#pd-cu-${hid})`} />}
         {ag.dn && <path className="pd-area" d={area} fill={`url(#pd-dn-${hid})`} clipPath={`url(#pd-cd-${hid})`} />}
         {yRef != null && <line className="pd-ref" x1={xL} x2={xR} y1={yRef} y2={yRef} />}

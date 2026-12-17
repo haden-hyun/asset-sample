@@ -142,13 +142,13 @@ function buildIndex({ positions = [], accounts = [], closed = [] } = {}) {
   const past = closed.filter((p) => !held.has(p.product_code)).map((p) => ({
     id: `c:${p.product_code}`, g: "closed", label: shortName(p.product_name) || p.product_name, title: p.product_name, code: p.product_code,
     ev: Number(p.peak_krw) || 0, keys: [], sub: `${p.product_code} · 지금은 보유하지 않음`,
-    def: `${p.first_held ? dLabel(p.first_held) : "—"} ~ ${p.last_held ? dLabel(p.last_held) : "—"} 보유${p.days_held ? `(${p.days_held}일)` : ""}. 지금은 보유하지 않아 시세 화면이 없습니다.`,
+    def: `${p.first_held ? dLabel(p.first_held) : "—"} ~ ${p.last_held ? dLabel(p.last_held) : "—"} 보유${p.days_held ? `(${p.days_held}일)` : ""}. 지금은 보유하지 않아 시세 화면이 없다.`,
   }));
   return [...hold, ...acct, ...SCREENS, ...term, ...past].map(prep);
 }
 
 /** 용어의 옛 이름 — 옛 이름으로 찾아도 나오게 */
-const TERM_KEYS = { earnPrice: ["번 돈"], earnTotal: ["번 돈"] };
+const TERM_KEYS = { twrTotal: ["전체 수익률"], twrInv: ["현금성 제외"], mwr: ["금액가중", "XIRR"], dd: ["MDD", "낙폭"], holdSum: ["총평가", "유동 자산"], band: ["허용 오차"] };
 
 /**
  * 질의 → [{ g, name, items:[{...entry, s, hit}] }]. 그룹은 최고 점수 순(판 종목은 늘 마지막), 그룹 안은 점수 → 평가금 순, 그룹당 5개.
@@ -307,13 +307,13 @@ function Palette({ onClose, onGo }) {
           ))}
           {count === 0 && (
             <p className="cl-find-empty">
-              {loading ? "종목을 불러오는 중…" : <>‘{q.trim()}’와 맞는 종목·화면이 없습니다. 종목 코드나 초성으로도 찾을 수 있어요.</>}
+              {loading ? "불러오는 중" : <>‘{q.trim()}’와 맞는 종목·화면 없음. 종목 코드나 초성으로도 찾는다.</>}
             </p>
           )}
           {onlyClosed && <p className="cl-find-note">보유 종목 없음 · 매도한 종목만</p>}
         </div>
         <div className="cl-find-foot" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> 이동</span><span><kbd>Enter</kbd> 열기</span><span><kbd>Esc</kbd> 닫기</span></div>
-        <div className="cl-find-sr" aria-live="polite">{count == null ? "" : loading && count === 0 ? "" : `결과 ${count}개`}</div>
+        <div className="cl-find-sr" aria-live="polite">{count == null ? "" : loading && count === 0 ? "" : `결과 ${count}`}</div>
       </div>
     </div>
     </div>
