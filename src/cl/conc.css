@@ -1,0 +1,68 @@
+/* 쏠림 점검 `/concentration` — 12-concentration.md §2 · §3(시안 conc.tpl.html 값). 색은 토큰만. 접두사 cc- */
+
+/* 카드: --card-bg + 1px --card-line + --r-panel + --card-shadow(입체감 R + DK5), 여백 16 · 20 · 16. 높이 가변(16 + 24 + 8 + 28 + 규칙 수 × 44 + 16) */
+.cl-app .cc-card{position:relative;min-width:0;box-sizing:border-box;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;box-shadow:var(--card-shadow)}
+.cl-app .cc-card.cc-err{min-height:132px}
+.cl-app .cc-ch{display:flex;align-items:center;gap:8px;height:24px;min-width:0;white-space:nowrap}
+.cl-app .cc-ch h2{margin:0;font-size:15px;font-weight:650;line-height:24px;letter-spacing:-.01em;color:var(--ink)}
+.cl-app .cc-sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.cl-app .cc-mt8{margin-top:8px}
+.cl-app .cc-sum{margin-left:auto;display:flex;gap:12px;font-size:12px;color:var(--body);white-space:nowrap}
+.cl-app .cc-sum b{font:600 12px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.cl-app .cc-sum .cc-g{margin-right:3px}
+
+/* 판정 글리프(03 §2-1): ● --q-ok · ◐ --q-part · ◆ --st-warn · — --faint */
+.cl-app .cc-g{font-family:var(--f-ui);font-size:12px}
+.cl-app .cc-g.cc-ok{color:var(--q-ok)}
+.cl-app .cc-g.cc-part{color:var(--q-part)}
+.cl-app .cc-g.cc-warn{color:var(--st-warn)}
+.cl-app .cc-g.cc-na{color:var(--faint)}
+
+/* 표: 판정 96 · 규칙 28% · 막대(나머지, 오른쪽 44 = % 라벨 자리) · 현재 / 경고 기준 152 */
+.cl-app .cc-xr{width:100%;border-collapse:collapse;margin:8px 0 0;table-layout:fixed;font-size:13px}
+.cl-app .cc-xr col.cc-cv{width:96px}
+.cl-app .cc-xr col.cc-cn{width:28%}
+.cl-app .cc-xr col.cc-cd{width:152px}
+.cl-app .cc-xr th{height:28px;box-sizing:border-box;padding:0 8px 6px;font-size:12px;font-weight:500;color:var(--muted);text-align:left;white-space:nowrap;border-bottom:1px solid var(--hair-strong);vertical-align:bottom}
+.cl-app .cc-xr th:first-child,.cl-app .cc-xr td:first-child{padding-left:0}
+.cl-app .cc-xr th:last-child,.cl-app .cc-xr td:last-child{padding-right:0;text-align:right}
+.cl-app .cc-xr td{height:44px;box-sizing:border-box;padding:0 8px;border-bottom:1px solid var(--hair);white-space:nowrap;color:var(--body)}
+.cl-app .cc-xr tbody:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.cl-app .cc-xr tbody tr,.cl-app .cc-xr tbody tr:hover,.cl-app .cc-xr tbody tr:focus-visible{background:none}
+.cl-app .cc-xr tbody tr.cc-rw{cursor:pointer}
+.cl-app .cc-xr tbody tr.cc-rw.hv-me{background:var(--ink-wash)}
+.cl-app .cc-xr tbody tr.cc-why{cursor:default}
+.cl-app .cc-vd{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:500}
+.cl-app .cc-vd .cc-g{width:12px;text-align:center}
+.cl-app .cc-vd.cc-na{color:var(--muted)}
+.cl-app .cc-rn{display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow:hidden;padding:0;border:0;background:none;font:500 13px var(--f-ui);color:var(--ink);cursor:pointer}
+.cl-app .cc-rn:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:4px}
+.cl-app .cc-rn svg{width:14px;height:14px;flex:none;color:var(--muted);transition:transform var(--dur, .15s) var(--ease, ease)}
+.cl-app .cc-rn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.cl-app .cc-rn span{overflow:hidden;text-overflow:ellipsis}
+.cl-app .cc-dv{font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--muted)}
+.cl-app .cc-dv b{font-weight:600;color:var(--ink)}
+.cl-app .cc-xr tr.cc-why td{text-align:left;height:auto;padding:0 0 12px;border-bottom:1px solid var(--hair);white-space:normal;font-size:12px;line-height:1.6;color:var(--body)}
+.cl-app .cc-wn{color:var(--muted);white-space:nowrap}
+
+/* 경고 기준 대비 % 구간 띠(03 §1-6 · §3-3 A-02) — 트랙 14, 띠 3 + 경고선 점선 + 현재 막대 6 + 끝 % 라벨 */
+.cl-app .cc-xb{position:relative;display:block;height:14px;margin-right:44px}
+.cl-app .cc-bd{position:absolute;top:0;bottom:0}
+.cl-app .cc-bd.cc-ok{background:var(--band-ok);border-radius:3px 0 0 3px}
+.cl-app .cc-bd.cc-part{background:var(--band-part)}
+.cl-app .cc-bd.cc-warn{background:var(--band-warn);border-radius:0 3px 3px 0}
+.cl-app .cc-vb{position:absolute;left:0;top:4px;height:6px;border-radius:0 2px 2px 0;background:var(--bullet-value);min-width:2px}
+.cl-app .cc-lim{position:absolute;top:-4px;bottom:-4px;width:0;border-left:1px dashed var(--bullet-limit)}
+.cl-app .cc-pl{position:absolute;top:50%;transform:translateY(-50%);margin-left:6px;font:600 11px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cl-app .cc-xax{position:relative;height:14px;margin-right:44px;font:500 11px var(--f-num);color:var(--muted);font-variant-numeric:tabular-nums}
+.cl-app .cc-xax span{position:absolute;bottom:0;transform:translateX(-50%)}
+.cl-app .cc-xax span:first-child{transform:none}
+
+/* 툴팁 ③ 미니 띠(높이 10) — 툴팁은 body 포털이라 .cl-app 밖 */
+.cc-mb{position:relative;display:block;height:10px;min-width:72px;border-radius:3px;overflow:hidden}
+.cc-mb .cc-bd{position:absolute;top:0;bottom:0}
+.cc-mb .cc-bd.cc-ok{background:var(--band-ok)}
+.cc-mb .cc-bd.cc-part{background:var(--band-part)}
+.cc-mb .cc-bd.cc-warn{background:var(--band-warn)}
+.cc-mb .cc-vb{position:absolute;left:0;top:3px;bottom:3px;background:var(--bullet-value);border-radius:0 2px 2px 0;min-width:2px}
+.cc-mb .cc-lim{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--bullet-limit)}

@@ -1,41 +1,194 @@
-/* 배당 › 지급 내역 히트맵. 칸 = 금액 · 배당률, 농도 = 잉크 4~16%, 예상 = 점선 칸.
-   이름 열 160px · 월 열 최소 72px(Dividend.jsx MIN_W 와 같은 값). 화면 CSS 가 cl.css 보다 먼저 실리므로 .cl-app 범위 */
-.cl-app .cl-dvh-wrap{overflow-x:auto;margin:0 -3px}
-.cl-app .cl-dvh{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:3px;margin:0;font-size:12px;color:var(--body)}
-.cl-app .cl-dvh .cl-dvh-nmcol{width:160px}
-.cl-app .cl-dvh .cl-dvh-totcol{width:88px}
-.cl-app .cl-dvh th,.cl-app .cl-dvh td{padding:0;font-weight:400;text-align:center;white-space:nowrap}
-.cl-app .cl-dvh thead th{font-size:11.5px;color:var(--muted);padding-bottom:2px}
-.cl-app .cl-dvh-yr th{text-align:left;font-size:11px;color:var(--muted);padding:0 0 0 2px}
-.cl-app .cl-dvh thead th.cl-dvh-jan{box-shadow:inset 1px 0 0 var(--hair-strong)}
-.cl-app .cl-dvh .cl-dvh-nm{text-align:left;color:var(--ink);overflow:hidden;text-overflow:ellipsis;padding-right:8px}
-.cl-app .cl-dvh thead .cl-dvh-nm{color:var(--muted)}
-.cl-app .cl-dvh .cl-dvh-tot{text-align:right;font-weight:600;color:var(--ink);padding-left:6px}
-.cl-app .cl-dvh thead .cl-dvh-tot{font-weight:400;color:var(--muted)}
-.cl-app .cl-dvh-c{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:42px;min-width:0;border-radius:4px;color:var(--ink);overflow:hidden;line-height:1.15}
-.cl-app .cl-dvh-v{font-size:12.5px;white-space:nowrap}
-.cl-app .cl-dvh-r{font-size:10.5px;color:var(--muted);white-space:nowrap;min-height:1.15em}
-.cl-app .cl-dvh-c .cl-mx-up{font-size:.75em;margin-right:2px}
-.cl-app .cl-dvh-exp{border:1.5px dashed var(--muted);background:transparent;color:var(--muted)}
-.cl-app .cl-dvh tfoot th,.cl-app .cl-dvh tfoot td{font-weight:600;color:var(--ink);padding-top:6px;border-top:1px solid var(--hair-strong)}
-.cl-app .cl-dvh tfoot .cl-dvh-nm{font-family:var(--f-ui)}
-.cl-app .cl-dvh-note{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px}
-.cl-app .cl-dvh-note > span{display:inline-flex;align-items:center;gap:5px}
-.cl-app .cl-dvh-key{display:inline-block;width:14px;height:10px;border-radius:3px}
-.cl-app .cl-dvh-key.cl-dvh-exp{border-width:1px}
-.cl-app .cl-dvh-expv{color:var(--muted)}
-/* cl.css 의 일반 표 칸(높이 46px·밑줄·행 hover 손가락)을 이 표에서 끈다 */
-.cl-app .cl-dvh td,.cl-app .cl-dvh th{height:auto;border-bottom:0}
-.cl-app .cl-dvh tbody tr{cursor:default}
-@media (hover:hover){.cl-app .cl-dvh tbody tr:hover{background:none}}
-/* 폭 전환: ≥1160(12개월 최소 폭) 12개월 · 640~1160 최근 6개월 · <640 월 목록(원 단위로 쓰므로 단위 조각을 숨긴다) */
-.cl-app .cl-dvh-part,.cl-app .cl-dvh-six{display:none}
-@container panel (width < 1160px){
-  .cl-app .cl-mx-wide.cl-dvh-full{display:none}
-  .cl-app .cl-mx-wide.cl-dvh-part{display:block}
-  .cl-app .cl-dvh-six{display:inline}
-}
-@container panel (width < 640px){
-  .cl-app .cl-mx-wide.cl-dvh-part,.cl-app .cl-dvh-six,.cl-app .cl-dvh-unit{display:none}
-}
-.cl-scope-note.cl-divp-note{margin:8px 0 0}
+/* 배당 `/dividend` — 11-dividend.md §2 · §3 + proposals/dividend-trend(A) · dividend-history(B + C). 색은 토큰만. 접두사 dv-
+   화면 CSS 가 cl.css 보다 먼저 실릴 수 있어 .cl-app 범위 + 일반 표 규칙(줄무늬 · 행 hover)보다 높은 특이도로 쓴다 */
+
+/* ── 12컬럼 그리드(02 §2.8): 행 간격 16, 거터 24(본문 < 1100 이면 16) ── */
+.cl-app .dv-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:16px}
+@container (width < 1100px){.cl-app .dv-grid{column-gap:16px}}
+.cl-app .dv-grid .c1-3{grid-column:1/4}.cl-app .dv-grid .c4-6{grid-column:4/7}.cl-app .dv-grid .c7-9{grid-column:7/10}.cl-app .dv-grid .c10-12{grid-column:10/13}
+.cl-app .dv-grid .c1-8{grid-column:1/9}.cl-app .dv-grid .c9-12{grid-column:9/13}.cl-app .dv-grid .c1-12{grid-column:1/-1}
+@container (width < 900px){.cl-app .dv-grid > *{grid-column:1/-1!important}}
+
+/* ── 카드: --card-bg + 1px --card-line + --r-panel + --card-shadow(입체감 R + DK5, 카드만), 여백 16 · 20 · 16 ── */
+.cl-app .dv-card{position:relative;min-width:0;box-sizing:border-box;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;box-shadow:var(--card-shadow)}
+.cl-app .dv-h300{height:300px}
+.cl-app .dv-solo{min-height:160px}
+.cl-app .dv-ch{display:flex;align-items:center;gap:8px;height:24px;min-width:0;white-space:nowrap}
+.cl-app .dv-ch h2{margin:0;font-size:15px;font-weight:650;line-height:24px;letter-spacing:-.01em;color:var(--ink)}
+.cl-app .dv-ch .cl-info{margin-left:0}
+.cl-app .dv-sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cl-app .dv-r{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
+.cl-app .dv-mt8{margin-top:8px}
+.cl-app .dv-qm{margin-left:auto;font-size:11px;color:var(--q-part);white-space:nowrap}
+.cl-app .dv-tag{display:inline-flex;align-items:center;height:16px;margin-left:5px;padding:0 5px;border-radius:4px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 10.5px/16px var(--f-ui);white-space:nowrap;flex:none}
+.cl-app .dv-tagc{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 11px/18px var(--f-ui);white-space:nowrap}
+.cl-app .dv-lnk{border:0;background:none;padding:0;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.cl-app .dv-lnk:hover{text-decoration:underline}
+.cl-app .dv-lnk:focus-visible,.cl-app .dv-sbtn:focus-visible,.cl-app .dv-grp:focus-visible,.cl-app .dv-pills button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:4px}
+.cl-app .dv-pills{display:inline-flex;gap:2px;padding:2px;border-radius:var(--r-control);background:var(--trough,var(--sunk))}
+.cl-app .dv-pills button{height:22px;padding:0 8px;border:0;border-radius:6px;background:none;color:var(--muted);font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap}
+.cl-app .dv-pills button:hover{color:var(--ink)}
+.cl-app .dv-pills button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--hair-strong)}
+.cl-app .dv-note{margin:8px 0 0;font-size:12px;line-height:18px;color:var(--muted)}
+
+/* ── r1 D-02 지표 칸 118 ── */
+.cl-app .dv-kpi{height:118px}
+.cl-app .dv-kpi.dv-kerr{height:118px;padding-top:10px;padding-bottom:10px}
+.cl-app .dv-kerr .vz-err{min-height:0;height:96px}
+.cl-app .dv-kl{font-size:13px;font-weight:600;color:var(--ink)}
+.cl-app .dv-kv{height:36px;margin-top:8px;display:flex;align-items:baseline;gap:2px;line-height:36px;white-space:nowrap}
+.cl-app .dv-kv b{font:600 28px/36px var(--f-num);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.cl-app .dv-kv .dv-u{font-size:15px;font-weight:500;color:var(--body)}
+.cl-app .dv-kv .dv-na{font:600 28px/36px var(--f-num);color:var(--muted)}
+.cl-app .dv-kt{height:18px;line-height:18px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ── r2 D-03 배당 추이(proposals/dividend-trend A): 머리 24 + 8 + 요약 40 + 10 + 플롯 184 ── */
+.cl-app .dv-lgd{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:11.5px;color:var(--muted)}
+.cl-app .dv-qm + .dv-lgd{margin-left:12px}
+.cl-app .dv-lgd span{display:inline-flex;align-items:center;gap:5px}
+.cl-app .dv-lgd i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.cl-app .dv-k-rv{background:var(--accent-fill)}
+.cl-app .dv-k-pj{background:color-mix(in srgb,var(--accent) 12%,var(--surface));box-shadow:inset 0 0 0 1.25px var(--accent)}
+.cl-app .dv-lgd i.dv-k-gh{width:12px;height:2px;border-radius:0;background:var(--ink)}
+.cl-app .dv-sum{height:40px;margin-top:8px;display:flex;align-items:stretch;white-space:nowrap;min-width:0}
+.cl-app .dv-f{display:flex;flex-direction:column;justify-content:space-between;padding:0 20px;border-left:1px solid var(--hair);min-width:0}
+.cl-app .dv-f:first-child{padding-left:0;border-left:0}
+.cl-app .dv-k{display:flex;align-items:center;gap:4px;height:16px;font-size:12px;line-height:16px;color:var(--muted)}
+.cl-app .dv-k .cl-info{margin-left:0}
+.cl-app .dv-v{display:flex;align-items:baseline;gap:6px;line-height:22px;min-width:0}
+.cl-app .dv-v b{font:600 18px/22px var(--f-num);letter-spacing:-.01em;color:var(--ink);font-variant-numeric:tabular-nums}
+.cl-app .dv-v span{font:500 12px var(--f-num);color:var(--muted);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.cl-app .dv-v em{font-style:normal;color:var(--body);font-weight:600}
+.cl-app .dv-plot{position:relative;margin-top:10px;height:184px}
+.cl-app .dv-host{height:184px;border-radius:4px}
+.cl-app .dv-host:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.cl-app .dv-svg{display:block;overflow:visible}
+.cl-app .dv-ax{font:500 11px var(--f-num);fill:var(--muted);font-variant-numeric:tabular-nums}
+.cl-app .dv-axu{font:500 11px var(--f-ui);fill:var(--muted)}
+.cl-app .dv-vl{font:600 11px var(--f-num);fill:var(--ink);font-variant-numeric:tabular-nums}
+.cl-app .dv-vlm{font:600 11px var(--f-num);fill:var(--body);font-variant-numeric:tabular-nums}
+.cl-app .dv-gl{stroke:var(--hair);stroke-width:1}
+.cl-app .dv-g0{stroke:var(--hair-strong);stroke-width:1}
+.cl-app .dv-sep{stroke:var(--hair-strong);stroke-dasharray:3 3}
+.cl-app .dv-rv{fill:var(--accent-fill)}
+.cl-app .dv-pj{fill:color-mix(in srgb,var(--accent) 12%,var(--surface));stroke:var(--accent);stroke-width:1.25}
+.cl-app .dv-gh{stroke:var(--ink);stroke-width:2}
+.cl-app .dv-hit{fill:transparent}
+.cl-app .dv-col.hv-me .dv-hit{fill:var(--ink-wash)}
+.cl-app .dv-lk{fill:none;stroke:var(--link-ring);stroke-width:2}
+
+/* ── r2 D-04 지급 예정: 7행 × 28 + 8 + 꼬리 20 ── */
+.cl-app .dv-upc{list-style:none;margin:8px 0 0;padding:0;height:196px}
+.cl-app .dv-upc li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:10px;align-items:center;height:28px;border-radius:4px;font-size:13px;color:var(--ink);cursor:pointer}
+.cl-app .dv-upc li.hv-me{background:var(--ink-wash)}
+.cl-app .dv-upc li:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.cl-app .dv-upc li.dv-blank{cursor:default}
+.cl-app .dv-dt{font:500 12px var(--f-num);color:var(--muted);font-variant-numeric:tabular-nums}
+.cl-app .dv-unm{display:flex;align-items:center;min-width:0}
+.cl-app .dv-unm > span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cl-app .dv-am{font:600 13px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.cl-app .dv-upft{height:20px;margin-top:8px;line-height:20px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ── r3 D-05 종목별 배당: 머리 32 · 행 40 · 펼침 36 · 합계 40 ── */
+.cl-app .dv-tb{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:8px;font-size:13px}
+.cl-app .dv-tb th{height:32px;padding:0 8px;font-size:12px;font-weight:500;color:var(--muted);text-align:left;white-space:nowrap;border-bottom:1px solid var(--hair-strong)}
+.cl-app .dv-tb td{height:40px;padding:0 8px;color:var(--body);white-space:nowrap;border-bottom:1px solid var(--hair)}
+.cl-app .dv-tb th:first-child,.cl-app .dv-tb td:first-child{padding-left:0}
+.cl-app .dv-tb th:last-child,.cl-app .dv-tb td:last-child{padding-right:0}
+.cl-app .dv-tb .dv-n{text-align:right}
+.cl-app .dv-tb td.dv-n{color:var(--ink)}
+.cl-app .dv-tb td.dv-mu,.cl-app .dv-tb .dv-mu{color:var(--muted)}
+.cl-app .dv-tb tbody tr{background:none;cursor:pointer}
+.cl-app .dv-tb tbody tr:hover,.cl-app .dv-tb tbody tr:focus-visible{background:var(--ink-wash);outline:none}
+.cl-app .dv-tb tbody tr.dv-fold,.cl-app .dv-tb tbody tr.dv-fold:hover{background:none;cursor:default}
+.cl-app .dv-tb tr.dv-fold td{height:36px}
+.cl-app .dv-tb tfoot td{height:40px;border-bottom:0;border-top:1px solid var(--hair-strong);font-weight:600;color:var(--ink)}
+.cl-app .dv-pnm{overflow:hidden}
+.cl-app .dv-pnm{display:table-cell}
+.cl-app .dv-pnm-t{display:inline-block;max-width:260px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;color:var(--ink)}
+.cl-app .dv-sbtn{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;white-space:nowrap}
+.cl-app .dv-sbtn:hover{color:var(--ink)}
+.cl-app [aria-sort="descending"] .dv-sbtn,.cl-app .dv-sbtn[aria-pressed="true"]{color:var(--ink);font-weight:600}
+.cl-app .dv-dbar{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.cl-app .dv-dbar .dv-tr{flex:1;display:flex;position:relative;height:6px;min-width:24px}
+.cl-app .dv-dbar .dv-tr i{display:block;height:6px;border-radius:0 2px 2px 0;background:var(--databar);min-width:2px}
+.cl-app .dv-dbar b{flex:none;font-weight:500;color:var(--ink);text-align:right}
+.cl-app .dv-tb .dv-dbar .dv-tr{max-width:120px}
+.cl-app .dv-tb .dv-dbar b{min-width:64px}
+
+/* ── r4 D-06 지급 내역 B 종목 스트립: 머리 20 + 8행 × 24 + 범례 6 + 16 ── */
+.cl-app .dv-st{margin-top:8px;position:relative}
+.cl-app .dv-defs{position:absolute;width:0;height:0}
+.cl-app .dv-st-h,.cl-app .dv-st-r{display:grid;grid-template-columns:var(--st-cols);column-gap:10px;align-items:center}
+.cl-app .dv-st-h{height:20px;font-size:11px;color:var(--muted)}
+.cl-app .dv-st-h > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl-app .dv-st-h > span.dv-st-mo{overflow:visible}
+.cl-app .dv-rt{text-align:right}
+.cl-app .dv-st-r{height:24px;font-size:12px;color:var(--ink);border-radius:4px}
+.cl-app .dv-st-r.hv-row{background:var(--ink-wash)}
+.cl-app .dv-nm{display:flex;align-items:center;min-width:0}
+.cl-app .dv-nm > span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cl-app .dv-fq{font-size:11px;color:var(--muted);white-space:nowrap}
+.cl-app .dv-st-r .dv-rt{white-space:nowrap;font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.cl-app .dv-nx{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;justify-content:flex-end}
+.cl-app .dv-st-r.dv-rest{color:var(--muted)}
+.cl-app .dv-st-r.dv-rest .dv-dbar b{color:var(--muted)}
+.cl-app .dv-st-r .dv-dbar{gap:6px}
+.cl-app .dv-st-r .dv-dbar .dv-tr{border-radius:3px}
+.cl-app .dv-st-r .dv-dbar .dv-tr i{border-radius:3px}
+.cl-app .dv-st-r .dv-dbar b{min-width:46px}
+.cl-app .dv-st-mo{position:relative;height:20px}
+.cl-app .dv-st-mo span{position:absolute;top:0;transform:translateX(-50%);font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:20px;pointer-events:none}
+.cl-app .dv-st-mo span.dv-mo-on{color:var(--accent);font-weight:700}
+.cl-app .dv-mo-hit{position:absolute;top:0;height:20px}
+.cl-app .dv-st-body{position:relative;border-radius:4px}
+.cl-app .dv-st-body:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.cl-app .dv-sv svg{display:block;overflow:visible}
+.cl-app .dv-trk{stroke:var(--hair-strong);stroke-width:1}
+.cl-app .dv-bar{fill:var(--series-primary)}
+.cl-app .dv-fut-a{stroke:var(--series-expected-line);stroke-width:1}
+.cl-app .dv-fut-e{stroke:var(--series-expected-line);stroke-width:1;stroke-dasharray:2 2}
+.cl-app .dv-hxl{stroke:var(--series-expected);stroke-width:1.2}
+.cl-app .dv-upt{fill:var(--ink);font:600 10px var(--f-ui)}
+.cl-app .dv-cellhit{fill:transparent}
+.cl-app .dv-cellon{fill:none;stroke:var(--ink);stroke-width:2}
+.cl-app .dv-st-ov{position:absolute;top:20px;bottom:0;pointer-events:none}
+.cl-app .dv-st-ov.dv-bnd{width:0;border-left:1px dashed var(--hair-strong)}
+.cl-app .dv-st-ov.dv-mo-link{top:0;background:var(--accent-wash);border-radius:3px}
+.cl-app .dv-hlg{display:flex;flex-wrap:nowrap;gap:14px;align-items:center;height:16px;margin-top:6px;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.cl-app .dv-hlg > span{display:inline-flex;align-items:center;gap:5px}
+.cl-app .dv-hlg .dv-r{margin-left:auto;gap:14px}
+.cl-app .dv-sw{display:inline-block;width:14px;height:10px;border-radius:2px}
+.cl-app .dv-k-bnd{width:0;height:12px;border-left:1px dashed var(--hair-strong);border-radius:0}
+.cl-app .dv-hatch{background:repeating-linear-gradient(135deg,var(--series-expected) 0 1px,transparent 1px 5px)}
+.cl-app .dv-ex-a{box-shadow:inset 0 0 0 1px var(--series-expected-line)}
+.cl-app .dv-ex-e{outline:1px dashed var(--series-expected-line);outline-offset:-1px}
+.cl-app .dv-upg{font:600 .85em var(--f-ui);color:var(--ink)}
+/* 좁은 카드(1280 레일 이하)에서는 범례 설명 글자를 뺀다 — 견본은 남는다 */
+@container (width < 1240px){.cl-app .dv-lg-n{display:none}}
+
+/* ── r4 D-06 C 월별 표(표로 보기, 카드가 늘어난다) ── */
+.cl-app .dv-ldg{margin-top:8px;position:relative}
+.cl-app .dv-lt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+.cl-app .dv-lt th,.cl-app .dv-lt td{height:24px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.cl-app .dv-lt th:first-child,.cl-app .dv-lt td:first-child{padding-left:0}
+.cl-app .dv-lt thead th{font-size:11px;font-weight:500;color:var(--muted);border-bottom:1px solid var(--hair-strong);height:22px;padding-bottom:0}
+.cl-app .dv-lt .dv-n{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.cl-app .dv-lt td{color:var(--ink);border-bottom:1px solid var(--hair)}
+.cl-app .dv-lt td.dv-mu{color:var(--muted)}
+.cl-app .dv-lt tbody tr,.cl-app .dv-lt tbody tr:hover{background:none;cursor:default}
+.cl-app .dv-lt tbody tr.dv-lrow:hover{background:var(--ink-wash)}
+.cl-app .dv-st table tbody tr{background:none}
+.cl-app .dv-lt tbody tr.dv-lrowx td{color:var(--body)}
+.cl-app .dv-lt tr.dv-sec td{height:22px;font-size:11px;font-weight:600;color:var(--muted);border-bottom:0;padding-top:6px}
+.cl-app .dv-lt tr.dv-gh td{padding:0;border-bottom:1px solid var(--hair)}
+.cl-app .dv-grp{display:grid;grid-template-columns:18px 132px 1fr auto;gap:8px;align-items:center;width:100%;height:28px;border:0;background:none;padding:0 6px;text-align:left;cursor:pointer;font-size:12px;color:var(--ink)}
+.cl-app .dv-grp:hover{background:var(--ink-wash)}
+.cl-app .dv-grp:disabled{cursor:default;color:var(--muted)}
+.cl-app .dv-grp .dv-cv{width:10px;height:10px;transition:transform .12s}
+.cl-app .dv-grp[aria-expanded="true"] .dv-cv{transform:rotate(90deg)}
+.cl-app .dv-grp .dv-mo{font-weight:600}
+.cl-app .dv-grp .dv-sm{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl-app .dv-grp .dv-v{font-weight:600}
+.cl-app .dv-grp.dv-mo-link{box-shadow:inset 0 0 0 9999px var(--accent-wash)}
+.cl-app .dv-st-tag{display:inline-flex;align-items:center;gap:4px}
+.cl-app .dv-st-tag .dv-sw{width:10px;height:10px}
