@@ -1,0 +1,89 @@
+/* 입출금 `/flows` · 매매 `/trades` 공용 — 09 · 10 규격(시안 tools/kit/hold.css 값). 색은 토큰만. 접두사 lk-(공용) · fl-(입출금) */
+
+/* ── 12컬럼 그리드(02 §2.8): 행 간격 16, 거터 24(본문 < 1100 이면 16) ── */
+.cl-app .lk-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:16px}
+@container (width < 1100px){.cl-app .lk-grid{column-gap:16px}}
+.cl-app .lk-grid .c1-3{grid-column:1/4}.cl-app .lk-grid .c4-6{grid-column:4/7}.cl-app .lk-grid .c7-9{grid-column:7/10}.cl-app .lk-grid .c10-12{grid-column:10/13}
+.cl-app .lk-grid .c1-12{grid-column:1/-1}
+/* 데스크톱(1280 이상) 범위 밖: 좁으면 쌓는다(모바일은 별도 설계) */
+@container (width < 900px){.cl-app .lk-grid > *{grid-column:1/-1!important}}
+
+/* ── 카드: --card-bg + 1px --card-line + --r-panel + --card-shadow(R + DK5), 여백 16 · 20 · 16 ── */
+.cl-app .lk-card{position:relative;min-width:0;box-sizing:border-box;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;box-shadow:var(--card-shadow)}
+.cl-app .lk-ch{display:flex;align-items:center;gap:8px;height:24px;min-width:0;white-space:nowrap}
+.cl-app .lk-ch h2{margin:0;font-size:15px;font-weight:650;line-height:24px;letter-spacing:-.01em;color:var(--ink)}
+.cl-app .lk-sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.cl-app .lk-tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 11px/18px var(--f-ui);white-space:nowrap;vertical-align:middle}
+.cl-app .lk-mt8{margin-top:8px}
+.cl-app .lk-h216{height:216px;overflow:hidden}
+.cl-app .lk-note{margin:8px 0 0;font-size:12px;line-height:18px;color:var(--muted)}
+.cl-app .lk-lnk{display:inline-flex;align-items:center;gap:1px;color:var(--accent);font-size:13px;font-weight:600;border-radius:6px;padding:2px 2px 2px 6px;text-decoration:none;white-space:nowrap}
+.cl-app .lk-lnk:hover{color:var(--accent-hover);background:var(--accent-wash)}
+.cl-app .lk-lnk svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.cl-app .lk-empty{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:24px;font-size:13px;color:var(--body)}
+.cl-app .lk-empty b{color:var(--ink);font-size:14px;font-weight:600}
+.cl-app .lk-empty span{color:var(--muted)}
+.cl-app .lk-empty button{height:32px;padding:0 12px;font-size:13px;margin-top:2px}
+
+/* ── 한 줄 막대 48(02 §2.8 예외: 0 · 좌 20 우 12 · 0, 머리 없음) ── */
+.cl-app .lk-bar1{height:48px;padding:0 12px 0 20px;display:flex;align-items:center;gap:16px;white-space:nowrap;font-size:13px;color:var(--body)}
+.cl-app .lk-bar1 .lk-grpk{font-size:12px;color:var(--muted);margin-right:-8px}
+.cl-app .lk-bar1 .lk-sum{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}
+.cl-app .lk-bar1 .lk-sum b{font:600 13px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
+.cl-app .lk-bar1 .lk-sep{color:var(--faint)}
+.cl-app .lk-bar1 .lk-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.cl-app .lk-bar1 .lk-right .n{color:var(--ink);font-weight:600;font-family:var(--f-num);font-variant-numeric:tabular-nums}
+
+/* 카드 안 작은 세그먼트(02 §2.9): 22 · 좌우 9 · 12px, 눌림 = --surface + --ink + 안쪽 1px --hair-strong 링 */
+.cl-app .lk-seg{display:inline-flex;flex:none;gap:2px;padding:3px;border-radius:999px;background:var(--sunk);border:1px solid var(--hair)}
+.cl-app .lk-seg button{height:22px;padding:0 9px;border:0;background:none;border-radius:999px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.cl-app .lk-seg button:hover{color:var(--ink)}
+.cl-app .lk-seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--hair-strong);font-weight:600}
+.cl-app .lk-seg button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+
+/* ◐ 글리프(누락 · 재산정) */
+.cl-app .lk-g{font-size:11px;color:var(--q-part);font-variant-emoji:text}
+
+/* 로딩: 한 줄 막대 · 고정 카드 본문 줄무늬 자리 */
+.cl-app .lk-bar1 .vz-skel{flex:1;height:12px}
+
+/* ══ 입출금 fl- ══ */
+.cl-app .fl-kind i{width:8px;height:8px;border-radius:2px;background:var(--flow-in);display:inline-block}
+.cl-app .fl-h180{height:180px}
+.cl-app .fl-lg{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted)}
+.cl-app .fl-lg span{display:inline-flex;align-items:center;gap:5px}
+.cl-app .fl-lg i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.cl-app .fl-mb{height:116px;margin-top:8px;position:relative}
+.cl-app .fl-mb:focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px;border-radius:6px}
+.cl-app .fl-mb svg{display:block;overflow:visible}
+.cl-app .fl-mb .fl-col{cursor:pointer}
+.cl-app .fl-mb .fl-col rect.fl-hit{fill:transparent}
+.cl-app .fl-mb .fl-col.on rect.fl-hit{fill:var(--ink-wash)}
+.cl-app .fl-mb .fl-col.dim .fl-bar{opacity:.45}
+.cl-app .fl-mb .fl-ml{font:500 11px var(--f-num);fill:var(--muted)}
+.cl-app .fl-mb .fl-mq{font:11px var(--f-ui);fill:var(--q-part)}
+.cl-app .fl-mb .fl-col.cur .fl-ml{fill:var(--ink);font-weight:600}
+
+/* 3.1 월별 타임라인(가변) */
+.cl-app .fl-tl{margin-top:8px}
+.cl-app .fl-tm + .fl-tm{border-top:1px solid var(--hair)}
+.cl-app .fl-tmh{width:100%;height:40px;display:grid;grid-template-columns:20px 88px minmax(0,1fr) auto;column-gap:8px;align-items:center;text-align:left;font:inherit;font-size:13px;color:var(--body);border:0;background:none;padding:0;border-radius:6px}
+.cl-app button.fl-tmh{cursor:pointer}
+.cl-app button.fl-tmh:hover,.cl-app .fl-tmh.hl{background:var(--ink-wash)}
+.cl-app button.fl-tmh:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.cl-app .fl-tmh svg{width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:2;transition:transform var(--dur)}
+.cl-app .fl-tmh[aria-expanded="true"] svg{transform:rotate(180deg)}
+.cl-app .fl-tmh .fl-ym{font-weight:600;color:var(--ink);white-space:nowrap}
+.cl-app .fl-tmh .fl-ds{display:flex;gap:12px;min-width:0;overflow:hidden;white-space:nowrap}
+.cl-app .fl-tmh .n{color:var(--ink);font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.cl-app .fl-tmh .fl-mut{color:var(--muted)}
+.cl-app .fl-tmh .fl-net{font:600 13px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cl-app .fl-row{height:32px;display:grid;grid-template-columns:20px 88px 72px minmax(0,1fr) auto;column-gap:8px;align-items:center;font-size:12px;color:var(--body);white-space:nowrap}
+.cl-app .fl-row .fl-dt{grid-column:2;font:500 12px var(--f-num);color:var(--muted);font-variant-numeric:tabular-nums}
+.cl-app .fl-row .fl-ty{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:500}
+.cl-app .fl-row .fl-ty i{width:8px;height:8px;border-radius:2px;flex:none}
+.cl-app .fl-row .fl-rd{min-width:0;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
+.cl-app .fl-row .fl-am{font:500 12px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
+.cl-app .fl-row.hl{background:var(--ink-wash);border-radius:6px}
+.cl-app .fl-row .fl-lk{font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap;text-decoration:none}
+.cl-app .fl-row .fl-lk:hover{text-decoration:underline;text-underline-offset:3px}
