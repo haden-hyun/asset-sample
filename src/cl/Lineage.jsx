@@ -1,559 +1,468 @@
-/* 데이터 › 흐름 — /lineage/graph · /lineage/nodes/{id} → 점검 띠 · 지표 · 전체 흐름 그래프 · 단계별 상태 표 · 노드 상세 창(?node=<id>).
-   ≤760px 은 그래프 대신 단계 버튼 + 그룹 목록. */
+/* 데이터 › 흐름 `/data/lineage` — 18-data-lineage.md(시안 assets/data-lineage.html). /lineage/graph · /lineage/nodes/{id}
+   L-01 점검 띠(실패 · 확인 불가 때만, 40) · L-02 지표 4칸(118) · L-03 전체 흐름(480: 단계 머리 28 + 그래프 380) · L-04 단계별 상태(가변)
+   · O2b 노드 상세 창(?node=<id>, 06 §5). 노드 이름 = 역할(한글, 18 §8 #1 A). 실패 = ✖︎(▲ 는 손익 전용, 03 §2-2).
+   hover(03 §4, E): 노드 · 14일 칸 = 데이터 마크(머무름 200ms, 틀 A 옆), 경로 강조 = 툴팁 250ms 뒤 연동, 클릭 · Enter = 노드 상세 + 경로 고정. */
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useLineage, useLineageNode, useManualEntry } from "../lib/queries.js";
-import { Failed, Loading } from "./Shell.jsx";
-import { EmptyState, Tabs, WrapText } from "./parts.jsx";
-import { md, won } from "./format.js";
-import { at, collectStats, dur, failAt, kst, refDay } from "./lineageFmt.js";
+import { Failed, Loading, useHeadSub } from "./Shell.jsx";
+import { CardError, EmptyState, Skeleton } from "./parts.jsx";
+import { won } from "./format.js";
+import { collectStats, dur, kst, refDay } from "./lineageFmt.js";
+import { routeOf } from "./routes.js";
 import { useOverlay } from "./overlay.jsx";
-import { useIntent } from "./tip.jsx";
+import { TipHead, TipHero, TipNote, TipRow, useHvLink } from "./tip.jsx";
+import { useMarks } from "./dataMarks.jsx";
 import "./lineage.css";
 
-/** 상태 → 모양 · 색 · 글 (모양은 품질 색만) */
+const BAD = "✖︎";
+/** 날짜 MM/DD(03 §5-4) · 시각: 기준 날짜와 같은 날이면 HH:MM, 아니면 MM/DD HH:MM */
+const md = (iso) => (iso ? `${String(iso).slice(5, 7)}/${String(iso).slice(8, 10)}` : "—");
+const at = (iso, ref, plusSec) => { const k = kst(iso, plusSec); return !k ? null : k.d === ref ? k.hm : `${md(k.d)} ${k.hm}`; };
+/** 실패 시각 = 시작 + 소요 */
+const failAt = (n, ref) => (n.fields?.last_start ? at(n.fields.last_start, ref, n.fields.duration_s || 0) : null);
+/** 상태 → 글리프 · 색 · 글(03 §2-1 계보). 색만으로 말하지 않는다 — 글리프 + 표 글자 */
 const Q = {
-  ok: { g: "●", c: "var(--q-ok)", t: "정상" },
-  late: { g: "◐", c: "var(--q-part)", t: "지연" },
-  up: { g: "◐", c: "var(--q-part)", t: "이전 단계 영향" },
-  bad: { g: "▲", c: "var(--q-bad)", t: "실패" },
-  man: { g: "○", c: "var(--muted)", t: "수동" },
-  unknown: { g: "—", c: "var(--faint)", t: "확인 불가" },
+  ok: { g: "●", k: "ok", c: "var(--q-ok)", t: "정상" },
+  late: { g: "◐", k: "part", c: "var(--q-part)", t: "지연" },
+  up: { g: "◐", k: "part", c: "var(--q-part)", t: "이전 단계 영향" },
+  bad: { g: BAD, k: "bad", c: "var(--q-bad)", t: "실패" },
+  man: { g: "○", k: "man", c: "var(--muted)", t: "수동" },
+  unknown: { g: "—", k: "na", c: "var(--faint)", t: "확인 불가" },
 };
 const qOf = (s) => Q[s] || Q.unknown;
-const isPart = (s) => s === "late" || s === "up";
-/** 표·목록 정렬: 문제 행이 위 */
+const isProb = (s) => s === "bad" || s === "late" || s === "up";
+/** 표 정렬: 실패 → 지연 → 이전 단계 영향 → 확인 불가 → 수동 → 정상 */
 const SO = { bad: 0, late: 1, up: 2, unknown: 3, man: 4, ok: 5 };
-const NUM = ["①", "②", "③", "④", "⑤"];
-const SUBS = ["API · 크롤링", "dag_id", "schema.table", "dashboard.", "탭 경로"];
 const OWNER = ["외부", "Airflow", "PostgreSQL", "PostgreSQL", "대시보드"];
 const RUN_TYPE = { scheduled: "정기", manual: "수동", backfill: "보충", asset_triggered: "선행 데이터" };
 const RUN_STATE = { success: ["ok", "성공"], failed: ["bad", "실패"], running: ["late", "실행 중"], queued: ["late", "대기"] };
-/** 14일 칸 값 → 모양 · 글 (정상 = 모양 없는 면, 미실행 = 빈 테두리) */
+/** 14일 칸 값 → 모양 · 글(정상 = 글리프 없는 --hair-strong 면, 미실행 = --hair 빈 칸) */
 const DAY = {
   ok: { k: "ok", g: "", t: "정상" },
   late: { k: "part", g: "◐", t: "지연" },
   up: { k: "part", g: "◐", t: "이전 단계 영향" },
-  bad: { k: "bad", g: "▲", t: "실패" },
+  bad: { k: "bad", g: BAD, t: "실패" },
   man: { k: "man", g: "○", t: "수동" },
 };
 const dayOf = (v) => DAY[v] || { k: "none", g: "", t: "미실행" };
 
+const colOf = (n) => Math.min(4, Math.max(0, Number(n.stage) || 0));
 const full = (n) => `${n.prefix || ""}${n.name}`;
+/** 화면 노드 이름 — 픽스처 카탈로그는 옛 IA(7화면, `/allocation` = 배분)라 경로로 새 13화면 이름을 찾는다(18 §8 #2) */
+const screenName = (n) => routeOf(n.fields?.path)?.name || n.name;
+/** 노드 이름(A안): 수집 · 저장 · 계산 = 역할(한글), 출처 · 화면 = 이름 */
+const nameOf = (n) => (n.kind === "screen" ? screenName(n) : n.kind === "source" ? n.name : n.role || n.name);
+const hasTech = (n) => n.kind !== "screen" && n.kind !== "source";
 const line2 = (n) => (n.state === "unknown"
   ? `확인 불가${kst(n.fields?.last_start) ? ` · 마지막 ${kst(n.fields.last_start).hm}` : ""}`
   : [n.role, n.info].filter(Boolean).join(" · "));
 const gKey = (g) => (g ? `var(--g-${g})` : "var(--muted)");
 const gBg = (g) => (g ? `var(--g-${g}-bg)` : "transparent");
+const G = ({ s, className = "" }) => <span className={`ln-g ${qOf(s).k} ${className}`} aria-hidden="true">{qOf(s).g}</span>;
 
-/* ── 배치: 띠 격자 · 무게중심 정렬 · 포트 분산 · 경유점 ── */
-const COMMON = "_";
-// 열 폭은 이름이 잘리지 않는 폭
-const W = [120, 296, 240, 208, 110], GUT = 32, PAD = 4, GAP = 30, RH = 52, NH = 44;
-const TX = [];
-W.reduce((x, w, i) => { TX[i] = x; return x + w + PAD * 2 + GAP; }, GUT);
-const TW = (c) => W[c] + PAD * 2;
-const GW = TX[4] + TW(4);
-const colOf = (n) => Math.min(4, Math.max(0, Number(n.stage) || 0));
-
-/** 그래프 응답 → { V(노드·경유점 자리), E(간선 + 경로 d), GO(띠 순서), GR(띠 자리), H } */
-function layout(d) {
-  const V = {};
-  d.nodes.forEach((n) => { const c = colOf(n); V[n.id] = { id: n.id, c, g: c > 0 && c < 4 ? n.group || COMMON : null, via: false }; });
-  // 경유점: 열을 건너뛰는 선은 중간 열마다, 같은 열 선은 배치에서 뺀다
-  const E = [], SEG = [];
-  (d.edges || []).forEach((x) => {
-    if (!V[x.from] || !V[x.to] || x.from === x.to) return;
-    const fwd = V[x.from].c <= V[x.to].c;
-    const e = { from: x.from, to: x.to, a: fwd ? x.from : x.to, b: fwd ? x.to : x.from, dash: !!x.ref, segs: [] };
-    E.push(e);
-    if (V[e.a].c === V[e.b].c) { e.same = true; return; }
-    const chain = [e.a];
-    for (let c = V[e.a].c + 1; c < V[e.b].c; c++) {
-      const id = `via${E.length}_${c}`;
-      V[id] = { id, c, g: V[e.a].g || V[e.b].g || COMMON, via: true };
-      chain.push(id);
-    }
-    chain.push(e.b);
-    for (let k = 0; k < chain.length - 1; k++) { const s = { a: chain[k], b: chain[k + 1], e }; SEG.push(s); e.segs.push(s); }
-  });
-  const all = Object.values(V);
-  const COL = [0, 1, 2, 3, 4].map((c) => all.filter((v) => v.c === c));
-  // 띠 순서 = 응답 그룹 순서, 그룹 없는 노드는 끝의 '공통' 띠
-  const used = new Set(all.map((v) => v.g).filter(Boolean));
-  const GO = [...new Set([...(d.groups || []).map((g) => g.id), ...used, COMMON])].filter((k) => used.has(k)).sort((p, q) => (p === COMMON) - (q === COMMON));
-
-  // 띠 행 수
-  const GR = {};
-  let top = 0;
-  GO.forEach((k) => {
-    const rows = Math.max(1, ...[1, 2, 3].map((c) => COL[c].filter((v) => v.g === k).length));
-    GR[k] = { rows, top, h: rows * RH + 8 };
-    top += GR[k].h + 12;
-  });
-  const H = Math.max(top - 12, COL[0].length * RH, COL[4].length * RH, NH);
-  const mid = (v) => v.y + NH / 2;
-
-  // 처음 자리
-  COL.forEach((col, c) => {
-    if (c === 0 || c === 4) {
-      const slot = Math.max(RH, H / Math.max(1, col.length));
-      col.forEach((v, i) => { v.y = Math.round(slot * i + (slot - NH) / 2); });
-    } else {
-      GO.forEach((k) => {
-        const g = GR[k], part = col.filter((v) => v.g === k);
-        part.forEach((v, i) => { v.y = g.top + 8 + Math.floor((g.rows - part.length) / 2) * RH + i * RH; });
-      });
-    }
-  });
-
-  // 무게중심 정렬
-  const ins = {}, outs = {};
-  all.forEach((v) => { ins[v.id] = []; outs[v.id] = []; });
-  SEG.forEach((s) => { outs[s.a].push(s.b); ins[s.b].push(s.a); });
-  const bary = (v, fromLeft) => {
-    const nb = fromLeft ? ins[v.id] : outs[v.id];
-    const alt = fromLeft ? outs[v.id] : ins[v.id];
-    const use = nb.length ? nb : alt;
-    return use.length ? use.reduce((s, id) => s + mid(V[id]), 0) / use.length : mid(v);
-  };
-  const place = (c, fromLeft) => {
-    const col = COL[c];
-    col.forEach((v) => { v.b = bary(v, fromLeft); });
-    if (c === 0 || c === 4) {
-      const list = col.slice().sort((p, q) => p.b - q.b);
-      list.forEach((v, i) => { v.y = Math.max(v.b - NH / 2, 0, i ? list[i - 1].y + RH : 0); });
-      for (let i = list.length - 1; i >= 0; i--) list[i].y = Math.round(Math.min(list[i].y, H - NH, i < list.length - 1 ? list[i + 1].y - RH : H));
-      return;
-    }
-    GO.forEach((k) => {
-      const g = GR[k], list = col.filter((v) => v.g === k).sort((p, q) => p.b - q.b);
-      const r = list.map((v) => Math.min(g.rows - 1, Math.max(0, Math.round((v.b - NH / 2 - g.top - 8) / RH))));
-      for (let i = 1; i < r.length; i++) r[i] = Math.max(r[i], r[i - 1] + 1);
-      for (let i = r.length - 1; i >= 0; i--) r[i] = Math.min(r[i], i < r.length - 1 ? r[i + 1] - 1 : g.rows - 1);
-      list.forEach((v, i) => { v.y = g.top + 8 + r[i] * RH; });
-    });
-  };
-  // 비용 = 교차 수 + 동점 가르기용 선 길이
-  const cost = () => {
-    let x = 0, len = 0;
-    for (let i = 0; i < SEG.length; i++) {
-      const s = SEG[i], a = mid(V[s.a]), b = mid(V[s.b]);
-      len += Math.abs(a - b);
-      for (let j = i + 1; j < SEG.length; j++) {
-        const t = SEG[j];
-        if (V[t.a].c === V[s.a].c && s.a !== t.a && s.b !== t.b && (a - mid(V[t.a])) * (b - mid(V[t.b])) < 0) x++;
-      }
-    }
-    return x + len / 100000;
-  };
-  const snap = () => all.map((v) => v.y);
-  let best = cost(), keep = snap();
-  for (let it = 0; it < 4; it++) {
-    for (let c = 1; c <= 4; c++) place(c, true);
-    for (let c = 3; c >= 0; c--) place(c, false);
-    const k = cost();
-    if (k < best) { best = k; keep = snap(); }
-  }
-  all.forEach((v, i) => { v.y = keep[i]; });
-  // 다듬기: 교차가 줄 때만 자리 바꾸기·빈 행 옮기기
-  for (let pass = 0; pass < 6; pass++) {
-    let moved = false;
-    all.forEach((v) => {
-      const c = v.c;
-      const mates = COL[c].filter((u) => u !== v && (c === 0 || c === 4 || u.g === v.g));
-      const cand = mates.map((u) => ({ u, y: u.y }));
-      if (c > 0 && c < 4) {
-        const g = GR[v.g];
-        for (let r = 0; r < g.rows; r++) { const y = g.top + 8 + r * RH; if (!mates.some((u) => u.y === y) && y !== v.y) cand.push({ u: null, y }); }
-      } else {
-        for (let y = 0; y <= H - NH; y += RH / 4) if (!mates.some((u) => Math.abs(u.y - y) < RH) && y !== v.y) cand.push({ u: null, y });
-      }
-      cand.forEach((m) => {
-        const y0 = v.y;
-        v.y = m.y; if (m.u) m.u.y = y0;
-        const k = cost();
-        if (k < best - 1e-9) { best = k; moved = true; } else { v.y = y0; if (m.u) m.u.y = m.y; }
-      });
-    });
-    if (!moved) break;
-  }
-
-  // 포트 분산
-  const port = (v, i, k) => (k === 1 || v.via ? mid(v) : v.y + 8 + ((i + 0.5) * (NH - 16)) / k);
-  const outY = new Map(), inY = new Map();
-  all.forEach((v) => {
-    SEG.filter((s) => s.a === v.id).sort((p, q) => mid(V[p.b]) - mid(V[q.b])).forEach((s, i, o) => outY.set(s, port(v, i, o.length)));
-    SEG.filter((s) => s.b === v.id).sort((p, q) => mid(V[p.a]) - mid(V[q.a])).forEach((s, i, o) => inY.set(s, port(v, i, o.length)));
-  });
-  const dot = (x, y) => `M${x - 2} ${y}a2 2 0 1 0 4 0a2 2 0 1 0 -4 0`;
-  E.forEach((e) => {
-    if (e.same) {
-      // 같은 열 선 = 오른쪽 괄호
-      const a = V[e.a], b = V[e.b], x = TX[a.c] + PAD + W[a.c], y1 = mid(a), y2 = mid(b);
-      e.d = `M${x} ${y1}C${x + 20} ${y1} ${x + 20} ${y2} ${x} ${y2}`;
-      e.dots = dot(x + 2, y1) + dot(x + 2, y2);
-      return;
-    }
-    let p = "", end = null;
-    e.segs.forEach((s, k) => {
-      const a = V[s.a], b = V[s.b];
-      const x1 = TX[a.c] + PAD + W[a.c], y1 = outY.get(s), x2 = TX[b.c] + PAD, y2 = inY.get(s), dx = Math.max(12, (x2 - x1) * 0.5);
-      if (k === 0) p += `M${x1} ${y1}`;
-      p += `C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`;
-      if (b.via) p += `L${x2 + W[b.c]} ${y2}`;
-      else end = [x2, y2];
-    });
-    e.d = p;
-    e.dots = dot(TX[V[e.a].c] + PAD + W[V[e.a].c] + 2, outY.get(e.segs[0])) + dot(end[0] - 2, end[1]);
-  });
-  return { V, E, GO, GR, H };
-}
-
-/** 이전·이후 단계 전부(간선 방향 그대로) */
+/** 이전 · 이후 단계 전부(간선 방향 그대로) */
 function walk(start, adj) {
-  const seen = new Set(), q = [start];
-  while (q.length) { const cur = q.shift(); (adj.get(cur) || []).forEach((to) => { if (!seen.has(to)) { seen.add(to); q.push(to); } }); }
+  const seen = new Set(), st = [start];
+  while (st.length) { const cur = st.pop(); (adj.get(cur) || []).forEach((to) => { if (!seen.has(to)) { seen.add(to); st.push(to); } }); }
   return seen;
 }
 
-/** 단계 요약 조각 — "수집 7 · 실패 1 · 수동 2" */
-const stageSummary = (label, list) => [`${label} ${list.length}`, ...["bad", "late", "up", "unknown", "man"]
-  .map((s) => [s, list.filter((n) => n.state === s).length]).filter(([, k]) => k).map(([s, k]) => `${Q[s].t} ${k}`)].join(" · ");
-
-/** 페이지 머리 부제 — 단계별 노드 수 · 주의 수 */
-export function LineageSub() {
-  const d = useLineage().data;
-  if (!d?.nodes) return null;
-  const bad = d.nodes.filter((n) => n.state === "bad").length;
-  return <p className="cl-num">{(d.stages || []).map((s, c) => `${s} ${d.nodes.filter((n) => colOf(n) === c).length}`).join(" · ")}{bad ? ` · 주의 ${bad}` : ""}</p>;
+/* ── 배치(18 §3.3): 5열 폭 비율 15 · 21 · 22 · 25 · 17%, 열 간격 28. 수집 · 저장 · 계산은 담당 띠(응답 groups 순서), 노드 20 · 행 22 · 띠 사이 12.
+   출처 · 화면 열은 전체 높이에 고르게, 띠 안은 앞 단계 이웃 y 평균(무게중심)으로 2회 정렬 ── */
+const PITCH = 22, NH = 20, LGAP = 12, GUT = 28, FR = [0.15, 0.21, 0.22, 0.25, 0.17];
+function layout(N, back, groups, W) {
+  const usable = W - GUT * 4;
+  const CW = FR.map((f) => Math.floor(usable * f)), CX = [];
+  CW.reduce((x, w, i) => { CX[i] = x; return x + w + GUT; }, 0);
+  const banded = (n) => n.c > 0 && n.c < 4;
+  const order = [...(groups || []).map((g) => g.id), ...N.filter(banded).map((n) => n.gr)];
+  const lanes = [...new Set(order)].filter((k) => N.some((n) => banded(n) && n.gr === k));
+  const rows = Object.fromEntries(lanes.map((k) => [k, Math.max(...[1, 2, 3].map((c) => N.filter((n) => n.c === c && n.gr === k).length))]));
+  const LT = {};
+  let y = 0;
+  lanes.forEach((k) => { LT[k] = { top: y, h: rows[k] * PITCH }; y += rows[k] * PITCH + LGAP; });
+  const H = Math.max(NH, y - LGAP), pos = {};
+  [0, 4].forEach((c) => {
+    const col = N.filter((n) => n.c === c), slot = H / Math.max(1, col.length);
+    col.forEach((n, i) => { pos[n.id] = { c, y: Math.round(slot * i + (slot - NH) / 2) }; });
+  });
+  [1, 2, 3].forEach((c) => lanes.forEach((k) => N.filter((n) => n.c === c && n.gr === k).forEach((n, i) => { pos[n.id] = { c, y: LT[k].top + i * PITCH }; })));
+  for (let pass = 0; pass < 2; pass++) {
+    [1, 2, 3, 4].forEach((c) => {
+      (c === 4 ? [null] : lanes).forEach((k) => {
+        const col = N.filter((n) => n.c === c && (c === 4 || n.gr === k));
+        const bc = (n) => {
+          const nb = (back.get(n.id) || []).filter((x) => pos[x] && pos[x].c < c);
+          return nb.length ? nb.reduce((a, x) => a + pos[x].y, 0) / nb.length : pos[n.id].y;
+        };
+        const ys = col.map((n) => pos[n.id].y).sort((a, b) => a - b);
+        col.slice().sort((a, b) => bc(a) - bc(b)).forEach((n, i) => { pos[n.id].y = ys[i]; });
+      });
+    });
+  }
+  return { CW, CX, lanes, LT, H, pos };
 }
-/** 페이지 머리 오른쪽 — 확인 시각 */
-export function LineageStamp() {
-  const d = useLineage().data;
-  const k = d && kst(d.generated_at);
-  return k ? <p className="ln-stamp"><span className="cl-num">{md(k.d)} {k.hm}</span> 확인 · 5분 주기</p> : null;
+
+/** 응답 → 화면 모형: 노드(+ 단계 c · 담당 gr · 영향 화면), 인접, 단계 이름, 기준 날짜 */
+function model(d) {
+  const byId = Object.fromEntries(d.nodes.map((n) => [n.id, n]));
+  const fwd = new Map(), back = new Map();
+  const edges = (d.edges || []).filter((e) => byId[e.from] && byId[e.to] && e.from !== e.to);
+  edges.forEach((e) => {
+    fwd.set(e.from, [...(fwd.get(e.from) || []), e.to]);
+    back.set(e.to, [...(back.get(e.to) || []), e.from]);
+  });
+  const N = d.nodes.map((n) => {
+    const c = colOf(n);
+    return { ...n, c, gr: c > 0 && c < 4 ? n.group || "_" : null, scr: [...walk(n.id, fwd)].map((id) => byId[id]).filter((x) => x.kind === "screen") };
+  });
+  const idx = Object.fromEntries(N.map((n, i) => [n.id, i]));
+  const label = Object.fromEntries((d.groups || []).map((g) => [g.id, g.label]));
+  label._ = "공통";
+  return { N, idx, byId, fwd, back, edges, label, stages: d.stages || [], ref: refDay(d) };
 }
 
-/** 단계별 표 칸 [머리, 정렬, (fields, ref) → [값, 꼬리]] */
-const STAGE_COLS = {
+/* ── L-01 점검 띠(40): 실패 노드 ≥ 1 · Airflow ≠ ok · 카탈로그 오류. 한 줄, 넘치면 말줄임 ── */
+function Check({ d, m, onPath, onOpen }) {
+  const shell = useHvLink("badge-bad"); // footer `✖ 실패 n` 칩 hover(300ms) → 이 띠 링 `같은 실패`(18 §3.1)
+  const bad = m.N.filter((n) => n.state === "bad").sort((p, q) => p.c - q.c);
+  const air = d.sources?.airflow;
+  const cat = d.sources?.catalog;
+  if (!bad.length && (air ?? "ok") === "ok" && cat !== "error") return null;
+  const n = bad[0];
+  let body;
+  if (n) {
+    const t = failAt(n, m.ref);
+    const scr = n.scr.map(screenName);
+    body = (
+      <>
+        <span className="ln-g bad" aria-hidden="true">{BAD}</span>
+        <span className="ln-bt"><b>{nameOf(n)} 실패</b>{t && <> · <span className="cl-num">{t}</span></>}
+          {(n.reason || n.fields?.failed_task) && ` · ${n.reason || n.fields.failed_task}`}{bad.length > 1 && ` · 외 ${bad.length - 1}곳`}
+          {` · 영향 화면 ${scr.join(" · ") || "없음"}`}</span>
+        <span className="ln-act">
+          <button type="button" className="ln-btn-g" onClick={() => onPath(n.id)}>경로 보기</button>
+          <button type="button" className="ln-lnk" data-node={n.id} onClick={(e) => onOpen(n.id, e.currentTarget)}>상세 ›</button>
+        </span>
+      </>
+    );
+  } else if ((air ?? "ok") !== "ok") {
+    const k = m.N.filter((x) => x.kind === "dag").length;
+    body = (
+      <>
+        <span className="ln-g na" aria-hidden="true">—</span>
+        <span className="ln-bt"><b>Airflow 확인 불가</b> · 연결 실패 · 수집 단계 {k}곳 상태 모름 · 저장 · 계산 단계는 DB 기준</span>
+      </>
+    );
+  } else {
+    body = (
+      <>
+        <span className="ln-g na" aria-hidden="true">—</span>
+        <span className="ln-bt"><b>DB 카탈로그 확인 불가</b> · 저장 · 계산 단계 일부만 보임</span>
+      </>
+    );
+  }
+  return (
+    <section className={`ln-card ln-band c1-12${shell && n ? " cl-link" : ""}`} aria-label="흐름 점검">
+      {body}
+      {shell && n && <span className="cl-cue" aria-hidden="true">같은 실패</span>}
+    </section>
+  );
+}
+
+/* ── L-02 지표 4칸(118): 수집 성공 · 최근 저장 · 계산 갱신 · 영향 화면 ── */
+function KpiCell({ k, v, u, tail, aria, children }) {
+  return (
+    <section className="ln-card ln-kpi c3" role="group" aria-label={aria || k}>
+      <div className="ln-ch"><span className="ln-kl">{k}</span></div>
+      {children || (
+        <>
+          <div className="ln-kv">{v === "—" ? <span className="ln-na cl-num">—</span> : <><b className="cl-num">{v}</b>{u && <span className="ln-u">{u}</span>}</>}</div>
+          <div className="ln-kt">{tail}</div>
+        </>
+      )}
+    </section>
+  );
+}
+function Kpis({ m }) {
+  const { N, ref } = m;
+  const { dags, reg, known, ok } = collectStats(N);
+  const tables = N.filter((n) => n.kind === "table" && n.fields?.loaded_at).sort((p, q) => Date.parse(q.fields.loaded_at) - Date.parse(p.fields.loaded_at));
+  const mvs = N.filter((n) => n.kind === "mv" && n.fields?.refreshed_at).sort((p, q) => Date.parse(q.fields.refreshed_at) - Date.parse(p.fields.refreshed_at));
+  const screens = N.filter((n) => n.kind === "screen");
+  const hit = screens.filter((n) => n.state === "up" || n.state === "bad");
+  const t = tables[0], mv = mvs[0];
+  const prod = t && N.find((n) => n.kind === "dag" && n.name === t.fields.producer);
+  const tAt = t ? at(t.fields.loaded_at, ref) : "—", mvAt = mv ? at(mv.fields.refreshed_at, ref) : "—";
+  return (
+    <>
+      <KpiCell k="수집 성공" v={known.length ? `${ok}/${reg.length}` : "—"} aria={known.length ? `수집 성공 ${ok} / ${reg.length}` : "수집 성공 확인 불가"}
+        tail={!reg.length ? "정기 수집 없음" : known.length ? `정기 ${reg.length} · 수동 ${dags.length - reg.length} 제외` : "Airflow 확인 불가"} />
+      <KpiCell k="최근 저장" v={tAt} aria={`최근 저장 ${tAt}`}
+        tail={t ? `${prod ? nameOf(prod) : t.fields.producer || nameOf(t)}${t.fields.data_date ? ` · 기준일 ${md(t.fields.data_date)}` : ""}` : "기록 없음"} />
+      <KpiCell k="계산 갱신" v={mvAt} aria={`계산 갱신 ${mvAt}`}
+        tail={mv ? `MV ${mvs.length}${mv.fields.duration_s != null ? ` · 소요 ${dur(mv.fields.duration_s)}` : ""}` : "기록 없음"} />
+      <KpiCell k="영향 화면" v={`${hit.length}`} u="곳" aria={`영향 화면 ${hit.length}곳, 화면 ${screens.length} 중`} tail={`화면 ${screens.length} 중`} />
+    </>
+  );
+}
+
+/** 요소 폭(ResizeObserver) */
+function useWidth() {
+  const [w, setW] = useState(0);
+  const ro = useRef(null);
+  const ref = useCallback((el) => {
+    ro.current?.disconnect();
+    if (!el) return;
+    setW(el.clientWidth);
+    ro.current = new ResizeObserver(() => setW(el.clientWidth));
+    ro.current.observe(el);
+  }, []);
+  return [ref, w];
+}
+
+/* ── L-03 전체 흐름(480) ── */
+function nodeTip(n, m) {
+  const f = n.fields || {}, q = qOf(n.state);
+  const side = n.state === "bad" ? (n.reason || f.failed_task) : n.state === "up" ? "앞 단계 실패의 영향" : n.info;
+  let rows;
+  if (n.kind === "dag") rows = [["최근 실행", f.last_start ? `${at(f.last_start, m.ref)}${f.duration_s != null ? ` · ${dur(f.duration_s)}` : ""}` : "—"], ["일정", f.schedule ? `매일 ${f.schedule}` : "수동"], ["영향 화면", `${n.scr.length}`]];
+  else if (n.kind === "table") rows = [["기준일", f.data_date ? md(f.data_date) : "—"], ["최근 갱신", at(f.loaded_at, m.ref) || "—"], ["행 수", f.rows != null ? won(f.rows) : "—"]];
+  else if (n.c === 3) rows = [["종류", f.type || n.kind], ["최근 갱신", f.refreshed_at ? `${at(f.refreshed_at, m.ref)}${f.duration_s != null ? ` · ${dur(f.duration_s)}` : ""}` : "조회 때 계산"], ["영향 화면", `${n.scr.length}`]];
+  else if (n.kind === "screen") rows = [["경로", f.path || "—"], ["입력", f.inputs != null ? `${f.inputs}` : "—"], ["영향", `${f.affected || 0}`]];
+  else rows = [["종류", f.type || "—"], ["사용 수집", f.dags != null ? `${f.dags}` : "—"]];
+  return (
+    <>
+      <TipHead chip={m.stages[n.c]}>{nameOf(n)}</TipHead>
+      <TipHero side={side}><span className={`ln-g ${q.k} ln-tip-g`} aria-hidden="true">{q.g}</span> {q.t}</TipHero>
+      {rows.map(([k, v]) => <TipRow key={k} k={k}>{v}</TipRow>)}
+      <TipNote>{hasTech(n) ? `${full(n)} · ` : ""}클릭 · <kbd>Enter</kbd> 노드 상세</TipNote>
+    </>
+  );
+}
+
+function Graph({ m, stage, setStage, sel, onNode, graphRef }) {
+  const { N, idx, edges, stages } = m;
+  const [wRef, W] = useWidth();
+  const L = useMemo(() => (W > 0 ? layout(N, m.back, (m.groups || []), W) : null), [N, m, W]);
+  const [preview, setPreview] = useState(-1);
+  // 키보드 순서: 열 → 위에서 아래
+  const keys = useMemo(() => (L ? N.map((n, i) => i).sort((a, b) => N[a].c - N[b].c || L.pos[N[a].id].y - L.pos[N[b].id].y) : []), [N, L]);
+  const nav = (k, key) => {
+    const me = N[k];
+    if (key === "ArrowUp" || key === "ArrowDown") {
+      const col = keys.filter((i) => N[i].c === me.c), j = col.indexOf(k) + (key === "ArrowDown" ? 1 : -1);
+      return col[Math.max(0, Math.min(col.length - 1, j))];
+    }
+    if (key === "ArrowLeft" || key === "ArrowRight") {
+      const s = key === "ArrowRight" ? 1 : -1;
+      for (let c = me.c + s; c >= 0 && c <= 4; c += s) {
+        const col = keys.filter((i) => N[i].c === c);
+        if (col.length) return col.reduce((b, i) => (Math.abs(L.pos[N[i].id].y - L.pos[me.id].y) < Math.abs(L.pos[N[b].id].y - L.pos[me.id].y) ? i : b));
+      }
+      return k;
+    }
+    return undefined;
+  };
+  const mk = useMarks("data-n", {
+    keys, nav, place: "beside",
+    tip: (k) => (N[k] ? nodeTip(N[k], m) : null),
+    say: (k) => { const n = N[k]; return `${stages[n.c]} ${nameOf(n)}, ${qOf(n.state).t}, 앞 ${walk(n.id, m.back).size} · 뒤 ${walk(n.id, m.fwd).size}`; },
+    onLink: (k) => setPreview(k),
+  });
+  const focusId = preview >= 0 && N[preview] ? N[preview].id : sel;
+  const path = useMemo(() => {
+    if (!focusId) return null;
+    const up = walk(focusId, m.back), down = walk(focusId, m.fwd);
+    return { id: focusId, up, down, on: new Set([focusId, ...up, ...down]) };
+  }, [focusId, m]);
+  const edgeOn = (e) => !!path && (((e.from === path.id || path.down.has(e.from)) && path.down.has(e.to)) || (path.up.has(e.from) && (e.to === path.id || path.up.has(e.to))));
+
+  const setRef = useCallback((el) => { wRef(el); mk.host.ref(el); }, [wRef, mk.host.ref]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onKeyDown = (e) => {
+    if (e.key === "Enter" && mk.cur != null && N[mk.cur]) { e.preventDefault(); onNode(N[mk.cur].id, e.currentTarget); return; }
+    mk.host.onKeyDown(e);
+  };
+  // 띠 행이 늘어 그래프가 378 을 넘으면 행 간격을 줄이지 않고 카드를 늘린다(18 §8 #3)
+  const gh = L ? Math.max(378, L.H + 2) : 378;
+  const probOf = (c) => {
+    const col = N.filter((n) => n.c === c), p = col.filter((n) => isProb(n.state)).length;
+    return { n: col.length, p, bad: col.some((n) => n.state === "bad") };
+  };
+
+  return (
+    <section className="ln-card ln-h480 c1-12" ref={graphRef} aria-labelledby="ln-g-h" style={gh > 378 ? { height: 480 + gh - 378 } : undefined}>
+      <div className="ln-ch">
+        <h2 id="ln-g-h">전체 흐름</h2>
+        <span className="ln-sub cl-num">노드 {N.length} · 연결 {edges.length}</span>
+        <span className="ln-lgq" aria-hidden="true">
+          {["ok", "late", "bad", "man", "unknown"].map((s) => <span key={s}><G s={s} />{s === "unknown" ? "확인 불가" : qOf(s).t}</span>)}
+        </span>
+      </div>
+      <div className="ln-stg" role="group" aria-label="단계 — 단계별 상태 표에 보일 단계">
+        {L && stages.map((s, c) => {
+          const x = probOf(c);
+          return (
+            <button key={c} type="button" aria-pressed={stage === c} style={{ left: L.CX[c], width: L.CW[c] }} onClick={() => setStage(c)}>
+              {s}<b className="cl-num">{x.n}</b>
+              {x.p > 0 && <span className={`ln-sq ln-g ${x.bad ? "bad" : "part"}`}><span aria-hidden="true">{x.bad ? BAD : "◐"}</span> <span className="cl-num">{x.p}</span><span className="sr-only">문제</span></span>}
+            </button>
+          );
+        })}
+      </div>
+      <div className={`ln-gw${path ? " is-path" : ""}`} ref={setRef} style={gh > 378 ? { height: gh } : undefined} tabIndex={0} onKeyDown={onKeyDown} onBlur={mk.host.onBlur}
+        role="group" aria-roledescription="흐름 그래프"
+        aria-label={`전체 흐름 ${N.length}개 노드, 단계 ${stages.join(" · ")}. 화살표로 노드를 읽고 Enter 로 노드 상세를 연다.`}
+        onClick={(e) => { const el = e.target.closest?.("[data-n]"); if (el) onNode(N[+el.dataset.n].id, e.currentTarget); }}>
+        {L && (
+          <>
+            <svg width={W} height={gh} aria-hidden="true">
+              {L.lanes.map((k) => <rect key={k} className="ln-lane" x={L.CX[1] - 8} y={L.LT[k].top - 3} width={L.CX[3] + L.CW[3] - L.CX[1] + 16} height={L.LT[k].h + 4} rx={6} />)}
+              {edges.map((e, i) => {
+                const p = L.pos[e.from], q = L.pos[e.to];
+                if (!p || !q || p.c === q.c) return null;
+                const [a, b] = p.c < q.c ? [p, q] : [q, p];
+                const x1 = L.CX[a.c] + L.CW[a.c], y1 = a.y + NH / 2, x2 = L.CX[b.c], y2 = b.y + NH / 2, dx = Math.max(16, (x2 - x1) / 2);
+                return <path key={i} className={`ln-e${e.ref ? " ref" : ""}${edgeOn(e) ? " on" : ""}`} d={`M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`} />;
+              })}
+              {L.lanes.map((k) => <text key={k} className="ln-lab" transform={`translate(${L.CX[1] - 14},${L.LT[k].top + L.LT[k].h / 2}) rotate(-90)`} textAnchor="middle">{m.label[k] || k}</text>)}
+            </svg>
+            {N.map((n, i) => {
+              const p = L.pos[n.id], q = qOf(n.state);
+              const cls = ["ln-nd", p.c === stage && "col-on", path?.on.has(n.id) && "on", path?.id === n.id && "me", mk.on(i) && "hv-me"].filter(Boolean).join(" ");
+              return (
+                <div key={n.id} className={cls} data-n={i} data-node={n.id} data-q={n.state} aria-current={n.id === sel ? "true" : undefined}
+                  style={{ left: L.CX[p.c], top: p.y, width: L.CW[p.c] }}>
+                  <span className={`ln-g ${q.k}`} aria-hidden="true">{q.g}</span><span className="ln-t">{nameOf(n)}</span>
+                </div>
+              );
+            })}
+          </>
+        )}
+      </div>
+      {mk.tip}{mk.live}
+    </section>
+  );
+}
+
+/* ── L-04 단계별 상태(가변) ── */
+const COLS = {
+  0: [["종류", (n) => n.fields?.type || "—"], ["사용 수집", (n) => (n.fields?.dags != null ? `${n.fields.dags}` : "—"), "r"]],
+  1: [["일정", (n) => n.fields?.schedule || "수동", "r"],
+    ["최근 실행", (n, r) => (n.fields?.last_start ? `${at(n.fields.last_start, r)}${n.fields.duration_s != null ? ` · ${dur(n.fields.duration_s)}` : ""}` : "—"), "r"],
+    ["14일 실행", (n) => (n.fields?.runs_14d != null ? `${n.fields.runs_14d}회` : "—"), "r"],
+    ["실패 태스크", (n) => n.fields?.failed_task || "—"]],
+  2: [["기준일", (n, r) => { const v = n.fields?.data_date; return !v ? "—" : r && v > r ? `~${v.slice(2).replace(/-/g, ".")}` : md(v); }, "r"],
+    ["최근 갱신", (n, r) => at(n.fields?.loaded_at, r) || "—", "r"], ["행 수", (n) => (n.fields?.rows != null ? won(n.fields.rows) : "—"), "r"]],
+  3: [["종류", (n) => n.fields?.type || "—"],
+    ["최근 갱신", (n, r) => (n.fields?.refreshed_at ? `${at(n.fields.refreshed_at, r)}${n.fields.duration_s != null ? ` · ${dur(n.fields.duration_s)}` : ""}` : "조회 때 계산"), "r"],
+    ["행 수", (n) => (n.fields?.rows != null ? won(n.fields.rows) : "—"), "r"]],
+  4: [["경로", (n) => n.fields?.path || "—"], ["입력", (n) => (n.fields?.inputs != null ? `${n.fields.inputs}` : "—"), "r"]],
+};
+/** 노드 상세 창 칸 [머리, 정렬, (fields, ref) → [값, 꼬리]] */
+const DRAWER_COLS = {
   0: [["종류", "l", (f) => [f.type]], ["사용 수집", "r", (f) => [f.dags != null ? `${f.dags}` : null]]],
-  1: [["일정", "r", (f) => [f.schedule || "수동"]],
-    ["최근 실행", "r", (f, r) => [at(f.last_start, r), f.duration_s != null ? ` · ${dur(f.duration_s)}` : ""]],
-    ["14일 실행", "r", (f) => [f.runs_14d != null ? `${f.runs_14d}회` : null]],
-    ["실패 태스크", "l", (f) => [f.failed_task]]],
+  1: [["일정", "r", (f) => [f.schedule || "수동"]], ["최근 실행", "r", (f, r) => [at(f.last_start, r), f.duration_s != null ? ` · ${dur(f.duration_s)}` : ""]],
+    ["14일 실행", "r", (f) => [f.runs_14d != null ? `${f.runs_14d}회` : null]], ["실패 태스크", "l", (f) => [f.failed_task]]],
   2: [["기준일", "r", (f) => [f.data_date ? md(f.data_date) : null]], ["최근 갱신", "r", (f, r) => [at(f.loaded_at, r)]],
-    ["행 수", "r", (f) => [f.rows != null ? won(f.rows) : null]],
-    ["이번 적재", "r", (f) => [f.last_rows != null ? `${won(f.last_rows)}행` : null]], ["수집 작업", "l", (f) => [f.producer]]],
+    ["행 수", "r", (f) => [f.rows != null ? won(f.rows) : null]], ["이번 적재", "r", (f) => [f.last_rows != null ? `${won(f.last_rows)}행` : null]], ["수집 작업", "l", (f) => [f.producer]]],
   3: [["종류", "l", (f) => [f.type]], ["기준일", "r", (f) => [f.data_date ? md(f.data_date) : null]],
-    ["최근 갱신", "r", (f, r) => [at(f.refreshed_at, r), f.duration_s != null ? ` · ${dur(f.duration_s)}` : ""]],
-    ["행 수", "r", (f) => [f.rows != null ? won(f.rows) : null]]],
+    ["최근 갱신", "r", (f, r) => [at(f.refreshed_at, r), f.duration_s != null ? ` · ${dur(f.duration_s)}` : ""]], ["행 수", "r", (f) => [f.rows != null ? won(f.rows) : null]]],
   4: [["경로", "l", (f) => [f.path]], ["입력", "r", (f) => [f.inputs != null ? `${f.inputs}` : null]],
     ["영향", "r", (f) => [f.affected ? `${f.affected}` : f.inputs != null ? "0" : null]]],
 };
 
-/** 14일 칸 줄 */
-function Strip({ history, days, big }) {
-  if (!history?.some((v) => v != null)) return null;
-  const bad = history.filter((v) => v === "bad" || isPart(v)).length;
+/** 14일 칸 툴팁(틀 A) — 그날 실행은 노드 상세(실행 이력 5건)에서 찾는다 */
+function DayTip({ n, day, v }) {
+  const q = useLineageNode(n.id, { retry: false, staleTime: 5 * 60e3 });
+  const x = dayOf(v);
+  const run = q.data?.runs?.find((r) => kst(r.start)?.d === day);
   return (
-    <div className={`ln-strip${big ? " ln-strip-big" : ""}`} role="img" aria-label={`14일 기록 · 문제 ${bad}일`}>
-      {history.map((v, i) => { const x = dayOf(v); return <span key={i} data-k={x.k} title={`${days?.[i] ? md(days[i]) : ""} · ${x.t}`}>{x.g}</span>; })}
-    </div>
+    <>
+      <TipHead chip={md(day)}>{nameOf(n)}</TipHead>
+      <TipHero>{x.g && <span className={`ln-g ${x.k === "none" ? "na" : x.k} ln-tip-g`} aria-hidden="true">{x.g}</span>}{x.g ? " " : ""}{x.t}</TipHero>
+      {run ? (
+        <>
+          <TipRow k="시작">{kst(run.start)?.hm || "—"}</TipRow>
+          <TipRow k="끝">{kst(run.end)?.hm || "—"}</TipRow>
+          <TipRow k="방식">{RUN_TYPE[run.run_type] || run.run_type || "—"}</TipRow>
+        </>
+      ) : <TipRow k="기록">{v == null ? "실행 없음" : q.isLoading ? "불러오는 중" : "실행 이력 5건 밖"}</TipRow>}
+      <TipNote>{n.kind === "table" ? "그날 이 표에 적재가 있었는지 본다." : "그날 이 수집의 마지막 실행 결과다."}</TipNote>
+    </>
   );
 }
 
-/** 노드 이름 — 흐린 접두어 + 이름 */
-const Name = ({ n }) => <><span className="ln-pre">{n.prefix}</span>{n.name}</>;
-
-/** 점검 띠 — 실패 노드 · Airflow 확인 불가 */
-function Check({ d, m, onPath, onOpen }) {
-  const bad = d.nodes.filter((n) => n.state === "bad").sort((p, q) => colOf(p) - colOf(q));
-  const air = d.sources?.airflow;
-  const unknown = d.nodes.filter((n) => n.state === "unknown").length;
-  if (!bad.length && air === "ok" && d.sources?.catalog !== "error") return null;
-  const n = bad[0];
-  const screens = n ? [...walk(n.id, m.fwd)].map((id) => m.byId[id]).filter((x) => x.kind === "screen").map((x) => x.name) : [];
-  const t = n && failAt(n, m.ref);
-  return (
-    <section className="ln-check" aria-label="점검">
-      {n && (
-        <div className="ln-check-row">
-          <span className="ln-check-ico" data-q="bad" aria-hidden="true">▲</span>
-          <div className="ln-check-txt">
-            <div className="ln-check-t">{full(n).replace(/_/g, "_\u200b")} <span>실패{t ? <> · <span className="cl-num">{t}</span></> : ""}{bad.length > 1 ? ` · 외 ${bad.length - 1}곳` : ""}</span></div>
-            <div className="ln-check-s">{[n.role, n.fields?.failed_task, n.reason].filter(Boolean).join(" · ")}</div>
-            {screens.length > 0 && <div className="ln-check-b">영향 화면 {screens.join(" · ")}</div>}
-          </div>
-          <div className="ln-check-act">
-            <button type="button" className="cl-btn-ghost ln-btn-sm ln-desk" onClick={() => onPath(n.id)}>경로 보기</button>
-            <button type="button" className="cl-btn-text" data-node={n.id} onClick={(e) => onOpen(n.id, e.currentTarget)}>자세히</button>
-          </div>
-        </div>
-      )}
-      {air !== "ok" && (
-        <div className="ln-check-row">
-          <span className="ln-check-ico" data-q="unknown" aria-hidden="true">—</span>
-          <div className="ln-check-txt">
-            <div className="ln-check-t">Airflow 확인 불가 · 일부만 보임</div>
-            <div className="ln-check-s">{[{ partial: "일부 수집만 읽힘", unreachable: "연결 실패", off: "연결 설정 없음" }[air] || "응답 없음", unknown ? `확인 불가 ${unknown}곳` : null].filter(Boolean).join(" · ")}</div>
-          </div>
-        </div>
-      )}
-      {d.sources?.catalog === "error" && (
-        <div className="ln-check-row">
-          <span className="ln-check-ico" data-q="unknown" aria-hidden="true">—</span>
-          <div className="ln-check-txt"><div className="ln-check-t">DB 연결 확인 불가 · 저장·계산 일부만 보임</div></div>
-        </div>
-      )}
-    </section>
-  );
-}
-
-/** 지표 4칸 — 수집 성공 · 최근 저장 · 계산 갱신 · 영향 화면 */
-function Kpis({ d, m }) {
-  const { ref } = m;
-  const { dags, reg, known, ok } = collectStats(d.nodes);
-  const tables = d.nodes.filter((n) => n.kind === "table" && n.fields?.loaded_at).sort((p, q) => Date.parse(q.fields.loaded_at) - Date.parse(p.fields.loaded_at));
-  const mvs = d.nodes.filter((n) => n.kind === "mv" && n.fields?.refreshed_at).sort((p, q) => Date.parse(q.fields.refreshed_at) - Date.parse(p.fields.refreshed_at));
-  const screens = d.nodes.filter((n) => n.kind === "screen");
-  const hit = screens.filter((n) => n.state === "up" || n.state === "bad");
-  const t = tables[0], mv = mvs[0];
-  const cells = [
-    ["수집 성공", known.length ? `${ok}/${reg.length}` : "—", null,
-      !reg.length ? "정기 수집 없음" : known.length ? `정기 ${reg.length} · 수동 ${dags.length - reg.length} 제외` : "Airflow 확인 불가"],
-    ["최근 저장", t ? at(t.fields.loaded_at, ref) : "—", t ? "갱신" : null, t ? `${t.fields.producer || full(t)}${t.fields.data_date ? ` · 기준일 ${md(t.fields.data_date)}` : ""}` : "기록 없음"],
-    ["계산 갱신", mv ? at(mv.fields.refreshed_at, ref) : "—", mv ? "갱신" : null, mv ? `MV ${mvs.length}${mv.fields.duration_s != null ? ` · 소요 ${dur(mv.fields.duration_s)}` : ""}` : "기록 없음"],
-    ["영향 화면", `${hit.length}`, "곳", `화면 ${screens.length} 중`],
-  ];
-  return (
-    <div className="ln-kpis ln-desk">
-      {cells.map(([k, v, u, s]) => (
-        <div key={k} className="ln-kpi">
-          <div className="ln-kpi-k">{k}</div>
-          <div className="ln-kpi-v"><b className="cl-num">{v}</b>{u && <span>{u}</span>}</div>
-          <div className="ln-kpi-s" title={s}>{s}</div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** 전체 흐름 — 담당 영역 · 단계 머리 바 · 띠 격자 그래프 · 범례 */
-function Graph({ d, m, stage, setStage, sel, setSel, onOpen, graphRef }) {
-  const { V, E, GO, GR, H } = m.L;
-  const [preview, setPreview] = useState(null);
-  // 경로 미리보기(L-03) = 데이터 마크 시간(tip.js intent "mark"): 머무름 200ms 뒤, 강조 · 흐림은 그 뒤 250ms(연동과 같은 무게 — 그래프 전체가 바뀐다).
-  // 상자는 없다. 지나가기만 하면 켜지지 않는다. 키보드 포커스는 즉시(onFocus). 클릭 = L-05 드로어. proposals/hover/click-vs-delay K41
-  const pv = useIntent("mark", {
-    at: (x, y) => { const b = document.elementFromPoint(x, y)?.closest?.(".ln-node[data-node]"); return b ? b.dataset.node : null; },
-    link: (id) => setPreview(id), unlink: () => setPreview(null),
-  }, { group: "ln-node" });
-  const [cur, setCur] = useState(null);   // 로빙 tabindex
-  const btns = useRef({});
-  const focus = preview || sel;
-  const up = focus ? walk(focus, m.back) : new Set();
-  const down = focus ? walk(focus, m.fwd) : new Set();
-  const { label, nodes, tiles, bad, part } = useMemo(() => {
-    const lb = Object.fromEntries((d.groups || []).map((g) => [g.id, g.label]));
-    lb[COMMON] = "공통";
-    const tl = [];
-    [1, 2, 3].forEach((c) => m.L.GO.forEach((k) => tl.push({ c, k })));
-    return {
-      label: lb,
-      nodes: d.nodes.map((n) => ({ n, c: colOf(n), y: m.L.V[n.id].y })).sort((p, q) => p.c - q.c || p.y - q.y),
-      tiles: tl,
-      bad: d.nodes.filter((n) => n.state === "bad").length,
-      part: d.nodes.filter((n) => isPart(n.state)).length,
-    };
-  }, [d, m]);
-  const tabStop = cur && V[cur] ? cur : sel && V[sel] ? sel : nodes[0]?.n.id;
-
-  let dS = "", dD = "", dDot = "", hS = "", hD = "", hDot = "";
-  E.forEach((e) => {
-    const hi = focus && ((up.has(e.from) && (e.to === focus || up.has(e.to))) || (down.has(e.to) && (e.from === focus || down.has(e.from))));
-    if (hi) { if (e.dash) hD += e.d; else hS += e.d; hDot += e.dots; }
-    // 같은 열 선은 경로에 들 때만(평소엔 괄호가 몰려 흐름을 가린다)
-    else if (!e.same) { if (e.dash) dD += e.d; else dS += e.d; dDot += e.dots; }
-  });
-
-  // ←→ 이웃 열에서 가장 가까운 노드, ↑↓ 같은 열 위·아래
-  const move = (e, id) => {
-    const k = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
-    if (!k) return;
-    e.preventDefault();
-    const me = nodes.find((x) => x.n.id === id);
-    let to = null;
-    if (k[1]) {
-      const col = nodes.filter((x) => x.c === me.c);
-      to = col[col.indexOf(me) + k[1]];
-    } else {
-      for (let c = me.c + k[0]; c >= 0 && c <= 4 && !to; c += k[0]) {
-        const col = nodes.filter((x) => x.c === c);
-        if (col.length) to = col.reduce((b, x) => (Math.abs(x.y - me.y) < Math.abs(b.y - me.y) ? x : b));
-      }
+function StageTable({ d, m, stage }) {
+  const { N, ref, stages, label } = m;
+  const days = d.days || [];
+  const rows = useMemo(() => N.filter((n) => n.c === stage)
+    .sort((a, b) => (SO[a.state] ?? 9) - (SO[b.state] ?? 9) || (a.gr || "").localeCompare(b.gr || "") || nameOf(a).localeCompare(nameOf(b), "ko")), [N, stage]);
+  const hasStrip = rows.some((n) => n.history?.some((v) => v != null));
+  const cols = COLS[stage] || [];
+  const prob = rows.filter((n) => SO[n.state] <= 2).length;
+  const banded = stage > 0 && stage < 4;
+  const D = days.length;
+  const keys = useMemo(() => (hasStrip ? rows.flatMap((n, r) => (n.history?.some((v) => v != null) ? days.map((_, i) => r * 100 + i) : [])) : []), [rows, hasStrip, days]);
+  const nav = (k, key) => {
+    const r = Math.floor(k / 100), i = k % 100;
+    if (key === "ArrowLeft") return r * 100 + Math.max(0, i - 1);
+    if (key === "ArrowRight") return r * 100 + Math.min(D - 1, i + 1);
+    if (key === "ArrowUp" || key === "ArrowDown") {
+      const rs = [...new Set(keys.map((x) => Math.floor(x / 100)))], j = rs.indexOf(r) + (key === "ArrowDown" ? 1 : -1);
+      return rs[Math.max(0, Math.min(rs.length - 1, j))] * 100 + i;
     }
-    if (to) { setCur(to.n.id); btns.current[to.n.id]?.focus(); }
+    return undefined;
   };
-  const zones = [[0, TX[0], TW(0)], [1, TX[1], TW(1)], [2, TX[2], TW(2) + GAP + TW(3)], [4, TX[4], TW(4)]];
-  const selN = sel && m.byId[sel];
-  const selUp = sel ? walk(sel, m.back) : null, selDown = sel ? walk(sel, m.fwd) : null;
-
+  const mk = useMarks("data-d", {
+    keys, nav, place: "beside",
+    tip: (k) => { const n = rows[Math.floor(k / 100)], i = k % 100; return n ? <DayTip key={`${n.id}${i}`} n={n} day={days[i]} v={n.history?.[i]} /> : null; },
+    say: (k) => { const n = rows[Math.floor(k / 100)], i = k % 100; return n ? `${nameOf(n)} ${md(days[i])} ${dayOf(n.history?.[i]).t}` : ""; },
+  });
   return (
-    <section className="cl-panel ln-graph ln-desk" ref={graphRef} aria-labelledby="ln-graph-h">
-      <div className="ln-graph-head">
-        <div>
-          <h2 id="ln-graph-h">전체 흐름</h2>
-          <div className="ln-sub">단계 5 · 그룹 {GO.filter((k) => k !== COMMON).length} · 노드 <span className="cl-num">{d.nodes.length}</span>
-            {bad > 0 && <> · <span aria-hidden="true" style={{ color: Q.bad.c }}>▲</span><span className="cl-num">{bad}</span></>}
-            {part > 0 && <> <span aria-hidden="true" style={{ color: Q.late.c }}>◐</span><span className="cl-num">{part}</span></>}</div>
-        </div>
-        {selN && (
-          <div className="ln-selchip">
-            <span><b>{full(selN)}</b> · 앞 <span className="cl-num">{selUp.size}</span>곳 · 뒤 <span className="cl-num">{selDown.size}</span>곳 · 화면 <span className="cl-num">{[...selDown].filter((id) => m.byId[id]?.kind === "screen").length}</span></span>
-            <button type="button" onClick={() => setSel(null)}>선택 해제</button>
-          </div>
+    <section className="ln-card c1-12" aria-labelledby="ln-t-h">
+      <div className="ln-ch">
+        <h2 id="ln-t-h">단계별 상태</h2>
+        <span className="ln-sub">{stages[stage]} {rows.length}{prob ? ` · 문제 ${prob}` : ""} · 문제 행 위</span>
+        {hasStrip && D > 0 && (
+          <span className="ln-slg" aria-hidden="true">
+            <span className="cl-num">14일 {md(days[0])}–{md(days[D - 1])}</span>
+            <span><span className="ln-strip"><i data-k="ok" /></span>정상</span>
+            <span><span className="ln-strip"><i data-k="man">○</i></span>수동</span>
+            <span><span className="ln-strip"><i data-k="bad">{BAD}</i></span>실패</span>
+            <span><span className="ln-strip"><i data-k="none" /></span>미실행</span>
+          </span>
         )}
       </div>
-      <div className="ln-scroll">
-        <div className="ln-canvas" style={{ width: GW }}>
-          <div className="ln-zones" aria-label="담당 영역">
-            {zones.map(([c, x, w]) => (
-              <div key={c} style={{ left: x, width: w }}><span>{OWNER[c]}</span><i aria-hidden="true" /></div>
-            ))}
-          </div>
-          <div className="ln-steps" role="group" aria-label="단계">
-            {m.stages.map((s, c) => {
-              const col = d.nodes.filter((n) => colOf(n) === c);
-              const nb = col.filter((n) => n.state === "bad").length, np = col.filter((n) => isPart(n.state)).length;
-              const is = nb ? ["bad", nb] : np ? ["late", np] : null;
-              return (
-                <Fragment key={c}>
-                  <button type="button" className="ln-step" aria-pressed={stage === c} style={{ left: TX[c], width: TW(c) }} onClick={() => setStage(c)}>
-                    <span className="ln-step-1">
-                      <span className="ln-step-n" aria-hidden="true">{c + 1}</span>
-                      <span className="ln-step-l">{s}</span>
-                      <span className="ln-step-c cl-num">{col.length}</span>
-                      <span className="ln-step-sp" />
-                      {is && <span className="ln-step-i cl-num"><span aria-hidden="true" style={{ color: Q[is[0]].c }}>{Q[is[0]].g}</span>{is[1]}<span className="sr-only">{Q[is[0]].t}</span></span>}
-                    </span>
-                    <span className="ln-step-2">{SUBS[c]}</span>
-                  </button>
-                  {c < 4 && <span className="ln-chev" aria-hidden="true" style={{ left: TX[c] + TW(c) }}>›</span>}
-                </Fragment>
-              );
-            })}
-          </div>
-          <div className="ln-grid" ref={pv} style={{ height: H }} data-stage={stage}>
-            {GO.map((k) => (
-              <div key={k} className="ln-band-l" style={{ top: GR[k].top, height: GR[k].h, color: gKey(k === COMMON ? null : k) }}>
-                <span>{label[k] || k}</span>
-                <span className="cl-num">{d.nodes.filter((n) => colOf(n) > 0 && colOf(n) < 4 && (n.group || COMMON) === k).length}개</span>
-              </div>
-            ))}
-            {tiles.map(({ c, k }) => (
-              <div key={`${c}${k}`} aria-hidden="true" className={`ln-tile${c === stage ? " ln-on" : ""}${k === COMMON ? " ln-tile-c" : ""}`}
-                style={{ left: TX[c], top: GR[k].top, width: TW(c), height: GR[k].h, "--gk": gKey(k), "--gb": gBg(k) }} />
-            ))}
-            {(stage === 0 || stage === 4) && <div aria-hidden="true" className="ln-frame" style={{ left: TX[stage], width: TW(stage), height: H }} />}
-            <svg className="ln-edges" width={GW} height={H} viewBox={`0 0 ${GW} ${H}`} aria-hidden="true">
-              <g style={{ opacity: focus ? 0.6 : 1 }}>
-                <path d={dS} className="ln-e" />
-                <path d={dD} className="ln-e ln-e-ref" />
-                <path d={dDot} className="ln-e-dot" />
-              </g>
-              <path d={hS} className="ln-e ln-hi" />
-              <path d={hD} className="ln-e ln-hi ln-e-ref" />
-              <path d={hDot} className="ln-e-dot ln-hi" />
-            </svg>
-            {nodes.map(({ n, c, y }) => {
-              const q = qOf(n.state);
-              const on = !focus || n.id === focus || up.has(n.id) || down.has(n.id);
-              return (
-                <button key={n.id} ref={(el) => { btns.current[n.id] = el; }} type="button" className="ln-node" data-node={n.id} data-q={n.state}
-                  aria-haspopup="dialog" aria-current={n.id === sel ? "true" : undefined} data-dim={on ? undefined : ""} tabIndex={n.id === tabStop ? 0 : -1}
-                  aria-label={`${full(n)} · ${line2(n)} · ${m.stages[c] ?? ""}${n.group ? ` · ${label[n.group] || n.group}` : ""} · ${q.t}`}
-                  style={{ left: TX[c] + PAD, top: y, width: W[c] }}
-                  onClick={(e) => { setCur(n.id); onOpen(n.id, e.currentTarget); }}
-                  onKeyDown={(e) => move(e, n.id)}
-                  onFocus={(e) => { setCur(n.id); if (e.target.matches(":focus-visible")) setPreview(n.id); }} onBlur={() => setPreview(null)}>
-                  <span className="ln-g" aria-hidden="true" style={{ color: q.c }}>{q.g}</span>
-                  <span className="ln-txt">
-                    <span className="ln-n1"><Name n={n} /></span>
-                    <span className="ln-n2">{line2(n)}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-      <div className="ln-legend">
-        <div>
-          <span className="ln-lg-h">그룹</span>
-          {GO.filter((k) => k !== COMMON).map((k) => (
-            <span key={k} className="ln-lg-g" style={{ color: gKey(k), "--gk": gKey(k), "--gb": gBg(k) }}><i aria-hidden="true" />{label[k] || k}</span>
-          ))}
-          <span>띠 밖 = 공통</span>
-        </div>
-        <div>
-          <span className="ln-lg-h">상태</span>
-          {["ok", "late", "bad", "man"].map((s) => <span key={s}><span aria-hidden="true" style={{ color: Q[s].c }}>{Q[s].g}</span> {s === "late" ? "지연 · 이전 단계 영향" : Q[s].t}</span>)}
-          {d.nodes.some((n) => n.state === "unknown") && <span><span aria-hidden="true" style={{ color: Q.unknown.c }}>—</span> 확인 불가</span>}
-        </div>
-        <div>
-          <span className="ln-lg-h">선</span>
-          <span><svg width="24" height="6" aria-hidden="true"><line x1="1" y1="3" x2="23" y2="3" className="ln-e" /></svg>수집·저장</span>
-          <span><svg width="24" height="6" aria-hidden="true"><line x1="1" y1="3" x2="23" y2="3" className="ln-e ln-e-ref" /></svg>참조</span>
-          <span><svg width="24" height="6" aria-hidden="true"><line x1="1" y1="3" x2="23" y2="3" className="ln-e ln-hi" /></svg>선택 경로</span>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** 단계별 상태 표 — 문제 행이 위, 14일 기록 칸 */
-function StageTable({ d, m, stage, setStage, onOpen }) {
-  const { ref, stages } = m;
-  const label = Object.fromEntries((d.groups || []).map((g) => [g.id, g.label]));
-  const gi = (n) => { const i = (d.groups || []).findIndex((g) => g.id === n.group); return i < 0 ? 99 : i; };
-  const list = d.nodes.filter((n) => colOf(n) === stage);
-  const rows = list.map((n, i) => ({ n, i })).sort((p, q) => (SO[p.n.state] ?? 9) - (SO[q.n.state] ?? 9) || gi(p.n) - gi(q.n) || p.i - q.i).map(({ n }) => n);
-  const cols = STAGE_COLS[stage] || [];
-  const days = d.days || [];
-  return (
-    <section className="cl-panel ln-desk" aria-labelledby="ln-tbl-h">
-      <div className="ln-graph-head">
-        <div><h2 id="ln-tbl-h">단계별 상태</h2><div className="ln-sub">{stageSummary(stages[stage], list)}</div></div>
-        <Tabs className="ln-tabs" label="단계" items={stages.map((s, c) => [c, s])} value={stage} onChange={setStage} />
-      </div>
-      {!rows.length ? <p className="cl-goal-note">{stages[stage]} 없음</p> : (
-        <div className="cl-tscroll">
-          <table className="ln-tbl">
-            <caption className="sr-only">{stages[stage]} 단계 상태</caption>
+      {!rows.length ? <EmptyState title={`${stages[stage] || "단계"} 없음`} /> : (
+        <div className="ln-tscroll" {...(hasStrip ? { ...mk.host, "aria-label": `${stages[stage]} 단계 14일 기록 — 화살표로 날짜 · 행을 옮긴다` } : {})}>
+          <table className="ln-tb">
+            <caption className="sr-only">{stages[stage]} 단계 노드 상태</caption>
             <thead><tr>
-              <th scope="col">항목</th><th scope="col">그룹</th><th scope="col">상태</th>
-              {cols.map(([h, al]) => <th key={h} scope="col" className={al === "r" ? "cl-n" : undefined}>{h}</th>)}
-              <th scope="col">사유</th><th scope="col">14일 기록</th>
+              <th scope="col">상태</th><th scope="col">{stage === 4 ? "화면" : "이름"}</th>
+              {banded && <th scope="col">담당</th>}
+              {cols.map(([h, , r]) => <th key={h} scope="col" className={r || undefined}>{h}</th>)}
+              {hasStrip && <th scope="col">14일 기록</th>}
+              <th scope="col" className="r">영향 화면</th>
             </tr></thead>
             <tbody>
-              {rows.map((n) => {
+              {rows.map((n, r) => {
                 const q = qOf(n.state);
-                const f = n.fields || {};
-                const t = n.state === "bad" && failAt(n, ref);
                 return (
-                  <tr key={n.id} onClick={(e) => e.target.closest("button") || onOpen(n.id, e.currentTarget.querySelector("button"))}>
-                    <td><button type="button" className="ln-rowbtn" data-node={n.id} onClick={(e) => onOpen(n.id, e.currentTarget)}>
-                      <span className="ln-n1"><Name n={n} /></span><span className="ln-n2">{n.state === "unknown" ? line2(n) : [n.role, n.info].filter(Boolean).join(" · ")}</span>
-                    </button></td>
-                    <td className="ln-grp" style={{ color: gKey(n.group) }}>{n.group && <i aria-hidden="true" style={{ background: gKey(n.group) }} />}{n.group ? label[n.group] || n.group : "공통"}</td>
-                    <td><span aria-hidden="true" className="ln-g" style={{ color: q.c }}>{q.g}</span>{q.t}{t ? <> · <span className="cl-num">{t}</span></> : null}</td>
-                    {cols.map(([h, al, fn]) => {
-                      const [v, tail] = fn(f, ref);
-                      return <td key={h} className={al === "r" ? "cl-n cl-num" : undefined}>{v ?? "—"}{tail && <span className="ln-tail">{tail}</span>}</td>;
-                    })}
-                    <td className="ln-why"><WrapText text={n.reason} /></td>
-                    <td><Strip history={n.history} days={days} /></td>
+                  <tr key={n.id} className={SO[n.state] <= 2 ? "prob" : undefined}>
+                    <td><span className="ln-stt"><G s={n.state} />{q.t}</span></td>
+                    <td><span className="ln-nm">{nameOf(n)}</span>{hasTech(n) && <> <span className="ln-tech">{full(n)}</span></>}</td>
+                    {banded && <td>{label[n.gr] || "공통"}</td>}
+                    {cols.map(([h, fn, al]) => <td key={h} className={`${al || ""} n`}>{fn(n, ref)}</td>)}
+                    {hasStrip && (
+                      <td>{n.history?.some((v) => v != null) ? (
+                        <span className="ln-strip" role="img" aria-label={`14일 기록 · 문제 ${n.history.filter((v) => v === "bad" || v === "late" || v === "up").length}일`}>
+                          {n.history.map((v, i) => { const x = dayOf(v); return <i key={i} data-k={x.k} data-d={r * 100 + i} className={mk.on(r * 100 + i) ? "hv-me" : undefined}>{x.g}</i>; })}
+                        </span>
+                      ) : <span className="ln-mut">—</span>}</td>
+                    )}
+                    <td className="r n">{n.kind === "screen" ? (n.state === "up" || n.state === "bad" ? "영향" : "—") : n.scr.length}</td>
                   </tr>
                 );
               })}
@@ -561,52 +470,21 @@ function StageTable({ d, m, stage, setStage, onOpen }) {
           </table>
         </div>
       )}
-      {days.length > 0 && <div className="ln-foot"><span className="cl-num">{md(days[0])}~{md(days[days.length - 1])}</span> · 회색 = 정상 · 빈칸 = 미실행</div>}
+      {mk.tip}{mk.live}
     </section>
   );
 }
 
-/** ≤760px — 단계 버튼 + 담당 줄 + 그룹 소제목 목록 */
-function MobileList({ d, m, stage, setStage, onOpen }) {
-  const { stages } = m;
-  const label = Object.fromEntries((d.groups || []).map((g) => [g.id, g.label]));
-  const list = d.nodes.filter((n) => colOf(n) === stage);
-  const sort = (a) => a.slice().sort((p, q) => (SO[p.state] ?? 9) - (SO[q.state] ?? 9));
-  const banded = stage > 0 && stage < 4;
-  const order = [...new Set([...(d.groups || []).map((g) => g.id), ...list.map((n) => n.group || COMMON)])];
-  const parts = banded ? order.map((k) => [k, sort(list.filter((n) => (n.group || COMMON) === k))]).filter(([, a]) => a.length) : [[null, sort(list)]];
+/** 노드 이름 — 흐린 접두어 + 기술 이름(화면 노드는 새 화면 이름) */
+const Name = ({ n }) => (n.kind === "screen" ? nameOf(n) : <><span className="ln-pre">{n.prefix}</span>{n.name}</>);
+
+/** 14일 칸 줄(노드 상세 창) */
+function Strip({ history, days, big }) {
+  if (!history?.some((v) => v != null)) return null;
+  const bad = history.filter((v) => v === "bad" || v === "late" || v === "up").length;
   return (
-    <div className="ln-mob">
-      <div className="ln-mtabs" role="group" aria-label="단계">
-        {stages.map((s, c) => {
-          const col = d.nodes.filter((n) => colOf(n) === c);
-          const nb = col.filter((n) => n.state === "bad").length, np = col.filter((n) => isPart(n.state)).length;
-          const is = nb ? ["bad", nb] : np ? ["late", np] : null;
-          return (
-            <button key={c} type="button" aria-pressed={stage === c} onClick={() => setStage(c)}>
-              <span className="cl-num">{c + 1}{is && <> · <i aria-hidden="true" style={{ color: Q[is[0]].c }}>{Q[is[0]].g}</i>{is[1]}<span className="sr-only">{Q[is[0]].t}</span></>}</span>{s}
-            </button>
-          );
-        })}
-      </div>
-      <div className="ln-own">담당 {OWNER[stage]} · {SUBS[stage]} · {stageSummary(stages[stage], list)}</div>
-      <div className="ln-mlist">
-        {!list.length && <p className="cl-goal-note ln-mempty">{stages[stage]} 없음</p>}
-        {parts.map(([k, a]) => (
-          <Fragment key={k || "all"}>
-            {k && <div className="ln-mhead" style={{ "--gk": gKey(k === COMMON ? null : k), "--gb": gBg(k === COMMON ? null : k) }}>{k === COMMON ? "공통" : label[k] || k} <span className="cl-num">{a.length}</span></div>}
-            {a.map((n) => {
-              const q = qOf(n.state);
-              return (
-                <button key={n.id} type="button" className="ln-mrow" data-node={n.id} data-q={n.state} onClick={(e) => onOpen(n.id, e.currentTarget)}>
-                  <span className="ln-n1"><Name n={n} /></span>
-                  <span className="ln-mrow-2"><span>{line2(n)}</span><span><i aria-hidden="true" style={{ color: q.c }}>{q.g}</i>{q.t}</span></span>
-                </button>
-              );
-            })}
-          </Fragment>
-        ))}
-      </div>
+    <div className={`ln-strip${big ? " ln-strip-big" : ""}`} role="img" aria-label={`14일 기록 · 문제 ${bad}일`}>
+      {history.map((v, i) => { const x = dayOf(v); return <i key={i} data-k={x.k} aria-label={`${days?.[i] ? md(days[i]) : ""} ${x.t}`}>{x.g}</i>; })}
     </div>
   );
 }
@@ -631,7 +509,7 @@ function NodeDrawer({ id, d, m, onClose, onReplaced, onPick, onPath }) {
   const f = n?.fields || {};
   const label = Object.fromEntries((d.groups || []).map((g) => [g.id, g.label]));
   const t = n?.state === "bad" && failAt(n, ref0);
-  const cells = n ? (STAGE_COLS[c] || []).map(([h, , fn]) => { const [v, tail] = fn(f, ref0); return [h, v, tail]; }).filter(([, v]) => v != null && v !== "") : [];
+  const cells = n ? (DRAWER_COLS[c] || []).map(([h, , fn]) => { const [v, tail] = fn(f, ref0); return [h, v, tail]; }).filter(([, v]) => v != null && v !== "") : [];
   const hist = n?.history || [];
   const okN = hist.filter((v) => v === "ok").length, badN = hist.filter((v) => v === "bad").length;
   const near = (ids) => {
@@ -639,7 +517,7 @@ function NodeDrawer({ id, d, m, onClose, onReplaced, onPick, onPath }) {
     (ids || []).map((x) => m.byId[x]).filter(Boolean).forEach((x) => { const k = colOf(x); by.set(k, [...(by.get(k) || []), x]); });
     return [...by.entries()].sort((p, q2) => p[0] - q2[0]);
   };
-  const screenName = (p) => d.nodes.find((x) => x.kind === "screen" && x.fields?.path === p)?.name || p;
+  const screenName = (p) => { const x = d.nodes.find((y) => y.kind === "screen" && y.fields?.path === p); return x ? nameOf(x) : routeOf(p)?.name || p; };
   const list = (title, ids) => {
     const g = near(ids);
     return (
@@ -648,11 +526,11 @@ function NodeDrawer({ id, d, m, onClose, onReplaced, onPick, onPath }) {
         {!g.length && <p className="ln-dr-none">없음</p>}
         {g.map(([k, a]) => (
           <Fragment key={k}>
-            <div className="ln-dr-st">{NUM[k]} {m.stages[k]}</div>
+            <div className="ln-dr-st">{m.stages[k]}</div>
             {a.map((x) => (
               <button key={x.id} type="button" className="ln-dr-link" onClick={() => onPick(x.id)}>
                 <i aria-hidden="true" style={{ color: qOf(x.state).c }}>{qOf(x.state).g}</i>
-                <span><span className="ln-n1"><Name n={x} /></span><span className="ln-n2">{line2(x)}</span></span>
+                <span><span className="ln-n1">{nameOf(x)}</span><span className="ln-n2">{x.kind === "screen" || x.kind === "source" ? line2(x) : full(x)}</span></span>
               </button>
             ))}
           </Fragment>
@@ -667,7 +545,7 @@ function NodeDrawer({ id, d, m, onClose, onReplaced, onPick, onPath }) {
         <div className="hd-titles ln-dr-titles">
           {n && (
             <div className="ln-dr-chips">
-              <span className="ln-chip">{NUM[c]} {m.stages[c]}</span>
+              <span className="ln-chip">{m.stages[c]}</span>
               {n.group && <span className="ln-gchip" style={{ "--gk": gKey(n.group), "--gb": gBg(n.group) }}>{label[n.group] || n.group}</span>}
               <span className="ln-dr-own">{n.role ? `${n.role} · ` : ""}담당 {OWNER[c]}{c === 1 ? ` · ${f.schedule ? `매일 ${f.schedule}` : "수동"}` : ""}</span>
             </div>
@@ -750,6 +628,39 @@ function NodeDrawer({ id, d, m, onClose, onReplaced, onPick, onPath }) {
   );
 }
 
+
+/** 화면 상태 틀(18 §4): 로딩 · 오류 · 빈 — 카드 높이는 최종 높이와 같다(G9) */
+function Frame({ kind, q }) {
+  if (kind === "empty") {
+    return (
+      <div className="ln-grid">
+        <section className="ln-card c1-12" aria-labelledby="ln-e-h">
+          <div className="ln-ch"><h2 id="ln-e-h">흐름</h2></div>
+          <EmptyState title="흐름 정보 없음" body="Airflow · DB 카탈로그 연결 설정이 없다." />
+        </section>
+      </div>
+    );
+  }
+  const err = kind === "error";
+  return (
+    <div className="ln-grid" aria-busy={!err || undefined}>
+      {["수집 성공", "최근 저장", "계산 갱신", "영향 화면"].map((k) => (
+        <KpiCell key={k} k={k}>
+          {err ? <div className="ln-kerr" role="alert"><b>흐름 불러오기 실패</b></div> : <Skeleton h={62} className="ln-kskel" />}
+        </KpiCell>
+      ))}
+      <section className="ln-card ln-h480 c1-12" aria-labelledby="ln-g-h">
+        <div className="ln-ch"><h2 id="ln-g-h">전체 흐름</h2></div>
+        {err ? <CardError what="흐름" q={q} className="ln-fill" /> : <Skeleton h={416} className="ln-mt8" />}
+      </section>
+      <section className="ln-card c1-12" aria-labelledby="ln-t-h">
+        <div className="ln-ch"><h2 id="ln-t-h">단계별 상태</h2></div>
+        {err ? <CardError what="흐름" q={q} className="ln-mt8" /> : <Skeleton rows={3} className="ln-mt8" />}
+      </section>
+    </div>
+  );
+}
+
 export default function Lineage() {
   const q = useLineage();
   const d = q.data;
@@ -757,22 +668,15 @@ export default function Lineage() {
   const loc = useLocation();
   const navigate = useNavigate();
   const nodeId = sp.get("node");
-  const [stage, setStage] = useState(1);
+  const [stage, setStage] = useState(() => { const s = Number(sp.get("stage")); return Number.isInteger(s) && s >= 0 && s <= 4 && sp.has("stage") ? s : 1; });
   const [sel, setSel] = useState(nodeId);
   const graphRef = useRef(null);
   const opener = useRef(null);
   const prevNode = useRef(nodeId);
+  const k = d && kst(d.generated_at);
+  useHeadSub(k ? `확인 ${md(k.d)} ${k.hm}` : "");
 
-  const m = useMemo(() => {
-    if (!d?.nodes) return null;
-    const byId = Object.fromEntries(d.nodes.map((n) => [n.id, n]));
-    const fwd = new Map(), back = new Map();
-    (d.edges || []).filter((e) => byId[e.from] && byId[e.to]).forEach((e) => {
-      fwd.set(e.from, [...(fwd.get(e.from) || []), e.to]);
-      back.set(e.to, [...(back.get(e.to) || []), e.from]);
-    });
-    return { byId, fwd, back, L: layout(d), ref: refDay(d), stages: d.stages || [] };
-  }, [d]);
+  const m = useMemo(() => (d?.nodes?.length ? { ...model(d), groups: d.groups || [] } : null), [d]);
 
   useEffect(() => { if (nodeId) setSel(nodeId); }, [nodeId]);
   // 상세 창이 닫히면 연 자리로 초점 복귀
@@ -781,7 +685,7 @@ export default function Lineage() {
     prevNode.current = nodeId;
     if (!was || nodeId) return;
     const el = opener.current?.isConnected && opener.current.offsetParent !== null ? opener.current
-      : [...document.querySelectorAll(`[data-node="${CSS.escape(was)}"]`)].find((x) => x.offsetParent !== null);
+      : [...document.querySelectorAll(`[data-node="${CSS.escape(was)}"]`)].find((x) => x.offsetParent !== null && x.tabIndex >= 0);
     el?.focus({ preventScroll: true });
     opener.current = null;
   }, [nodeId]);
@@ -801,22 +705,27 @@ export default function Lineage() {
     if (loc.state?.node && window.history.state?.idx > 0) navigate(-1);
     else setNode(null, false);
   }, [loc.state, navigate, setNode]);
+  /** 노드 누름 · Enter — 노드 상세 + 경로 고정, 고정된 노드를 다시 누르면 해제(18 §3.3) */
+  const onNode = useCallback((id, el) => {
+    if (sel === id) { setSel(null); if (nodeId) close(); return; }
+    open(id, el);
+  }, [sel, nodeId, open, close]);
   const showPath = (id) => {
     setSel(id);
-    graphRef.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    const n = m?.byId[id];
+    if (n) setStage(colOf(n));
+    graphRef.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
   };
 
-  if (q.isLoading) return <Loading />;
-  if (q.isError) return <Failed q={q} what="데이터 흐름" />;
-  if (!d?.nodes?.length) return <div className="cl-panel"><EmptyState title="흐름 없음" body="DB·Airflow 연결이 돌아오면 표시됩니다." /></div>;
-  const sp2 = { d, m, stage, setStage, onOpen: open };
+  if (q.isLoading) return <Frame kind="loading" />;
+  if (q.isError) return <Frame kind="error" q={q} />;
+  if (!m) return <Frame kind="empty" />;
   return (
-    <div className="cl-stack ln">
+    <div className="ln-grid">
       <Check d={d} m={m} onPath={showPath} onOpen={open} />
-      <Kpis d={d} m={m} />
-      <Graph {...sp2} sel={sel && m.byId[sel] ? sel : null} setSel={setSel} graphRef={graphRef} />
-      <StageTable {...sp2} />
-      <MobileList {...sp2} />
+      <Kpis m={m} />
+      <Graph m={m} stage={stage} setStage={setStage} sel={sel && m.byId[sel] ? sel : null} onNode={onNode} graphRef={graphRef} />
+      <StageTable d={d} m={m} stage={stage} />
       {nodeId && <NodeDrawer id={nodeId} d={d} m={m} onClose={close} onReplaced={() => setNode(null, false)} onPick={(id) => { setSel(id); setNode(id, false); }}
         onPath={() => { close(); showPath(nodeId); }} />}
     </div>
