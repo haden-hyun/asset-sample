@@ -226,8 +226,8 @@
 | `--flow-in` / `--flow-out` | accent / **faint** | 월별 입금(0 위)·출금(0 아래). muted는 녹색맹에서 accent와 ΔE 0.3이라 쓰지 않는다 |
 | `--flow-net` / `--flow-net-ring` | ink / surface 2px 링 | 순 금액 점 |
 | `--trade-buy` / `--trade-sell` | accent / faint | 매수·매도. 매매 칩(매수 면 · 매도 1px 링), O2a 매매 띠 막대(매수 위 · 매도 아래), A-05 · A-06 금액 막대. muted · body는 색각에서 accent와 붙어 매도에 쓰지 않는다 |
-| `--trade-lane-base` (신규 별칭) | hair-strong | O2a 매매 띠 기준선(보조선, 값은 막대가 전달. 드로어 다크 surface-2 위 2.69 — 0축과 같은 역할로 수용, 2026-12-17 결정) |
-| `--trade-guide` (신규 별칭) | ink 1px 점선 `2 2` | O2a 선택 날짜 안내선 + 종가 고리 r 4 |
+| `--trade-lane-base` (별칭, `tokens.css` 차트 블록) | hair-strong | O2a 매매 띠 기준선(보조선, 값은 막대가 전달. 드로어 다크 surface-2 위 2.69 — 0축과 같은 역할로 수용, 2026-12-17 결정) |
+| `--trade-guide` (별칭, `tokens.css` 차트 블록) | ink 1px 점선 `2 2` | O2a 선택 날짜 안내선 + 종가 고리 r 4 |
 | `--series-primary` | accent | 배당 받음 |
 | `--series-expected` / `--series-expected-line` | **accent 12% on surface 면** / accent **1.25px** 외곽선 | 배당 예상(D-03 예상 막대 · 이번 달 남은 예정, D-06 스트립 예상 막대 — 공시 실선 · 추정 점선 외곽선). 이전 값 `accent 40% 빗금 / 1px`(2026-12-17 dividend-trend A로 교체). 경계는 외곽선이 맡아 빗금 예외 E2가 D-03 · D-06에 필요 없다. H-09는 빗금을 면 + 외곽선으로 바꿀 때까지 E2 |
 | `--series-ghost` (신규 별칭) | ink 2px 가로선 | D-03 1년 전 같은 달 눈금(막대 폭 + 6, 막대 양옆 3px씩 나옴) |

@@ -3,6 +3,7 @@
 2026-12-16 추가(F2): --hair-strong 라이트·다크 상향(대 surface 3:1 이상), 다크 --div-zero 값 고정. 03 §1-12 '후속 변경'.
 2026-12-16 추가(꺾은선 면): --series-area-op · --pl-area-op · --dd-area-op · --price-area-op 숫자 토큰. 라이트는 차트 블록 끝, 다크는 두 다크 블록. 03 §3-6.
 2026-12-16 추가(입체감 R + DK5): --elev-ground 신규(라이트 접지 그림자 · 다크 윗변 빛), 다크 --canvas #0A1214 → #060B0D, --card-shadow none → var(--elev-ground). --shadow-card 는 기존 호환용으로 값 그대로 둔다. 근거 proposals/depth README §7 · §10.
+2026-12-17 추가(매매 띠): --trade-lane-base · --trade-guide 별칭(차트 블록). 03 §1-6 '입출금·매매·배당·기타', 06 §5.1.
 
 --- a/src/styles/tokens.css
 +++ b/src/styles/tokens.css
@@ -102,6 +103,7 @@
 +  --spark-grid-label:var(--muted);         /* 격자선 값 라벨 9px, 5.77/6.60 */
 +  --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
 +  --trade-buy:var(--accent); --trade-sell:var(--faint);
++  --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */
 +  --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
 +  --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
 +  /* 꺾은선 면 세로 그라데이션 진한 끝 불투명도(숫자, stop-opacity:var()). 기준 쪽 끝은 0. 03 §3-6 · 다크 값은 다크 블록 */

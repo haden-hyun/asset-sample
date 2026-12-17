@@ -4,11 +4,45 @@
 
 ## 1. 현재 상태
 
-정본 01~06과 시안 3종(홈 · 성과 · 오버레이), 13화면 와이어가 확정됐다. 코드는 `redesign` 브랜치에서 01 §3의 ① 토큰 · ② 셸 · ③ 라우트 · ④ 공통 부품 · ⑤ 홈까지 끝났고, ⑥은 성과가 끝났다. 2026-12-16에 사용자 결정 3건(hover D안 · 꺾은선 면 채움 · 입체감 R + DK5)을 코드와 정본에 반영했고, 이어서 hover E 혼합(클릭 · 시간 지연 분리, U-1~U-6 A)을 반영했다(미커밋, §2.2). 근거 · 측정은 `proposals/`에 있다. 홈 · 성과 외 11화면(보유 · 입출금 · 매매 · 배당 · 쏠림 점검 · 계획 4 · 수기 입력 · 흐름) 시안과 규격 08~18이 나왔고(01 §5.1 '시안 선행'), 2026-12-17 시안 공용 키트를 `tools/kit/` 하나로 합쳐 14장 모두 hover E로 다시 빌드했다. **2026-12-17 사용자가 규격 08~18 '결정 필요'와 제안 3건(trade-marks · dividend-trend · dividend-history)을 모두 권장안으로 결정했고**, 결정과 규격의 '정본 변경 요청'을 01 · 02 · 03 · 06에 반영했다(§4). **⑥ 11화면 구현이 진행 중이다**(구현 작업자 여럿이 `src`를 화면별로 나눠 고친다). 배당 · 드로어 시안(`assets/dividend.html` · `overlays.html`)은 결정 전 모양이고, 갱신은 구현 뒤 별도 작업이다. ⑦ 문구 · ⑧ 운영 이관이 남았다. push는 하지 않았다(`origin/redesign` = `ede95f8`).
+정본 01~06과 시안 14장(홈 · 성과 · 오버레이 + 11화면, 규격 08~18), 13화면 와이어가 확정됐다. 코드는 `redesign` 브랜치에서 01 §3의 ① 토큰 · ② 셸 · ③ 라우트 · ④ 공통 부품 · ⑤ 홈 · **⑥ 13화면 전부**가 끝났다(⑥ 11화면 커밋 §2.1). 2026-12-16~17 사용자 결정(hover D → E 혼합 · 꺾은선 면 채움 · 입체감 R + DK5 · 규격 08~18 '결정 필요' · 제안 3건 trade-marks · dividend-trend · dividend-history)은 코드와 정본에 모두 들어갔다(§4). 2026-12-17 ⑥ 작업자들이 공유 파일 금지로 남긴 임시 처리(화면 파일 안 용어 · 토큰 · 문구 사본)를 정리하고 **⑦ 문구를 끝냈다**(미커밋, §2.2). 남은 것은 ⑧ 운영 이관 체크(01 §3.10)와 운영 API 확인(01 §4.1 A1~A14), 실기 확인(스크린리더 · Safari · Firefox · 실제 마우스)이다(§5). 배당 · 드로어 시안(`assets/dividend.html` · `overlays.html`)은 결정 전 모양이다 — 시각 기준은 구현(`src`)과 제안 시안이다. push는 하지 않았다(`origin/redesign` = `ede95f8`).
 
 ## 2. 커밋
 
-### 2.1 2026-12-16 (`git log origin/redesign..HEAD`, 오래된 순)
+### 2.1 2026-12-17 (`git log f9ae95c..HEAD`, 오래된 순)
+
+| 커밋 | 단계 | 한 일 |
+|---|---|---|
+| `845efaa` | ④ hover 후속 | 홈 H-08 · H-10 · 시장 타일 · 성과 전용 상자 · 납입 스크럽(아래 §2.4 표) |
+| `3a0f47d` · `579476b` | docs | 입체감 R + DK5 03 반영 · hover 0ms 문구, 시안 3종에 R + DK5 · 면 채움 · hover D, 시안이 `src` `tokens.css`를 직접 읽음 |
+| `3fb1c3e` · `cea1df7` · `249c607` | docs | ⑥ 시안 11화면 + 규격 08~18 |
+| `1fbde51` · `3972b6f` · `921cdf3` | hover E | 제안(E 혼합) → 구현(용어 `?` 클릭 토글팁 · 시계열 클릭 고정 · 필수 설명 상시 표시) → 정본 반영 |
+| `3b73ea8` · `2212c09` · `1a7269f` | docs | 제안 3건(매매 띠 · 배당 추이 · 배당 지급 내역) |
+| `599cb9f` · `7064868` | docs | 시안 공용 키트 `tools/kit` 통합 · 14장 hover E 재빌드, 결정 35건 · 규격 '정본 변경 요청'을 01 · 02 · 03 · 06에 반영 |
+| `bc66fb8` | ⑥ 입출금 · 매매 | 09 · 10 규격 구현 |
+| `b886fad` · `0309560` | ② 셸 후속 | footer 누락 칩 → 입출금 타임라인 연동, 재산정 칩 단서, 배당 지연 칩 → 배당 카드 링 |
+| `1b78863` | ⑥ 보유 + 종목 드로어 | 08 규격 · 매매 띠(trade-marks C + 표 2) |
+| `e79df38` | ⑥ 배당 · 쏠림 점검 | 11 · 12 규격, 배당 추이 A · 지급 내역 B/C |
+| `d3a95b5` | ⑥ 수기 입력 · 흐름 | 17 · 18 규격, 흐름 그래프 넘침 해소 |
+| `032a005` | ⑥ 계획 4화면 | 13~16 규격, 쏠림 점검 라우트 연결 |
+| (미커밋) | 공용 정리 · ⑦ 문구 | 아래 §2.2 |
+
+### 2.2 미커밋 — 공용 정리(A) · ⑦ 문구(B) (다음 커밋 대상)
+
+A(공용 정리)와 B(문구)를 다른 커밋으로 나눈다. 파일별 목록은 작업 보고에 있다.
+
+| 묶음 | 한 일 |
+|---|---|
+| A 용어 | 화면 파일에 흩어진 용어 문안을 `glossary.js` 한 곳으로: 보유 `hold-terms.js`(파일 삭제) · 매매 `Trades.jsx` 런타임 주입 · 계획 `alloc-parts.jsx` `GLOSS` · `Term`(로컬 토글팁 삭제 → 공용 `InfoTip`). `InfoTip`은 빈 식 · 예 칸을 그리지 않고 `extra`(받은 배당의 묶음 문장)를 받는다 |
+| A 토큰 | `--trade-lane-base` · `--trade-guide`를 `tokens.css` 차트 블록 · `assets/tokens.diff` · 03 §1-6 표에 정식 별칭으로, `holdings.css` `.pd` 로컬 정의 삭제 |
+| A 문구 사본 | `ACCOUNT_GROUPS` `tax` · `liq`를 08 시안 문구로(`note` 삭제), `Holdings.jsx` `LIQ_T` · `TAX_T` 삭제. 배분 묶음 `LIQUIDITY` 이름을 `유동성`으로 통일(02 §5.3 · 13 §3.3, `Allocation.jsx` `FREE_NAME` 삭제) — `현금성`은 계좌 묶음(LIQUIDITY + PURPOSE_SAVINGS) 이름, `유동성`은 O-02 단계 축과 목표 없는 배분 묶음 이름이다 |
+| A 죽은 코드 | `charts.js` `drawTrend2` · `divBars`(홈 H-09 · 배당 D-03 모두 안 씀) · 안내 키 함수, `bars.jsx` `LimitBars` · `DevRows`(쏠림 · 계획 화면은 자체 부품), `parts.jsx` `GoalBars` · `Tabs` · `ScopeTabs` · `PeriodSeg` · `groupColor` · `Side`, `tip.jsx` `useDataTips`, `format.js` · `divFmt.js` 안 쓰는 함수 9개, `trend.css`(import 0). CSS는 참조 0 클래스 규칙만 지웠다(`cl.css` 약 440규칙 — `.cl-dvh` · `.cl-div-grid` · `.cl-upc` · `.cl-divp` · `.cl-mlist*` · `.cl-mx-*` · `.cl-xr*` · `.cl-top` · `.cl-pseg` 등, `vz.css` LimitBars · DevRows, `tip.css` `.vz-dv-*`). `tip.js`는 `tools/kit/tip.js` 사본 대조 때문에 손대지 않았다(`placeIn` export 미사용). `MobileList`는 이미 없었다. `--shadow-card` 사용처는 0(토큰은 운영 호환용으로 남김) |
+| A 날짜 | 공용 `md()`가 `9/28`로 나오던 것을 03 §5-4대로 `09/28`, 연도 날짜 `ymd()` `25.09.28` 추가. `Data.jsx` · `Trades.jsx` · `Ledger.jsx` · `Performance.jsx` · `homeFmt.js` · `divFmt.js` · `alloc-parts.jsx`의 로컬 날짜 함수를 공용으로 |
+| B 용어 문안 | 03 §5-5 · 05 §3.1 · 08 · 10 · 11 · 13 · 15 정본 문안: 총자산 수익률(+ 이자 고지 + CPI 미수집 마지막 줄) · 투자 수익률(성과 ② 전체, 용어 버튼 추가) · 하락 폭(성과 ② 묶음, 용어 버튼 추가) · 운용 수익률 · 내 돈 수익률 · 받은 배당(+ 묶음 문장) · 예상 연배당 · 다음 12개월 예상(두 기준 차이 문장) · 시가배당률 · 매입가 대비. 옛 이름 항목(`투자손익` · `가격 수익률` · `세 가지 수익률` · `배당 기여`) 삭제, 옛 이름(`전체 수익률` · `MDD` · `낙폭` 등)은 찾기 검색 키로만 |
+| B 문구 | `~니다` · `~어요` 남은 곳(로그인 · 샘플 API 오류 · 오류 경계 · 찾기 빈 결과 · 차트 aria) → 명사구 · `~다`, `확인 중...` → `로그인 중`, 수기 입력 저장 옆 해설형 문장 → `저장 전 확인 창`(17 §3 문구도), 개수 단위어(`n개 카테고리` · `n개 노드` · `결과 n개`) 생략, 드로어 x 눈금 `'26.1월` → `26년 1월`, 드로어 낭독 범위가 해를 넘으면 `YY.MM.DD` |
+
+검증(2026-12-17): 빌드 3종 통과. `vite --mode sample` + Chromium 1223 — `page.mjs` 프로브(qa-probe) 13경로 × 1280 · 1440 · 1920 × 라이트 · 다크, textcheck(13경로 + 용어 토글팁 전부 열기 + 키보드로 연 hover 상자 + 종목 드로어 6종 × 기간 + 찾기 7질의 + 표시 설정 · 계정 · 데이터 상태 + 760 더보기 시트의 렌더 DOM) 위반 0, 소스 문자열 textcheck 위반 0, 콘솔 오류 0(React Router future 경고만), `color-audit` HEAD 대비 차이는 두 매매 별칭이 '정의 없음'에서 빠진 것뿐.
+
+### 2.3 2026-12-16 (오래된 순)
 
 | 커밋 | 단계 | 한 일 |
 |---|---|---|
@@ -37,11 +71,9 @@
 | `c307344` | docs | 입체감 결정 기록 · `tokens.diff` |
 | `a266cd3` | ④ hover 2 | 데이터 마크 · 스크럽 · 연동을 `intent()`로, 네이티브 `title` 교체, 터치 고정 |
 | `f9ae95c` | docs | 03 §4 hover D 반영 · 07 갱신 · hover 2단계 기록 |
-| (미커밋, 이 정리) | ④ hover 후속 · docs | 아래 §2.2 |
+| `845efaa` 등 | ④ hover 후속 · docs | 아래 §2.4 |
 
-### 2.2 미커밋 — hover 후속 · 정본 문구 정리 (다음 커밋 대상)
-
-`src`와 `docs`를 다른 커밋으로 나눈다(01 §3.1).
+### 2.4 2026-12-16~17 hover 후속 · E 혼합 (커밋됨: `845efaa` · `3a0f47d` · `3972b6f` · `921cdf3`)
 
 | 파일 | 한 일 |
 |---|---|
@@ -63,7 +95,7 @@
 
 검증(E 혼합, 2026-12-17): 빌드 3종 통과. `vite --mode sample` + Chromium 1223 1440×900 CDP 실제 마우스 · 키보드 — `/` · `/performance` 지나가기 상자 0, H-02 요약줄 머묾 상자 0, 용어 `?` hover 미열림 · 클릭 열림/다시 클릭 · Esc · 바깥 닫힘 · Tab 도달 미열림 · Enter/Space 토글 · Tab 이탈 닫힘, 시계열 6종 클릭 고정 · 이동 무시 · 해제(다시 클릭 · Esc · 바깥 · ←/→), 트리맵 칸 클릭 = 드로어, 배지 카드 링크 0, 흐름 노드 지나가기 흐림 0 · 머묾 515ms 강조, 13경로 콘솔 오류 0, `page.mjs --qa` 1440 라이트 · 다크 7경로 중 6경로 fail=0 · `/data/lineage` 17(HEAD와 같음). 상세 proposals/hover/click-vs-delay §10.
 
-### 2.3 그 전 (`git log main..ede95f8`)
+### 2.5 그 전 (`git log main..ede95f8`)
 
 | 커밋 | 한 일 |
 |---|---|
@@ -82,11 +114,11 @@
 | ① 토큰 | **완료** `820375a` · `53108c0` · 면 채움 `d5cf567` · 입체감 `51f74b9` | 대비 감사 수치가 01 §3.3 · 03 §1-12 기대값과 같다. 입체감 뒤 다크 `--canvas` #060B0D(바탕 위 글자 대비 모두 오름, proposals/depth §11-3). `index.html` `theme-color` 다크 #0A1214는 아직 옛 값(아래 §5) |
 | ② 셸 | **완료** `83d6c83` · `249abde` · `f82965b` · `1163f88` | 760 이하 `더보기` 시트(D1), F-C 누락 칩(D2), '7일 안'(D3). 칩 목록은 `chipsOf` 한 곳. 운영 `recent_gaps[].date` 형식 대조는 ⑧. 계정 팝오버 160(정본 O5 220, 01 §4.2 #31). O4 물가 행 · F-R 폴링 실패는 그리지 않는다. 테마 기본값 라이트 |
 | ③ 라우트 | **완료** `602a27d` | 리다이렉트는 `tab`만 버린다. 찾기 섹션 항목은 `성과 › 원인(#causes)` 하나 → 02 §3.5 해시 표대로 늘린다. `/flows` 카드 안 기간은 URL `p`를 처음만 읽는다 → 입출금 시안에서 헤더 기간으로 해소(09 §9, ⑥ 입출금 구현 때 반영) |
-| ④ 공통 부품 | **완료** A `8466655` · `30145cf`, B `56e31c8` · `c0789e1` · `352109a`, O6 `9102cf9`, hover `b3ff505` · `a266cd3` · 이 정리 · E 혼합(미커밋) | `overlay.jsx` `useOverlay` · `Modal` · `ConfirmModal`, `session.jsx`(O6 모달 안 로그인, D4), `save.jsx`(X-09), `Treemap.jsx`, `bars.jsx`(`EqLine` · `ZeroRows` · `LimitBars` · `DevRows`), `tip.js` · `tip.jsx` · `tip.css`(hover D: `HOVER` 표 · `intent` · `place` · `floatTip` · `Tip` · `useIntent` · `useMarkHost` · `useDataTips` · `hvLink`). **남은 것**: 이탈 가드가 뒤로 가기(popstate)와 찾기 결과 `navigate()`는 막지 못한다(BrowserRouter라 `useBlocker` 불가). 찾기 폭 640 · 15vh 등 O1 규격 · 문구는 ⑦. hover 실제 마우스 · 트랙패드 · Windows 고배율 체감은 미확인(합성 궤적 CDP만) |
-| ⑤ 홈 | **완료** `6e635e0` · hover 후속(미커밋) | 04 §6 대응표 전 행. H-02 · H-04 · H-05 · H-06 · H-07 · H-08 · H-10 hover가 03 §4-5 시간 규칙을 따른다. 올해 픽스처 키 4개는 원 저장소 작업(01 §3.7, §4.2 #25). 연동 중 아직 없는 것: H-07 타일 틀 B 상자(범위 막대 · 내 투자 대비, 투자 수익률 집계 전이라 미구현) · H-09 배당 막대 상자 |
-| ⑥ 나머지 화면 | **성과 완료** `28eb3dd` · hover 후속. **시안 14장 완료**(홈 · 성과 · 오버레이 + 보유 · 입출금 · 매매 · 배당 · 쏠림 점검 · 계획 4 · 수기 입력 · 흐름, 규격 08~18). 2026-12-17 공용 키트 `tools/kit/` 하나로 통합 · hover E 반영 · 14장 재빌드(미커밋) | 성과 연동 중 아직 없는 것: P-02f 플롯 ↔ P-03f 행 링, P-03f 선택 행 → P-02f, 종목 기여 행 → 요인 '가격' 행, 요인 '가격' → 종목 기여 카드, ② 하락 폭 칸 상자(틀 A) · ③ 칸 덤벨(틀 B). **나머지 11화면 구현 진행 중**(2026-12-17~). 결정은 끝났다: 각 규격 §8 '결정됨'(08~18), 제안 3건 채택(trade-marks · dividend-trend · dividend-history). 정본 변경 요청(08 · 09 · 10 · 13 · 14 · 15 · 16 §9, 11 · 12 · 17 · 18 §8)은 02 · 03 · 06 · 01에 반영 완료. 구현 기준: 화면 규격 08~18 + 정본. **배당 D-03 · D-06과 O2a 매매 띠는 기존 시안과 다르다** — 시각 기준은 제안 시안(`proposals/dividend-trend` `?opt=a` · `dividend-history` `?opt=b` · `trade-marks` `?c=C&t=2`)이고, `assets/dividend.html` · `overlays.html` 갱신은 구현 뒤. 남은 미결: 목표 대비 카테고리 9개 이상(01 §4.2 #33), 배당 API(01 §4.1 A14). 시안 빌드 · QA는 tools/README |
-| ⑦ 문구 | 남음 | 03 §5, glossary, 기호 교체(01 §3.9). O1 찾기 규격 · 문구 |
-| ⑧ 운영 이관 | 남음 | 01 §3.10 체크표 전 행 |
+| ④ 공통 부품 | **완료** A `8466655` · `30145cf`, B `56e31c8` · `c0789e1` · `352109a`, O6 `9102cf9`, hover `b3ff505` · `a266cd3` · `845efaa` · E 혼합 `3972b6f` | `overlay.jsx` `useOverlay` · `Modal` · `ConfirmModal`, `session.jsx`(O6 모달 안 로그인, D4), `save.jsx`(X-09), `Treemap.jsx`, `bars.jsx`(`EqLine` · `ZeroRows`, `LimitBars` · `DevRows`는 화면이 자체 부품을 써서 ⑦ 정리 때 삭제), `tip.js` · `tip.jsx` · `tip.css`(hover D: `HOVER` 표 · `intent` · `place` · `floatTip` · `Tip` · `useIntent` · `useMarkHost` · `hvLink`). **남은 것**: 이탈 가드가 뒤로 가기(popstate)와 찾기 결과 `navigate()`는 막지 못한다(BrowserRouter라 `useBlocker` 불가). 찾기 폭 640 · 15vh 등 O1 배치 규격은 미대조(문구는 ⑦에서 정리). hover 실제 마우스 · 트랙패드 · Windows 고배율 체감은 미확인(합성 궤적 CDP만) |
+| ⑤ 홈 | **완료** `6e635e0` · hover 후속 `845efaa` | 04 §6 대응표 전 행. H-02 · H-04 · H-05 · H-06 · H-07 · H-08 · H-10 hover가 03 §4-5 시간 규칙을 따른다. 올해 픽스처 키 4개는 원 저장소 작업(01 §3.7, §4.2 #25). 연동 중 아직 없는 것: H-07 타일 틀 B 상자(범위 막대 · 내 투자 대비, 투자 수익률 집계 전이라 미구현) · H-09 배당 막대 상자 |
+| ⑥ 나머지 화면 | **완료** 성과 `28eb3dd`, 입출금 · 매매 `bc66fb8`, 보유 + 종목 드로어 `1b78863`, 배당 · 쏠림 점검 `e79df38`, 수기 입력 · 흐름 `d3a95b5`, 계획 4화면 `032a005`(셸 후속 `b886fad` · `0309560`). 시안 14장 · 규격 08~18(`3fb1c3e` · `cea1df7` · `249c607` · `599cb9f` · `7064868`) | 구현 기준은 화면 규격 08~18 + 정본. **배당 D-03 · D-06과 O2a 매매 띠는 `assets/dividend.html` · `overlays.html`(결정 전 시안)과 다르다** — 시각 기준은 구현과 제안 시안(`proposals/dividend-trend` `?opt=a` · `dividend-history` `?opt=b` · `trade-marks` `?c=C&t=2`)이고 두 시안 갱신은 따로 남았다. 성과 연동 중 아직 없는 것: P-02f 플롯 ↔ P-03f 행 링, P-03f 선택 행 → P-02f, 종목 기여 행 → 요인 '가격' 행, 요인 '가격' → 종목 기여 카드, ② 하락 폭 칸 상자(틀 A) · ③ 칸 덤벨(틀 B). 남은 미결: 목표 대비 카테고리 9개 이상(01 §4.2 #33), 배당 API(01 §4.1 A14). 화면마다 유채색 회색 AA 재측정(§5) |
+| ⑦ 문구 | **완료**(미커밋, §2.2) | 03 §5-6 체크리스트: textcheck 렌더 DOM(13경로 + 토글팁 · 키보드 hover 상자 · 드로어 · 찾기 · 팝오버 · 더보기 시트) · 소스 위반 0. `grep "▲\|▼" src`는 손익 표기와 표시 설정 상승색 견본(`▲ 빨강`, 01 §3.9 유지)만. ✖는 모두 U+FE0E. 마우스 hover로만 열리는 상자(배지 카드 · footer 칩 등)는 소스 문자열 검사로만 봤다 |
+| ⑧ 운영 이관 | 남음 | 01 §3.10 체크표 전 행(#13 기호 · #26 glossary는 샘플에서 확인 끝, 운영 레포에서 다시 확인). 운영 API 요청 A1~A14(01 §4.1, 배당 A14 포함) |
 
 ## 4. 결정 기록 (위치만)
 
@@ -122,13 +154,13 @@
 | hover 실제 입력 체감 | 측정은 모두 합성 궤적(CDP). 실제 마우스 · 트랙패드 · 손떨림 · Windows 고배율 미확인 | proposals/hover §9 #3, 04 §7 #8 |
 | 스크럽 거르기 강도 | D는 느린 배회 · 150ms 멈칫에 스크럽 1회가 켜진다(상자 없음). 더 엄하게 할지 | proposals/hover §9 #2 (사용자) |
 | 시안에 hover D · E · 면 채움 · 입체감 반영 | **반영**(2026-12-17). 셸이 `src/styles/tokens.css`를 그대로 넣어 면 채움 · 입체감(다크 #060B0D · `--card-shadow`) 값이 같고, hover 시간 · 위치는 `src/cl/tip.js` 사본(`tools/kit/tip.js`, 다르면 빌드 실패) 하나다. 14장 모두 E: 용어 `?` 클릭 토글팁, 시계열 클릭 고정 `고정` 칩, 배지 카드 · 툴팁 링크 없음, H-02 요약줄 카드 없음, 흐름 경로 mark 200 + 250, 태그 설명 상시. 결과 HTML 손수정 없음 | tools/README, proposals/hover/click-vs-delay §10 |
-| 입체감 남은 곳 | `--shadow-card` 사용처(`lineage.css` 카드 4종 · `standalone.css` 카드 · `cl.css` `.cl-pseg` 선택 칸), `index.html` `theme-color` 다크 #0A1214 → #060B0D 여부 | proposals/depth §11-5 |
+| 입체감 남은 곳 | `--shadow-card` 사용처 0(2026-12-17 ⑦ 정리 때 `.cl-pseg` 등 죽은 규칙과 함께 사라짐, 토큰은 운영 호환용으로 남김). `index.html` `theme-color` 다크 #0A1214 → #060B0D 여부 | proposals/depth §11-5 |
 | 실제 Tab 순서 · 스크린리더 | 홈 · 성과 · 오버레이 낭독은 합성 이벤트로만 확인. NVDA · VoiceOver 미실행 | 01 §4.2 #24 · #32 |
 | 이탈 가드 범위 | 뒤로 가기 · 찾기 결과 `navigate()`는 막지 못한다 | 01 §3.6 저장 슬롯 · 이탈 확인 |
-| Safari · Firefox | ✖ · `color-mix(in oklab)` · `stop-opacity:var()` 렌더, 면 채움 · 다크 #060B0D 실제 모니터 지각 | 01 §4.2 #17, line-fill §9, depth §10-9 |
+| Safari · Firefox · 실기 스크린리더 | 미확인. ✖ · `color-mix(in oklab)` · `stop-opacity:var()` 렌더, 면 채움 · 다크 #060B0D 실제 모니터 지각 | 01 §4.2 #17, line-fill §9, depth §10-9 |
 | 유채색 3% 재측정 | 면 채움 · 입체감 적용 뒤 홈 · 성과 재측정 안 함(`tools/chroma-area.mjs`). 측정법이 회색 글자 AA(`--disable-lcd-text`)로 바뀌었다(03 §1-8) — 화면 구현마다 다시 잰다. 배당 D-03 다크 여유 0.04%p | 01 §4.2 #18, line-fill §9 |
 | 시안 O3 문구 · `--hair-strong` 캡처 | 시안 원본이 정본 문구와 다르고, 캡처는 옛 토큰 값이다 | 04 §7 #13 · #14 |
-| 흐름 그래프 QA | `page.mjs --qa` `/data/lineage` fail=17(HEAD와 같음): 5단계 열 · `탭 경로`가 카드 밖으로 넘친다 | 이번 작업 전부터 |
+| 흐름 그래프 QA | **종결**: `d3a95b5`에서 넘침 해소. 2026-12-17 qa-probe 13경로 × 1280 · 1440 · 1920 × 라이트 · 다크 78회 모두 fail=0 | — |
 | `title` 남은 곳 | 잘린 이름(K42) · 14일 칸(K46) · 유동성 설명(K47)은 아직 네이티브 `title`. 흐름 노드 이름은 말줄임될 때 `aria-label` · L-05에만 전체 이름 | proposals/hover/click-vs-delay §1.4 · §10 |
 
 종결: 760 이하 표시 설정 · 계정(D1), 적재 누락 칩 · '7일 안'(D2 · D3), 저장 중 401(D4), hover 방식(D안 → E 혼합), 면 채움, 입체감, 화면 시안 08~18 결정 · 제안 3건(2026-12-17), 높이 미정 카드.
@@ -178,4 +210,4 @@ node docs/redesign/tools/textcheck.mjs <dom 파일>  # 화면 문자열 글자 �
 - 줄바꿈: 저장소 안은 전부 LF다(`.gitattributes` `* text=auto`). 윈도는 `core.autocrlf=true`라 작업 폴더만 CRLF다.
 - ✖ · `color-mix(in oklab)` · `stop-opacity:var()` 렌더와 Safari 확인(01 §4.2 #17)은 mac에서 하기 좋다.
 
-**첫 할 일 후보**: ⑥ 11화면 구현 이어서(규격 08~18 §7 구현 대응표 + 정본) → 구현 뒤 배당 · 드로어 시안 갱신(`tools/dividend/` · `tools/overlays/`, 결정된 D-03 · D-06 · 매매 띠) → 화면마다 유채색 회색 AA 재측정 → ⑦ 문구.
+**첫 할 일 후보**: §2.2 미커밋 정리를 A(공용 정리) · B(⑦ 문구) 두 커밋으로 → ⑧ 운영 이관 체크(01 §3.10, 운영 레포에 ①~⑦ 순서대로) · 운영 API 요청(01 §4.1 A1~A14) → 배당 · 드로어 시안 갱신(`tools/dividend/` · `tools/overlays/`, 결정된 D-03 · D-06 · 매매 띠) → 화면마다 유채색 회색 AA 재측정 → 실기 확인(NVDA · VoiceOver · Safari · Firefox · 실제 마우스).
