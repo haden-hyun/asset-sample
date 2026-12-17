@@ -503,11 +503,12 @@ const PTIP = (() => {
   document.body.append(box, sr);
   let cur = null;
   const put = () => { if (!cur) return; const p = HVK.place({ width: box.offsetWidth, height: box.offsetHeight }, cur.getBoundingClientRect(), "below"); box.style.left = p.left + "px"; box.style.top = p.top + "px"; };
-  const close = () => { if (!cur) return; cur.setAttribute("aria-expanded", "false"); cur.removeAttribute("aria-controls"); cur = null; box.hidden = true; sr.textContent = ""; };
-  const open = (b, html) => {
+  let hooks = null; // H-07 타일: { on, off } — 연 동안 비교선 선 강조 · 타일 테두리(2026-12-17 6-2)
+  const close = () => { if (!cur) return; cur.setAttribute("aria-expanded", "false"); cur.removeAttribute("aria-controls"); cur = null; box.hidden = true; box.classList.remove("w"); sr.textContent = ""; const h = hooks; hooks = null; h?.off?.(); };
+  const open = (b, html, o = {}) => {
     close(); tipHide();
     for (const [p, t] of [["#o3", "#setBtn"], ["#o4", "#fl"]]) { const e = $(p); if (e && !e.hidden) { e.hidden = true; $(t)?.setAttribute("aria-expanded", "false"); } }
-    cur = b; box.innerHTML = html; box.hidden = false;
+    cur = b; hooks = o; box.innerHTML = html; box.hidden = false; box.classList.toggle("w", !!o.wide); o.on?.();
     b.setAttribute("aria-expanded", "true"); b.setAttribute("aria-controls", "ptip");
     sr.textContent = box.textContent; put();
   };
@@ -515,17 +516,17 @@ const PTIP = (() => {
   document.addEventListener("keydown", (e) => { if (cur && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } }, true); // P > D: 아래 드로어 · 차트 고정은 다음 Esc
   addEventListener("scroll", put, { capture: true, passive: true }); addEventListener("resize", put); addEventListener("cl:overlay", close);
   return {
-    /** b = 용어 버튼(.it), html() = 토글팁 내용(03 §5-3 형식, ≤ 6행) */
-    bind(b, html) {
+    /** b = 용어 버튼(.it) · H-07 타일, html() = 토글팁 내용(03 §5-3 형식, ≤ 6행), o = { wide(틀 B 300), on(), off() } */
+    bind(b, html, o) {
       if (b.dataset.ptip) return; b.dataset.ptip = "1";
       b.setAttribute("aria-expanded", "false");
-      b.addEventListener("click", (e) => { e.stopPropagation(); if (cur === b) close(); else open(b, html()); });
+      b.addEventListener("click", (e) => { e.stopPropagation(); if (cur === b) close(); else open(b, html(), o); });
       b.addEventListener("blur", (e) => { if (cur === b && !(e.relatedTarget && box.contains(e.relatedTarget))) close(); });
     },
     close, get cur() { return cur; },
   };
 })();
-const toggleTip = (b, html) => PTIP.bind(b, html);
+const toggleTip = (b, html, o) => PTIP.bind(b, html, o);
 /** 꺾은선 면(03 §3-6): 앱 charts.js areaGrad 와 같은 규칙 — 극값 y(진한 끝, 불투명도 토큰) → 기준 y(0%). 1px 미만이면 null(면 없음) */
 function areaGrad(yFar, yBase, color, op) {
   if (!Number.isFinite(yFar) || !Number.isFinite(yBase) || Math.abs(yFar - yBase) < 1) return null;

@@ -224,6 +224,7 @@
   --spark-grid-label:var(--muted);         /* 격자선 값 라벨 9px, 5.77/6.60 */
   --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
   --trade-buy:var(--accent); --trade-sell:var(--faint);
+  --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */
   --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
   --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
   --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */
@@ -1074,11 +1075,12 @@ const PTIP = (() => {
   document.body.append(box, sr);
   let cur = null;
   const put = () => { if (!cur) return; const p = HVK.place({ width: box.offsetWidth, height: box.offsetHeight }, cur.getBoundingClientRect(), "below"); box.style.left = p.left + "px"; box.style.top = p.top + "px"; };
-  const close = () => { if (!cur) return; cur.setAttribute("aria-expanded", "false"); cur.removeAttribute("aria-controls"); cur = null; box.hidden = true; sr.textContent = ""; };
-  const open = (b, html) => {
+  let hooks = null; // H-07 타일: { on, off } — 연 동안 비교선 선 강조 · 타일 테두리(2026-12-17 6-2)
+  const close = () => { if (!cur) return; cur.setAttribute("aria-expanded", "false"); cur.removeAttribute("aria-controls"); cur = null; box.hidden = true; box.classList.remove("w"); sr.textContent = ""; const h = hooks; hooks = null; h?.off?.(); };
+  const open = (b, html, o = {}) => {
     close(); tipHide();
     for (const [p, t] of [["#o3", "#setBtn"], ["#o4", "#fl"]]) { const e = $(p); if (e && !e.hidden) { e.hidden = true; $(t)?.setAttribute("aria-expanded", "false"); } }
-    cur = b; box.innerHTML = html; box.hidden = false;
+    cur = b; hooks = o; box.innerHTML = html; box.hidden = false; box.classList.toggle("w", !!o.wide); o.on?.();
     b.setAttribute("aria-expanded", "true"); b.setAttribute("aria-controls", "ptip");
     sr.textContent = box.textContent; put();
   };
@@ -1086,17 +1088,17 @@ const PTIP = (() => {
   document.addEventListener("keydown", (e) => { if (cur && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } }, true); // P > D: 아래 드로어 · 차트 고정은 다음 Esc
   addEventListener("scroll", put, { capture: true, passive: true }); addEventListener("resize", put); addEventListener("cl:overlay", close);
   return {
-    /** b = 용어 버튼(.it), html() = 토글팁 내용(03 §5-3 형식, ≤ 6행) */
-    bind(b, html) {
+    /** b = 용어 버튼(.it) · H-07 타일, html() = 토글팁 내용(03 §5-3 형식, ≤ 6행), o = { wide(틀 B 300), on(), off() } */
+    bind(b, html, o) {
       if (b.dataset.ptip) return; b.dataset.ptip = "1";
       b.setAttribute("aria-expanded", "false");
-      b.addEventListener("click", (e) => { e.stopPropagation(); if (cur === b) close(); else open(b, html()); });
+      b.addEventListener("click", (e) => { e.stopPropagation(); if (cur === b) close(); else open(b, html(), o); });
       b.addEventListener("blur", (e) => { if (cur === b && !(e.relatedTarget && box.contains(e.relatedTarget))) close(); });
     },
     close, get cur() { return cur; },
   };
 })();
-const toggleTip = (b, html) => PTIP.bind(b, html);
+const toggleTip = (b, html, o) => PTIP.bind(b, html, o);
 /** 꺾은선 면(03 §3-6): 앱 charts.js areaGrad 와 같은 규칙 — 극값 y(진한 끝, 불투명도 토큰) → 기준 y(0%). 1px 미만이면 null(면 없음) */
 function areaGrad(yFar, yBase, color, op) {
   if (!Number.isFinite(yFar) || !Number.isFinite(yBase) || Math.abs(yFar - yBase) < 1) return null;
@@ -1663,7 +1665,7 @@ function runQA() {
 <!-- 홈 v2 hover — 11-hover.md 제안안을 본체에 통합(토글 없음). build-home.mjs 가 home.tpl.html 의 __HOVER__ 자리표시에 넣는다.
      기반: hover.inject.html(프로토타입). 원칙 5개: 4단 위계 · 미니 시각 · 시계열 스크럽 · 연동 하이라이트 · 시간 규칙(03 §4-5 D안)·Esc·키보드.
      시간 판정은 셸의 HV 하나(= src/cl/tip.js intent, tools/kit/tip.js 사본): 데이터 마크 0.2px/ms · 200ms(warm 300), 스크럽 80ms(상자 없음) + 클릭 고정, UI 300/150, 연동 · 흐림 250ms 뒤.
-     hover E(03 §4 · 06 P-tip): 용어 ? = 클릭 토글팁(셸 toggleTip), 시계열 = hover 스크럽 + 클릭 고정('고정' 칩), hover 미리보기 안에 링크 · 버튼 없음, H-02 요약줄 카드 없음 -->
+     hover E(03 §4 · 06 P-tip): 용어 ? · H-07 타일 = 클릭 토글팁(셸 toggleTip), 시계열 = hover 스크럽 + 클릭 고정('고정' 칩), hover 미리보기 안에 링크 · 버튼 없음, H-02 요약줄 카드 없음 -->
 <style>
 /* 툴팁 v2: 같은 --tooltip-* 한 벌. 머리(무엇·맥락 칩) → 핵심 값 → 맥락 비교(미니 시각) → 주석 */
 .tip.v2{min-width:208px;max-width:300px;padding:10px 12px 11px}
@@ -1715,6 +1717,9 @@ function runQA() {
 .v2 .t-act{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid var(--tooltip-line);font-size:12px}
 /* 용어 토글팁(06 P-tip): 폭 290, 높이 = 내용(≤ 6행), 누를 수 있다(바깥 누름으로 닫힘). 셸 toggleTip 이 연다 */
 .tip.ptip{width:290px;max-width:290px;pointer-events:auto;z-index:52}
+.tip.ptip.w{width:300px;max-width:300px} /* H-07 타일 토글팁 = 틀 B 300 */
+.ptip.w .t-h{white-space:nowrap}
+.ptip.w .t-n{margin-top:6px;padding-top:6px;border-top:1px solid var(--tooltip-line)}
 .ptip .t-h{white-space:normal}
 .ptip .t-n{border:0;margin:0;padding:0}
 .it[aria-expanded="true"]{color:var(--accent)}
@@ -1828,7 +1833,8 @@ function patchTreemap() {
       + note(`넓이는 손익 금액, 색은 등락률이다.${c.s ? ` ${md(c.s)} 편입.` : ""} 클릭 · <kbd>Enter</kbd> 종목 상세`);
   };
   const hl = (i) => els.forEach((x, k) => x.classList.toggle("hl", k === i));
-  const dim = (i) => { els.forEach((x, k) => x.classList.toggle("hv-dim", k !== i)); unlink(); linkZbRow(0, "이 종목 몫이 들어간 요인"); };
+  // 형제 흐림만(카드 안). H-04 링 · 이유 칩 `이 종목 몫이 들어간 요인`은 뺐다(2026-12-17 6-1, 03 결정 기록)
+  const dim = (i) => { els.forEach((x, k) => x.classList.toggle("hv-dim", k !== i)); unlink(); };
   const undim = () => { els.forEach((x) => x.classList.remove("hv-dim")); $("#zb svg")?.querySelectorAll("rect[data-i]").forEach((e) => e.setAttribute("fill", "transparent")); unlink(); };
   const on = (i) => { hl(i); dim(i); }; // 키보드: 지연 없이 둘 다
   const clear = () => { els.forEach((x) => x.classList.remove("hv-dim", "hl")); $("#zb svg")?.querySelectorAll("rect[data-i]").forEach((e) => e.setAttribute("fill", "transparent")); unlink(); tipHide(); };
@@ -1931,7 +1937,7 @@ function patchTrend() {
   clear();
 }
 
-/* ── H-07 값 타일: B 비교형(범위 막대 + 내 투자와 차이) + 비교선 연동. 타일 아래 고정 ── */
+/* ── H-07 값 타일: B 비교형(범위 막대 + 내 투자와 차이) + 비교선 선 강조. 클릭 토글팁, 타일 아래 고정 ── */
 const mineEnd = DATA.mine.at(-1)[1];
 function patchMarket() {
   const host = $("#tiles");
@@ -1950,14 +1956,12 @@ function patchMarket() {
         : row("내 투자", meter(Math.abs(mineEnd) / Math.max(Math.abs(mineEnd), Math.abs(chg)), "var(--line-mine)"), pct(mineEnd), "me")
           + row(m.name.replace(" 종합", ""), meter(Math.abs(chg) / Math.max(Math.abs(mineEnd), Math.abs(chg)), `var(--bar-${chg >= 0 ? "rise" : "fall"})`), pct(chg))
           + row("차이", "", pp(mineEnd - chg)) + note(`내 투자가 ${Math.abs(mineEnd - chg).toFixed(2)}%p ${mineEnd >= chg ? "앞선다" : "뒤처진다"}.`));
-    const lk = () => { hiKey = isFx ? null : m.key; drawCmp(); }; // 비교선의 그 지수 선 강조 = 연동
-    const on = () => { host.querySelectorAll(".tile").forEach((t) => t.classList.toggle("on", t === b)); lk(); };
-    const off = () => { const had = hiKey != null; hiKey = null; b.classList.remove("on"); if (had) drawCmp(); tipHide(); };
-    b.onmouseenter = b.onmousemove = b.onmouseleave = null; b.onblur = off;
-    // 데이터 마크(틀 B): 머무름 200ms 뒤 타일 아래 상자 · 타일 무리 이웃 즉시 · 선 강조는 250ms 뒤
-    HV.reg(b, "mark", { group: host, open: () => { host.querySelectorAll(".tile").forEach((t) => t.classList.toggle("on", t === b)); tipBelow(html(), b.getBoundingClientRect(), true); },
-      close: off, link: lk, unlink: () => { if (hiKey != null) { hiKey = null; drawCmp(); } } });
-    b.onfocus = () => { on(); tipBelow(html(), b.getBoundingClientRect(), true); refocus = () => tipBelow(html(), b.getBoundingClientRect(), true); };
+    // 클릭 토글팁(2026-12-17 6-2, 06 P-tip): hover 는 테두리(진입 피드백, CSS)만. 클릭 · Enter · Space = 틀 B 상자 + 비교선의 그 지수 선 강조.
+    // 다시 클릭 · Esc · 바깥 누름 · Tab/화살표로 떠남 = 닫기. 비교선은 다시 그리므로(drawCmp) 선 강조 = hiKey
+    const on = () => { hiKey = isFx ? null : m.key; host.querySelectorAll(".tile").forEach((t) => t.classList.toggle("on", t === b)); drawCmp(); };
+    const off = () => { const had = hiKey != null; hiKey = null; b.classList.remove("on"); if (had) drawCmp(); };
+    b.onmouseenter = b.onmousemove = b.onmouseleave = b.onfocus = b.onblur = null;
+    toggleTip(b, html, { wide: true, on, off });
   });
 }
 
@@ -2177,7 +2181,7 @@ function demo() {
     tm: () => at($("#tm").querySelectorAll(".tm-c")[k], 0.4, 0.4),
     trend: () => at($("#trend svg"), fx, 0.5),
     zb: () => at($("#zb svg"), 0.45, (k * 16 + 9) / 66),
-    tile: () => enter($("#tiles").querySelectorAll(".tile")[k]),
+    tile: () => $("#tiles").querySelectorAll(".tile")[k].click(), // 타일 = 클릭 토글팁(6-2)
     cmp: () => at($("#cmp svg"), fx, 0.5),
     ret: () => enter($("#rets")), dd: () => enter($("#totD")), cum: () => enter($("#cum")), eq: () => enter($("#eq")),
     trd: () => at($("#trR").querySelectorAll("li")[k]), gl: () => at($("#gl").querySelectorAll(".gl")[k]), dv: () => enter($("#dvB")),
