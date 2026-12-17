@@ -309,7 +309,7 @@ function Legend({ cutv, data, avg, unit }) {
   );
 }
 
-/** 매매 최근 5(표 2: 칩 + 부호 수량 + 금액). 행 = 클릭 동작 없는 데이터 마크 — 머묾 200ms 뒤 차트 띠 강조(onLink) */
+/** 매매 최근 5(표 2: 구분 칩 맨 왼쪽 + 날짜 + 부호 수량 + 금액). 행 = 클릭 동작 없는 데이터 마크 — 머묾 200ms 뒤 차트 띠 강조(onLink) */
 function Trades({ cutv, a, period, selD, onLink }) {
   const evs = [...cutv.evs].sort((p, q) => (p.d < q.d ? 1 : p.d > q.d ? -1 : 0));
   const rows = evs.slice(0, 5);
@@ -325,13 +325,13 @@ function Trades({ cutv, a, period, selD, onLink }) {
         <>
           <table className="pd-tbl" ref={mk.ref}>
             <caption className="sr-only">최근 매매 {rows.length}건, 매수 {nB}건, 매도 {nS}건</caption>
-            <colgroup><col style={{ width: 76 }} /><col style={{ width: 56 }} /><col /><col style={{ width: 104 }} /><col style={{ width: 76 }} /></colgroup>
-            <thead><tr><th scope="col">날짜</th><th scope="col">구분</th><th scope="col" className="r">수량</th><th scope="col" className="r">가격</th><th scope="col" className="r">금액</th></tr></thead>
+            <colgroup><col style={{ width: 48 }} /><col style={{ width: 76 }} /><col /><col style={{ width: 104 }} /><col style={{ width: 76 }} /></colgroup>
+            <thead><tr><th scope="col">구분</th><th scope="col">날짜</th><th scope="col" className="r">수량</th><th scope="col" className="r">가격</th><th scope="col" className="r">금액</th></tr></thead>
             <tbody>
               {rows.map((e, i) => (
                 <tr key={`${e.d}-${i}`} data-tr={i} className={on === e.d ? "on" : undefined}>
-                  <td className="n">{ymdDot(e.d)}</td>
                   <td><span className={`pd-side ${e.side === "sell" ? "s" : "b"}`}>{sideW(e.side)}</span></td>
+                  <td className="n">{ymdDot(e.d)}</td>
                   <td className="r n">{e.side === "sell" ? MINUS : "+"}{qtyf(Math.abs(e.qty), a)}</td>
                   <td className="r n">{e.px ? pxf(e.px, a) : "—"}{e.px_kind === "close" ? " *" : ""}</td>
                   <td className="r n">{e.px ? amtf(Math.abs(e.qty) * e.px * (a.mul || 1), a) : "—"}</td>

@@ -86,6 +86,7 @@
     --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
     --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
     --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+    --trade-sell-chip-bg:var(--ink); --trade-sell-chip-line:transparent; --trade-sell-chip-fg:var(--surface);   /* 매도 잉크 칩 다크: ink 면(13.39) + surface 글자 */
   }
 }
 :root[data-theme="dark"]{
@@ -126,6 +127,7 @@
   --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
   --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
   --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+  --trade-sell-chip-bg:var(--ink); --trade-sell-chip-line:transparent; --trade-sell-chip-fg:var(--surface);   /* 매도 잉크 칩 다크: ink 면(13.39) + surface 글자 */
 }
 
 /* 호환 이름 — base·controls·standalone 과 일부 화면 CSS 가 쓴다. 값은 위 토큰에서 */
@@ -209,6 +211,7 @@
   --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
   --trade-buy:var(--accent); --trade-sell:var(--faint);
   --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */
+  --trade-sell-chip-bg:transparent; --trade-sell-chip-line:var(--ink); --trade-sell-chip-fg:var(--ink);   /* 매도 칩 = 매수 칩과 명도가 반대인 잉크 칩. 라이트 빈 칩 + 1.5px 링(16.26), 다크는 다크 블록(ink 면 + surface 글자). 03 §1-6 · proposals/trade-marks/side-column */
   --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
   --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
   --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */

@@ -230,11 +230,11 @@
 .cl-app .pd-kv dt{font-size:12px;line-height:18px;color:var(--muted)}
 .cl-app .pd-kv dd{margin:0;font:500 14px/20px var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cl-app .pd-chip{display:inline-flex;align-items:center;height:16px;padding:0 5px;margin-left:4px;border-radius:4px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 10.5px/16px var(--f-ui);vertical-align:1px}
-/* 매매 표(표 2: 날짜 76 · 구분 56 · 수량 1fr · 가격 104 · 금액 76) */
+/* 매매 표(표 2: 구분 48 · 날짜 76 · 수량 1fr · 가격 104 · 금액 76 — 구분 맨 왼쪽, side-column M. 첫 칸 왼쪽 4 = 선택 행 2px 막대가 칩에 가리지 않게) */
 .cl-app .pd-tbl{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
 .cl-app .pd-tbl th{height:26px;padding:0 6px;text-align:left;font-size:12px;font-weight:500;color:var(--muted);border-bottom:1px solid var(--hair-strong)}
 .cl-app .pd-tbl td{height:30px;padding:0 6px;border-bottom:1px solid var(--hair);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cl-app .pd-tbl th:first-child,.cl-app .pd-tbl td:first-child{padding-left:0}
+.cl-app .pd-tbl th:first-child,.cl-app .pd-tbl td:first-child{padding-left:4px}
 .cl-app .pd-tbl th:last-child,.cl-app .pd-tbl td:last-child{padding-right:0}
 .cl-app .pd-tbl .r{text-align:right}
 .cl-app .pd-tbl .n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
@@ -246,7 +246,8 @@
 .cl-app .pd-side.b{background:var(--trade-buy);color:var(--on-accent)}
 :root[data-theme="dark"] .cl-app .pd-side.b{background:var(--accent-fill)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cl-app .pd-side.b{background:var(--accent-fill)}}
-.cl-app .pd-side.s{box-shadow:inset 0 0 0 1px var(--trade-sell);color:var(--body)}
+/* 매도 = 매수 칩과 명도가 반대인 잉크 칩(라이트 빈 칩 + 1.5px ink 링 · 다크 ink 면 + surface 글자) — 토큰 --trade-sell-chip-* */
+.cl-app .pd-side.s{background:var(--trade-sell-chip-bg);box-shadow:inset 0 0 0 1.5px var(--trade-sell-chip-line);color:var(--trade-sell-chip-fg)}
 .cl-app .pd-note{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
 .cl-app .pd-body > .pd-note{margin:0}
 .cl-app .pd-empty{margin:0;font-size:13px;color:var(--body)}
@@ -258,6 +259,6 @@
   .cl-app .pd-bar-sell{fill:Canvas;stroke:CanvasText;stroke-width:1.25}
   .cl-app .pd-lane-base,.cl-app .pd-guide,.cl-app .pd-ref,.cl-app .pd-cross{stroke:CanvasText}
   .cl-app .pd-side.b{border:2px solid CanvasText}
-  .cl-app .pd-side.s{border:1px dashed CanvasText}
+  .cl-app .pd-side.s{border:1px dashed CanvasText;box-shadow:none}
   .cl-app .pd-tbl tbody tr.on td{outline:2px solid Highlight}
 }
