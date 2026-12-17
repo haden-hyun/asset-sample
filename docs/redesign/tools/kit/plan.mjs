@@ -1,4 +1,4 @@
-// 계획 4화면 시안 데이터 · 자기 검사 · 조립 — 목표 대비 · 목표 설정 · 납입 · 리밸런싱(13 · 14 · 15 · 16). build-allocation*.mjs 가 부른다.
+// 계획 4화면 시안 데이터 · 자기 검사 · 조립 — 목표 보기 · 목표 편집 · 납입 · 리밸런싱(13 · 13 §E · 15 · 16). build-allocation*.mjs 가 부른다.
 // 조립은 kit.mjs build(layer "plan"): 셸 = 홈 원본 표식 구간, 토큰 = src/styles/tokens.css, hover = kit/tip.js(src/cl/tip.js 사본), 공용 = kit/core.* + kit/plan.*
 import { get, fxKeys, build } from "./kit.mjs";
 const ix = Object.fromEntries(fxKeys().map((k) => [k, 1]));
@@ -78,6 +78,6 @@ export function buildPlan(o) {
   const D = loadData();
   check(D);
   const r = build({ tpl: o.tpl, out: o.out, layer: "plan", data: D, crumb: "계획", title: o.title, nav: o.nav,
-    hr: o.scopePills ? '<div class="pills" role="group" aria-label="묶음" id="scopeP"></div>' : "" });
+    hr: o.scopePills ? '<div class="pills" role="group" aria-label="묶음" id="scopeP"></div>' : "" }); // 목표 보기 · 편집은 빈 슬롯 = 전환 버튼(goalHead)
   console.log(`${o.out} ok`, { scopes: ORDER.length, outScopes: D.outScopes, plans: Object.values(D.plans).reduce((a, p) => a + Object.keys(p).length, 0), hist: Object.values(D.hist).reduce((a, h) => a + h.length, 0), kb: r.kb });
 }

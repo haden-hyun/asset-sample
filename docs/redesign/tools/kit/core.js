@@ -154,11 +154,11 @@ function shellLoading() {
 /** 카드 높이 기록(상태 변형 간 높이 같음 확인용, G9) */
 const CARD_H = {};
 
-/* ── A/B 비교 토글(시안 전용 · 운영 아님): 오른쪽 아래 패널 하나에 URL 키마다 한 줄. 바꾸면 그 키로 다시 연다(첫 값은 키를 지운다). ?qa · ?shot 에서는 숨긴다 ── */
+/* ── A/B 비교 토글(시안 전용 · 운영 아님, 결정 끝 — 기본값이 채택안이고 다른 값은 비교 기록용): 오른쪽 아래 패널 하나에 URL 키마다 한 줄. 바꾸면 그 키로 다시 연다(첫 값은 키를 지운다). ?qa · ?shot 에서는 숨긴다 ── */
 function abToggle(label, key, items, cur = Q.get(key) || items[0][0]) {
   if (Q.has("qa") || Q.has("shot")) return cur;
   let box = $(".abx");
-  if (!box) { box = document.createElement("div"); box.className = "abx"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "시안 비교"); box.innerHTML = "<b>시안 비교 · 결정 대기</b>"; document.body.appendChild(box); }
+  if (!box) { box = document.createElement("div"); box.className = "abx"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "시안 비교"); box.innerHTML = "<b>시안 비교 · 결정됨 · 기본값이 채택안</b>"; document.body.appendChild(box); } // 2026-12-17 결정: 각 규격 §8 '결정됨' = 시안 기본값
   const row = document.createElement("div"); row.className = "row";
   row.innerHTML = `<span>${label}</span><div class="pills sm" role="group" aria-label="${label}"></div>`;
   box.appendChild(row);

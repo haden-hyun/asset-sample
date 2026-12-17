@@ -102,6 +102,7 @@
     --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
     --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
     --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+    --trade-sell-chip-bg:var(--ink); --trade-sell-chip-line:transparent; --trade-sell-chip-fg:var(--surface);   /* 매도 잉크 칩 다크: ink 면(13.39) + surface 글자 */
   }
 }
 :root[data-theme="dark"]{
@@ -142,6 +143,7 @@
   --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
   --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
   --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+  --trade-sell-chip-bg:var(--ink); --trade-sell-chip-line:transparent; --trade-sell-chip-fg:var(--surface);   /* 매도 잉크 칩 다크: ink 면(13.39) + surface 글자 */
 }
 
 /* 호환 이름 — base·controls·standalone 과 일부 화면 CSS 가 쓴다. 값은 위 토큰에서 */
@@ -224,7 +226,9 @@
   --spark-grid-label:var(--muted);         /* 격자선 값 라벨 9px, 5.77/6.60 */
   --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
   --trade-buy:var(--accent); --trade-sell:var(--faint);
-  --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
+  --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */
+  --trade-sell-chip-bg:transparent; --trade-sell-chip-line:var(--ink); --trade-sell-chip-fg:var(--ink);   /* 매도 칩 = 매수 칩과 명도가 반대인 잉크 칩. 라이트 빈 칩 + 1.5px 링(16.26), 다크는 다크 블록(ink 면 + surface 글자). 03 §1-6 · proposals/trade-marks/side-column */
+  --series-expected:color-mix(in srgb,var(--accent) 12%,var(--surface)); --series-expected-line:var(--accent);   /* 배당 예상 옅은 면 + 외곽선(03 §1-6, 옛 40% 빗금 2026-12-17 교체) */
   --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
   --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */
   --dd-line:var(--ink);                    /* P-04f 하락 폭 선 1.25px. 16.26/15.07 */
@@ -595,7 +599,7 @@ svg.ch-svg{display:block;overflow:visible}
 
       <!-- H-08 · H-09 · H-10 -->
       <section class="card h216 c1-4" aria-labelledby="trH">
-        <div class="ch"><h2 id="trH">기간 매매</h2><span class="sub">1개월</span><a class="lnk" href="#">매매<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>
+        <div class="ch"><h2 id="trH">기간 매매</h2><span class="sub">1개월</span><a class="lnk" href="#">거래내역<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>
         <div id="trd"></div>
       </section>
       <section class="card h216 c5-8" aria-labelledby="dvH">
@@ -1074,11 +1078,12 @@ const PTIP = (() => {
   document.body.append(box, sr);
   let cur = null;
   const put = () => { if (!cur) return; const p = HVK.place({ width: box.offsetWidth, height: box.offsetHeight }, cur.getBoundingClientRect(), "below"); box.style.left = p.left + "px"; box.style.top = p.top + "px"; };
-  const close = () => { if (!cur) return; cur.setAttribute("aria-expanded", "false"); cur.removeAttribute("aria-controls"); cur = null; box.hidden = true; sr.textContent = ""; };
-  const open = (b, html) => {
+  let hooks = null; // H-07 타일: { on, off } — 연 동안 비교선 선 강조 · 타일 테두리(2026-12-17 6-2)
+  const close = () => { if (!cur) return; cur.setAttribute("aria-expanded", "false"); cur.removeAttribute("aria-controls"); cur = null; box.hidden = true; box.classList.remove("w"); sr.textContent = ""; const h = hooks; hooks = null; h?.off?.(); };
+  const open = (b, html, o = {}) => {
     close(); tipHide();
     for (const [p, t] of [["#o3", "#setBtn"], ["#o4", "#fl"]]) { const e = $(p); if (e && !e.hidden) { e.hidden = true; $(t)?.setAttribute("aria-expanded", "false"); } }
-    cur = b; box.innerHTML = html; box.hidden = false;
+    cur = b; hooks = o; box.innerHTML = html; box.hidden = false; box.classList.toggle("w", !!o.wide); o.on?.();
     b.setAttribute("aria-expanded", "true"); b.setAttribute("aria-controls", "ptip");
     sr.textContent = box.textContent; put();
   };
@@ -1086,17 +1091,17 @@ const PTIP = (() => {
   document.addEventListener("keydown", (e) => { if (cur && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } }, true); // P > D: 아래 드로어 · 차트 고정은 다음 Esc
   addEventListener("scroll", put, { capture: true, passive: true }); addEventListener("resize", put); addEventListener("cl:overlay", close);
   return {
-    /** b = 용어 버튼(.it), html() = 토글팁 내용(03 §5-3 형식, ≤ 6행) */
-    bind(b, html) {
+    /** b = 용어 버튼(.it) · H-07 타일, html() = 토글팁 내용(03 §5-3 형식, ≤ 6행), o = { wide(틀 B 300), on(), off() } */
+    bind(b, html, o) {
       if (b.dataset.ptip) return; b.dataset.ptip = "1";
       b.setAttribute("aria-expanded", "false");
-      b.addEventListener("click", (e) => { e.stopPropagation(); if (cur === b) close(); else open(b, html()); });
+      b.addEventListener("click", (e) => { e.stopPropagation(); if (cur === b) close(); else open(b, html(), o); });
       b.addEventListener("blur", (e) => { if (cur === b && !(e.relatedTarget && box.contains(e.relatedTarget))) close(); });
     },
     close, get cur() { return cur; },
   };
 })();
-const toggleTip = (b, html) => PTIP.bind(b, html);
+const toggleTip = (b, html, o) => PTIP.bind(b, html, o);
 /** 꺾은선 면(03 §3-6): 앱 charts.js areaGrad 와 같은 규칙 — 극값 y(진한 끝, 불투명도 토큰) → 기준 y(0%). 1px 미만이면 null(면 없음) */
 function areaGrad(yFar, yBase, color, op) {
   if (!Number.isFinite(yFar) || !Number.isFinite(yBase) || Math.abs(yFar - yBase) < 1) return null;
@@ -1118,22 +1123,21 @@ const ICON = {
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9"/>',
   hold: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
   perf: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
-  flows: '<path d="M4 7.5h13a3 3 0 0 1 3 3V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7.5 15 4l1.5 3.5"/><path d="M16 14h1.5"/>', // 신규: 입출금(지갑)
   trades: '<path d="M7 20V4M3 8l4-4 4 4"/><path d="M17 4v16M13 16l4 4 4-4"/>',
   div: '<path d="M12 2.5v8M8.5 7 12 10.5 15.5 7"/><circle cx="12" cy="16.5" r="5"/><path d="M12 14.5v4"/>',
   conc: '<path d="M11 4.05A8 8 0 1 0 19.95 13H11z"/><path d="M14 2.6A7 7 0 0 1 21.4 10H14z"/>', // 신규: 쏠림 점검(한 조각이 튀어나온 원)
-  alloc: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
-  target: '<circle cx="11" cy="13" r="7.5"/><circle cx="11" cy="13" r="3.5"/><path d="M11 13 19 5M16 5h3v3"/>', // 신규: 목표 설정(과녁+화살)
+  target: '<circle cx="11" cy="13" r="7.5"/><circle cx="11" cy="13" r="3.5"/><path d="M11 13 19 5M16 5h3v3"/>', // 목표(과녁+화살, IA v2에서 옛 목표 설정 아이콘 승계)
   contrib: '<ellipse cx="9" cy="6" rx="6" ry="2.5"/><path d="M3 6v4.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6"/><path d="M3 10.5V15c0 1.4 2.7 2.5 6 2.5"/><path d="M18 13.5v7M14.5 17h7"/>', // 신규: 납입(동전 더미 + 더하기)
   rebal: '<path d="M12 4v16M8 20h8"/><path d="M5 7.5h14"/><path d="M5 7.5 2.5 13a2.5 2.5 0 0 0 5 0z"/><path d="M19 7.5 16.5 13a2.5 2.5 0 0 0 5 0z"/>', // 신규: 리밸런싱(저울)
   manual: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/><path d="M13 20h7"/>', // 신규: 수기 입력(연필+줄)
-  lineage: '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h2.5a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3H17M7 18h2.5a3 3 0 0 0 3-3v0a3 3 0 0 1 3-3"/>', // 신규: 흐름(노드 연결)
+  lineage: '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h2.5a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3H17M7 18h2.5a3 3 0 0 0 3-3v0a3 3 0 0 1 3-3"/>', // 데이터 흐름(노드 연결)
+  colors: '<path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.25"/><circle cx="10.5" cy="7.5" r="1.25"/><circle cx="15.5" cy="8" r="1.25"/>', // 색상(팔레트, assets/icons/colors.svg)
 };
-const NAV = [
+const NAV = [ // IA v2 안 B(02 §1.1 · src/cl/routes.js ROUTES): 4그룹 12화면
   ["개요", [["home", "홈", 1]]],
-  ["포트폴리오", [["hold", "보유"], ["perf", "성과"], ["flows", "입출금"], ["trades", "매매"], ["div", "배당"], ["conc", "쏠림 점검"]]],
-  ["계획", [["alloc", "목표 대비", 0, "warn"], ["target", "목표 설정"], ["contrib", "납입"], ["rebal", "리밸런싱"]]],
-  ["데이터", [["manual", "수기 입력"], ["lineage", "흐름", 0, "bad"]]],
+  ["포트폴리오", [["hold", "보유"], ["perf", "성과"], ["trades", "거래내역"], ["div", "배당"], ["conc", "쏠림 점검"], ["manual", "수기 입력"]]],
+  ["계획", [["target", "목표", 0, "warn"], ["contrib", "납입"], ["rebal", "리밸런싱"]]],
+  ["관리", [["lineage", "데이터 흐름", 0, "bad"], ["colors", "색상"]]],
 ];
 function drawNav() {
   const failN = STATE_OK ? 0 : 1;
@@ -1202,7 +1206,7 @@ function drawFoot() {
     ["가격", `<span class="g ok">●</span>정상 · ${md(DATA.asOf)}`],
     ["배당", `<span class="g ok">●</span>정상 · ${md(DATA.asOf)}`],
     ["환율", STATE_OK ? `<span class="g ok">●</span>정상` : `<span class="g part">◐</span>지연 1일 · 해외 2종목`],
-    ["수집 흐름", STATE_OK ? `<span class="g ok">●</span>37 정상 · ○ 수동 3` : `<span class="g bad">${BAD}</span>실패 1 · 데이터 › 흐름`],
+    ["수집 흐름", STATE_OK ? `<span class="g ok">●</span>37 정상 · ○ 수동 3` : `<span class="g bad">${BAD}</span>실패 1 · 관리 › 데이터 흐름`],
     ["적재", `${md(DATA.asOf)} ${DATA.loadedAt.slice(11, 16)} · 39행`],
   ];
   o4.innerHTML = `<h3>데이터 상태</h3><dl style="margin:0">${rows.map(([k, v]) => `<div class="row"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
@@ -1527,7 +1531,7 @@ function drawCmp() {
     const m = idx.find((x) => x.key === hiKey), e = m.s.at(-1);
     svg("path", { d: path(m.s), class: "l-idx on", "stroke-dasharray": DASH[m.key] }, s);
     let hy = Y(e[1]);
-    if (Math.abs(hy - myY) < 13) { if (hy >= myY) hy = myY + 13; else hy = myY - 13; }
+    if (Math.abs(hy - myY) < 16) { if (hy >= myY) hy = myY + 16; else hy = myY - 16; } // 11px 600 글자 높이 ≈ 15 → 16px 띄운다(13이면 S&P 500 · 내 투자가 겹쳤다)
     lab(X(e[0]) + 6, hy, `${m.name.replace(" 종합", "")} ${pct(e[1], 1)}`, "var(--ink)");
   }
   lab(X(me[0]) + 6, myY, `내 투자 ${pct(me[1])}`, "var(--line-mine)");
@@ -1663,7 +1667,7 @@ function runQA() {
 <!-- 홈 v2 hover — 11-hover.md 제안안을 본체에 통합(토글 없음). build-home.mjs 가 home.tpl.html 의 __HOVER__ 자리표시에 넣는다.
      기반: hover.inject.html(프로토타입). 원칙 5개: 4단 위계 · 미니 시각 · 시계열 스크럽 · 연동 하이라이트 · 시간 규칙(03 §4-5 D안)·Esc·키보드.
      시간 판정은 셸의 HV 하나(= src/cl/tip.js intent, tools/kit/tip.js 사본): 데이터 마크 0.2px/ms · 200ms(warm 300), 스크럽 80ms(상자 없음) + 클릭 고정, UI 300/150, 연동 · 흐림 250ms 뒤.
-     hover E(03 §4 · 06 P-tip): 용어 ? = 클릭 토글팁(셸 toggleTip), 시계열 = hover 스크럽 + 클릭 고정('고정' 칩), hover 미리보기 안에 링크 · 버튼 없음, H-02 요약줄 카드 없음 -->
+     hover E(03 §4 · 06 P-tip): 용어 ? · H-07 타일 = 클릭 토글팁(셸 toggleTip), 시계열 = hover 스크럽 + 클릭 고정('고정' 칩), hover 미리보기 안에 링크 · 버튼 없음, H-02 요약줄 카드 없음 -->
 <style>
 /* 툴팁 v2: 같은 --tooltip-* 한 벌. 머리(무엇·맥락 칩) → 핵심 값 → 맥락 비교(미니 시각) → 주석 */
 .tip.v2{min-width:208px;max-width:300px;padding:10px 12px 11px}
@@ -1715,6 +1719,9 @@ function runQA() {
 .v2 .t-act{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid var(--tooltip-line);font-size:12px}
 /* 용어 토글팁(06 P-tip): 폭 290, 높이 = 내용(≤ 6행), 누를 수 있다(바깥 누름으로 닫힘). 셸 toggleTip 이 연다 */
 .tip.ptip{width:290px;max-width:290px;pointer-events:auto;z-index:52}
+.tip.ptip.w{width:300px;max-width:300px} /* H-07 타일 토글팁 = 틀 B 300 */
+.ptip.w .t-h{white-space:nowrap}
+.ptip.w .t-n{margin-top:6px;padding-top:6px;border-top:1px solid var(--tooltip-line)}
 .ptip .t-h{white-space:normal}
 .ptip .t-n{border:0;margin:0;padding:0}
 .it[aria-expanded="true"]{color:var(--accent)}
@@ -1828,7 +1835,8 @@ function patchTreemap() {
       + note(`넓이는 손익 금액, 색은 등락률이다.${c.s ? ` ${md(c.s)} 편입.` : ""} 클릭 · <kbd>Enter</kbd> 종목 상세`);
   };
   const hl = (i) => els.forEach((x, k) => x.classList.toggle("hl", k === i));
-  const dim = (i) => { els.forEach((x, k) => x.classList.toggle("hv-dim", k !== i)); unlink(); linkZbRow(0, "이 종목 몫이 들어간 요인"); };
+  // 형제 흐림만(카드 안). H-04 링 · 이유 칩 `이 종목 몫이 들어간 요인`은 뺐다(2026-12-17 6-1, 03 결정 기록)
+  const dim = (i) => { els.forEach((x, k) => x.classList.toggle("hv-dim", k !== i)); unlink(); };
   const undim = () => { els.forEach((x) => x.classList.remove("hv-dim")); $("#zb svg")?.querySelectorAll("rect[data-i]").forEach((e) => e.setAttribute("fill", "transparent")); unlink(); };
   const on = (i) => { hl(i); dim(i); }; // 키보드: 지연 없이 둘 다
   const clear = () => { els.forEach((x) => x.classList.remove("hv-dim", "hl")); $("#zb svg")?.querySelectorAll("rect[data-i]").forEach((e) => e.setAttribute("fill", "transparent")); unlink(); tipHide(); };
@@ -1931,7 +1939,7 @@ function patchTrend() {
   clear();
 }
 
-/* ── H-07 값 타일: B 비교형(범위 막대 + 내 투자와 차이) + 비교선 연동. 타일 아래 고정 ── */
+/* ── H-07 값 타일: B 비교형(범위 막대 + 내 투자와 차이) + 비교선 선 강조. 클릭 토글팁, 타일 아래 고정 ── */
 const mineEnd = DATA.mine.at(-1)[1];
 function patchMarket() {
   const host = $("#tiles");
@@ -1950,14 +1958,12 @@ function patchMarket() {
         : row("내 투자", meter(Math.abs(mineEnd) / Math.max(Math.abs(mineEnd), Math.abs(chg)), "var(--line-mine)"), pct(mineEnd), "me")
           + row(m.name.replace(" 종합", ""), meter(Math.abs(chg) / Math.max(Math.abs(mineEnd), Math.abs(chg)), `var(--bar-${chg >= 0 ? "rise" : "fall"})`), pct(chg))
           + row("차이", "", pp(mineEnd - chg)) + note(`내 투자가 ${Math.abs(mineEnd - chg).toFixed(2)}%p ${mineEnd >= chg ? "앞선다" : "뒤처진다"}.`));
-    const lk = () => { hiKey = isFx ? null : m.key; drawCmp(); }; // 비교선의 그 지수 선 강조 = 연동
-    const on = () => { host.querySelectorAll(".tile").forEach((t) => t.classList.toggle("on", t === b)); lk(); };
-    const off = () => { const had = hiKey != null; hiKey = null; b.classList.remove("on"); if (had) drawCmp(); tipHide(); };
-    b.onmouseenter = b.onmousemove = b.onmouseleave = null; b.onblur = off;
-    // 데이터 마크(틀 B): 머무름 200ms 뒤 타일 아래 상자 · 타일 무리 이웃 즉시 · 선 강조는 250ms 뒤
-    HV.reg(b, "mark", { group: host, open: () => { host.querySelectorAll(".tile").forEach((t) => t.classList.toggle("on", t === b)); tipBelow(html(), b.getBoundingClientRect(), true); },
-      close: off, link: lk, unlink: () => { if (hiKey != null) { hiKey = null; drawCmp(); } } });
-    b.onfocus = () => { on(); tipBelow(html(), b.getBoundingClientRect(), true); refocus = () => tipBelow(html(), b.getBoundingClientRect(), true); };
+    // 클릭 토글팁(2026-12-17 6-2, 06 P-tip): hover 는 테두리(진입 피드백, CSS)만. 클릭 · Enter · Space = 틀 B 상자 + 비교선의 그 지수 선 강조.
+    // 다시 클릭 · Esc · 바깥 누름 · Tab/화살표로 떠남 = 닫기. 비교선은 다시 그리므로(drawCmp) 선 강조 = hiKey
+    const on = () => { hiKey = isFx ? null : m.key; host.querySelectorAll(".tile").forEach((t) => t.classList.toggle("on", t === b)); drawCmp(); };
+    const off = () => { const had = hiKey != null; hiKey = null; b.classList.remove("on"); if (had) drawCmp(); };
+    b.onmouseenter = b.onmousemove = b.onmouseleave = b.onfocus = b.onblur = null;
+    toggleTip(b, html, { wide: true, on, off });
   });
 }
 
@@ -2132,13 +2138,13 @@ function patchBadges() {
     if (n.querySelector(".badge.warn")) {
       const w = DATA.checks.filter((x) => x.g === "warn"), grp = {};
       w.forEach((x) => { const [sc, ...rest] = x.t.split(" "); (grp[sc] = grp[sc] || []).push({ ...x, nm: rest.join(" ") }); });
-      return head("목표 대비", `◆ 범위 밖 묶음 ${Object.keys(grp).length} · 항목 ${w.length}`)
+      return head("목표", `◆ 범위 밖 묶음 ${Object.keys(grp).length} · 항목 ${w.length}`)
         + Object.entries(grp).map(([sc, xs]) => `<div class="t-grp">${sc}</div>` + xs.map((x) => { const p = parseChk(x); return row(x.nm, band(p.cur, p.tg, p.bd), `${p.cur}% <span style="color:var(--tooltip-label);font-weight:400">${pp1(p.off)}</span>`); }).join("")).join("")
         + `<div class="t-act"><span style="color:var(--tooltip-label);display:inline-flex;align-items:center;gap:4px"><i style="display:inline-block;width:14px;height:6px;border-radius:2px;background:var(--hair-strong)"></i>허용 범위 · <span class="g" style="color:var(--st-warn)">◆</span> 지금</span></div><div class="t-n" style="border:0;margin-top:4px;padding-top:0">누르면 목표 대비 화면으로 간다.</div>`;
     }
-    return head("흐름", `${BAD} 실패 1`)
+    return head("데이터 흐름", `${BAD} 실패 1`)
       + row("환율 수집", "", `<span style="color:var(--q-bad)">${BAD} 실패</span>`) + row("마지막 성공", "", "10/22 18:00") + row("영향", "", "해외 2종목 원화 평가")
-      + note("환율 지연 1일과 같은 원인이다(예시). 누르면 흐름 화면으로 간다.");
+      + note("환율 지연 1일과 같은 원인이다(예시). 누르면 데이터 흐름 화면으로 간다.");
   };
   items.forEach((n) => {
     delete n.dataset.tip;
@@ -2146,7 +2152,7 @@ function patchBadges() {
   });
 }
 /* H-02 요약줄: hover 카드 없음(hover E U-3 A — 누르면 띠가 펼쳐진다, 클릭 결과를 미리 그리지 않는다 06 §2.1).
-   연동(→ 패널 '목표 대비' 배지 테두리)은 띠를 펼친 동안 붙인다 */
+   연동(→ 패널 '목표' 배지 테두리)은 띠를 펼친 동안 붙인다 */
 function patchChk() {
   const t = $("#chkT"), l = $("#chkL");
   const sync = () => { const a = [...document.querySelectorAll("#nav .nav")].find((n) => n.querySelector(".badge.warn")); document.querySelectorAll(".nav.hv-keep").forEach((n) => n.classList.remove("hv-keep")); if (a && !l.hidden && DATA.checks.some((x) => x.g === "warn")) a.classList.add("hv-keep"); };
@@ -2158,7 +2164,7 @@ function patchChips() {
     const part = c.classList.contains("part");
     const html = part
       ? head("◐ 환율 지연 1일", "예시") + row("마지막 수집", "", "10/22 18:00") + row("영향", "", "해외 2종목 원화 평가") + note("환율 타일과 기간 증감의 환 요인은 전일 환율 기준이다.")
-      : head(`${BAD} 실패 1`, "예시") + row("실패 단계", "", "환율 수집") + row("원인", "", "환율 지연과 같음") + note("상세는 데이터 › 흐름에 있다.");
+      : head(`${BAD} 실패 1`, "예시") + row("실패 단계", "", "환율 수집") + row("원인", "", "환율 지연과 같음") + note("상세는 관리 › 데이터 흐름에 있다.");
     uiHover(c, () => { tipAbove(html, c.getBoundingClientRect()); if (part) { DATA.fx.forEach((m) => $(`#tiles .tile[data-k="${m.key}"]`)?.classList.add("hv-on")); link($("#zb").closest(".card"), "전일 환율 기준 환 요인"); zbVeil && zbVeil(1); } else { const a = [...document.querySelectorAll("#nav .nav")].find((n) => n.querySelector(".badge.bad")); a && a.classList.add("hv-on"); } }, "foot");
   });
 }
@@ -2177,7 +2183,7 @@ function demo() {
     tm: () => at($("#tm").querySelectorAll(".tm-c")[k], 0.4, 0.4),
     trend: () => at($("#trend svg"), fx, 0.5),
     zb: () => at($("#zb svg"), 0.45, (k * 16 + 9) / 66),
-    tile: () => enter($("#tiles").querySelectorAll(".tile")[k]),
+    tile: () => $("#tiles").querySelectorAll(".tile")[k].click(), // 타일 = 클릭 토글팁(6-2)
     cmp: () => at($("#cmp svg"), fx, 0.5),
     ret: () => enter($("#rets")), dd: () => enter($("#totD")), cum: () => enter($("#cum")), eq: () => enter($("#eq")),
     trd: () => at($("#trR").querySelectorAll("li")[k]), gl: () => at($("#gl").querySelectorAll(".gl")[k]), dv: () => enter($("#dvB")),
@@ -2254,9 +2260,15 @@ function measureCmp() {
 .ov-tbl td{height:30px;border-bottom:1px solid var(--hair);color:var(--ink);white-space:nowrap}
 .ov-tbl .r{text-align:right}
 .ov-tbl .n{font-family:var(--f-num)}
-.ov-side{display:inline-block;height:18px;padding:0 6px;border-radius:9px;font-size:11px;line-height:18px;font-weight:600}
+.ov-side{display:inline-block;height:18px;padding:0 7px;border-radius:9px;font-size:11px;line-height:18px;font-weight:600;white-space:nowrap}
 .ov-side.b{background:var(--trade-buy);color:var(--on-accent)}
-.ov-side.s{box-shadow:inset 0 0 0 1px var(--trade-sell);color:var(--body)}
+:root[data-theme="dark"] .ov-side.b{background:var(--accent-fill)}
+.ov-side.s{background:var(--trade-sell-chip-bg);box-shadow:inset 0 0 0 1.5px var(--trade-sell-chip-line);color:var(--trade-sell-chip-fg)} /* 매도 = 매수와 명도가 반대인 잉크 칩(side-column L) */
+/* O2a 매매 띠(trade-marks C, 06 §5.1) · 표 2 선택 행 */
+.ov-plot .tb.b,.ov-lg .tb.b{fill:var(--trade-buy)}.ov-plot .tb.s,.ov-lg .tb.s{fill:var(--trade-sell)}
+.ov-plot .tb{transition:opacity .12s}.ov-plot .tb.dim{opacity:.38}
+#ovTr tbody tr.on td{background:var(--ink-wash)}
+@media (prefers-reduced-motion:reduce){.ov-plot .tb{transition:none}}
 .ov-note{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
 .ov-empty{margin:0;font-size:13px;color:var(--body)}
 .ov-foot{flex:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 20px;border-top:1px solid var(--hair);font-size:12px;color:var(--muted)}
@@ -2514,7 +2526,6 @@ function renderItem() {
   const vsAvg = now != null && avg ? ((now - avg) / avg) * 100 : null;
   const acc = (p?.acc || []).map((a) => TYPE[a] || a).join(" + ");
   const sub = [code, acc, it?.src].filter(Boolean).join(" · ");
-  const ev = (it?.ev || []).slice().sort((a, b) => (a.d < b.d ? 1 : -1));
   const plp = p && p.ev - p.pl ? (p.pl / (p.ev - p.pl)) * 100 : null;
   const dvx = it?.dv;
   let dvHtml;
@@ -2539,7 +2550,7 @@ function renderItem() {
     <div class="ov-sec"><h3>보유</h3>${p ? `<dl class="ov-kv">
       <div><dt>수량</dt><dd>${qtyf(p.q, at)}</dd></div><div><dt>내 평단</dt><dd>${pxf(p.avg, { cur: p.cur })}</dd></div><div><dt>평가금</dt><dd>${manU(p.ev)}원</dd></div>
       <div><dt>평가손익</dt><dd>${delta(p.pl, man1(p.pl))}</dd></div><div><dt>수익률</dt><dd>${plp == null ? "—" : delta(plp, pct(plp))}</dd></div><div><dt>비중</dt><dd>${p.w.toFixed(1)}%</dd></div></dl>` : `<p class="ov-empty">보유 없음</p>`}</div>
-    <div class="ov-sec"><h3>매매<span class="aux">보유기간 ${ev.length}건</span><a href="#" aria-label="매매 화면 이 종목">매매 ›</a></h3>${ev.length ? `<table class="ov-tbl"><thead><tr><th scope="col">날짜</th><th scope="col">구분</th><th scope="col" class="r">수량</th><th scope="col" class="r">가격</th></tr></thead><tbody>${ev.slice(0, 5).map((x) => `<tr><td class="n">${ymd(x.d)}</td><td><span class="ov-side ${x.side === "sell" ? "s" : "b"}">${x.side === "sell" ? "매도" : "매수"}</span></td><td class="r n">${qtyf(Math.abs(x.qty), at)}</td><td class="r n">${x.px ? pxf(x.px, it) + (x.px_kind === "close" ? " *" : "") : "—"}</td></tr>`).join("")}</tbody></table>${ev.some((x) => x.px_kind === "close") ? `<p class="ov-note" style="margin-top:6px">* 그날 종가로 추정한 가격이다.</p>` : ""}` : `<p class="ov-empty">보유기간 매매 없음</p>`}</div>
+    <div class="ov-sec" id="ovTr"></div>
     <div class="ov-sec"><h3>배당<a href="#" aria-label="배당 화면">배당 ›</a></h3>${dvHtml}</div>
     <p class="ov-note">${it?.src === "일봉(시세 수집)" ? "" : "보유일 종가만 그린다. "}매수가는 원가 변화를 수량 변화로 나눈 추정값이다.${it?.cur === "USD" ? " 미국 종가는 하루 늦게 반영되는 날이 있다." : ""}</p>
   </div>`;
@@ -2558,7 +2569,8 @@ function drawItemChart(ip) {
   if (pts.length < 2) { host.innerHTML = `<p class="ov-empty" style="height:200px;display:grid;place-items:center">기간 내 시세 없음</p>`; return; }
   const chg = ((pts.at(-1)[1] - pts[0][1]) / pts[0][1]) * 100;
   $("#ovChg").innerHTML = `${md(endD)} 종가 · ${IP.find(([k]) => k === ip)[1]} 등락 ${delta(chg, pct(chg))}`;
-  const W = host.clientWidth || 440, H = 200, m = { l: 46, r: 62, t: 10, b: 22 };
+  const W = host.clientWidth || 440, H = 200, m = { l: 46, r: 62, t: 10, b: 60 }; // 가격 플롯 y 10–140 · 매매 띠 기준선 y 160 · x 눈금 y 194(06 §5.1, 구현 PriceDrawer.jsx)
+  const MID = 160, HALF = 16, PB = H - m.b;
   const avgNow = cur.p?.avg ?? pts.at(-1)[2];
   const vals = pts.map((x) => x[1]).concat(avgNow != null ? [avgNow] : []);
   let lo = Math.min(...vals), hi = Math.max(...vals); const rg = hi - lo || hi * 0.02 || 1; lo -= rg * 0.1; hi += rg * 0.08;
@@ -2570,7 +2582,12 @@ function drawItemChart(ip) {
   let dPre = "", dHeld = "", pen = 0;
   pts.forEach((x, i) => { const seg = `${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`; if (held(x)) { dHeld += (pen === 2 ? "L" : i && !held(pts[i - 1]) ? `M${X(pts[i - 1][0]).toFixed(1)},${Y(pts[i - 1][1]).toFixed(1)}L` : "M") + seg; pen = 2; } else { dPre += (pen === 1 ? "L" : "M") + seg; pen = 1; } });
   const yA = avgNow != null ? Y(avgNow) : null, lastY = Y(pts.at(-1)[1]), up = avgNow == null || pts.at(-1)[1] >= avgNow;
-  const evs = (it.ev || []).filter((e) => Date.parse(e.d) >= t0).map((e) => { const q = pts.find((x) => x[0] >= e.d) || pts.at(-1); return { ...e, x: X(q[0]), y: Y(q[1]) }; });
+  const evs = (it.ev || []).filter((e) => Date.parse(e.d) >= t0).map((e) => { const q = pts.find((x) => x[0] >= e.d) || pts.at(-1); return { ...e, i: pts.indexOf(q), x: X(q[0]), y: Y(q[1]), amt: Math.abs(e.qty || 0) * (e.px || 0) }; });
+  // 매매 띠(trade-marks C): 같은 날 · 같은 방향은 막대 하나(금액 합), 높이 = 금액 ÷ 최대 × 16, 폭 ≥ 3
+  const gs = []; evs.forEach((e) => { const g = gs.find((x) => x.side === e.side && Math.abs(x.x - e.x) < 3); if (g) { g.amt += e.amt; g.ds.push(e.d); } else gs.push({ side: e.side, x: e.x, amt: e.amt, ds: [e.d] }); });
+  const mxA = Math.max(1, ...gs.map((g) => g.amt)), tradeIdx = [...new Set(evs.map((e) => e.i))].sort((a, b) => a - b);
+  const lane = `<g><line x1="${m.l}" x2="${W - m.r}" y1="${MID}" y2="${MID}" stroke="var(--trade-lane-base)"/><text x="${m.l - 8}" y="${MID - 4}" text-anchor="end">매수</text><text x="${m.l - 8}" y="${MID + 12}" text-anchor="end">매도</text>${gs.map((g, k) => { const bh = Math.max(3, (g.amt / mxA) * HALF); return `<rect class="tb ${g.side === "sell" ? "s" : "b"}" data-g="${k}" x="${(g.x - 1.5).toFixed(1)}" y="${(g.side === "sell" ? MID + 1 : MID - 1 - bh).toFixed(1)}" width="3" height="${bh.toFixed(1)}" rx="1"/>`; }).join("")}<g class="tguide" visibility="hidden"><line y1="${MID - HALF - 2}" stroke="var(--trade-guide)" stroke-dasharray="2 2"/><circle r="4" fill="none" stroke="var(--trade-guide)" stroke-width="1.5"/></g></g>`;
+  drawItemTrades(evs, ip);
   const xt = []; const span = t1 - t0;
   for (let t = t0; t <= t1; t += 864e5) { const d = new Date(t + 9 * 36e5).toISOString().slice(0, 10); if (span <= 40 * 864e5 ? new Date(d).getUTCDay() === 1 : d.endsWith("-01") && (span < 200 * 864e5 || +d.slice(5, 7) % 2)) xt.push(d); }
   const id = "ovc" + Math.random().toString(36).slice(2, 6);
@@ -2589,18 +2606,25 @@ function drawItemChart(ip) {
     ${["u", "d"].map((k) => (ag[k] ? `<path class="area-g" d="${dArea}" fill="url(#${id}g${k})" clip-path="url(#${id}${k})"/>` : "")).join("")}
     ${yA != null ? `<line x1="${m.l}" x2="${W - m.r}" y1="${yA}" y2="${yA}" stroke="var(--ref-line)" stroke-dasharray="4 3"/>
       <path d="${dHeld}" fill="none" stroke="var(--rise)" stroke-width="1.75" clip-path="url(#${id}u)"/><path d="${dHeld}" fill="none" stroke="var(--fall)" stroke-width="1.75" clip-path="url(#${id}d)"/>` : `<path d="${dHeld}" fill="none" stroke="var(--ink)" stroke-width="1.75"/>`}
-    ${evs.map((e) => e.side === "sell" ? `<rect x="${e.x - 4}" y="${e.y - 4}" width="8" height="8" rx="1" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.5"/>` : `<circle cx="${e.x}" cy="${e.y}" r="4" fill="var(--trade-buy)" stroke="var(--surface-2)" stroke-width="1.5"/>`).join("")}
+    <line x1="${m.l}" x2="${W - m.r}" y1="${PB}" y2="${PB}" stroke="var(--hair-strong)"/>
+    ${lane}
     <g><rect x="${W - m.r + 6}" y="${lastY - 9}" width="${m.r - 8}" height="18" rx="9" fill="var(--${up ? "rise" : "fall"})"/><text x="${W - m.r + 6 + (m.r - 8) / 2}" y="${lastY + 4}" text-anchor="middle" style="fill:var(--on-accent);font-weight:600">${fmtA(pts.at(-1)[1])}</text></g>
     ${yA != null && Math.abs(yA - lastY) > 18 ? `<text x="${W - m.r + 8}" y="${yA + 4}">평단</text>` : ""}
-    <g id="${id}h" visibility="hidden"><line y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" stroke-dasharray="3 3"/><circle r="4" fill="var(--ink)" stroke="var(--surface-2)" stroke-width="1.5"/></g>
+    <g id="${id}h" visibility="hidden"><line y1="${m.t}" y2="177" stroke="var(--ink)" stroke-dasharray="3 3"/><circle r="4" fill="var(--ink)" stroke="var(--surface-2)" stroke-width="1.5"/></g>
   </svg>`;
-  $("#ovLg").innerHTML = `<span><i></i>종가(평단 위 · 아래)</span>${avgNow != null ? `<span><i class="ref"></i>내 평단</span>` : ""}${dPre ? `<span><i class="pre"></i>보유 전</span>` : ""}<span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="var(--trade-buy)"/></svg>매수</span>${evs.some((e) => e.side === "sell") ? `<span><svg width="10" height="10" aria-hidden="true"><rect x="1" y="1" width="8" height="8" rx="1" fill="none" stroke="var(--ink)" stroke-width="1.5"/></svg>매도</span>` : ""}${it.unit ? `<span>단위 ${esc(it.unit)}</span>` : ""}`;
+  $("#ovLg").innerHTML = `<span><i></i>종가(평단 위 · 아래)</span>${avgNow != null ? `<span><i class="ref"></i>내 평단</span>` : ""}${dPre ? `<span><i class="pre"></i>보유 전</span>` : ""}${(() => { const hb = evs.some((e) => e.side !== "sell"), hs = evs.some((e) => e.side === "sell"), sw = (b) => `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">${b}</svg>`, base = (y) => `<line x1="0" x2="14" y1="${y}" y2="${y}" stroke="var(--trade-lane-base)"/>`;
+    return (hb ? `<span>${sw(base(9) + '<rect class="tb b" x="5" y="1" width="4" height="7" rx="1"/>')}매수</span>` : "") + (hs ? `<span>${sw(base(5) + '<rect class="tb s" x="5" y="6" width="4" height="7" rx="1"/>')}매도</span>` : "")
+      + (hb || hs ? `<span>${sw(base(12) + `<rect class="tb ${hb ? "b" : "s"}" x="2" y="8" width="3" height="3" rx="1"/><rect class="tb ${hb ? "b" : "s"}" x="8" y="2" width="3" height="9" rx="1"/>`)}매매 금액</span>` : ""); })()}${it.unit ? `<span>단위 ${esc(it.unit)}</span>` : ""}`;
   // 스크럽(03 §4-1 원칙 3): 상자 없이 위 읽기 줄을 그 날짜 값으로 바꾼다. 떠나면 기간 끝 값
   const svgEl = host.querySelector("svg"), hv = svgEl.querySelector(`#${id}h`);
   const say = (i, how) => {
     const x = pts[i ?? pts.length - 1], v = avgNow != null && held(x) && x[2] ? ((x[1] - x[2]) / x[2]) * 100 : null;
     ro.innerHTML = i == null ? `기간 끝 ${md(endD)} · 종가 <b>${pxf(pts.at(-1)[1], it)}</b>${avgNow != null ? ` · 내 평단 <b>${pxf(avgNow, it)}</b>` : ""}`
-      : `${ymd(x[0])}${pinChip(how)} · 종가 <b>${pxf(x[1], it)}</b>${v != null ? ` · 평단 대비 ${delta(v, pct(v))}` : ""} · ${held(x) ? `보유 <b>${qtyf(x[3], (cur.p || it).at)}</b>` : "보유 전"}`;
+      : `${ymd(x[0])}${pinChip(how)} · 종가 <b>${pxf(x[1], it)}</b>${v != null ? ` · 평단 대비 ${delta(v, pct(v))}` : ""} · ${held(x) ? `보유 <b>${qtyf(x[3], (cur.p || it).at)}</b>` : "보유 전"}${evs.filter((e) => e.d === x[0]).map((e) => ` · <b>${e.side === "sell" ? "매도" : "매수"} ${qtyf(Math.abs(e.qty), (cur.p || it).at)}</b> ${e.px ? pxf(e.px, it) : ""}`).join("")}`;
+    const tg = svgEl.querySelector(".tguide"), on = i == null ? [] : evs.filter((e) => e.d === pts[i][0]);
+    svgEl.querySelectorAll(".tb").forEach((r) => r.classList.toggle("dim", on.length > 0 && !gs[+r.dataset.g].ds.includes(pts[i][0])));
+    document.querySelectorAll("#ovTr tbody tr").forEach((r) => r.classList.toggle("on", on.length > 0 && r.dataset.d === pts[i][0]));
+    if (on.length) { const e = on[0]; tg.setAttribute("visibility", "visible"); tg.querySelector("line").setAttribute("x1", e.x); tg.querySelector("line").setAttribute("x2", e.x); tg.querySelector("line").setAttribute("y2", e.y + 4); tg.querySelector("circle").setAttribute("cx", e.x); tg.querySelector("circle").setAttribute("cy", e.y); } else tg.setAttribute("visibility", "hidden");
     if (i == null) { hv.setAttribute("visibility", "hidden"); return; }
     hv.setAttribute("visibility", "visible"); hv.querySelector("line").setAttribute("x1", X(x[0])); hv.querySelector("line").setAttribute("x2", X(x[0]));
     hv.querySelector("circle").setAttribute("cx", X(x[0])); hv.querySelector("circle").setAttribute("cy", Y(x[1]));
@@ -2610,14 +2634,22 @@ function drawItemChart(ip) {
   const idxAt = (cx) => { const r = svgEl.getBoundingClientRect(), x = ((cx - r.left) / r.width) * W; let b = 0, bd = 1e9; pts.forEach((p, i) => { const d = Math.abs(X(p[0]) - x); if (d < bd) { bd = d; b = i; } }); return b; };
   const api = HV.reg(svgEl, "scrub", { clickPin: true, at: (x) => idxAt(x), open: (i, how) => { hi2 = i; say(i, how); }, close: () => { hi2 = null; say(null); } });
   svgEl.onpointermove = (e) => { if (e.pointerType !== "mouse" && e.buttons) pick(e.clientX); }; svgEl.onpointerleave = (e) => { if (e.pointerType !== "mouse") { hi2 = null; say(null); } };
-  svgEl.onkeydown = (e) => { const n = pts.length; if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); api.show(Math.max(0, Math.min(n - 1, (hi2 ?? n - 1) + (e.key === "ArrowLeft" ? -1 : 1))), "key"); } else if (e.key === "Home" || e.key === "End") { e.preventDefault(); api.show(e.key === "Home" ? 0 : n - 1, "key"); } }; // 키 이동은 고정을 푼다(tip.js show)
+  svgEl.onkeydown = (e) => { const n = pts.length; if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); api.show(Math.max(0, Math.min(n - 1, (hi2 ?? n - 1) + (e.key === "ArrowLeft" ? -1 : 1))), "key"); } else if (e.key === "Home" || e.key === "End") { e.preventDefault(); api.show(e.key === "Home" ? 0 : n - 1, "key"); }
+    else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); const base = hi2 == null ? (e.key === "ArrowUp" ? n : -1) : hi2, k = e.key === "ArrowUp" ? tradeIdx.filter((i) => i < base).pop() : tradeIdx.find((i) => i > base); api.show(k ?? hi2 ?? n - 1, "key"); } }; // 키 이동은 고정을 푼다(tip.js show). ↑/↓ = 이전 · 다음 매매 날짜(03 §3-2 G2)
   svgEl.onblur = () => { hi2 = null; say(null); };
   say(null);
 }
 
+/** 매매 최근 5(표 2: 구분 칩 맨 왼쪽 + 날짜 + 부호 수량 + 가격 + 금액, 06 §5.1 · side-column M). 기간 = 드로어 기간 */
+function drawItemTrades(evs, ip) {
+  const { it } = cur, at = (cur.p || it).at, rows = evs.slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0)), nB = rows.filter((e) => e.side !== "sell").length, nS = rows.length - nB;
+  const top = rows.slice(0, 5), pn = IP.find(([k]) => k === ip)[1];
+  $("#ovTr").innerHTML = `<h3>매매${rows.length ? `<span class="aux">${pn} ${rows.length}건 · 매수 ${nB} · 매도 ${nS}</span>` : ""}<a href="#" aria-label="거래내역 화면 매수 · 매도">거래내역 ›</a></h3>${top.length ? `<table class="ov-tbl"><caption class="sr">최근 매매 ${top.length}건, 매수 ${nB}건, 매도 ${nS}건</caption><colgroup><col style="width:48px"><col style="width:76px"><col><col style="width:104px"><col style="width:76px"></colgroup><thead><tr><th scope="col">구분</th><th scope="col">날짜</th><th scope="col" class="r">수량</th><th scope="col" class="r">가격</th><th scope="col" class="r">금액</th></tr></thead><tbody>${top.map((x) => `<tr data-d="${x.d}"><td><span class="ov-side ${x.side === "sell" ? "s" : "b"}">${x.side === "sell" ? "매도" : "매수"}</span></td><td class="n">${ymd(x.d)}</td><td class="r n">${x.side === "sell" ? M : "+"}${qtyf(Math.abs(x.qty), at)}</td><td class="r n">${x.px ? pxf(x.px, it) + (x.px_kind === "close" ? " *" : "") : "—"}</td><td class="r n">${x.px ? manU(x.amt) : "—"}</td></tr>`).join("")}</tbody></table>${top.some((x) => x.px_kind === "close") ? `<p class="ov-note" style="margin-top:6px">* 그날 종가로 추정한 가격이다.</p>` : ""}` : `<p class="ov-empty">${pn} 매매 없음</p>`}`;
+}
+
 /* ── L-05 노드 상세(흐름 화면의 오른쪽 슬롯. 시안은 홈 위에 ?ov=node 로 연다) ── */
 const NUM = ["①", "②", "③", "④", "⑤"], QG = { ok: ["●", "ok", "정상"], part: ["◐", "part", "지연"], late: ["◐", "part", "지연"], bad: [BAD, "bad", "실패"], man: ["○", "", "수동"], unknown: ["—", "", "확인 불가"] };
-const SCR = { "/": "홈", "/portfolio": "보유", "/performance": "성과", "/dividend": "배당", "/allocation": "목표 대비", "/trades": "매매", "/data-health": "데이터 상태" };
+const SCR = { "/": "홈", "/portfolio": "보유", "/performance": "성과", "/dividend": "배당", "/allocation": "목표", "/trades": "거래내역", "/data-health": "데이터 상태" };
 function openNode(id, opener) {
   showDrawer("node", opener || D.opener, null, () => renderNode(id));
 }
@@ -2647,7 +2679,7 @@ function renderNode(id) {
 }
 
 /* ── O1 찾기(중앙 모달 640, 위 15%) ── */
-const SCREENS = [["홈", "개요", "/"], ["보유", "포트폴리오", "/portfolio"], ["성과", "포트폴리오", "/performance"], ["입출금", "포트폴리오", "/flows"], ["매매", "포트폴리오", "/trades"], ["배당", "포트폴리오", "/dividend"], ["쏠림 점검", "포트폴리오", "/concentration"], ["목표 대비", "계획", "/allocation"], ["목표 설정", "계획", "/allocation/settings"], ["납입", "계획", "/allocation/contrib"], ["리밸런싱", "계획", "/allocation/rebal"], ["수기 입력", "데이터", "/data"], ["흐름", "데이터", "/data/lineage"], ["원인", "성과", "/performance#causes"], ["하락 폭", "성과", "/performance#drawdown"]];
+const SCREENS = [["홈", "개요", "/"], ["보유", "포트폴리오", "/portfolio"], ["성과", "포트폴리오", "/performance"], ["거래내역", "포트폴리오", "/trades"], ["배당", "포트폴리오", "/dividend"], ["쏠림 점검", "포트폴리오", "/concentration"], ["수기 입력", "포트폴리오", "/manual"], ["목표", "계획", "/allocation"], ["납입", "계획", "/allocation/contrib"], ["리밸런싱", "계획", "/allocation/rebal"], ["데이터 흐름", "관리", "/data/lineage"], ["색상", "관리", "/data/colors"], ["원인", "성과", "/performance#causes"], ["하락 폭", "성과", "/performance#drawdown"]];
 const TERMS = [["총자산 수익률", "현금·예적금까지 포함한 전체 자산의 기간 수익률(시간가중). 입출금의 시점과 금액 영향을 뺀다. 청약·적금 이자는 0%로 집계된다."], ["투자 수익률", "현금성 묶음(CMA·금현물·청약·적금)을 뺀 투자 계좌의 운용 수익률. 지수는 배당·환율을 뺀 가격지수라 직접 비교하면 내 쪽이 약간 유리하다."], ["내 돈 수익률", "입금 시점과 금액까지 반영한 수익률(금액가중). 돈을 넣은 뒤 오르면 총자산 수익률보다 높다."], ["운용 수익률", "고른 묶음 하나의 기간 수익률(시간가중). 총자산 수익률과 같은 방식이다."], ["하락 폭", "기간 중 가장 높았던 평가 지수 대비 떨어진 비율. 입출금 영향은 빼고, 가격 기준이다."]];
 const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 const nz = (s) => String(s).toLowerCase().replace(/[\s()[\]&._\-/·]/g, "");

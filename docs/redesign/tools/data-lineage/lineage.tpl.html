@@ -126,7 +126,7 @@ const dur = (s) => (s == null ? null : s < 60 ? `${Math.round(s * 10) / 10}초` 
 const Q8 = { ok: ["●", "ok", "정상"], late: ["◐", "part", "지연"], up: ["◐", "part", "이전 단계 영향"], bad: [BAD, "bad", "실패"], man: ["○", "man", "수동"], unknown: ["—", "na", "확인 불가"] };
 const qOf = (s) => Q8[s] || Q8.unknown;
 const SO = { bad: 0, late: 1, up: 2, unknown: 3, man: 4, ok: 5 };
-const SCREEN_NAME = { "/allocation": "목표 대비" }; // 픽스처 화면 노드는 옛 IA 이름(배분) — 새 13화면 이름으로 보인다(18 §7 운영 확인)
+const SCREEN_NAME = { "/allocation": "목표" }; // 픽스처 화면 노드는 옛 IA 이름(배분) — IA v2 12화면 이름으로 보인다(18 §7 운영 확인)
 const nameOf = (n) => (n.kind === "screen" ? SCREEN_NAME[n.f.path] || n.nm : n.kind === "source" ? n.nm : n.role || n.nm);
 const techOf = (n) => `${n.pre}${n.nm}`;
 const GROUP = Object.fromEntries(DATA.groups.map((g) => [g.id, g.label]));
@@ -155,7 +155,7 @@ function drawCheck() {
   if (!bad.length && air === "ok") { c.hidden = true; return; }
   c.hidden = false;
   if (bad.length) {
-    const n = bad[0], scr = n.scr.map((x) => (x === "배분" ? "목표 대비" : x));
+    const n = bad[0], scr = n.scr.map((x) => (x === "배분" ? "목표" : x));
     c.innerHTML = `<span class="g bad" aria-label="실패">${BAD}</span><span class="bt"><b>${nameOf(n)} 실패</b> · ${at(n.runs[0]?.[3])} · ${n.reason || n.f.failed_task}${bad.length > 1 ? ` · 외 ${bad.length - 1}곳` : ""} · 영향 화면 ${scr.join(" · ") || "없음"}</span><span class="act"><button type="button" class="btn-g sm" id="chkPath">경로 보기</button><a class="lnk-t" href="#" id="chkOpen">상세 ›</a></span>`;
     $("#chkPath").onclick = () => { pinned = n.id; stage = n.st; drawGraph(); drawTable(); $("#gCard").scrollIntoView({ block: "nearest" }); };
   } else {

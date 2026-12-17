@@ -38,9 +38,15 @@
 .ov-tbl td{height:30px;border-bottom:1px solid var(--hair);color:var(--ink);white-space:nowrap}
 .ov-tbl .r{text-align:right}
 .ov-tbl .n{font-family:var(--f-num)}
-.ov-side{display:inline-block;height:18px;padding:0 6px;border-radius:9px;font-size:11px;line-height:18px;font-weight:600}
+.ov-side{display:inline-block;height:18px;padding:0 7px;border-radius:9px;font-size:11px;line-height:18px;font-weight:600;white-space:nowrap}
 .ov-side.b{background:var(--trade-buy);color:var(--on-accent)}
-.ov-side.s{box-shadow:inset 0 0 0 1px var(--trade-sell);color:var(--body)}
+:root[data-theme="dark"] .ov-side.b{background:var(--accent-fill)}
+.ov-side.s{background:var(--trade-sell-chip-bg);box-shadow:inset 0 0 0 1.5px var(--trade-sell-chip-line);color:var(--trade-sell-chip-fg)} /* 매도 = 매수와 명도가 반대인 잉크 칩(side-column L) */
+/* O2a 매매 띠(trade-marks C, 06 §5.1) · 표 2 선택 행 */
+.ov-plot .tb.b,.ov-lg .tb.b{fill:var(--trade-buy)}.ov-plot .tb.s,.ov-lg .tb.s{fill:var(--trade-sell)}
+.ov-plot .tb{transition:opacity .12s}.ov-plot .tb.dim{opacity:.38}
+#ovTr tbody tr.on td{background:var(--ink-wash)}
+@media (prefers-reduced-motion:reduce){.ov-plot .tb{transition:none}}
 .ov-note{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
 .ov-empty{margin:0;font-size:13px;color:var(--body)}
 .ov-foot{flex:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 20px;border-top:1px solid var(--hair);font-size:12px;color:var(--muted)}
@@ -298,7 +304,6 @@ function renderItem() {
   const vsAvg = now != null && avg ? ((now - avg) / avg) * 100 : null;
   const acc = (p?.acc || []).map((a) => TYPE[a] || a).join(" + ");
   const sub = [code, acc, it?.src].filter(Boolean).join(" · ");
-  const ev = (it?.ev || []).slice().sort((a, b) => (a.d < b.d ? 1 : -1));
   const plp = p && p.ev - p.pl ? (p.pl / (p.ev - p.pl)) * 100 : null;
   const dvx = it?.dv;
   let dvHtml;
@@ -323,7 +328,7 @@ function renderItem() {
     <div class="ov-sec"><h3>보유</h3>${p ? `<dl class="ov-kv">
       <div><dt>수량</dt><dd>${qtyf(p.q, at)}</dd></div><div><dt>내 평단</dt><dd>${pxf(p.avg, { cur: p.cur })}</dd></div><div><dt>평가금</dt><dd>${manU(p.ev)}원</dd></div>
       <div><dt>평가손익</dt><dd>${delta(p.pl, man1(p.pl))}</dd></div><div><dt>수익률</dt><dd>${plp == null ? "—" : delta(plp, pct(plp))}</dd></div><div><dt>비중</dt><dd>${p.w.toFixed(1)}%</dd></div></dl>` : `<p class="ov-empty">보유 없음</p>`}</div>
-    <div class="ov-sec"><h3>매매<span class="aux">보유기간 ${ev.length}건</span><a href="#" aria-label="매매 화면 이 종목">매매 ›</a></h3>${ev.length ? `<table class="ov-tbl"><thead><tr><th scope="col">날짜</th><th scope="col">구분</th><th scope="col" class="r">수량</th><th scope="col" class="r">가격</th></tr></thead><tbody>${ev.slice(0, 5).map((x) => `<tr><td class="n">${ymd(x.d)}</td><td><span class="ov-side ${x.side === "sell" ? "s" : "b"}">${x.side === "sell" ? "매도" : "매수"}</span></td><td class="r n">${qtyf(Math.abs(x.qty), at)}</td><td class="r n">${x.px ? pxf(x.px, it) + (x.px_kind === "close" ? " *" : "") : "—"}</td></tr>`).join("")}</tbody></table>${ev.some((x) => x.px_kind === "close") ? `<p class="ov-note" style="margin-top:6px">* 그날 종가로 추정한 가격이다.</p>` : ""}` : `<p class="ov-empty">보유기간 매매 없음</p>`}</div>
+    <div class="ov-sec" id="ovTr"></div>
     <div class="ov-sec"><h3>배당<a href="#" aria-label="배당 화면">배당 ›</a></h3>${dvHtml}</div>
     <p class="ov-note">${it?.src === "일봉(시세 수집)" ? "" : "보유일 종가만 그린다. "}매수가는 원가 변화를 수량 변화로 나눈 추정값이다.${it?.cur === "USD" ? " 미국 종가는 하루 늦게 반영되는 날이 있다." : ""}</p>
   </div>`;
@@ -342,7 +347,8 @@ function drawItemChart(ip) {
   if (pts.length < 2) { host.innerHTML = `<p class="ov-empty" style="height:200px;display:grid;place-items:center">기간 내 시세 없음</p>`; return; }
   const chg = ((pts.at(-1)[1] - pts[0][1]) / pts[0][1]) * 100;
   $("#ovChg").innerHTML = `${md(endD)} 종가 · ${IP.find(([k]) => k === ip)[1]} 등락 ${delta(chg, pct(chg))}`;
-  const W = host.clientWidth || 440, H = 200, m = { l: 46, r: 62, t: 10, b: 22 };
+  const W = host.clientWidth || 440, H = 200, m = { l: 46, r: 62, t: 10, b: 60 }; // 가격 플롯 y 10–140 · 매매 띠 기준선 y 160 · x 눈금 y 194(06 §5.1, 구현 PriceDrawer.jsx)
+  const MID = 160, HALF = 16, PB = H - m.b;
   const avgNow = cur.p?.avg ?? pts.at(-1)[2];
   const vals = pts.map((x) => x[1]).concat(avgNow != null ? [avgNow] : []);
   let lo = Math.min(...vals), hi = Math.max(...vals); const rg = hi - lo || hi * 0.02 || 1; lo -= rg * 0.1; hi += rg * 0.08;
@@ -354,7 +360,12 @@ function drawItemChart(ip) {
   let dPre = "", dHeld = "", pen = 0;
   pts.forEach((x, i) => { const seg = `${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`; if (held(x)) { dHeld += (pen === 2 ? "L" : i && !held(pts[i - 1]) ? `M${X(pts[i - 1][0]).toFixed(1)},${Y(pts[i - 1][1]).toFixed(1)}L` : "M") + seg; pen = 2; } else { dPre += (pen === 1 ? "L" : "M") + seg; pen = 1; } });
   const yA = avgNow != null ? Y(avgNow) : null, lastY = Y(pts.at(-1)[1]), up = avgNow == null || pts.at(-1)[1] >= avgNow;
-  const evs = (it.ev || []).filter((e) => Date.parse(e.d) >= t0).map((e) => { const q = pts.find((x) => x[0] >= e.d) || pts.at(-1); return { ...e, x: X(q[0]), y: Y(q[1]) }; });
+  const evs = (it.ev || []).filter((e) => Date.parse(e.d) >= t0).map((e) => { const q = pts.find((x) => x[0] >= e.d) || pts.at(-1); return { ...e, i: pts.indexOf(q), x: X(q[0]), y: Y(q[1]), amt: Math.abs(e.qty || 0) * (e.px || 0) }; });
+  // 매매 띠(trade-marks C): 같은 날 · 같은 방향은 막대 하나(금액 합), 높이 = 금액 ÷ 최대 × 16, 폭 ≥ 3
+  const gs = []; evs.forEach((e) => { const g = gs.find((x) => x.side === e.side && Math.abs(x.x - e.x) < 3); if (g) { g.amt += e.amt; g.ds.push(e.d); } else gs.push({ side: e.side, x: e.x, amt: e.amt, ds: [e.d] }); });
+  const mxA = Math.max(1, ...gs.map((g) => g.amt)), tradeIdx = [...new Set(evs.map((e) => e.i))].sort((a, b) => a - b);
+  const lane = `<g><line x1="${m.l}" x2="${W - m.r}" y1="${MID}" y2="${MID}" stroke="var(--trade-lane-base)"/><text x="${m.l - 8}" y="${MID - 4}" text-anchor="end">매수</text><text x="${m.l - 8}" y="${MID + 12}" text-anchor="end">매도</text>${gs.map((g, k) => { const bh = Math.max(3, (g.amt / mxA) * HALF); return `<rect class="tb ${g.side === "sell" ? "s" : "b"}" data-g="${k}" x="${(g.x - 1.5).toFixed(1)}" y="${(g.side === "sell" ? MID + 1 : MID - 1 - bh).toFixed(1)}" width="3" height="${bh.toFixed(1)}" rx="1"/>`; }).join("")}<g class="tguide" visibility="hidden"><line y1="${MID - HALF - 2}" stroke="var(--trade-guide)" stroke-dasharray="2 2"/><circle r="4" fill="none" stroke="var(--trade-guide)" stroke-width="1.5"/></g></g>`;
+  drawItemTrades(evs, ip);
   const xt = []; const span = t1 - t0;
   for (let t = t0; t <= t1; t += 864e5) { const d = new Date(t + 9 * 36e5).toISOString().slice(0, 10); if (span <= 40 * 864e5 ? new Date(d).getUTCDay() === 1 : d.endsWith("-01") && (span < 200 * 864e5 || +d.slice(5, 7) % 2)) xt.push(d); }
   const id = "ovc" + Math.random().toString(36).slice(2, 6);
@@ -373,18 +384,25 @@ function drawItemChart(ip) {
     ${["u", "d"].map((k) => (ag[k] ? `<path class="area-g" d="${dArea}" fill="url(#${id}g${k})" clip-path="url(#${id}${k})"/>` : "")).join("")}
     ${yA != null ? `<line x1="${m.l}" x2="${W - m.r}" y1="${yA}" y2="${yA}" stroke="var(--ref-line)" stroke-dasharray="4 3"/>
       <path d="${dHeld}" fill="none" stroke="var(--rise)" stroke-width="1.75" clip-path="url(#${id}u)"/><path d="${dHeld}" fill="none" stroke="var(--fall)" stroke-width="1.75" clip-path="url(#${id}d)"/>` : `<path d="${dHeld}" fill="none" stroke="var(--ink)" stroke-width="1.75"/>`}
-    ${evs.map((e) => e.side === "sell" ? `<rect x="${e.x - 4}" y="${e.y - 4}" width="8" height="8" rx="1" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.5"/>` : `<circle cx="${e.x}" cy="${e.y}" r="4" fill="var(--trade-buy)" stroke="var(--surface-2)" stroke-width="1.5"/>`).join("")}
+    <line x1="${m.l}" x2="${W - m.r}" y1="${PB}" y2="${PB}" stroke="var(--hair-strong)"/>
+    ${lane}
     <g><rect x="${W - m.r + 6}" y="${lastY - 9}" width="${m.r - 8}" height="18" rx="9" fill="var(--${up ? "rise" : "fall"})"/><text x="${W - m.r + 6 + (m.r - 8) / 2}" y="${lastY + 4}" text-anchor="middle" style="fill:var(--on-accent);font-weight:600">${fmtA(pts.at(-1)[1])}</text></g>
     ${yA != null && Math.abs(yA - lastY) > 18 ? `<text x="${W - m.r + 8}" y="${yA + 4}">평단</text>` : ""}
-    <g id="${id}h" visibility="hidden"><line y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" stroke-dasharray="3 3"/><circle r="4" fill="var(--ink)" stroke="var(--surface-2)" stroke-width="1.5"/></g>
+    <g id="${id}h" visibility="hidden"><line y1="${m.t}" y2="177" stroke="var(--ink)" stroke-dasharray="3 3"/><circle r="4" fill="var(--ink)" stroke="var(--surface-2)" stroke-width="1.5"/></g>
   </svg>`;
-  $("#ovLg").innerHTML = `<span><i></i>종가(평단 위 · 아래)</span>${avgNow != null ? `<span><i class="ref"></i>내 평단</span>` : ""}${dPre ? `<span><i class="pre"></i>보유 전</span>` : ""}<span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="var(--trade-buy)"/></svg>매수</span>${evs.some((e) => e.side === "sell") ? `<span><svg width="10" height="10" aria-hidden="true"><rect x="1" y="1" width="8" height="8" rx="1" fill="none" stroke="var(--ink)" stroke-width="1.5"/></svg>매도</span>` : ""}${it.unit ? `<span>단위 ${esc(it.unit)}</span>` : ""}`;
+  $("#ovLg").innerHTML = `<span><i></i>종가(평단 위 · 아래)</span>${avgNow != null ? `<span><i class="ref"></i>내 평단</span>` : ""}${dPre ? `<span><i class="pre"></i>보유 전</span>` : ""}${(() => { const hb = evs.some((e) => e.side !== "sell"), hs = evs.some((e) => e.side === "sell"), sw = (b) => `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">${b}</svg>`, base = (y) => `<line x1="0" x2="14" y1="${y}" y2="${y}" stroke="var(--trade-lane-base)"/>`;
+    return (hb ? `<span>${sw(base(9) + '<rect class="tb b" x="5" y="1" width="4" height="7" rx="1"/>')}매수</span>` : "") + (hs ? `<span>${sw(base(5) + '<rect class="tb s" x="5" y="6" width="4" height="7" rx="1"/>')}매도</span>` : "")
+      + (hb || hs ? `<span>${sw(base(12) + `<rect class="tb ${hb ? "b" : "s"}" x="2" y="8" width="3" height="3" rx="1"/><rect class="tb ${hb ? "b" : "s"}" x="8" y="2" width="3" height="9" rx="1"/>`)}매매 금액</span>` : ""); })()}${it.unit ? `<span>단위 ${esc(it.unit)}</span>` : ""}`;
   // 스크럽(03 §4-1 원칙 3): 상자 없이 위 읽기 줄을 그 날짜 값으로 바꾼다. 떠나면 기간 끝 값
   const svgEl = host.querySelector("svg"), hv = svgEl.querySelector(`#${id}h`);
   const say = (i, how) => {
     const x = pts[i ?? pts.length - 1], v = avgNow != null && held(x) && x[2] ? ((x[1] - x[2]) / x[2]) * 100 : null;
     ro.innerHTML = i == null ? `기간 끝 ${md(endD)} · 종가 <b>${pxf(pts.at(-1)[1], it)}</b>${avgNow != null ? ` · 내 평단 <b>${pxf(avgNow, it)}</b>` : ""}`
-      : `${ymd(x[0])}${pinChip(how)} · 종가 <b>${pxf(x[1], it)}</b>${v != null ? ` · 평단 대비 ${delta(v, pct(v))}` : ""} · ${held(x) ? `보유 <b>${qtyf(x[3], (cur.p || it).at)}</b>` : "보유 전"}`;
+      : `${ymd(x[0])}${pinChip(how)} · 종가 <b>${pxf(x[1], it)}</b>${v != null ? ` · 평단 대비 ${delta(v, pct(v))}` : ""} · ${held(x) ? `보유 <b>${qtyf(x[3], (cur.p || it).at)}</b>` : "보유 전"}${evs.filter((e) => e.d === x[0]).map((e) => ` · <b>${e.side === "sell" ? "매도" : "매수"} ${qtyf(Math.abs(e.qty), (cur.p || it).at)}</b> ${e.px ? pxf(e.px, it) : ""}`).join("")}`;
+    const tg = svgEl.querySelector(".tguide"), on = i == null ? [] : evs.filter((e) => e.d === pts[i][0]);
+    svgEl.querySelectorAll(".tb").forEach((r) => r.classList.toggle("dim", on.length > 0 && !gs[+r.dataset.g].ds.includes(pts[i][0])));
+    document.querySelectorAll("#ovTr tbody tr").forEach((r) => r.classList.toggle("on", on.length > 0 && r.dataset.d === pts[i][0]));
+    if (on.length) { const e = on[0]; tg.setAttribute("visibility", "visible"); tg.querySelector("line").setAttribute("x1", e.x); tg.querySelector("line").setAttribute("x2", e.x); tg.querySelector("line").setAttribute("y2", e.y + 4); tg.querySelector("circle").setAttribute("cx", e.x); tg.querySelector("circle").setAttribute("cy", e.y); } else tg.setAttribute("visibility", "hidden");
     if (i == null) { hv.setAttribute("visibility", "hidden"); return; }
     hv.setAttribute("visibility", "visible"); hv.querySelector("line").setAttribute("x1", X(x[0])); hv.querySelector("line").setAttribute("x2", X(x[0]));
     hv.querySelector("circle").setAttribute("cx", X(x[0])); hv.querySelector("circle").setAttribute("cy", Y(x[1]));
@@ -394,14 +412,22 @@ function drawItemChart(ip) {
   const idxAt = (cx) => { const r = svgEl.getBoundingClientRect(), x = ((cx - r.left) / r.width) * W; let b = 0, bd = 1e9; pts.forEach((p, i) => { const d = Math.abs(X(p[0]) - x); if (d < bd) { bd = d; b = i; } }); return b; };
   const api = HV.reg(svgEl, "scrub", { clickPin: true, at: (x) => idxAt(x), open: (i, how) => { hi2 = i; say(i, how); }, close: () => { hi2 = null; say(null); } });
   svgEl.onpointermove = (e) => { if (e.pointerType !== "mouse" && e.buttons) pick(e.clientX); }; svgEl.onpointerleave = (e) => { if (e.pointerType !== "mouse") { hi2 = null; say(null); } };
-  svgEl.onkeydown = (e) => { const n = pts.length; if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); api.show(Math.max(0, Math.min(n - 1, (hi2 ?? n - 1) + (e.key === "ArrowLeft" ? -1 : 1))), "key"); } else if (e.key === "Home" || e.key === "End") { e.preventDefault(); api.show(e.key === "Home" ? 0 : n - 1, "key"); } }; // 키 이동은 고정을 푼다(tip.js show)
+  svgEl.onkeydown = (e) => { const n = pts.length; if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); api.show(Math.max(0, Math.min(n - 1, (hi2 ?? n - 1) + (e.key === "ArrowLeft" ? -1 : 1))), "key"); } else if (e.key === "Home" || e.key === "End") { e.preventDefault(); api.show(e.key === "Home" ? 0 : n - 1, "key"); }
+    else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); const base = hi2 == null ? (e.key === "ArrowUp" ? n : -1) : hi2, k = e.key === "ArrowUp" ? tradeIdx.filter((i) => i < base).pop() : tradeIdx.find((i) => i > base); api.show(k ?? hi2 ?? n - 1, "key"); } }; // 키 이동은 고정을 푼다(tip.js show). ↑/↓ = 이전 · 다음 매매 날짜(03 §3-2 G2)
   svgEl.onblur = () => { hi2 = null; say(null); };
   say(null);
 }
 
+/** 매매 최근 5(표 2: 구분 칩 맨 왼쪽 + 날짜 + 부호 수량 + 가격 + 금액, 06 §5.1 · side-column M). 기간 = 드로어 기간 */
+function drawItemTrades(evs, ip) {
+  const { it } = cur, at = (cur.p || it).at, rows = evs.slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0)), nB = rows.filter((e) => e.side !== "sell").length, nS = rows.length - nB;
+  const top = rows.slice(0, 5), pn = IP.find(([k]) => k === ip)[1];
+  $("#ovTr").innerHTML = `<h3>매매${rows.length ? `<span class="aux">${pn} ${rows.length}건 · 매수 ${nB} · 매도 ${nS}</span>` : ""}<a href="#" aria-label="거래내역 화면 매수 · 매도">거래내역 ›</a></h3>${top.length ? `<table class="ov-tbl"><caption class="sr">최근 매매 ${top.length}건, 매수 ${nB}건, 매도 ${nS}건</caption><colgroup><col style="width:48px"><col style="width:76px"><col><col style="width:104px"><col style="width:76px"></colgroup><thead><tr><th scope="col">구분</th><th scope="col">날짜</th><th scope="col" class="r">수량</th><th scope="col" class="r">가격</th><th scope="col" class="r">금액</th></tr></thead><tbody>${top.map((x) => `<tr data-d="${x.d}"><td><span class="ov-side ${x.side === "sell" ? "s" : "b"}">${x.side === "sell" ? "매도" : "매수"}</span></td><td class="n">${ymd(x.d)}</td><td class="r n">${x.side === "sell" ? M : "+"}${qtyf(Math.abs(x.qty), at)}</td><td class="r n">${x.px ? pxf(x.px, it) + (x.px_kind === "close" ? " *" : "") : "—"}</td><td class="r n">${x.px ? manU(x.amt) : "—"}</td></tr>`).join("")}</tbody></table>${top.some((x) => x.px_kind === "close") ? `<p class="ov-note" style="margin-top:6px">* 그날 종가로 추정한 가격이다.</p>` : ""}` : `<p class="ov-empty">${pn} 매매 없음</p>`}`;
+}
+
 /* ── L-05 노드 상세(흐름 화면의 오른쪽 슬롯. 시안은 홈 위에 ?ov=node 로 연다) ── */
 const NUM = ["①", "②", "③", "④", "⑤"], QG = { ok: ["●", "ok", "정상"], part: ["◐", "part", "지연"], late: ["◐", "part", "지연"], bad: [BAD, "bad", "실패"], man: ["○", "", "수동"], unknown: ["—", "", "확인 불가"] };
-const SCR = { "/": "홈", "/portfolio": "보유", "/performance": "성과", "/dividend": "배당", "/allocation": "목표 대비", "/trades": "매매", "/data-health": "데이터 상태" };
+const SCR = { "/": "홈", "/portfolio": "보유", "/performance": "성과", "/dividend": "배당", "/allocation": "목표", "/trades": "거래내역", "/data-health": "데이터 상태" };
 function openNode(id, opener) {
   showDrawer("node", opener || D.opener, null, () => renderNode(id));
 }
@@ -431,7 +457,7 @@ function renderNode(id) {
 }
 
 /* ── O1 찾기(중앙 모달 640, 위 15%) ── */
-const SCREENS = [["홈", "개요", "/"], ["보유", "포트폴리오", "/portfolio"], ["성과", "포트폴리오", "/performance"], ["입출금", "포트폴리오", "/flows"], ["매매", "포트폴리오", "/trades"], ["배당", "포트폴리오", "/dividend"], ["쏠림 점검", "포트폴리오", "/concentration"], ["목표 대비", "계획", "/allocation"], ["목표 설정", "계획", "/allocation/settings"], ["납입", "계획", "/allocation/contrib"], ["리밸런싱", "계획", "/allocation/rebal"], ["수기 입력", "데이터", "/data"], ["흐름", "데이터", "/data/lineage"], ["원인", "성과", "/performance#causes"], ["하락 폭", "성과", "/performance#drawdown"]];
+const SCREENS = [["홈", "개요", "/"], ["보유", "포트폴리오", "/portfolio"], ["성과", "포트폴리오", "/performance"], ["거래내역", "포트폴리오", "/trades"], ["배당", "포트폴리오", "/dividend"], ["쏠림 점검", "포트폴리오", "/concentration"], ["수기 입력", "포트폴리오", "/manual"], ["목표", "계획", "/allocation"], ["납입", "계획", "/allocation/contrib"], ["리밸런싱", "계획", "/allocation/rebal"], ["데이터 흐름", "관리", "/data/lineage"], ["색상", "관리", "/data/colors"], ["원인", "성과", "/performance#causes"], ["하락 폭", "성과", "/performance#drawdown"]];
 const TERMS = [["총자산 수익률", "현금·예적금까지 포함한 전체 자산의 기간 수익률(시간가중). 입출금의 시점과 금액 영향을 뺀다. 청약·적금 이자는 0%로 집계된다."], ["투자 수익률", "현금성 묶음(CMA·금현물·청약·적금)을 뺀 투자 계좌의 운용 수익률. 지수는 배당·환율을 뺀 가격지수라 직접 비교하면 내 쪽이 약간 유리하다."], ["내 돈 수익률", "입금 시점과 금액까지 반영한 수익률(금액가중). 돈을 넣은 뒤 오르면 총자산 수익률보다 높다."], ["운용 수익률", "고른 묶음 하나의 기간 수익률(시간가중). 총자산 수익률과 같은 방식이다."], ["하락 폭", "기간 중 가장 높았던 평가 지수 대비 떨어진 비율. 입출금 영향은 빼고, 가격 기준이다."]];
 const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 const nz = (s) => String(s).toLowerCase().replace(/[\s()[\]&._\-/·]/g, "");

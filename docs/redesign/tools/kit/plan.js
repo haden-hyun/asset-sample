@@ -32,6 +32,50 @@ function scopePills(on, guard) {
     on(SCOPE);
   };
 }
+/* ── 목표(13 §1.3): 관리 묶음 카드 5장 · 목표 없음 줄 · 헤더 부제 · 보기 ↔ 편집 전환 버튼 — 보기 · 편집 시안 공용 ── */
+const ev = (s) => s.total + s.cash; // 묶음 평가 = 비중 분모 + 대기 현금(현행 Status ev 와 같다)
+/** 카드 5장 = 묶음 선택(두 상태 모두, 헤더 묶음 칸 없음). guard() 가 거짓이면 바꾸지 않는다(편집 X-09) */
+function goalCards(on, guard) {
+  $("#scs").innerHTML = ORDER.map((c) => {
+    const s = DATA.sc[c], o = outOf(c);
+    return `<button type="button" class="sc-card" data-k="${c}" aria-pressed="${c === SCOPE}" aria-label="${s.n} ${won(ev(s))}원, ${o ? `범위 밖 ${o}` : "범위 안"}, 카테고리 ${s.cats.length}">
+      <span class="sc-top"><b>${s.n}</b><span class="sc-st${o ? " o" : ""}">${o ? `<span class="g" aria-hidden="true">◆</span> 범위 밖 ${o}` : `<span class="g okg" aria-hidden="true">●</span> 범위 안`}</span></span>
+      <span class="sc-v">${manU(ev(s)).replace("만", "")}<span class="u">만</span></span>
+      <span class="sc-s">카테고리 ${s.cats.length}${s.cash ? ` · 대기 현금 ${manU(s.cash)}` : ""}</span></button>`;
+  }).join("");
+  $("#scs").onclick = async (e) => {
+    const b = e.target.closest(".sc-card"); if (!b || b.dataset.k === SCOPE) return;
+    if (guard && !(await guard())) return;
+    SCOPE = b.dataset.k;
+    $("#scs").querySelectorAll(".sc-card").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    const u = new URL(location.href); u.searchParams.set("scope", SCOPE); history.replaceState(null, "", u);
+    goalSwitchHref(); on(SCOPE);
+  };
+}
+
+function drawFree() {
+  const f = DATA.free;
+  if (!f.length) { $("#free").hidden = true; return; }
+  $("#free").innerHTML = `목표 없음 ${f.length} · ${f.map((x) => `${x.n} <b>${manU(x.total)}</b>`).join(" · ")} · 합계 <b>${manU(f.reduce((a, x) => a + x.total, 0))}</b>`;
+}
+
+/** 헤더 부제 A-12 `묶음 n · 범위 밖 n`(편집이면 꼬리 `편집 중`) + 헤더 오른쪽 전환 버튼 하나(보기 `편집` ↔ 편집 `보기`, 최소 폭 64). 하위 탭 · 세그먼트가 아니다 */
+function goalHead(edit, guard) {
+  const outTotal = ORDER.filter((c) => outOf(c)).length;
+  $("#asof").insertAdjacentHTML("afterend", `<span class="hsub" id="hsub">· 묶음 ${ORDER.length} · 범위 밖 ${outTotal}${edit ? " · 편집 중" : ""}</span>`);
+  const hr = $(".hr");
+  if (!hr) return;
+  hr.innerHTML = `<a class="btn gh mode-sw" id="modeSw" data-edit="${edit ? 1 : 0}">${edit ? "보기" : "편집"}</a>`;
+  goalSwitchHref();
+  if (guard) $("#modeSw").addEventListener("click", async (e) => { if (!(await guard())) e.preventDefault(); });
+}
+/** 전환 버튼 · 3.2 CTA `목표 편집`이 선택 묶음을 넘긴다(?scope=). 시안끼리 실제로 옮겨 간다(assets/allocation.html ↔ allocation-settings.html) */
+function goalSwitchHref() {
+  const sw = $("#modeSw"); if (!sw) return;
+  const keep = new URLSearchParams(); keep.set("scope", SCOPE); for (const k of ["theme", "sign", "rail"]) if (Q.has(k)) keep.set(k, Q.get(k));
+  sw.href = `${sw.dataset.edit === "1" ? "allocation.html" : "allocation-settings.html"}?${keep}`.replace(/=(?=&|$)/g, "");
+  const cta = $("#goSet"); if (cta) cta.onclick = () => { location.href = `allocation-settings.html?${keep}`.replace(/=(?=&|$)/g, ""); };
+}
 /** 허용 범위(band_rule 5/25): 목표의 25%와 5%p 중 작은 값 */
 const bandOf = (tgt) => Math.min(5, tgt * 0.25);
 

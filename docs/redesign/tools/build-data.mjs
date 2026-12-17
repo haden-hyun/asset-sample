@@ -16,5 +16,5 @@ for (const a of accts) {
 }
 if (!Array.isArray(me.recent)) throw new Error("recent 없음");
 const DATA = { asOf: health.as_of, loadedAt: health.loaded_at, outScopes: outScopes(), enabled: me.enabled, accts, recent: me.recent };
-const r = build({ out: "data.html", layer: "s2", hsub: true, stateOk: "SHELL_OK", tpl: "data/data.tpl.html", crumb: "데이터", title: "수기 입력", nav: "manual", data: DATA });
+const r = build({ out: "data.html", layer: "s2", hsub: true, stateOk: "SHELL_OK", tpl: "data/data.tpl.html", crumb: "포트폴리오", title: "수기 입력", nav: "manual", data: DATA });
 console.log("data.html ok", { accounts: accts.length, recent: me.recent.length, kb: r.kb });

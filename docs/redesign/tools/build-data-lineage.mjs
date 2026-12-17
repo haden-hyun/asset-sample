@@ -28,5 +28,5 @@ const DATA = {
   asOf: g.as_of, loadedAt: health.loaded_at, outScopes: outScopes(), gen: g.generated_at, sources: g.sources, stages: g.stages, groups: g.groups, days: g.days,
   nodes, edges: g.edges.map((e) => [e.from, e.to, e.ref ? 1 : 0]), badDags,
 };
-const r = build({ out: "data-lineage.html", layer: "s2", hsub: true, stateOk: "SHELL_OK", tpl: "data-lineage/lineage.tpl.html", crumb: "데이터", title: "흐름", nav: "lineage", data: DATA });
+const r = build({ out: "data-lineage.html", layer: "s2", hsub: true, stateOk: "SHELL_OK", tpl: "data-lineage/lineage.tpl.html", crumb: "관리", title: "데이터 흐름", nav: "lineage", data: DATA });
 console.log("data-lineage.html ok", { nodes: nodes.length, edges: g.edges.length, badDags, kb: r.kb });

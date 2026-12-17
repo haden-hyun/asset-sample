@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>입출금 · 자산 대시보드</title>
+<title>색상 · 자산 대시보드</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-<!-- 빌드: node docs/redesign/tools/build-flows.mjs (tools/kit 조립: 셸 = home 원본 표식 구간, 토큰 = src/styles/tokens.css, hover = kit/tip.js(src/cl/tip.js 사본), 공용 = kit/core + kit/hold, 본문 = 이 파일 → docs/redesign/assets/flows.html). 규격 09-flows.md
-     URL 옵션: ?theme= · ?sign=global · ?rail · ?scope=<묶음> · ?p=1m|3m|ytd|6m|1y|all · ?kind=dep,q,ev · ?open=YYYY-MM(그 달 펼침) · ?focus=mb&k=n · ?qa
-     ?state= loading · error · empty · gaps([시안] 누락 · 재산정 예시) -->
+<!-- 빌드: node docs/redesign/tools/build-colors.mjs (tools/kit 조립: 셸 = home 원본 표식 구간, 토큰 = src/styles/tokens.css, hover = kit/tip.js(src/cl/tip.js 사본), 공용 = kit/core + kit/s2, 본문 = 이 파일 → docs/redesign/assets/colors.html).
+     규격: docs/redesign/02-ia-frame.md §4.14 · G-21(관리 › 색상 `/data/colors`). 시각 기준 = 구현 src/cl/Colors.jsx · colors.css — 이 시안은 그 화면을 그대로 옮긴다(표 정의 · 계산 · CSS 같음).
+     값은 src/styles/tokens.css 한 곳: 빌드가 원문을 DATA.tokens 로 넣고, 화면이 :root 블록을 범위 클래스(.cm-tk · .cm-dark · .cm-global)로 옮긴 사본을 <style> 로 넣는다.
+     URL 옵션: ?theme=system|light|dark(셸 테마, 견본은 늘 라이트 · 다크 나란히) · ?sign=global(상승색 미리보기) · ?cvd=p|d|t|g(색각 미리보기) · ?rail · ?qa -->
 <style>
 /* ── 1. semantic · component 토큰 — src/styles/tokens.css 를 빌드가 그대로 넣는다(값의 유일한 출처, 사본 없음).
    다크 canvas #060B0D · 카드 깊이 --card-shadow(= --elev-ground: 라이트 접지 그림자 · 다크 윗변 빛) · 꺾은선 면 --*-area-op 모두 여기서 온다(03 §1-1 #7 · §1-6 · §3-6) ── */
@@ -102,6 +103,7 @@
     --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
     --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
     --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+    --trade-sell-chip-bg:var(--ink); --trade-sell-chip-line:transparent; --trade-sell-chip-fg:var(--surface);   /* 매도 잉크 칩 다크: ink 면(13.39) + surface 글자 */
   }
 }
 :root[data-theme="dark"]{
@@ -142,6 +144,7 @@
   --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
   --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
   --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+  --trade-sell-chip-bg:var(--ink); --trade-sell-chip-line:transparent; --trade-sell-chip-fg:var(--surface);   /* 매도 잉크 칩 다크: ink 면(13.39) + surface 글자 */
 }
 
 /* 호환 이름 — base·controls·standalone 과 일부 화면 CSS 가 쓴다. 값은 위 토큰에서 */
@@ -224,7 +227,9 @@
   --spark-grid-label:var(--muted);         /* 격자선 값 라벨 9px, 5.77/6.60 */
   --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
   --trade-buy:var(--accent); --trade-sell:var(--faint);
-  --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
+  --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */
+  --trade-sell-chip-bg:transparent; --trade-sell-chip-line:var(--ink); --trade-sell-chip-fg:var(--ink);   /* 매도 칩 = 매수 칩과 명도가 반대인 잉크 칩. 라이트 빈 칩 + 1.5px 링(16.26), 다크는 다크 블록(ink 면 + surface 글자). 03 §1-6 · proposals/trade-marks/side-column */
+  --series-expected:color-mix(in srgb,var(--accent) 12%,var(--surface)); --series-expected-line:var(--accent);   /* 배당 예상 옅은 면 + 외곽선(03 §1-6, 옛 40% 빗금 2026-12-17 교체) */
   --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
   --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */
   --dd-line:var(--ink);                    /* P-04f 하락 폭 선 1.25px. 16.26/15.07 */
@@ -450,6 +455,9 @@ svg.ch-svg{display:block;overflow:visible}
 .v2 .t-act{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid var(--tooltip-line);font-size:12px}
 /* 용어 토글팁(06 P-tip): 폭 290, 높이 = 내용(≤ 6행), 누를 수 있다(바깥 누름으로 닫힘). 셸 toggleTip 이 연다 */
 .tip.ptip{width:290px;max-width:290px;pointer-events:auto;z-index:52}
+.tip.ptip.w{width:300px;max-width:300px} /* H-07 타일 토글팁 = 틀 B 300 */
+.ptip.w .t-h{white-space:nowrap}
+.ptip.w .t-n{margin-top:6px;padding-top:6px;border-top:1px solid var(--tooltip-line)}
 .ptip .t-h{white-space:normal}
 .ptip .t-n{border:0;margin:0;padding:0}
 .it[aria-expanded="true"]{color:var(--accent)}
@@ -491,137 +499,177 @@ svg.ch-svg{display:block;overflow:visible}
 .abx .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .abx[hidden]{display:none}
 
-/* ══ 화면 묶음 hold — 보유 08 · 입출금 09 · 매매 10 (구 screen-kit/kit.html <style>) ══ */
-.c1-3{grid-column:1/4}.c4-6{grid-column:4/7}.c7-9{grid-column:7/10}.c10-12{grid-column:10/13}.c1-5{grid-column:1/6}.c6-12{grid-column:6/13}.c1-8{grid-column:1/9}
-/* KPI 칸 118 (02 §2.8: 16 + 머리 24 + 8 + 값 36 + 꼬리 18 + 16) */
+/* ══ 화면 묶음 s2 — 배당 11 · 쏠림 점검 12 · 수기 입력 17 · 흐름 18 (구 kit-s2/kit.css) — 색은 토큰 이름만. 02 §2.8 · §2.9 수치 ══ */
+.hsub{font-size:13px;color:var(--head-sub);white-space:nowrap}
+.hsub:not(:empty)::before{content:"·";margin:0 6px 0 2px;color:var(--faint)}
+.c1-3{grid-column:1/4}.c4-6{grid-column:4/7}.c7-9{grid-column:7/10}.c10-12{grid-column:10/13}.c1-8{grid-column:1/9}
+/* KPI 칸 118 (02 §2.8 KPI 규격: 16 + 머리 24 + 8 + 값 36 + 꼬리 18 + 16) */
 .kpi{height:118px}
 .kl{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
 .kv{height:36px;margin-top:8px;display:flex;align-items:baseline;gap:2px;line-height:36px;white-space:nowrap;width:max-content;max-width:100%}
-.kv .g{font-size:16px;margin-right:4px}
 .kv b{font:600 28px/36px var(--f-num);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
-.kv b.up{color:var(--rise)}.kv b.dn{color:var(--fall)}
 .kv .u{font-size:15px;font-weight:500;color:var(--body);margin-left:1px}
+.kv .na{font:600 28px/36px var(--f-num);color:var(--muted)}
 .kt{height:18px;line-height:18px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kt .n{color:var(--body)}
-/* 한 줄 막대 48 (02 §2.8 안쪽 여백 예외: 0 · 좌 20 우 12 · 0, 머리 없음) */
-.bar1{height:48px;padding:0 12px 0 20px;display:flex;align-items:center;gap:16px;white-space:nowrap;font-size:13px;color:var(--body)}
-.bar1 .grpk{font-size:12px;color:var(--muted);margin-right:-8px}
-.bar1 .sum{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}
-.bar1 .sum b{font:600 13px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums}
-.bar1 .sep{color:var(--faint)}
-.bar1 .right{margin-left:auto;display:flex;align-items:center;gap:8px}
-/* 표 (03 §1-3 표 머리선 --hair-strong · 행 --hair, 숫자 --f-num 탭 숫자 오른쪽 정렬) */
-.tbl{width:100%;border-collapse:collapse;font-size:13px;color:var(--ink);margin-top:8px;table-layout:auto}
-.tbl th{height:32px;padding:0 8px;font-size:12px;font-weight:500;color:var(--muted);text-align:left;white-space:nowrap;border-bottom:1px solid var(--hair-strong)}
-.tbl td{height:40px;padding:0 8px;border-bottom:1px solid var(--hair);white-space:nowrap}
-.tbl th:first-child,.tbl td:first-child{padding-left:0}
-.tbl th:last-child,.tbl td:last-child{padding-right:0}
-.tbl .r{text-align:right}
-.tbl td.r,.tbl td .n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
-.tbl tbody tr:hover td{background:var(--ink-wash)}
-.tbl tfoot td{border-top:1px solid var(--hair-strong);border-bottom:0;font-weight:600}
-.tbl .mut{color:var(--muted)}
-.tbl small{display:block;font:400 12px/16px var(--f-ui);color:var(--muted)}
-.tbl td.up{color:var(--rise)}.tbl td.dn{color:var(--fall)}
-.sortb{display:inline-flex;align-items:center;gap:2px;height:32px;font:inherit;color:inherit;white-space:nowrap}
-.sortb:hover{color:var(--ink)}
-th[aria-sort="ascending"] .sortb,th[aria-sort="descending"] .sortb{color:var(--ink);font-weight:600}
-.sortb svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
-.nmb{max-width:100%;text-align:left;color:var(--ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
-.nmb:hover{text-decoration-color:var(--hair-strong)}
-.tagx{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 11px/18px var(--f-ui);white-space:nowrap;vertical-align:middle}
-.sidec{display:inline-block;height:18px;padding:0 7px;border-radius:9px;font-size:11px;line-height:18px;font-weight:600;white-space:nowrap}
-.sidec.b{background:var(--trade-buy);color:var(--on-accent)}
-:root[data-theme="dark"] .sidec.b{background:var(--accent-fill)}
-.sidec.s{box-shadow:inset 0 0 0 1px var(--trade-sell);color:var(--body)}
-.foldb{height:32px;font-size:12px;font-weight:600;color:var(--accent)}
-.foldb:hover{text-decoration:underline;text-underline-offset:3px}
-.note{margin:8px 0 0;font-size:12px;line-height:18px;color:var(--muted)}
-/* ── O2a 종목 드로어(06 §5.1, 오른쪽 슬롯 480 · 비모달) ── */
-.ov-d{position:fixed;top:56px;bottom:32px;right:0;width:480px;z-index:35;display:flex;flex-direction:column;background:var(--surface-2);border-left:1px solid var(--tooltip-line);box-shadow:var(--shadow-pop)}
-.ov-head{flex:none;display:flex;align-items:flex-start;gap:12px;min-height:64px;padding:12px 12px 10px 20px;border-bottom:1px solid var(--hair)}
-.ov-tt{min-width:0;flex:1}
-.ov-tt h2{margin:0;font-size:17px;line-height:24px;font-weight:650;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ov-sub{margin-top:2px;font-size:12px;line-height:18px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ov-x{flex:none;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted)}
-.ov-x:hover{background:var(--ink-wash);color:var(--ink)}
-.ov-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 20px 24px;display:flex;flex-direction:column;gap:18px}
-.ov-sec h3{margin:0 0 6px;display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:20px;font-weight:650;color:var(--ink)}
-.ov-sec h3 .aux{font-size:12px;font-weight:500;color:var(--muted)}
-.ov-sec h3 a{margin-left:auto;font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}
-.ov-val{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.ov-val .bn{font:600 24px/30px var(--f-num);color:var(--ink);letter-spacing:-.01em}
-.ov-val .d{font-size:14px}
-.ov-val2{font-size:12px;line-height:18px;color:var(--muted);margin-top:2px}
-.ov-ro{height:20px;margin-top:8px;font-size:12px;line-height:20px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ov-ro b{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
-.ov-plot{display:block;width:100%;height:200px;overflow:visible;outline:none}
-.ov-plot:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:4px}
-.ov-plot text{font:500 10.5px var(--f-num);fill:var(--muted)}
-.ov-lg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:12px;color:var(--muted)}
-.ov-lg span{display:inline-flex;align-items:center;gap:5px}
-.ov-lg i{display:inline-block;width:14px;height:0;border-top:2px solid var(--rise)}
-.ov-lg i.ref{border-top:1.5px dashed var(--ref-line)}
-.ov-lg i.pre{border-top:1.5px solid var(--faint)}
-.ov-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px;margin:0}
-.ov-kv div{padding:6px 0 5px;border-top:1px solid var(--hair);min-width:0}
-.ov-kv dt{font-size:12px;line-height:18px;color:var(--muted)}
-.ov-kv dd{margin:0;font:500 14px/20px var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ov-tbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
-.ov-tbl th{height:26px;text-align:left;font-size:12px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--hair)}
-.ov-tbl td{height:30px;border-bottom:1px solid var(--hair);color:var(--ink);white-space:nowrap}
-.ov-tbl .r{text-align:right}
-.ov-tbl .n{font-family:var(--f-num)}
-.ov-note{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
-.ov-empty{margin:0;font-size:13px;color:var(--body)}
+.ch .qm{margin-left:auto;font-size:11px;color:var(--q-part);white-space:nowrap}
+/* 점검 띠 40 (02 §2.8 예외: 0 · 좌 20 우 12 · 0) */
+.band{height:40px;padding:0 12px 0 20px;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--body);white-space:nowrap;min-width:0}
+.band .g{font-size:12px}
+.band b{font-weight:600;color:var(--ink)}
+.band .bt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.band .act{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}
+/* 한 줄 막대 48 (02 §2.8 예외) */
+.bar48{height:48px;padding:0 12px 0 20px;display:flex;align-items:center;gap:12px;min-width:0}
+/* 버튼 · 입력 (02 §2.9 · 03 §1-13) */
+.btn{height:32px;padding:0 14px;border-radius:var(--r-control);background:var(--accent-fill);color:var(--on-accent);font-size:13px;font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--accent-hover)}
+.btn[disabled]{background:var(--sunk);color:var(--muted);cursor:not-allowed;box-shadow:inset 0 0 0 1px var(--hair)}
+.btn-g{height:28px;padding:0 12px;border-radius:var(--r-control);border:1px solid var(--hair-strong);color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap;background:none}
+.btn-g:hover{border-color:var(--accent);color:var(--accent)}
+.btn-g.sm{height:24px;padding:0 8px}
+.lnk-t{color:var(--accent);font-size:12px;font-weight:600;white-space:nowrap}
+.lnk-t:hover{text-decoration:underline;text-underline-offset:3px}
+/* 표 공통(가변 카드) */
+.tb{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.tb th{height:32px;padding:0 8px;font-size:12px;font-weight:500;color:var(--muted);text-align:left;white-space:nowrap;border-bottom:1px solid var(--hair-strong)}
+.tb td{height:40px;padding:0 8px;color:var(--body);white-space:nowrap;border-bottom:1px solid var(--hair)}
+.tb .r{text-align:right}
+.tb td.n,.tb .num{font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink)}
+.tb tbody tr.go{cursor:pointer}
+.tb tbody tr.go:hover,.tb tbody tr.go:focus-visible{background:var(--ink-wash)}
+.tb tfoot td{border-bottom:0;border-top:1px solid var(--hair-strong);font-weight:600;color:var(--ink)}
+.tb th button{font:inherit;color:inherit;display:inline-flex;align-items:center;gap:3px}
+.tb th button:hover{color:var(--ink)}
+.tb th[aria-sort="descending"] button{color:var(--ink);font-weight:600}
+.tb th:first-child,.tb td:first-child{padding-left:0}
+.tb th:last-child,.tb td:last-child{padding-right:0}
+.nm{color:var(--ink);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.tg{display:inline-flex;align-items:center;height:18px;padding:0 6px;margin-left:6px;border-radius:5px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 11px/18px var(--f-ui);white-space:nowrap;vertical-align:1px}
+.tg.part{background:var(--chip-part-bg);color:var(--chip-part-fg)}
+.tg.bad{background:var(--chip-bad-bg);color:var(--chip-bad-fg);box-shadow:inset 0 0 0 1px var(--chip-bad-line)}
+.tg.acc{background:var(--accent-wash);color:var(--accent)}
+.fold{height:36px}
+.fold td{border-bottom:0}
+/* 마크 hover 공통 표시(진입 피드백 0ms) */
+.hv-me{background:var(--ink-wash)}
+.hv-veil{opacity:.4;transition:opacity .12s}
+@media (prefers-reduced-motion:reduce){.hv-veil{transition:none}}
+/* 가변 카드 로딩(02 §2.8: 머리 + 3행) */
+.is-loading .card.var{height:auto}
+.is-loading .card.var > :not(.ch){display:none}
+.is-loading .card.var::after{position:static;display:block;height:60px;margin-top:8px}
+/* M 모달(O7 확인) — 06 §3 · §5.5 */
+.mscrim{position:fixed;inset:0;z-index:44;background:var(--scrim)}
+.modal{position:fixed;z-index:45;left:50%;top:50%;transform:translate(-50%,-50%);width:440px;max-width:calc(100vw - 32px);background:var(--surface-2);border:1px solid var(--tooltip-line);box-shadow:var(--shadow-pop);border-radius:14px;padding:20px 24px 18px;color:var(--body);font-size:13px}
+.modal h3{margin:0 0 12px;font-size:16px;font-weight:650;color:var(--ink)}
+.modal dl{margin:0;display:grid;grid-template-columns:auto 1fr;column-gap:16px}
+.modal dt{color:var(--muted);line-height:30px;white-space:nowrap}
+.modal dd{margin:0;color:var(--ink);font-family:var(--f-num);font-variant-numeric:tabular-nums;line-height:30px;text-align:right;white-space:nowrap}
+.modal .mn{margin:10px 0 0;padding:8px 10px;border-radius:8px;background:var(--sunk);font-size:12px;line-height:1.5}
+.modal .mn.part{background:var(--q-part-wash);color:var(--q-part)}
+.modal .mbtn{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 
-/* ── 입출금 본문 (09-flows.md §2 · §3) ── */
-/* 1.1 한 줄 막대: 종류 필 · 기간 요약 · 전체 기준 태그 */
-.kinds{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--sunk);border:1px solid var(--hair)}
-.kinds button{height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
-.kinds button:hover{color:var(--ink)}
-.kinds button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--hair-strong);font-weight:600}
-.kinds .g{font-size:11px;color:var(--q-part)}
-.kinds i{width:8px;height:8px;border-radius:2px;background:var(--flow-in)}
-.bar1 .tagx{cursor:default}
-.bar1 .lnk{margin-left:0}
-/* 2.1 월별 입출금 h180 */
-.h180{height:180px}
-.mlg{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted)}
-.mlg span{display:inline-flex;align-items:center;gap:5px}
-.mlg i{display:inline-block;width:10px;height:10px;border-radius:2px}
-.mb{height:116px;margin-top:8px}
-.mb svg{display:block;overflow:visible}
-.mb .col{cursor:pointer}
-.mb .col rect.hit{fill:transparent}
-.mb .col.on rect.hit{fill:var(--ink-wash)}
-.mb .col.hv-dim .bar{opacity:.45}
-.mb .ml{font:500 11px var(--f-num);fill:var(--muted)}
-.mb .mq{font:11px var(--f-ui);fill:var(--q-part)}
-.mb .col.cur .ml{fill:var(--ink);font-weight:600}
-/* 3.1 월별 타임라인(가변) */
-.tl{margin-top:8px}
-.tm + .tm{border-top:1px solid var(--hair)}
-.tmh{width:100%;height:40px;display:grid;grid-template-columns:20px 88px minmax(0,1fr) auto;column-gap:8px;align-items:center;text-align:left;font-size:13px;color:var(--body);border-radius:6px}
-.tmh[aria-expanded]:hover{background:var(--ink-wash)}
-.tmh.hl{background:var(--ink-wash)}
-.tmh svg{width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:2;transition:transform var(--dur)}
-.tmh[aria-expanded="true"] svg{transform:rotate(180deg)}
-.tmh .ym{font-weight:600;color:var(--ink);white-space:nowrap}
-.tmh .ds{display:flex;gap:12px;min-width:0;overflow:hidden;white-space:nowrap}
-.tmh .ds .n{color:var(--ink)}
-.tmh .ds .mut{color:var(--muted)}
-.tmh .net{font:600 13px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
-.trow{height:32px;display:grid;grid-template-columns:20px 88px 72px minmax(0,1fr) auto;column-gap:8px;align-items:center;font-size:12px;color:var(--body);white-space:nowrap}
-.trow .dt{grid-column:2;font:500 12px var(--f-num);color:var(--muted);font-variant-numeric:tabular-nums}
-.trow .ty{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:500}
-.trow .ty i{width:8px;height:8px;border-radius:2px;flex:none}
-.trow .ty .g{font-size:11px;color:var(--q-part)}
-.trow .ds{min-width:0;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
-.trow .am{font:500 12px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;text-align:right}
-.trow.q.hl,.trow.ev.hl{background:var(--ink-wash);border-radius:6px}
-.trow .lk{font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}
-.trow .lk:hover{text-decoration:underline;text-underline-offset:3px}
+/* ── 색상 본문 (src/cl/colors.css 사본, 접두사 .cl-app 만 뺌) ── */
+
+/* ── 12컬럼 그리드(02 §2.8): 행 간격 16, 거터 24 ── */
+.cm-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:16px}
+@container (width < 1100px){.cm-grid{column-gap:16px}}
+.cm-grid .c1-12{grid-column:1/-1}
+.cm-grid .c1-6{grid-column:1/span 6}
+.cm-grid .c7-12{grid-column:7/span 6}
+@container (width < 1100px){.cm-grid > .c1-6,.cm-grid > .c7-12{grid-column:1/-1}}
+.cm-defs{position:absolute;width:0;height:0;overflow:hidden}
+
+/* ── 카드: --card-bg + 1px --card-line + --r-panel + --card-shadow, 여백 16 · 20 ── */
+.cm-card{position:relative;min-width:0;box-sizing:border-box;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;box-shadow:var(--card-shadow)}
+.cm-ch{display:flex;align-items:center;gap:8px;height:24px;min-width:0;white-space:nowrap;margin-bottom:12px}
+.cm-ch h2{flex:none;margin:0;font-size:15px;font-weight:650;line-height:24px;letter-spacing:-.01em;color:var(--ink)}
+.cm-sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+
+/* r1 가독성 기준 칩 */
+.cm-rules{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.cm-rules li{font-size:12px;line-height:20px;padding:2px 8px;border-radius:6px;background:var(--sunk);color:var(--body)}
+
+/* 견본 판(라이트 · 다크 범위) — 그 범위의 면 · 글자 */
+.cm-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@container (width < 1100px){.c1-12 > .cm-two{grid-template-columns:minmax(0,1fr)}}
+@container (width < 600px){.cm-two{grid-template-columns:minmax(0,1fr)}}
+.cm-panel{min-width:0;border-radius:10px;padding:10px 12px;background:var(--surface);border:1px solid var(--hair);color:var(--ink)}
+.cm-panel h3{display:flex;gap:6px;align-items:center;margin:0 0 6px;font-size:12px;font-weight:600;line-height:20px;color:var(--muted)}
+.cm-kchip{height:18px;padding:0 6px;border-radius:5px;background:var(--sunk);color:var(--ink);font-size:11px;font-weight:500;line-height:18px}
+.cm-cur{box-shadow:inset 0 0 0 2px var(--accent)}
+.cm-g{font-family:var(--f-ui);font-variant-emoji:text;font-style:normal}
+
+/* 표 공통 — 레퍼런스 표라 행 줄무늬 · hover · 손가락 커서 없음 */
+.cm-card table{font-size:12px}
+.cm-card tbody tr{cursor:default;background:none}
+@media (hover:hover){.cm-card tbody tr:hover{background:none}}
+.cm-card th,.cm-card td{color:inherit}
+
+/* r2 대비 표 */
+.cm-mx{table-layout:fixed}
+.cm-mx thead th{height:24px;padding:0 4px 4px;font-size:11px;color:var(--muted);border-bottom:1px solid var(--hair-strong)}
+.cm-mx thead th:first-child{width:104px;padding-left:0}
+.cm-mx tbody th{font-weight:500;text-align:left;padding:0 4px 0 0;height:36px;border-bottom:1px solid var(--hair);color:var(--body);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-mx tbody th small{display:block;color:var(--muted);font-size:11px;font-weight:400;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+.cm-mx td{height:36px;padding:0 2px;border-bottom:1px solid var(--hair)}
+.cm-cell{display:flex;align-items:center;gap:4px;height:26px;padding:0 4px;border-radius:6px;min-width:0;overflow:hidden;white-space:nowrap}
+.cm-aa{font-weight:650;font-size:13px;flex:none}
+.cm-ln{width:18px;height:2px;border-radius:1px;flex:none}
+.cm-cr{display:inline-flex;align-items:center;gap:3px;font:500 11px var(--f-num);color:var(--ink);white-space:nowrap}
+.cm-un{font-size:10px;font-weight:600;border:1px solid currentColor;border-radius:4px;padding:0 3px;line-height:14px;font-family:var(--f-ui)}
+
+/* r3 손익색 · 상태 */
+.cm-big{display:flex;align-items:baseline;gap:8px;font:600 16px/1.5 var(--f-num);white-space:nowrap}
+.cm-wsh{height:8px;border-radius:4px;margin-top:4px}
+.cm-st th{width:76px;font-weight:500;text-align:left;padding:0;height:36px;border-bottom:1px solid var(--hair);color:var(--body);white-space:nowrap}
+.cm-st td{height:36px;padding:0 4px;border-bottom:1px solid var(--hair)}
+.cm-st tr:last-child :is(th,td){border-bottom:0}
+.cm-st td.cm-r{text-align:right;padding-right:0}
+.cm-stc{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:10px;font-size:11px;font-weight:500}
+
+/* r4 팔레트 타일 */
+.cm-pal{display:flex;flex-direction:column;gap:12px}
+.cm-pal-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}
+.cm-gn{font-size:12px;color:var(--muted)}
+.cm-tiles{display:flex;flex-wrap:wrap;gap:8px}
+.cm-tile{width:150px;border:1px solid var(--hair);border-radius:8px;overflow:hidden;font-size:11px}
+.cm-tw{display:grid;grid-template-columns:1fr 1fr;height:40px}
+.cm-tw > div{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px}
+.cm-tn{padding:3px 6px;color:var(--body);background:var(--surface);line-height:1.35;white-space:nowrap}
+.cm-hx2{display:block;font:500 10px var(--f-num);color:var(--muted)}
+
+/* r5 차트 · 셸 토큰 표 */
+.cm-comp th{height:26px;padding:0 8px 4px;font-size:11px}
+.cm-comp thead th:first-child{width:200px;padding-left:0}
+.cm-comp thead th:nth-child(2){width:120px}
+.cm-comp thead th:nth-child(3),.cm-comp thead th:nth-child(4){width:124px}
+.cm-comp tbody th{font-weight:400;text-align:left;padding:0 8px 0 0;height:34px;border-bottom:1px solid var(--hair)}
+.cm-comp td{height:34px;padding:0 8px;font-size:12px}
+.cm-comp code{font:500 12px var(--f-num);color:var(--ink)}
+.cm-ref{color:var(--muted)}
+.cm-use{color:var(--body);white-space:normal}
+.cm-hx{display:inline-flex;align-items:center;gap:6px;font:500 11px var(--f-num);color:var(--ink);background:var(--surface);border:1px solid var(--hair);border-radius:6px;padding:2px 8px 2px 4px}
+.cm-hx i{width:16px;height:16px;border-radius:4px;border:1px solid var(--hair);flex:none}
+@container (width < 900px){.cm-comp thead th:first-child{width:auto}.cm-comp :is(th,td):nth-child(2){display:none}}
+/* 좁은 폭(본문 < 600, 760 이하 임시 모바일 상태): 표 줄을 두 줄로 — 토큰 · 라이트 · 다크 / 쓰임. 가로 넘침 없이 같은 정보 */
+@container (width < 600px){
+  .cm-comp,.cm-comp tbody{display:block}
+  .cm-comp thead{display:none}
+  .cm-comp tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--hair)}
+  .cm-comp tbody :is(th,td){height:auto;padding:0;border:0}
+  .cm-comp tbody th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cm-comp td.cm-use{grid-column:1/-1;padding-top:2px}
+  .cm-pal-row{grid-template-columns:minmax(0,1fr)}
+  .cm-tile{width:calc(50% - 4px)}
+}
+@container (width < 600px){.cm-mx thead th:first-child{width:68px}.cm-mx tbody th small{display:none}.cm-aa{font-size:11px}}
+
+/* 앱 공용 표 바탕(src/cl/cl.css .cl-app table · th · td) — 시안 셸에는 없어 여기서 같은 값을 준다 */
+:where(#cmRoot) table{border-collapse:collapse;width:100%;font-size:14px}
+:where(#cmRoot) th{font-size:13px;font-weight:500;color:var(--muted);text-align:left;padding:0 12px 10px;border-bottom:1px solid var(--hair-strong);white-space:nowrap}
+:where(#cmRoot) td{padding:0 12px;height:46px;border-bottom:1px solid var(--hair);color:var(--ink);white-space:nowrap}
+:where(#cmRoot) :is(th,td):first-child{padding-left:0}
 </style>
 </head>
 <body>
@@ -641,35 +689,12 @@ th[aria-sort="ascending"] .sortb,th[aria-sort="descending"] .sortb{color:var(--i
 
   <div class="col">
     <header class="head"><div class="wrap">
-      <div class="hdl"><span class="crumb">포트폴리오</span><span class="crumb-sep" aria-hidden="true">/</span><h1>입출금</h1><span class="asof" id="asof"></span></div>
-      <div class="hr"><div class="pills" role="group" aria-label="묶음" id="scopeP"></div><div class="pills" role="group" aria-label="기간" id="period"></div></div>
+      <div class="hdl"><span class="crumb">관리</span><span class="crumb-sep" aria-hidden="true">/</span><h1>색상</h1><span class="asof" id="asof"></span></div>
+      <div class="hr"><div class="pills" role="group" aria-label="상승색 미리보기" id="signP"></div><div class="pills" role="group" aria-label="색각 미리보기" id="cvdP"></div></div>
     </div></header>
 
     
-    <main class="main"><div class="wrap"><div class="grid" id="grid">
-
-      <!-- r1 · 1.1 종류 필터 · 기간 요약(한 줄 막대 48, 머리 없음) -->
-      <section class="card bar1 c1-12" id="fbar" aria-label="종류 필터와 기간 요약">
-        <div class="kinds" role="group" aria-label="종류" id="kinds"></div>
-        <div class="sum" id="fsum"></div>
-        <div class="right" id="fright"></div>
-      </section>
-
-      <!-- r2 · 2.1 월별 입출금 h180 -->
-      <section class="card h180 c1-12" id="mbCard" aria-labelledby="mbH">
-        <div class="ch"><h2 id="mbH">월별 입출금</h2><span class="sub" id="mbSub"></span>
-          <span class="mlg" aria-hidden="true"><span><i style="background:var(--flow-in)"></i>입금</span><span><i style="background:var(--flow-out)"></i>출금</span><span><svg width="10" height="10"><circle cx="5" cy="5" r="3.5" fill="var(--flow-net)" stroke="var(--flow-net-ring)" stroke-width="1.5"/></svg>순 금액</span><span><span style="color:var(--q-part)">◐</span>누락 · 재산정</span></span></div>
-        <div class="mb host" id="mb" role="img"></div>
-        <div class="sr"><table id="mbSr"></table></div>
-      </section>
-
-      <!-- r3 · 3.1 월별 타임라인(가변) -->
-      <section class="card c1-12" id="tlCard" aria-labelledby="tlH">
-        <div class="ch"><h2 id="tlH">월별 타임라인</h2><span class="sub" id="tlSub"></span></div>
-        <div class="tl" id="tl"></div>
-      </section>
-
-    </div></div></main>
+    <main class="main"><div class="wrap"><div id="cmRoot"></div></div></main>
 </main>
 
     <footer class="foot"><div class="wrap">
@@ -691,7 +716,8 @@ th[aria-sort="ascending"] .sortb,th[aria-sort="descending"] .sortb{color:var(--i
 
 
 <script>
-const DATA = {"asOf":"2026-10-23","loadedAt":"2026-10-23T07:05:11","outScopes":2,"flows":{"all":[["2025-09-10",310000],["2025-09-22",100000],["2025-09-25",1839994],["2025-10-10",189999],["2025-10-15",720000],["2025-10-20",100000],["2025-10-27",1950000],["2025-11-10",1320000],["2025-11-12",540000],["2025-11-13",-3],["2025-11-20",100000],["2025-11-25",1860000],["2025-12-10",670000],["2025-12-11",-3],["2025-12-18",-6],["2025-12-22",100000],["2025-12-26",1680005],["2026-01-10",100000],["2026-01-12",-10000],["2026-01-14",1110000],["2026-01-20",100000],["2026-01-26",1810001],["2026-02-10",10001],["2026-02-11",1040000],["2026-02-13",5],["2026-02-20",100000],["2026-02-25",1800000],["2026-03-10",240000],["2026-03-12",1],["2026-03-16",-910000],["2026-03-20",100000],["2026-03-25",1900000],["2026-03-26",-6],["2026-03-30",-5],["2026-04-10",220001],["2026-04-14",1230000],["2026-04-15",-340000],["2026-04-20",100000],["2026-04-27",1749999],["2026-05-10",100000],["2026-05-11",70000],["2026-05-13",1280000],["2026-05-14",4],["2026-05-20",100000],["2026-05-26",1920000],["2026-06-10",880001],["2026-06-12",-3],["2026-06-15",1640000],["2026-06-17",-1997000],["2026-06-22",100000],["2026-06-25",1749995],["2026-07-10",290001],["2026-07-15",-560000],["2026-07-20",100000],["2026-07-27",1740000],["2026-08-10",60000],["2026-08-12",720000],["2026-08-14",5],["2026-08-20",100000],["2026-08-25",1920000],["2026-09-10",290001],["2026-09-11",-3],["2026-09-21",100000],["2026-09-25",1],["2026-09-28",1730000],["2026-10-02",-2],["2026-10-10",100000],["2026-10-12",160000],["2026-10-20",100000]],"ISA":[["2025-09-10",400000],["2025-10-10",400000],["2025-11-10",370000],["2025-12-10",410000],["2026-01-12",390000],["2026-02-10",370000],["2026-03-10",420000],["2026-04-10",430000],["2026-05-11",380000],["2026-06-10",430000],["2026-06-15",1640000],["2026-07-10",430000],["2026-08-10",360000],["2026-09-10",430000],["2026-10-12",430000]],"BROKERAGE":[["2025-09-25",-6],["2025-10-15",720000],["2025-11-10",1260000],["2025-11-12",540000],["2025-11-13",-3],["2025-12-10",600000],["2025-12-11",-3],["2025-12-18",-6],["2025-12-26",5],["2026-01-14",1110000],["2026-02-11",1040000],["2026-02-13",5],["2026-03-12",1],["2026-03-16",-910000],["2026-03-26",-6],["2026-03-30",-5],["2026-04-14",1230000],["2026-05-13",1280000],["2026-05-14",4],["2026-06-10",550000],["2026-06-12",-3],["2026-06-17",-1997000],["2026-06-25",-6],["2026-07-15",-560000],["2026-08-12",720000],["2026-08-14",5],["2026-09-11",-3],["2026-09-25",1],["2026-10-02",-2]],"PENSION_SAVINGS":[["2025-09-10",320000],["2025-10-10",320000],["2025-11-10",290000],["2025-12-10",330000],["2026-01-12",320000],["2026-02-10",290000],["2026-03-10",310000],["2026-04-10",310000],["2026-04-15",-340000],["2026-05-11",280000],["2026-06-10",310000],["2026-07-10",320000],["2026-08-10",260000],["2026-09-10",300000],["2026-10-12",280000]],"RETIREMENT":[["2025-09-25",800000],["2025-10-27",800000],["2025-11-25",800000],["2025-12-26",800000],["2026-01-26",800001],["2026-02-25",800000],["2026-03-25",800000],["2026-04-27",799999],["2026-05-26",800000],["2026-06-25",800000],["2026-07-27",800000],["2026-08-25",800000],["2026-09-28",800000]],"CRYPTO":[["2025-09-10",100000],["2025-10-10",110000],["2025-11-10",100000],["2025-12-10",100000],["2026-01-10",100000],["2026-02-10",100000],["2026-03-10",100000],["2026-04-10",100000],["2026-05-10",100000],["2026-06-10",100000],["2026-07-10",100000],["2026-08-10",110000],["2026-09-10",100000],["2026-10-10",100000]]},"starts":{"1m":"2026-09-23","3m":"2026-07-23","ytd":"2026-01-01","6m":"2026-04-23","1y":"2025-10-23","all":null},"gaps":[],"events":[],"gapDemo":[["2026-10-19",3],["2026-08-11",2]],"evDemo":[["2026-02-13",1.19],["2026-06-15",1.16]]};
+const DATA = {"asOf":"2026-10-23","loadedAt":"2026-10-23T07:05:11","outScopes":2,"tokens":"/* 디자인 토큰 — 값의 유일한 출처. 의미·대비 근거는 docs/redesign/03-visual-text.md §1. 다크는 OS 다크 · [data-theme=\"dark\"] 두 블록에 같은 값. */\n:root{\n  --canvas:#F2F6F6; --surface:#FFFFFF; --sunk:#E8EFEF; --hair:#DCE5E4; --hair-strong:#7D9A96;\n  --ink:#0F2328; --body:#2F4449; --muted:#56696E; --faint:#7A8D90;            /* 2.69 → 3.48 */\n  --accent:#0F766E; --accent-hover:#0B5F58; --accent-wash:#E3F3F0; --accent-soft:#9FD3CB; --on-accent:#FFFFFF;\n  --hero:#FFFFFF; --hero-line:#DCE5E4;\n  --red:#C8213A; --blue:#1F5FCC; --green:#2A7330;\n  --red-wash:rgba(200,33,58,.14); --blue-wash:rgba(31,95,204,.14); --green-wash:rgba(42,115,48,.14);\n  --q-ok:#2A7330; --q-part:#8C5A00; --q-bad:#B8243F;\n  --q-part-wash:rgba(140,90,0,.09); --q-bad-wash:rgba(184,36,63,.09);\n  /* 상태(범위 밖·주의·경고) — 품질·손익과 별개 레이어. 모양·글자와 함께만 쓴다. DESIGN §2-4 */\n  --st-warn:#8A3208; --st-warn-wash:rgba(138,50,8,.08); --on-st-warn:#FFFFFF; /* CVD 최소 ΔE 1.70 → 7.4, sunk 7.10, on 8.27 */\n  --ink-wash:rgba(15,35,40,.06);\n  --c1:#5E4DB2; --c2:#96620F; --c3:#5A6B78; --c4:#94457F; --c5:#5F7020; --c6:#7A6A58; --on-cat:#FFFFFF;\n  /* 계좌 묶음 6색 — 같은 채도, 밝기 두 단을 번갈아(색각 이상에서도 이웃 구분). DESIGN §2-6 */\n  --a-invest:#3A9EC8; --a-crypto:#944E21; --a-cash:#A79139; --a-isa:#0B764D; --a-pension:#7B5FB5; --a-retire:#924666; /* 녹색맹 0.48 → 9.6 */\n  /* 세부 유형 — 같은 계열 밝기 차이 */\n  --a-pension-credit:var(--a-pension); --a-pension-non:#3B4D8F; --a-irp:var(--a-retire); --a-dc:#B879B2;\n  --on-a-invest:#0F2328; --on-a-crypto:#FFFFFF; --on-a-isa:#FFFFFF; --on-a-cash:#0F2328; --on-a-pension:#FFFFFF; --on-a-retire:#FFFFFF;\n  --on-a-pension-credit:var(--on-a-pension); --on-a-pension-non:#FFFFFF; --on-a-irp:var(--on-a-retire); --on-a-dc:#0F2328;\n  /* 유동성 3단계 — 한 색상의 밝기 단계(유동이 가장 진하다) */\n  --l-free:#003540; --l-cond:#376C79; --l-lock:#649AA8; --on-l-free:#FFFFFF; --on-l-cond:#FFFFFF; --on-l-lock:#0F2328; /* 2.63 → 3.12 */\n  /* 흐름 그룹 — 키 색(띠 윗선·그룹 이름) + 회색빛 띠 면, 연결선. DESIGN §2-8 */\n  --g-market:#33607E; --g-account:#503E64; --g-dividend:#71543A;\n  --g-market-bg:#EAF4FB; --g-account-bg:#F4F0FA; --g-dividend-bg:#FAF1E9; --edge:#7F9291;\n  /* 깊이: 광택 · 막대 테두리 · 홈(트로프) 그림자 · 카드 그림자 */\n  --gloss:rgba(255,255,255,.26); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.2);\n  --trough:inset 0 1px 2px rgba(15,35,40,.10); --shadow-card:0 1px 2px rgba(15,35,40,.04),0 8px 18px -10px rgba(15,35,40,.14);\n  --elev-ground:0 1px 0 rgba(15,35,40,.05),0 1px 3px rgba(15,35,40,.05);   /* 카드 접지 그림자(depth R). 대 canvas 1.04. --shadow-card 는 기존 호환용(새 카드 금지) */\n  --shadow-lift:0 2px 4px rgba(15,35,40,.06),0 14px 28px -12px rgba(15,35,40,.22);\n  --shadow-pop:0 10px 28px rgba(15,35,40,.12),0 2px 6px rgba(15,35,40,.06);\n  --f-num:\"IBM Plex Sans\",\"Pretendard CL\",\"Pretendard Variable\",Pretendard,system-ui,sans-serif;\n  --f-ui:\"Pretendard CL\",\"Pretendard Variable\",Pretendard,\"Apple SD Gothic Neo\",\"Noto Sans KR\",\"Malgun Gothic\",system-ui,sans-serif;\n  --r-control:8px; --r-panel:14px;\n  --dur:160ms; --ease:cubic-bezier(.16,1,.3,1);\n  --on-q-bad:#FFFFFF;                                                          /* 6.25 */\n  /* 표면층 · 시리즈 · 오버레이 (신규) */\n  --surface-0:var(--canvas); --surface-1:var(--surface); --surface-2:var(--surface); --surface-sunk:var(--sunk);\n  --series-deposit:#4C9E91;\n  /* 트리맵 등락 발산 스케일 — 손익색(kr/global)을 따라 바뀐다. 단계 = |등락률|/기간 범위 P 의 1/4씩, P 초과는 4단계 포화 */\n  --div-zero:var(--sunk);\n  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 40%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 70%,var(--div-zero));\n  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 40%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 70%,var(--div-zero));\n  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:var(--ink); --on-div-4:#FFFFFF;   /* 라벨 최저 4.82 */\n  --scrim:rgba(0,0,0,.36);\n  --drop-sm:drop-shadow(0 1px 1.5px rgba(15,35,40,.22)); --drop-md:drop-shadow(0 2px 4px rgba(15,35,40,.2));\n  --row-alt:color-mix(in srgb,var(--ink) 3.5%,var(--surface));\n  --accent-area:color-mix(in srgb,var(--accent) 14%,transparent);\n}\n@media (prefers-color-scheme: dark){\n  :root:not([data-theme=\"light\"]):not([data-theme=\"dark\"]){\n    --canvas:#060B0D; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70. canvas #0A1214 → #060B0D(depth DK5: 대 surface 1.08 → 1.13) */\n    --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */\n    --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;\n    --hero:#111B1E; --hero-line:#1F2E31;\n    --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;\n    --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);\n    --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;\n    --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);\n    --st-warn:#EE8857; --st-warn-wash:rgba(238,136,87,.12); --on-st-warn:#0A1214;\n    --ink-wash:rgba(230,240,239,.07);\n    --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;\n    --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */\n    --a-pension-non:#7288CF; --a-dc:#DF9ED9;\n    --on-a-invest:#0A1214; --on-a-crypto:#0A1214; --on-a-isa:#0A1214; --on-a-cash:#0A1214; --on-a-pension:#0A1214; --on-a-retire:#0A1214;\n    --on-a-pension-non:#0A1214; --on-a-dc:#0A1214;\n    --l-free:#9ED5E3; --l-cond:#72A8B6; --l-lock:#3F7582; --on-l-free:#0A1214; --on-l-cond:#0A1214; --on-l-lock:#FFFFFF;\n    --g-market:#9BC4E1; --g-account:#A18FB7; --g-dividend:#DFBDA0;\n    --g-market-bg:#171F25; --g-account-bg:#201C24; --g-dividend-bg:#241C16; --edge:#5F7779;\n    --gloss:rgba(255,255,255,.14); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);\n    --trough:inset 0 1px 3px rgba(0,0,0,.5); --shadow-card:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px -12px rgba(0,0,0,.7);\n    --elev-ground:inset 0 1px 0 rgba(255,255,255,.05);                          /* depth DK5: 다크는 그림자 대신 윗변 빛. 윗변 대 면 1.14 */\n    --shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 32px -12px rgba(0,0,0,.8);\n    --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px #2E4245;\n    color-scheme:dark;\n    --on-q-bad:#0A1214;                                                         /* 7.62 */\n    --accent-fill:#1FB5A3;                                                      /* 큰 채움 면 전용(07 B1): 대 surface 6.83, on-accent 6.67 */\n    --surface-2:#18262A;\n    --series-deposit:#2A7A70;\n    --tooltip-line:var(--hair-strong);\n    --div-zero:#2E4245;                                                       /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */\n    --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));\n    --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));\n    --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */\n    --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); --drop-md:drop-shadow(0 2px 4px rgba(0,0,0,.5));\n    --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));\n    --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);\n    --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */\n    --trade-sell-chip-bg:var(--ink); --trade-sell-chip-line:transparent; --trade-sell-chip-fg:var(--surface);   /* 매도 잉크 칩 다크: ink 면(13.39) + surface 글자 */\n  }\n}\n:root[data-theme=\"dark\"]{\n  --canvas:#060B0D; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70. canvas #0A1214 → #060B0D(depth DK5: 대 surface 1.08 → 1.13) */\n  --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */\n  --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;\n  --hero:#111B1E; --hero-line:#1F2E31;\n  --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;\n  --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);\n  --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;\n  --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);\n  --st-warn:#EE8857; --st-warn-wash:rgba(238,136,87,.12); --on-st-warn:#0A1214;\n  --ink-wash:rgba(230,240,239,.07);\n  --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;\n  --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */\n  --a-pension-non:#7288CF; --a-dc:#DF9ED9;\n  --on-a-invest:#0A1214; --on-a-crypto:#0A1214; --on-a-isa:#0A1214; --on-a-cash:#0A1214; --on-a-pension:#0A1214; --on-a-retire:#0A1214;\n  --on-a-pension-non:#0A1214; --on-a-dc:#0A1214;\n  --l-free:#9ED5E3; --l-cond:#72A8B6; --l-lock:#3F7582; --on-l-free:#0A1214; --on-l-cond:#0A1214; --on-l-lock:#FFFFFF;\n  --g-market:#9BC4E1; --g-account:#A18FB7; --g-dividend:#DFBDA0;\n  --g-market-bg:#171F25; --g-account-bg:#201C24; --g-dividend-bg:#241C16; --edge:#5F7779;\n  --gloss:rgba(255,255,255,.14); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);\n  --trough:inset 0 1px 3px rgba(0,0,0,.5); --shadow-card:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px -12px rgba(0,0,0,.7);\n  --elev-ground:inset 0 1px 0 rgba(255,255,255,.05);                          /* depth DK5: 다크는 그림자 대신 윗변 빛. 윗변 대 면 1.14 */\n  --shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 32px -12px rgba(0,0,0,.8);\n  --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px #2E4245;\n  color-scheme:dark;\n  --on-q-bad:#0A1214;                                                         /* 7.62 */\n  --accent-fill:#1FB5A3;                                                      /* 큰 채움 면 전용(07 B1): 대 surface 6.83, on-accent 6.67 */\n  --surface-2:#18262A;\n  --series-deposit:#2A7A70;\n  --tooltip-line:var(--hair-strong);\n  --div-zero:#2E4245;                                                       /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */\n  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));\n  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));\n  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */\n  --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); --drop-md:drop-shadow(0 2px 4px rgba(0,0,0,.5));\n  --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));\n  --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);\n  --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */\n  --trade-sell-chip-bg:var(--ink); --trade-sell-chip-line:transparent; --trade-sell-chip-fg:var(--surface);   /* 매도 잉크 칩 다크: ink 면(13.39) + surface 글자 */\n}\n\n/* 호환 이름 — base·controls·standalone 과 일부 화면 CSS 가 쓴다. 값은 위 토큰에서 */\n:root {\n  color-scheme: light;\n  --paper:var(--canvas); --paper-sunk:var(--sunk); --surface-hover:var(--sunk);\n  --rule-strong:var(--hair-strong); --rule-ink:var(--body);\n  --ink-body:var(--body); --ink-muted:var(--muted); --ink-faint:var(--faint);\n  --font-display:var(--f-ui); --font-body:var(--f-ui);\n  --radius-xs:4px; --radius-sm:var(--r-control); --radius-full:999px;\n  --dur-fast:var(--dur);\n  --fs-xs:12px;  --fs-sm:13px;   --lh-sm:1.55;\n  --fs-md:15px;  --lh-md:1.6;\n  --fs-lg:16px;  --lh-lg:1.6;\n  --fs-xl:20px;  --lh-xl:1.4;\n  --fs-2xl:24px; --lh-2xl:1.3;\n  --tracking-tight:-0.02em; --tracking-normal:0; --tracking-label:0;\n  --fw-medium:500; --fw-bold:700;\n  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px;\n}\n\n/* 손익 색 — 컴포넌트는 --rise/--fall(+-wash)만 쓴다. kr = 상승 적·하락 청(기본), global = 상승 녹·하락 적 */\n:root,\n:root[data-sign=\"kr\"] {\n  --rise: var(--red); --rise-wash: var(--red-wash);\n  --fall: var(--blue); --fall-wash: var(--blue-wash);\n}\n:root[data-sign=\"global\"] {\n  --rise: var(--green); --rise-wash: var(--green-wash);\n  --fall: var(--red); --fall-wash: var(--red-wash);\n}\n\n@media (prefers-reduced-motion: reduce) {\n  :root { --dur-fast: 0ms; --dur: 0ms; }\n}\n\n/* 셸·카드·차트 component 토큰 — 값은 위 semantic 별칭뿐. 근거 .omc/design/03-color.md §5-3, §6 */\n:root{\n  --side-bg:var(--surface-1); --side-line:var(--hair); --side-brand-fg:var(--ink);\n  --side-find-bg:var(--sunk); --side-find-fg:var(--muted); --side-find-line:var(--hair-strong);\n  --side-group-label:var(--muted);\n  --side-fg:var(--muted); --side-fg-hover:var(--ink); --side-item-hover:var(--ink-wash);\n  --side-fg-active:var(--accent); --side-item-active:var(--accent-wash); --side-indicator:var(--accent);\n  --side-badge-warn-bg:var(--st-warn); --side-badge-warn-fg:var(--on-st-warn);\n  --side-badge-bad-bg:transparent; --side-badge-bad-fg:var(--q-bad); --side-badge-bad-line:var(--q-bad);   /* §12-7 외곽선형: 빨강 면 대신 ✖ + 1px 테두리. 글자 6.25/7.05 */\n  --side-badge-dot-warn:var(--st-warn); --side-badge-dot-bad:var(--q-bad); --side-badge-dot-ring:var(--side-bg);\n  --rail-icon:var(--muted); --rail-icon-active:var(--accent);\n  --head-bg:var(--surface-1); --head-line:var(--hair);\n  --head-crumb:var(--muted); --head-title:var(--ink); --head-asof:var(--body); --head-sub:var(--muted);\n  --skeleton:var(--sunk);\n  --foot-bg:var(--surface-1); --foot-line:var(--hair); --foot-fg-strong:var(--ink); --foot-fg:var(--muted);\n  --foot-dot-ok:var(--q-ok); --foot-dot-part:var(--q-part); --foot-dot-bad:var(--q-bad);\n  --chip-neutral-bg:var(--sunk); --chip-neutral-fg:var(--body);\n  --chip-part-bg:var(--q-part-wash); --chip-part-fg:var(--q-part);\n  --chip-bad-bg:transparent; --chip-bad-fg:var(--q-bad); --chip-bad-line:var(--q-bad);   /* §12-7 외곽선형 */\n  --tag-sample-bg:var(--sunk); --tag-sample-fg:var(--body);   /* [샘플] 조건부 — 운영 빌드는 슬롯 미렌더 */\n  --card-bg:var(--surface-1); --card-line:var(--hair); --card-shadow:var(--elev-ground); --card-row-alt:var(--row-alt);   /* depth R + DK5: 라이트 접지 그림자 · 다크 윗변 빛. --shadow-card 는 기존 화면 호환용으로만 남김(새 카드 금지) */\n  --card-hero-bg:var(--hero); --card-hero-line:var(--hero-line);\n  --series-primary:var(--accent); --series-area:var(--accent-area); --series-gloss:var(--gloss);   /* 이름만 남는다. 데이터 마크에 쓰지 않는다(depth) */\n  --focus-ring:var(--accent); --focus-halo:var(--accent-soft);\n  /* 호버 카드(11-hover.md, §11-8) — 별칭만 */\n  --tooltip-hero:var(--tooltip-fg); --link-ring:var(--accent); --on-link-ring:var(--on-accent);\n  --scrub-pill-bg:var(--ink); --scrub-pill-fg:var(--surface);\n  --accent-fill:var(--accent);   /* 큰 채움 면(약 24×24 초과) 전용. 다크는 위 다크 블록에서 #1FB5A3. 글자·선·링은 --accent */\n  /* 툴팁 한 벌 — 레일 이름 툴팁 + 차트 데이터 툴팁(.cl-tip). 다크 line 만 위 다크 블록에서 hair-strong */\n  --tooltip-bg:var(--surface-2); --tooltip-fg:var(--ink); --tooltip-label:var(--muted); --tooltip-note:var(--body);\n  --tooltip-line:var(--hair); --tooltip-shadow:var(--shadow-pop);\n}\n/* 차트(06-viz) component 토큰 — 근거 03-color.md §11. 손익 의미가 아닌 값(입금·출금·매수·매도·배당)에는 rise/fall 금지 */\n:root{\n  --div-rise-4:var(--rise); --div-fall-4:var(--fall); --div-gap:var(--surface); --div-other-line:var(--hair-strong);\n  --div-top-ring:var(--ink); --div-top-ring-inner:var(--surface);   /* H-05 상위 5 칸: inset 0 0 0 2px ring, inset 0 0 0 3px inner. ink 단독은 4단계 면 위 1.62~2.89 미달 → 이중 테두리로 16.26/15.07 */\n  --bar-rise:var(--rise); --bar-fall:var(--fall); --ref-line:var(--muted);\n  --band-ok:var(--sunk); --band-part:color-mix(in srgb,var(--q-part) 18%,var(--surface)); --band-warn:color-mix(in srgb,var(--st-warn) 40%,var(--surface)); --bullet-value:var(--ink);   /* 이름만 남음: A-02 경고 기준 대비 % 막대의 현재 값(불릿 폐기) */\n  --db-track:var(--sunk); --db-band:color-mix(in srgb,var(--accent) 18%,var(--surface)); --db-now:var(--ink); --db-after:var(--accent); --db-link:var(--muted); --db-target:var(--ink); --db-out:var(--st-warn);\n  --flow-in:var(--accent); --flow-out:var(--faint); --flow-net:var(--ink); --flow-net-ring:var(--surface);\n  --line-mine:var(--accent); --line-index:var(--faint);\n  --line-index-rest:color-mix(in oklab,var(--line-index) 55%,var(--surface)); --line-index-hover:var(--ink);   /* H-07 v3: 기본 연하게(보조선 1.88), 호버·포커스 ink 2px */\n  --spark-grid:var(--faint);               /* H-07 스파크 가로 격자선, 1px 점선. y값 가늠용 읽기 보조 → 1.4.11 대상, 3.48/3.76. 데이터 선(ink 1.25 실선)과 대비 4.68/4.00 */\n  --spark-grid-label:var(--muted);         /* 격자선 값 라벨 9px, 5.77/6.60 */\n  --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */\n  --trade-buy:var(--accent); --trade-sell:var(--faint);\n  --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */\n  --trade-sell-chip-bg:transparent; --trade-sell-chip-line:var(--ink); --trade-sell-chip-fg:var(--ink);   /* 매도 칩 = 매수 칩과 명도가 반대인 잉크 칩. 라이트 빈 칩 + 1.5px 링(16.26), 다크는 다크 블록(ink 면 + surface 글자). 03 §1-6 · proposals/trade-marks/side-column */\n  --series-expected:color-mix(in srgb,var(--accent) 12%,var(--surface)); --series-expected-line:var(--accent);   /* 배당 예상 옅은 면 + 외곽선(03 §1-6, 옛 40% 빗금 2026-12-17 교체) */\n  --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));\n  --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */\n  --dd-line:var(--ink);                    /* P-04f 하락 폭 선 1.25px. 16.26/15.07 */\n  --dd-area:color-mix(in srgb,var(--ink) 8%,transparent);   /* P-04f 단색 폴백(지금 그리는 면은 --dd-area-op 그라데이션) */\n  /* 꺾은선 면 세로 그라데이션 진한 끝 불투명도(숫자, stop-opacity:var()). 기준 쪽 끝은 0. 03 §3-6 · 다크 값은 위 다크 블록 */\n  --series-area-op:.18;   /* H-06 평가금 면 B: --accent, 평가금 최댓값 → 플롯 바닥 0 */\n  --pl-area-op:.18;       /* P-02f 누적선 면 D: --rise/--fall, 극값 → 0선 0 */\n  --dd-area-op:.12;       /* P-04f 하락 폭 면 D: --ink, 0선 0 → 최대 저점 */\n  --price-area-op:.16;    /* O2a 가격 드로어 면 D: --rise/--fall, 극값 → 평단 0 */\n  --dd-mark:var(--ink);                    /* P-04f 고점 ○ · 최대 저점 ● */\n}\n"};
+const SHELL_OK = true; // footer · 패널 배지 = 샘플 실제 상태(이상 없음)
 const Q = new URLSearchParams(location.search);
 const $ = (s) => document.querySelector(s);
 const NS = "http://www.w3.org/2000/svg";
@@ -714,7 +740,7 @@ const chevU = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6
 const chevD = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const svg = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
 const ST = Q.get("state") || "";
-let STATE_OK = true; // 화면 시안 기본 = 샘플 실제 상태(이상 없음). 주의 예시는 각 화면 ?state= 가 덮는다 // 기본 = '주의 예시'(footer 칩·흐름 배지를 보이기 위한 예시값)
+let STATE_OK = SHELL_OK; // 화면 시안 기본 = 샘플 실제 상태(이상 없음). 주의 예시는 각 화면 ?state= 가 덮는다 // 기본 = '주의 예시'(footer 칩·흐름 배지를 보이기 위한 예시값)
 // 상태 변형(v2 리뷰 M6, 04 §2.6·§2.9·W1a) — 데이터 변형은 그리기 전에 적용
 if (ST === "tm-empty") DATA.movers.forEach((r) => { r.k = 0; r.p = 0; });
 if (ST === "tm-oneside") DATA.movers = DATA.movers.filter((r) => r.k > 0);
@@ -1138,11 +1164,12 @@ const PTIP = (() => {
   document.body.append(box, sr);
   let cur = null;
   const put = () => { if (!cur) return; const p = HVK.place({ width: box.offsetWidth, height: box.offsetHeight }, cur.getBoundingClientRect(), "below"); box.style.left = p.left + "px"; box.style.top = p.top + "px"; };
-  const close = () => { if (!cur) return; cur.setAttribute("aria-expanded", "false"); cur.removeAttribute("aria-controls"); cur = null; box.hidden = true; sr.textContent = ""; };
-  const open = (b, html) => {
+  let hooks = null; // H-07 타일: { on, off } — 연 동안 비교선 선 강조 · 타일 테두리(2026-12-17 6-2)
+  const close = () => { if (!cur) return; cur.setAttribute("aria-expanded", "false"); cur.removeAttribute("aria-controls"); cur = null; box.hidden = true; box.classList.remove("w"); sr.textContent = ""; const h = hooks; hooks = null; h?.off?.(); };
+  const open = (b, html, o = {}) => {
     close(); tipHide();
     for (const [p, t] of [["#o3", "#setBtn"], ["#o4", "#fl"]]) { const e = $(p); if (e && !e.hidden) { e.hidden = true; $(t)?.setAttribute("aria-expanded", "false"); } }
-    cur = b; box.innerHTML = html; box.hidden = false;
+    cur = b; hooks = o; box.innerHTML = html; box.hidden = false; box.classList.toggle("w", !!o.wide); o.on?.();
     b.setAttribute("aria-expanded", "true"); b.setAttribute("aria-controls", "ptip");
     sr.textContent = box.textContent; put();
   };
@@ -1150,17 +1177,17 @@ const PTIP = (() => {
   document.addEventListener("keydown", (e) => { if (cur && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } }, true); // P > D: 아래 드로어 · 차트 고정은 다음 Esc
   addEventListener("scroll", put, { capture: true, passive: true }); addEventListener("resize", put); addEventListener("cl:overlay", close);
   return {
-    /** b = 용어 버튼(.it), html() = 토글팁 내용(03 §5-3 형식, ≤ 6행) */
-    bind(b, html) {
+    /** b = 용어 버튼(.it) · H-07 타일, html() = 토글팁 내용(03 §5-3 형식, ≤ 6행), o = { wide(틀 B 300), on(), off() } */
+    bind(b, html, o) {
       if (b.dataset.ptip) return; b.dataset.ptip = "1";
       b.setAttribute("aria-expanded", "false");
-      b.addEventListener("click", (e) => { e.stopPropagation(); if (cur === b) close(); else open(b, html()); });
+      b.addEventListener("click", (e) => { e.stopPropagation(); if (cur === b) close(); else open(b, html(), o); });
       b.addEventListener("blur", (e) => { if (cur === b && !(e.relatedTarget && box.contains(e.relatedTarget))) close(); });
     },
     close, get cur() { return cur; },
   };
 })();
-const toggleTip = (b, html) => PTIP.bind(b, html);
+const toggleTip = (b, html, o) => PTIP.bind(b, html, o);
 /** 꺾은선 면(03 §3-6): 앱 charts.js areaGrad 와 같은 규칙 — 극값 y(진한 끝, 불투명도 토큰) → 기준 y(0%). 1px 미만이면 null(면 없음) */
 function areaGrad(yFar, yBase, color, op) {
   if (!Number.isFinite(yFar) || !Number.isFinite(yBase) || Math.abs(yFar - yBase) < 1) return null;
@@ -1182,22 +1209,21 @@ const ICON = {
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9"/>',
   hold: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
   perf: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
-  flows: '<path d="M4 7.5h13a3 3 0 0 1 3 3V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7.5 15 4l1.5 3.5"/><path d="M16 14h1.5"/>', // 신규: 입출금(지갑)
   trades: '<path d="M7 20V4M3 8l4-4 4 4"/><path d="M17 4v16M13 16l4 4 4-4"/>',
   div: '<path d="M12 2.5v8M8.5 7 12 10.5 15.5 7"/><circle cx="12" cy="16.5" r="5"/><path d="M12 14.5v4"/>',
   conc: '<path d="M11 4.05A8 8 0 1 0 19.95 13H11z"/><path d="M14 2.6A7 7 0 0 1 21.4 10H14z"/>', // 신규: 쏠림 점검(한 조각이 튀어나온 원)
-  alloc: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
-  target: '<circle cx="11" cy="13" r="7.5"/><circle cx="11" cy="13" r="3.5"/><path d="M11 13 19 5M16 5h3v3"/>', // 신규: 목표 설정(과녁+화살)
+  target: '<circle cx="11" cy="13" r="7.5"/><circle cx="11" cy="13" r="3.5"/><path d="M11 13 19 5M16 5h3v3"/>', // 목표(과녁+화살, IA v2에서 옛 목표 설정 아이콘 승계)
   contrib: '<ellipse cx="9" cy="6" rx="6" ry="2.5"/><path d="M3 6v4.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6"/><path d="M3 10.5V15c0 1.4 2.7 2.5 6 2.5"/><path d="M18 13.5v7M14.5 17h7"/>', // 신규: 납입(동전 더미 + 더하기)
   rebal: '<path d="M12 4v16M8 20h8"/><path d="M5 7.5h14"/><path d="M5 7.5 2.5 13a2.5 2.5 0 0 0 5 0z"/><path d="M19 7.5 16.5 13a2.5 2.5 0 0 0 5 0z"/>', // 신규: 리밸런싱(저울)
   manual: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/><path d="M13 20h7"/>', // 신규: 수기 입력(연필+줄)
-  lineage: '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h2.5a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3H17M7 18h2.5a3 3 0 0 0 3-3v0a3 3 0 0 1 3-3"/>', // 신규: 흐름(노드 연결)
+  lineage: '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h2.5a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3H17M7 18h2.5a3 3 0 0 0 3-3v0a3 3 0 0 1 3-3"/>', // 데이터 흐름(노드 연결)
+  colors: '<path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.25"/><circle cx="10.5" cy="7.5" r="1.25"/><circle cx="15.5" cy="8" r="1.25"/>', // 색상(팔레트, assets/icons/colors.svg)
 };
-const NAV = [
+const NAV = [ // IA v2 안 B(02 §1.1 · src/cl/routes.js ROUTES): 4그룹 12화면
   ["개요", [["home", "홈"]]],
-  ["포트폴리오", [["hold", "보유"], ["perf", "성과"], ["flows", "입출금", 1], ["trades", "매매"], ["div", "배당"], ["conc", "쏠림 점검"]]],
-  ["계획", [["alloc", "목표 대비", 0, "warn"], ["target", "목표 설정"], ["contrib", "납입"], ["rebal", "리밸런싱"]]],
-  ["데이터", [["manual", "수기 입력"], ["lineage", "흐름", 0, "bad"]]],
+  ["포트폴리오", [["hold", "보유"], ["perf", "성과"], ["trades", "거래내역"], ["div", "배당"], ["conc", "쏠림 점검"], ["manual", "수기 입력"]]],
+  ["계획", [["target", "목표", 0, "warn"], ["contrib", "납입"], ["rebal", "리밸런싱"]]],
+  ["관리", [["lineage", "데이터 흐름", 0, "bad"], ["colors", "색상", 1]]],
 ];
 function drawNav() {
   const failN = STATE_OK ? 0 : 1;
@@ -1266,7 +1292,7 @@ function drawFoot() {
     ["가격", `<span class="g ok">●</span>정상 · ${md(DATA.asOf)}`],
     ["배당", `<span class="g ok">●</span>정상 · ${md(DATA.asOf)}`],
     ["환율", STATE_OK ? `<span class="g ok">●</span>정상` : `<span class="g part">◐</span>지연 1일 · 해외 2종목`],
-    ["수집 흐름", STATE_OK ? `<span class="g ok">●</span>37 정상 · ○ 수동 3` : `<span class="g bad">${BAD}</span>실패 1 · 데이터 › 흐름`],
+    ["수집 흐름", STATE_OK ? `<span class="g ok">●</span>37 정상 · ○ 수동 3` : `<span class="g bad">${BAD}</span>실패 1 · 관리 › 데이터 흐름`],
     ["적재", `${md(DATA.asOf)} ${DATA.loadedAt.slice(11, 16)} · 39행`],
   ];
   o4.innerHTML = `<h3>데이터 상태</h3><dl style="margin:0">${rows.map(([k, v]) => `<div class="row"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
@@ -1450,11 +1476,11 @@ function shellLoading() {
 /** 카드 높이 기록(상태 변형 간 높이 같음 확인용, G9) */
 const CARD_H = {};
 
-/* ── A/B 비교 토글(시안 전용 · 운영 아님): 오른쪽 아래 패널 하나에 URL 키마다 한 줄. 바꾸면 그 키로 다시 연다(첫 값은 키를 지운다). ?qa · ?shot 에서는 숨긴다 ── */
+/* ── A/B 비교 토글(시안 전용 · 운영 아님, 결정 끝 — 기본값이 채택안이고 다른 값은 비교 기록용): 오른쪽 아래 패널 하나에 URL 키마다 한 줄. 바꾸면 그 키로 다시 연다(첫 값은 키를 지운다). ?qa · ?shot 에서는 숨긴다 ── */
 function abToggle(label, key, items, cur = Q.get(key) || items[0][0]) {
   if (Q.has("qa") || Q.has("shot")) return cur;
   let box = $(".abx");
-  if (!box) { box = document.createElement("div"); box.className = "abx"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "시안 비교"); box.innerHTML = "<b>시안 비교 · 결정 대기</b>"; document.body.appendChild(box); }
+  if (!box) { box = document.createElement("div"); box.className = "abx"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "시안 비교"); box.innerHTML = "<b>시안 비교 · 결정됨 · 기본값이 채택안</b>"; document.body.appendChild(box); } // 2026-12-17 결정: 각 규격 §8 '결정됨' = 시안 기본값
   const row = document.createElement("div"); row.className = "row";
   row.innerHTML = `<span>${label}</span><div class="pills sm" role="group" aria-label="${label}"></div>`;
   box.appendChild(row);
@@ -1516,334 +1542,127 @@ function qaCore(o = {}) {
   };
 }
 
-/* ══ 화면 묶음 hold — 보유 08 · 입출금 09 · 매매 10 (구 screen-kit/kit.html <script>). 공용(툴팁 4단 · 마크 호스트 · 스크럽 · 상태 · A/B · ?qa)은 kit/core.js ══ */
-const MARK = { on: "on", dim: "marks", num: true }; // core markHost: 마크 표시 .on · 형제 흐림 마크마다 · 키 숫자
-const wonU = (v) => won(v) + "원"; // 부호 없는 원 단위(KPI 큰 숫자 · 표)
-const wonD = (v) => (Math.round(v) === 0 ? "0원" : wonS(v)); // 부호 있는 원 단위, 0은 부호 없이
-const manZ = (v) => (Math.round(v / 1e3) === 0 ? "0" : man1(v)); // 만 단위 소수 1자리, 0이면 부호 없는 0
-const big = (v, signed) => `${signed ? `<span class="g ${dir(v)}" aria-hidden="true">${tri(v)}</span>` : ""}<b class="${signed ? dir(v) : ""}">${signed ? sgn(Math.round(v)) : ""}${won(v)}</b><span class="u">원</span>`;
-
-/* ── KPI 칸(02 §2.8) · 용어 버튼(06 P-tip 클릭 토글팁, core termBtn · bindTerm) ── */
-const GL = {}; // 화면 템플릿이 채운다: { 키: [이름, 정의] }
-const infoBtn = (k) => termBtn(GL[k][0], ` data-gl="${k}"`);
-function bindInfo(root) { root.querySelectorAll(".it[data-gl]").forEach((b) => { const [t, d] = GL[b.dataset.gl]; bindTerm(b, t, d); }); }
-function kpiCell(el, { label, tags = [], gl, val, tail = "", aria }) {
-  el.innerHTML = `<div class="ch"><span class="kl" id="${el.id}L">${label}</span>${tags.map((t) => `<span class="tag">${t}</span>`).join("")}${gl ? infoBtn(gl) : ""}</div>
-    <div class="kv" id="${el.id}V">${val}</div><div class="kt">${tail}</div>`;
-  el.setAttribute("role", "group"); el.setAttribute("aria-label", aria);
-  bindInfo(el);
-  return el.querySelector(".kv");
-}
-
-
-/* ══ O2a 종목 시세 드로어(06 §5.1 · 면 D: 평단 위 --rise · 아래 --fall, 극값 --price-area-op → 평단 0%, 03 §3-6) ══ */
-const IP = [["hold", "보유기간"], ["1m", "1개월"], ["3m", "3개월"], ["6m", "6개월"], ["1y", "1년"]];
-const IPD = { "1m": 31, "3m": 92, "6m": 183, "1y": 366 };
-const unitQ = (at) => (at === "FUND" ? "좌" : at === "CRYPTO" ? "개" : at === "GOLD" ? "g" : "주");
-const nf2 = new Intl.NumberFormat("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const pxf = (v, cur) => (v == null ? "—" : cur === "USD" ? "$" + nf2.format(v) : (v < 1e4 && v % 1 ? nf2.format(v) : nf.format(Math.round(v))) + "원");
-const qtyf = (q, at) => (at === "CRYPTO" ? (+q).toFixed(4) : nf.format(Math.round(q))) + unitQ(at);
-const xIcon = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-const drawer = document.createElement("section");
-drawer.className = "ov-d"; drawer.setAttribute("role", "dialog"); drawer.hidden = true;
-$(".col").insertBefore(drawer, $(".foot")); // DOM 순서: 본문 → 드로어 → footer (06 §8 X-01 셸)
-let DR = null; // { code, it, p, ip, opener }
-function openItem(code, opener) {
-  const it = DATA.dr.items[code], p = DATA.dr.pos[code];
-  if (!it && !p) return;
-  tipOff();
-  const ip = new URL(location.href).searchParams.get("ip") || "hold";
-  DR = { code, it, p, ip, opener: opener || DR?.opener || null };
-  setQ({ item: code });
-  drawer.hidden = false; renderItem();
-  drawer.querySelector("h2").focus({ preventScroll: true });
-}
-function closeItem() {
-  if (drawer.hidden) return;
-  drawer.hidden = true; drawer.innerHTML = ""; setQ({ item: null, ip: null });
-  const o = DR?.opener; DR = null;
-  if (o && document.contains(o)) o.focus({ preventScroll: true });
-}
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && !drawer.hidden && tipEl.hidden) closeItem(); }); // 차트 고정 해제 · 토글팁이 쓴 Esc 는 건너뛴다(다음 Esc 가 드로어)
-$(".main").addEventListener("click", (e) => { if (!drawer.hidden && !e.target.closest("[data-item]")) closeItem(); }); // 바깥 클릭은 본문 안에서만 닫는다(06 §3.1)
-drawer.addEventListener("click", (e) => {
-  if (e.target.closest(".ov-x")) closeItem();
-  const b = e.target.closest("[data-ip]"); if (b) { setQ({ ip: b.dataset.ip === "hold" ? null : b.dataset.ip }); drawChart(b.dataset.ip); }
-  if (e.target.closest("a[href='#']")) e.preventDefault();
-});
-function renderItem() {
-  const { code, it, p } = DR, name = (p || it).n, at = (p || it).at, cur = (p || it).cur;
-  const s = it?.s || [], now = p?.px ?? s.at(-1)?.[1], avg = p?.avg ?? null;
-  const vsAvg = now != null && avg ? ((now - avg) / avg) * 100 : null;
-  const sub = [code, (p?.acc || []).join(" + "), it?.src].filter(Boolean).join(" · ");
-  const ev = (it?.ev || []).slice().sort((a, b) => (a.d < b.d ? 1 : -1));
-  const plp = p && p.ev - p.pl ? (p.pl / (p.ev - p.pl)) * 100 : null;
-  const dv = it?.dv;
-  const dvHtml = at === "FUND" ? `<p class="ov-empty">재투자형 · 분배금은 기준가에 포함</p>` : at === "CRYPTO" ? `<p class="ov-empty">배당 없음 · 가상자산</p>` : !dv || !dv.ttm_dps ? `<p class="ov-empty">분배 이력 없음</p>`
-    : `<dl class="ov-kv"><div><dt>주당(최근 12개월)</dt><dd>${pxf(dv.ttm_dps, dv.currency_code)}</dd></div><div><dt>지급</dt><dd>연 ${dv.pays_per_year}회</dd></div><div><dt>예상 연배당</dt><dd>${manU(dv.expected_annual_krw)}원</dd></div><div><dt>시가 배당률</dt><dd>${dv.yield_on_market_pct.toFixed(2)}%</dd></div><div><dt>매입가 대비</dt><dd>${dv.yield_on_cost_pct.toFixed(2)}%</dd></div></dl>`;
-  drawer.setAttribute("aria-labelledby", "ovT");
-  drawer.innerHTML = `
-  <div class="ov-head"><div class="ov-tt"><h2 id="ovT" tabindex="-1" title="${esc(name)}">${esc(name)}</h2><div class="ov-sub">${esc(sub)}</div></div>
-    <button type="button" class="ov-x" aria-label="닫기">${xIcon}</button></div>
-  <div class="ov-body">
-    <div class="ov-sec" aria-label="현재가">
-      <div class="ov-val"><span class="bn">${pxf(now, cur)}</span>${vsAvg != null ? `<span>평단 대비 ${delta(vsAvg, pct(vsAvg))}</span>` : ""}</div>
-      <div class="ov-val2" id="ovChg"></div>
-    </div>
-    <div class="ov-sec" aria-label="시세">
-      <div class="pills sm" role="group" aria-label="기간" id="ovIp">${IP.map(([k, l]) => `<button type="button" data-ip="${k}" aria-pressed="${k === DR.ip}">${l}</button>`).join("")}</div>
-      <div class="ov-ro" id="ovRo" aria-live="polite"></div>
-      <div id="ovPlot"></div>
-      <div class="ov-lg" id="ovLg"></div>
-    </div>
-    <div class="ov-sec"><h3>보유</h3>${p ? `<dl class="ov-kv">
-      <div><dt>수량</dt><dd>${qtyf(p.q, at)}</dd></div><div><dt>내 평단</dt><dd>${pxf(p.avg, cur)}</dd></div><div><dt>평가금</dt><dd>${manU(p.ev)}원</dd></div>
-      <div><dt>평가손익</dt><dd>${delta(p.pl, man1(p.pl))}</dd></div><div><dt>수익률</dt><dd>${plp == null ? "—" : delta(plp, pct(plp))}</dd></div><div><dt>비중</dt><dd>${p.w.toFixed(1)}%</dd></div></dl>` : `<p class="ov-empty">보유 없음</p>`}</div>
-    <div class="ov-sec"><h3>매매<span class="aux">보유기간 ${ev.length}건</span><a href="#">매매 ›</a></h3>${ev.length ? `<table class="ov-tbl"><thead><tr><th scope="col">날짜</th><th scope="col">구분</th><th scope="col" class="r">수량</th><th scope="col" class="r">가격</th></tr></thead><tbody>${ev.slice(0, 5).map((x) => `<tr><td class="n">${ymd(x.d)}</td><td><span class="sidec ${x.side === "sell" ? "s" : "b"}">${x.side === "sell" ? "매도" : "매수"}</span></td><td class="r n">${qtyf(Math.abs(x.qty), at)}</td><td class="r n">${x.px ? pxf(x.px, cur) + (x.px_kind === "close" ? " *" : "") : "—"}</td></tr>`).join("")}</tbody></table>${ev.some((x) => x.px_kind === "close") ? `<p class="ov-note" style="margin-top:6px">* 그날 종가로 추정한 가격이다.</p>` : ""}` : `<p class="ov-empty">보유기간 매매 없음</p>`}</div>
-    <div class="ov-sec"><h3>배당<a href="#">배당 ›</a></h3>${dvHtml}</div>
-    <p class="ov-note">매수가는 원가 변화를 수량 변화로 나눈 추정값이다.${cur === "USD" ? " 미국 종가는 하루 늦게 반영되는 날이 있다." : ""}</p>
-  </div>`;
-  drawer.setAttribute("aria-describedby", "ovRo");
-  drawChart(DR.ip);
-}
-function drawChart(ip) {
-  DR.ip = ip;
-  $("#ovIp").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ip === ip));
-  const { it } = DR, host = $("#ovPlot"), ro = $("#ovRo"), cur = (DR.p || it).cur;
-  const all = it?.s || [];
-  const emptyP = (t) => { host.innerHTML = `<p class="ov-empty" style="height:200px;display:grid;place-items:center">${t}</p>`; ro.textContent = ""; $("#ovLg").innerHTML = ""; };
-  if (!all.length) { emptyP("시세 없음"); $("#ovChg").textContent = ""; return; }
-  const endD = all.at(-1)[0], t1 = Date.parse(endD);
-  const t0 = ip === "hold" ? Date.parse(it.hf || all[0][0]) : t1 - IPD[ip] * 864e5;
-  const pts = all.filter((x) => Date.parse(x[0]) >= t0 && x[1] != null);
-  if (pts.length < 2) { emptyP("기간 내 시세 없음"); return; }
-  const chg = ((pts.at(-1)[1] - pts[0][1]) / pts[0][1]) * 100;
-  $("#ovChg").innerHTML = `${md(endD)} 종가 · ${IP.find(([k]) => k === ip)[1]} 등락 ${delta(chg, pct(chg))}`;
-  const W = host.clientWidth || 440, H = 200, m = { l: 46, r: 62, t: 10, b: 22 };
-  const avgNow = DR.p?.avg ?? null;
-  const vals = pts.map((x) => x[1]).concat(avgNow != null ? [avgNow] : []);
-  let lo = Math.min(...vals), hi = Math.max(...vals); const rg = hi - lo || hi * 0.02 || 1; lo -= rg * 0.1; hi += rg * 0.08;
-  const X = (d) => m.l + ((Date.parse(d) - t0) / (t1 - t0 || 1)) * (W - m.l - m.r), Y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
-  const fmtA = (v) => (cur === "USD" ? "$" + (v >= 100 ? Math.round(v) : v.toFixed(1)) : v >= 1e8 ? +(v / 1e8).toFixed(2) + "억" : v >= 1e6 ? nf.format(Math.round(v / 1e4)) + "만" : v >= 1e5 ? +(v / 1e4).toFixed(1) + "만" : nf.format(Math.round(v)));
-  const raw = (hi - lo) / 3, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].find((x) => x * mag >= raw) * mag;
-  const ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) ticks.push(v);
-  const held = (x) => x[3] > 0;
-  let dPre = "", dHeld = "", pen = 0; const hp = [];
-  pts.forEach((x, i) => { const seg = `${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`; if (held(x)) { hp.push(x); dHeld += (pen === 2 ? "L" : i && !held(pts[i - 1]) ? `M${X(pts[i - 1][0]).toFixed(1)},${Y(pts[i - 1][1]).toFixed(1)}L` : "M") + seg; pen = 2; } else { dPre += (pen === 1 ? "L" : "M") + seg; pen = 1; } });
-  const yA = avgNow != null ? Y(avgNow) : null, lastY = Y(pts.at(-1)[1]), up = avgNow == null || pts.at(-1)[1] >= avgNow;
-  // 면 D: 보유 구간만, 평단 위 · 아래 클립, 정지점은 보이는 보유 구간 극값 y 와 평단 y(userSpaceOnUse), 기준 쪽 0
-  const id = "ovc" + Math.random().toString(36).slice(2, 7);
-  const area = (() => {
-    if (yA == null || hp.length < 2) return "";
-    const first = hp[0], last = hp.at(-1);
-    const dA = dHeld.replace(/^M/, "M") + `L${X(last[0]).toFixed(1)},${yA.toFixed(1)}L${X(first[0]).toFixed(1)},${yA.toFixed(1)}Z`;
-    const yMax = Y(Math.max(avgNow, ...hp.map((x) => x[1]))), yMin = Y(Math.min(avgNow, ...hp.map((x) => x[1])));
-    const g = (k, yFar, c) => Math.abs(yFar - yA) < 1 ? "" : `<linearGradient id="${id}${k}" gradientUnits="userSpaceOnUse" x1="0" y1="${yFar.toFixed(1)}" x2="0" y2="${yA.toFixed(1)}"><stop offset="0" stop-color="var(--${c})" style="stop-opacity:var(--price-area-op)"/><stop offset="1" stop-color="var(--${c})" stop-opacity="0"/></linearGradient>`;
-    const gu = g("gu", yMax, "rise"), gd = g("gd", yMin, "fall");
-    return `<defs>${gu}${gd}</defs>${gu ? `<path class="ov-area" d="${dA}" fill="url(#${id}gu)" clip-path="url(#${id}u)"/>` : ""}${gd ? `<path class="ov-area" d="${dA}" fill="url(#${id}gd)" clip-path="url(#${id}d)"/>` : ""}`;
-  })();
-  const evs = (it.ev || []).filter((e) => Date.parse(e.d) >= t0).map((e) => { const q = pts.find((x) => x[0] >= e.d) || pts.at(-1); return { ...e, x: X(q[0]), y: Y(q[1]) }; });
-  const xt = []; const span = t1 - t0;
-  for (let t = t0; t <= t1; t += 864e5) { const d = new Date(t + 9 * 36e5).toISOString().slice(0, 10); if (span <= 40 * 864e5 ? new Date(d).getUTCDay() === 1 : d.endsWith("-01") && (span < 200 * 864e5 || +d.slice(5, 7) % 2)) xt.push(d); }
-  host.innerHTML = `<svg class="ov-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc((DR.p || it).n)} 일별 종가 ${ymd(pts[0][0])}–${ymd(endD)}, 마지막 ${fmtA(pts.at(-1)[1])}${avgNow != null ? `, 내 평단 ${fmtA(avgNow)}` : ""}">
-    ${yA != null ? `<defs><clipPath id="${id}u"><rect x="0" y="0" width="${W}" height="${yA}"/></clipPath><clipPath id="${id}d"><rect x="0" y="${yA}" width="${W}" height="${H}"/></clipPath></defs>` : ""}
-    ${ticks.map((v) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--hair)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${fmtA(v)}</text>`).join("")}
-    ${xt.map((d) => `<text x="${X(d)}" y="${H - 6}" text-anchor="middle">${span <= 40 * 864e5 ? md(d) : +d.slice(5, 7) + "월"}</text>`).join("")}
-    ${area}
-    ${dPre ? `<path d="${dPre}" fill="none" stroke="var(--faint)" stroke-width="1.5"/>` : ""}
-    ${yA != null ? `<line x1="${m.l}" x2="${W - m.r}" y1="${yA}" y2="${yA}" stroke="var(--ref-line)" stroke-dasharray="4 3"/>
-      <path d="${dHeld}" fill="none" stroke="var(--rise)" stroke-width="1.75" clip-path="url(#${id}u)"/><path d="${dHeld}" fill="none" stroke="var(--fall)" stroke-width="1.75" clip-path="url(#${id}d)"/>` : `<path d="${dHeld}" fill="none" stroke="var(--ink)" stroke-width="1.75"/>`}
-    ${evs.map((e) => e.side === "sell" ? `<rect x="${e.x - 4}" y="${e.y - 4}" width="8" height="8" rx="1" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.5"/>` : `<circle cx="${e.x}" cy="${e.y}" r="4" fill="var(--trade-buy)" stroke="var(--surface-2)" stroke-width="1.5"/>`).join("")}
-    <g><rect x="${W - m.r + 6}" y="${lastY - 9}" width="${m.r - 8}" height="18" rx="9" fill="var(--${up ? "rise" : "fall"})"/><text x="${W - m.r + 6 + (m.r - 8) / 2}" y="${lastY + 4}" text-anchor="middle" style="fill:var(--on-accent);font-weight:600">${fmtA(pts.at(-1)[1])}</text></g>
-    ${yA != null && Math.abs(yA - lastY) > 18 ? `<text x="${W - m.r + 8}" y="${yA + 4}">평단</text>` : ""}
-    <g id="${id}h" visibility="hidden"><line y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)" stroke-dasharray="3 3"/><circle r="4" fill="var(--ink)" stroke="var(--surface-2)" stroke-width="1.5"/></g>
-  </svg>`;
-  $("#ovLg").innerHTML = `<span><i></i>종가(평단 위 · 아래)</span>${avgNow != null ? `<span><i class="ref"></i>내 평단</span>` : ""}${dPre ? `<span><i class="pre"></i>보유 전</span>` : ""}<span><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="var(--trade-buy)"/></svg>매수</span>${evs.some((e) => e.side === "sell") ? `<span><svg width="10" height="10" aria-hidden="true"><rect x="1" y="1" width="8" height="8" rx="1" fill="none" stroke="var(--ink)" stroke-width="1.5"/></svg>매도</span>` : ""}${it.unit ? `<span>단위 ${esc(it.unit)}</span>` : ""}`;
-  // 스크럽(틀 D, core scrubHost = HVK.intent "scrub" + 클릭 고정): 상자 없이 읽기 줄을 그 날 값으로, 떠나면 기간 끝 값
-  const svgEl = host.querySelector("svg"), hv = svgEl.querySelector(`#${id}h`);
-  const say = (i, how) => {
-    const x = pts[i ?? pts.length - 1], v = held(x) && x[2] ? ((x[1] - x[2]) / x[2]) * 100 : null;
-    ro.innerHTML = i == null ? `기간 끝 ${md(endD)} · 종가 <b>${pxf(pts.at(-1)[1], cur)}</b>${avgNow != null ? ` · 내 평단 <b>${pxf(avgNow, cur)}</b>` : ""}`
-      : `${ymd(x[0])}${pinChip(how)} · 종가 <b>${pxf(x[1], cur)}</b>${v != null && avgNow != null ? ` · 평단 대비 ${delta(v, pct(v))}` : ""} · ${held(x) ? `보유 <b>${qtyf(x[3], (DR.p || it).at)}</b>` : "보유 전"}`;
-    if (i == null) { hv.setAttribute("visibility", "hidden"); return; }
-    hv.setAttribute("visibility", "visible"); hv.querySelector("line").setAttribute("x1", X(x[0])); hv.querySelector("line").setAttribute("x2", X(x[0]));
-    hv.querySelector("circle").setAttribute("cx", X(x[0])); hv.querySelector("circle").setAttribute("cy", Y(x[1]));
-  };
-  const idxAt = (cx) => { const r = svgEl.getBoundingClientRect(), x = ((cx - r.left) / r.width) * W; let b = 0, bd = 1e9; pts.forEach((p, i) => { const d = Math.abs(X(p[0]) - x); if (d < bd) { bd = d; b = i; } }); return b; };
-  scrubHost(svgEl, pts.length, idxAt, (i, how) => say(i, how), () => say(null)); // 클릭 = 그 날짜 고정(읽기 줄 '고정' 칩, hover E)
-  say(null);
-}
-
-/* ── ?qa(04 §5.4 · 05 §5.4와 같은 항목) = core qaCore. extra(out, fail, Rc, inside) 는 화면별 검사 줄, 대비 표본은 window.QA_SAMPLES ── */
-function qaCommon(extra) {
-  const q = qaCore();
-  if (extra) extra(q.out, q.fail, qaRect, qaInside);
-  q.contrast(window.QA_SAMPLES || []);
+/* ══ 화면 묶음 s2 — 배당 11 · 쏠림 점검 12 · 수기 입력 17 · 흐름 18 (구 kit-s2/runtime.js). 공용(툴팁 4단 · 마크 호스트 · 상태 · A/B · ?qa)은 kit/core.js ══ */
+const MARK = { on: "hv-me", dim: "host", num: false }; // core markHost: 마크 표시 .hv-me · 형제 흐림 = 호스트 .hv-dimmed · 키 문자열
+const man1u = (v) => { const a = Math.abs(v); return a >= 1e8 ? (a / 1e8).toFixed(1) + "억" : a >= 1e4 ? (a / 1e4).toFixed(1) + "만" : nf.format(Math.round(a)); }; // 툴팁 핵심 값: 만 단위 소수 1자리(부호 없음). 1만 미만은 원 단위 숫자(뒤에 "원"을 붙인다)
+/** 칸 · 보조 글자 금액(부호 없음): 1억 · 1.2억 · 8,400만 · 3,036원(1만 미만) — 03 §5-4 */
+const manK = (v) => { const a = Math.abs(v); if (a >= 1e8) return (Math.round(a / 1e7) / 10).toString().replace(/\.0$/, "") + "억"; if (a >= 1e4) return nf.format(Math.round(a / 1e3) / 10) + "만"; return nf.format(Math.round(a)) + "원"; };
+/** 용어 버튼(06 P-tip 클릭 토글팁) — 문안은 평서문 ~다(03 §5-3). 묶인 요소를 돌려준다 */
+const infoBtn = (name, text) => termEl(name, text);
+/** ?qa = core qaCore + 글리프 검사(✕✓ 0 · ▲▼ 손익 전용 — 이 4화면에는 손익 수치가 없다). extra(out) 는 화면별 실패 수를 돌려준다 */
+function qaRun(extra) {
+  const q = qaCore({ glyph: true });
+  if (extra) q.add(extra(q.out));
   q.emit();
 }
 
-/* ══ 입출금 본문 ══ */
-const SCOPES6 = [["all", "전체"], ["ISA", "ISA"], ["BROKERAGE", "위탁"], ["PENSION_SAVINGS", "연금저축"], ["RETIREMENT", "퇴직연금"], ["CRYPTO", "가상자산"]];
-const PER = [["1m", "1개월"], ["3m", "3개월"], ["ytd", "올해"], ["6m", "6개월"], ["1y", "1년"], ["all", "전체"]];
-const SCN = Object.fromEntries(SCOPES6), PN = Object.fromEntries(PER);
-const KINDS = [["dep", "입출금"], ["q", "누락"], ["ev", "재산정"]];
-let scope = SCN[Q.get("scope")] ? Q.get("scope") : "all";
-let per = PN[Q.get("p")] ? Q.get("p") : "ytd";
-let kinds = (Q.get("kind") || "dep,q,ev").split(",").filter((k) => KINDS.some(([x]) => x === k));
-if (!kinds.length) kinds = ["dep", "q", "ev"];
-const GAPS = ST === "gaps" ? DATA.gapDemo : DATA.gaps, EVS = ST === "gaps" ? DATA.evDemo : DATA.events; // [시안] 누락 · 재산정 예시
-const openM = new Set((Q.get("open") || "").split(",").filter(Boolean));
-const manS = (v) => (Math.round(v / 1e3) === 0 ? "0" : sgn(v) + manU(v)); // 만 단위 부호(손익 아님: 잉크 + 부호)
-let CROSS = false; // 기간이 해를 넘으면 날짜 YY.MM.DD · 월 'YY년 n월'
-const fd = (d) => (CROSS ? ymd(d) : md(d));
-const ymL = (ym) => (CROSS ? `${ym.slice(2, 4)}년 ${+ym.slice(5)}월` : `${+ym.slice(5)}월`);
-
-/** 화면 데이터 한 벌: 기간 · 묶음 · 종류 적용. 누락 · 재산정은 묶음과 무관한 전체 기준(02 §4.4) */
-function model() {
-  const s = DATA.starts[per], inR = (d) => !s || d >= s;
-  const fl = DATA.flows[scope].filter(([d, v]) => inR(d) && Math.abs(v) >= 1000);
-  const first = s || (DATA.flows.all[0] || [DATA.asOf])[0];
-  CROSS = first.slice(0, 4) !== DATA.asOf.slice(0, 4);
-  const months = [];
-  for (let y = +first.slice(0, 4), m = +first.slice(5, 7); `${y}-${String(m).padStart(2, "0")}` <= DATA.asOf.slice(0, 7); m === 12 ? (y++, (m = 1)) : m++) months.push(`${y}-${String(m).padStart(2, "0")}`);
-  const M = Object.fromEntries(months.map((ym) => [ym, { ym, flows: [], q: [], ev: [] }]));
-  fl.forEach(([d, v]) => M[d.slice(0, 7)]?.flows.push([d, v]));
-  GAPS.filter(([d]) => inR(d)).forEach(([d, n]) => M[d.slice(0, 7)]?.q.push([d, n]));
-  EVS.filter(([d]) => inR(d)).forEach(([d, mg]) => M[d.slice(0, 7)]?.ev.push([d, mg]));
-  for (const m of Object.values(M)) { m.in = m.flows.filter((x) => x[1] > 0).reduce((a, x) => a + x[1], 0); m.out = m.flows.filter((x) => x[1] < 0).reduce((a, x) => a + x[1], 0); m.nIn = m.flows.filter((x) => x[1] > 0).length; m.nOut = m.flows.length - m.nIn; m.net = m.in + m.out; }
-  return { s, fl, months: months.map((ym) => M[ym]) };
-}
-
-/* ── 1.1 종류 필터 · 기간 요약 ── */
-function drawBar(D) {
-  $("#kinds").innerHTML = KINDS.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${kinds.includes(k)}">${k === "dep" ? '<i aria-hidden="true"></i>' : '<span class="g" aria-hidden="true">◐</span>'}${l}</button>`).join("");
-  $("#kinds").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.k; kinds = kinds.includes(k) ? (kinds.length > 1 ? kinds.filter((x) => x !== k) : kinds) : [...kinds, k]; setQ({ kind: kinds.length === 3 ? null : kinds.join(",") }); drawAll(); $(`#kinds [data-k="${k}"]`).focus(); };
-  const ins = D.fl.filter((x) => x[1] > 0), outs = D.fl.filter((x) => x[1] < 0), tin = ins.reduce((a, x) => a + x[1], 0), tout = outs.reduce((a, x) => a + x[1], 0);
-  const dep = kinds.includes("dep");
-  $("#fsum").innerHTML = dep ? `<span>입금 <b>${ins.length}</b>일 · <b>${manS(tin)}</b></span><span class="sep">·</span><span>출금 <b>${outs.length}</b>일 · <b>${manS(tout)}</b></span><span class="sep">·</span><span>순 <b>${manS(tin + tout)}</b></span>`
-    : `<span>입출금 숨김</span>`;
-  $("#fbar").setAttribute("aria-label", `종류 필터와 기간 요약, ${PN[per]} ${SCN[scope]}, 입금 ${ins.length}일 ${wonD(tin)}, 출금 ${outs.length}일 ${wonD(tout)}, 순 ${wonD(tin + tout)}`);
-  $("#fright").innerHTML = (scope !== "all" ? `<span class="tagx" id="allTag">누락 · 재산정 전체 기준</span>` : "") + `<a class="lnk" href="#">수기 입력${chevR}</a>`;
-  // '전체 기준' 뜻은 hover 카드가 아니라 기록 카드 아래 주석에 상시 적는다(터치 · 키보드도 읽는다, hover E click-vs-delay K43)
-}
-
-/* ── 2.1 월별 입출금(틀 A, 데이터 마크 · 클릭 → 그 달 펼침) ── */
-function drawBars(D) {
-  const host = $("#mb"), W = host.clientWidth, H = 116, mo = D.months;
-  const first = mo[0].ym, last = mo.at(-1).ym;
-  $("#mbSub").textContent = `${PN[per]} · ${CROSS || first.slice(0, 4) !== last.slice(0, 4) ? `${first.slice(2, 4)}.${first.slice(5)}–${last.slice(2, 4)}.${last.slice(5)}` : `${+first.slice(5)}–${+last.slice(5)}월`} · ${SCN[scope]}`;
-  const dep = kinds.includes("dep");
-  const maxIn = Math.max(1, ...mo.map((m) => m.in)), maxOut = Math.max(0, ...mo.map((m) => -m.out));
-  const T = 4, LB = 16, QR = 12, plotH = H - T - LB - QR, z = T + plotH * (maxIn / (maxIn + maxOut || 1));
-  const sc = plotH / (maxIn + maxOut || 1), n = mo.length, slot = W / n, bw = Math.max(4, Math.min(40, slot * 0.56));
-  const qRow = T + plotH + 2, lRow = H - 3;
-  let out = `<line x1="0" x2="${W}" y1="${z}" y2="${z}" stroke="var(--hair-strong)"/>`;
-  mo.forEach((m, i) => {
-    const cx = slot * (i + 0.5), x = cx - bw / 2;
-    const hIn = dep ? Math.max(m.in > 0 ? 2 : 0, m.in * sc) : 0, hOut = dep ? Math.max(m.out < 0 ? 2 : 0, -m.out * sc) : 0;
-    const qs = (kinds.includes("q") ? m.q.length : 0) + (kinds.includes("ev") ? m.ev.length : 0);
-    const net = dep && m.flows.length ? `<circle cx="${cx}" cy="${z - m.net * sc}" r="3.5" fill="var(--flow-net)" stroke="var(--flow-net-ring)" stroke-width="2"/>` : "";
-    out += `<g class="col${m.ym === DATA.asOf.slice(0, 7) ? " cur" : ""}" data-i="${i}"><rect class="hit" x="${slot * i + 1}" y="0" width="${slot - 2}" height="${H}" rx="6"/>
-      ${hIn ? `<rect class="bar" x="${x}" y="${z - hIn}" width="${bw}" height="${hIn}" rx="2" fill="var(--flow-in)"/>` : ""}${hOut ? `<rect class="bar" x="${x}" y="${z}" width="${bw}" height="${hOut}" rx="2" fill="var(--flow-out)"/>` : ""}${net}
-      ${qs ? `<text class="mq" x="${cx}" y="${qRow + 9}" text-anchor="middle">◐${qs > 1 ? qs : ""}</text>` : ""}
-      <text class="ml" x="${cx}" y="${lRow}" text-anchor="middle">${n > 13 && i % 2 && i !== n - 1 ? "" : CROSS ? (m.ym.endsWith("-01") || i === 0 ? `${m.ym.slice(2, 4)}.${+m.ym.slice(5)}` : +m.ym.slice(5)) : `${+m.ym.slice(5)}월`}</text></g>`;
-  });
-  host.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true">${out}</svg>`;
-  host.setAttribute("aria-label", `월별 입출금 ${PN[per]} ${SCN[scope]}, ${mo.length}개월, ←/→ 달 이동, Enter 그 달 펼침`);
-  $("#mbSr").innerHTML = `<caption>월별 입출금(원)</caption><thead><tr><th>달</th><th>입금</th><th>출금</th><th>순</th><th>누락</th><th>재산정</th></tr></thead><tbody>${mo.map((m) => `<tr><th>${ymL(m.ym)}</th><td>${wonD(m.in)}</td><td>${wonD(m.out)}</td><td>${wonD(m.net)}</td><td>${m.q.length}</td><td>${m.ev.length}</td></tr>`).join("")}</tbody>`;
-  markHost(host, {
-    mode: "beside", dim: true,
-    anchor: (i) => host.querySelector(`[data-i="${i}"] rect.hit`),
-    html: (i) => { const m = mo[i], tot = m.in - m.out || 1;
-      return tH(m.ym.slice(0, 4) !== DATA.asOf.slice(0, 4) || CROSS ? `${m.ym.slice(2, 4)}년 ${+m.ym.slice(5)}월` : `${+m.ym.slice(5)}월`, PN[per]) + tV(`${manS(m.net)}원`, "순 금액")
-        + tR(`입금 ${m.nIn}일`, tM(m.in / tot, "var(--flow-in)"), manS(m.in)) + tR(`출금 ${m.nOut}일`, tM(-m.out / tot, "var(--flow-out)"), manS(m.out))
-        + (m.q.length + m.ev.length ? tR("주의 표식", "", `누락 ${m.q.length} · 재산정 ${m.ev.length}`) : "") + tN("<kbd>Enter</kbd> 그 달 펼침"); },
-    say: (i) => { const m = mo[i]; return `${ymL(m.ym)}, 입금 ${wonD(m.in)}, 출금 ${wonD(m.out)}, 순 ${wonD(m.net)}`; },
-    link: (i) => { const h = $(`#tl .tm[data-ym="${mo[i].ym}"] .tmh`); if (h) { h.classList.add("hl"); link($("#tlCard"), "같은 달 내역"); } },
-    click: (i) => { const ym = mo[i].ym; openM.add(ym); setQ({ open: [...openM].join(",") }); drawTimeline(model()); const t = $(`#tl .tm[data-ym="${ym}"]`); if (t) t.scrollIntoView({ block: "nearest" }); },
-  });
-}
-const _unlink = unlink; unlink = function () { _unlink(); document.querySelectorAll("#tl .hl").forEach((e) => e.classList.remove("hl")); }; // eslint-disable-line no-func-assign
-
-/* ── 3.1 월별 타임라인: 달마다 한 줄(누르면 펼침), 누락 · 재산정 행은 늘 보인다 ── */
-const chevD2 = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-function drawTimeline(D) {
-  const dep = kinds.includes("dep");
-  const blocks = D.months.slice().reverse().map((m) => {
-    const items = [...(kinds.includes("q") ? m.q.map(([d, n]) => ({ d, k: "q", n })) : []), ...(kinds.includes("ev") ? m.ev.map(([d, mg]) => ({ d, k: "ev", mg })) : [])].sort((a, b) => (a.d < b.d ? 1 : -1));
-    const hasF = dep && m.flows.length > 0;
-    if (!hasF && !items.length) return "";
-    const isOpen = hasF && openM.has(m.ym);
-    const head = hasF
-      ? `<button type="button" class="tmh" aria-expanded="${isOpen}" data-ym="${m.ym}">${chevD2}<span class="ym">${ymL(m.ym)}</span><span class="ds"><span>입금 <span class="n">${m.nIn}</span>일 · 출금 <span class="n">${m.nOut}</span>일</span><span class="mut">입금 <span class="n">${manS(m.in)}</span> · 출금 <span class="n">${manS(m.out)}</span></span></span><span class="net">순 ${manS(m.net)}</span></button>`
-      : `<div class="tmh"><span></span><span class="ym">${ymL(m.ym)}</span><span class="ds"><span class="mut">입출금 ${dep ? "없음" : "숨김"}</span></span><span></span></div>`;
-    const days = isOpen ? m.flows.slice().reverse().map(([d, v]) => `<div class="trow"><span class="dt">${fd(d)}</span><span class="ty"><i style="background:var(--flow-${v > 0 ? "in" : "out"})"></i>${v > 0 ? "입금" : "출금"}</span><span class="ds">${scope === "all" ? "" : "계좌 사이 이체 포함"}</span><span class="am">${wonD(v)}</span></div>`).join("") : "";
-    const tag = scope !== "all" ? `<span class="tagx">전체 기준</span>` : "";
-    const its = items.map((e) => `<div class="trow ${e.k}" data-d="${e.d}"><span class="dt">${fd(e.d)}</span><span class="ty"><span class="g" aria-label="${e.k === "q" ? "누락" : "재산정"}">◐</span>${e.k === "q" ? "누락" : "재산정"}</span><span class="ds">${e.k === "q" ? `${e.n}건 직전 값으로 채움` : `일간 ${e.mg == null ? "—" : pct(e.mg)} · 성과에 포함`}${tag}</span><a class="lk" href="#">흐름 ›</a></div>`).join("");
-    return `<div class="tm" data-ym="${m.ym}">${head}${days}${its}</div>`;
-  }).filter(Boolean);
-  $("#tlSub").textContent = `${PN[per]} · ${blocks.length}개월 · 최근 순`;
-  const el = $("#tl");
-  if (!blocks.length) {
-    const kOnly = kinds.length < 3;
-    el.innerHTML = `<div class="empty"><b>${kOnly ? "고른 종류 기록 없음" : "기간 내 입출금 없음"}</b><span>${PN[per]} · ${SCN[scope]}</span><button type="button" class="btn-g" id="emptyAct">${kOnly ? "종류 모두 보기" : "기간 넓히기"}</button></div>`;
-    $("#emptyAct").onclick = () => { if (kOnly) { kinds = ["dep", "q", "ev"]; setQ({ kind: null }); } else { per = "all"; setQ({ p: null }); pills($("#period"), PER, per, onPer); } drawAll(); };
-    return;
-  }
-  el.innerHTML = blocks.join("") + (scope !== "all" ? '<p class="note" id="allNote">전체 기준: 누락 · 재산정은 계좌와 무관해 묶음으로 거르지 않는다. 입출금만 고른 묶음 기준이다.</p>' : "");
-  el.querySelectorAll("button.tmh").forEach((b) => (b.onclick = () => { const ym = b.dataset.ym; openM.has(ym) ? openM.delete(ym) : openM.add(ym); setQ({ open: [...openM].join(",") || null }); drawTimeline(model()); $(`#tl button.tmh[data-ym="${ym}"]`).focus(); }));
-}
-
-/* ── footer 주의 예시(?state=gaps): F-L ◐ 주의 1(7일 안 누락) · F-C ◐ 재산정 n(맥락) · ◐ 누락 MM/DD ── */
-function footGaps() {
-  STATE_OK = false;
-  const d0 = new Date(DATA.asOf + "T00:00:00Z"), recent = GAPS.filter(([d]) => { const k = (d0 - new Date(d.slice(0, 10) + "T00:00:00Z")) / 864e5; return k >= 0 && k <= 6; }).sort().at(-1);
-  $("#fl").innerHTML = `<span class="g part" aria-hidden="true">◐</span>주의 ${recent ? 1 : 0}${chevU}`;
-  $("#fc").innerHTML = `${EVS.length ? `<button type="button" class="chip part" data-k="ev"><span class="g" aria-hidden="true">◐</span>재산정 ${EVS.length}</button>` : ""}${recent ? `<button type="button" class="chip part" data-k="q"><span class="g" aria-hidden="true">◐</span>누락 ${md(recent[0])}</button>` : ""}`;
-  $("#fc").querySelectorAll(".chip").forEach((c) => uiTip(c, () => {
-    const k = c.dataset.k, rows = document.querySelectorAll(`#tl .trow.${k}`);
-    rows.forEach((r) => r.classList.add("hl")); link($("#tlCard"), k === "q" ? "같은 누락 날짜" : "같은 재산정 날짜");
-    return k === "q" ? tH(`◐ 누락 ${md(recent[0])}`) + tR("직전 값으로 채움", "", `${recent[1]}건`) + tN("적재가 빠진 날은 직전 값으로 채운다. 데이터 상태 상세에 적재 행이 있다.")
-      : tH(`◐ 재산정 ${EVS.length}`) + EVS.map(([d, mg]) => tR(ymd(d), "", `일간 ${pct(mg)}`)).join("") + tN("성과 수익률 차트의 ○ 표식과 같은 날이다.");
-  }, "ui", "above"));
-}
-
-/* ── 시작 ── */
-function drawAll() { const D = model(); drawBar(D); drawBars(D); drawTimeline(D); }
-const onPer = (k) => { per = k; setQ({ p: k === "ytd" ? null : k }); tipOff(); unlink(); drawAll(); };
-setTheme(Q.get("theme") || "system");
-if (Q.get("sign")) setSign(Q.get("sign"));
-drawNav(); applyRail(); drawFoot();
+/* ══ 색상 본문 (구현 Colors.jsx 와 같은 표 정의 · 계산) ══ */
 $("#asof").textContent = `${md(DATA.asOf)} 종가`;
-pills($("#scopeP"), SCOPES6, scope, (k) => { scope = k; setQ({ scope: k === "all" ? null : k }); tipOff(); unlink(); drawAll(); });
-pills($("#period"), PER, per, onPer);
+$("#asof").insertAdjacentHTML("afterend", '<span class="hsub" id="hsub">토큰 · 라이트 · 다크</span>');
+drawNav(); drawFoot(); applyRail();
+setTheme(Q.get("theme") || "light");
 pills($("#thP"), [["system", "기기"], ["light", "라이트"], ["dark", "다크"]], themePref, setTheme);
 pills($("#sgP"), [["kr", "▲ 빨강"], ["global", "▲ 초록"]], html.dataset.sign, setSign);
-let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { applyRail(); drawAll(); }, 120); });
-QA_SAMPLES = [["요약 숫자", "#fsum b", "color", 4.5], ["요약 글자", "#fsum span", "color", 4.5], ["월 라벨", "#mb .ml", "fill", 4.5], ["입금 막대", "#mb rect.bar[fill='var(--flow-in)']", "fill", 3], ["출금 막대", "#mb rect.bar[fill='var(--flow-out)']", "fill", 3], ["0축", "#mb line", "stroke", 3], ["타임라인 보조", "#tl .tmh .mut", "color", 4.5], ["날짜", "#tl .trow .dt", "color", 4.5], ["◐", "#tl .trow .g", "color", 3]];
-var QA_SAMPLES;
-(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
-  if (ST === "empty") { scope = "RETIREMENT"; per = "1m"; DATA.flows.RETIREMENT = []; pills($("#scopeP"), SCOPES6, scope); pills($("#period"), PER, per, onPer); } // [시안] 기간 · 묶음에 0건
-  drawAll();
-  if (ST === "gaps") footGaps();
-  if (ST === "loading") { $("#grid").classList.add("is-loading"); shellLoading(); $("#tl").innerHTML = ""; $("#tlCard").style.height = "216px"; }
-  if (ST === "error") { // 입출금 요청 실패 → 월별 · 타임라인 카드 오류, 요약 숫자 —
-    $("#fsum").innerHTML = `<span>입금 <b>—</b></span><span class="sep">·</span><span>출금 <b>—</b></span>`;
-    cardErr($("#mbCard"), "입출금", "3f9a10"); $("#tl").innerHTML = ""; cardErr($("#tlCard"), "입출금", "3f9a10"); $("#tlCard").style.height = "216px";
-  }
-  if (Q.has("qa")) runQA();
-  if (Q.get("focus")) { const h = $("#" + Q.get("focus")); h.focus({ preventScroll: true }); if (h._show) { h._show(0); for (let i = 1; i < (+Q.get("k") || 1); i++) h.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" })); } }
-});
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => applyRail(), 120); });
+
+/* ── 범위 사본(proposals/ia-v2/build.mjs · Colors.jsx 와 같은 변환) ── */
+function scopeTokens(src) {
+  const out = src
+    .replace(/@media \(prefers-color-scheme: dark\)\{[\s\S]*?\n\}\n/, "")
+    .replace(/@media \(prefers-reduced-motion[\s\S]*?\n\}\n/, "")
+    .replace(':root[data-theme="dark"]{', ".cm-tk.cm-dark{")
+    .replace(/:root,\s*:root\[data-sign="kr"\]\s*\{/, ".cm-tk{")
+    .replace(/:root\[data-sign="global"\]\s*\{/, ".cm-tk.cm-global{")
+    .replace(/:root\s*\{/g, ".cm-tk{");
+  return /:root/.test(out) ? null : out;
+}
+const SCOPED = scopeTokens(DATA.tokens);
+const TXT = [["--ink", "제목 · 숫자", 4.5], ["--body", "본문", 4.5], ["--muted", "보조 글자", 4.5], ["--accent", "링크 · 활성", 4.5],
+  ["--rise", "상승 손익", 4.5], ["--fall", "하락 손익", 4.5], ["--q-ok", "정상", 4.5], ["--q-part", "주의 · 지연", 4.5], ["--q-bad", "실패", 4.5],
+  ["--st-warn", "범위 밖", 4.5], ["--faint", "선 · 표식 전용", 3], ["--hair-strong", "0선 · 표 머리선", 3]];
+const SURF = [["--canvas", "바탕"], ["--surface", "카드"], ["--sunk", "오목"], ["--surface-2", "떠 있는 면"]];
+const PAL = [
+  ["범주", ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6"], () => "--on-cat"],
+  ["계좌 묶음", ["--a-invest", "--a-crypto", "--a-cash", "--a-isa", "--a-pension", "--a-retire"], (t) => t.replace("--a-", "--on-a-")],
+  ["유동성", ["--l-free", "--l-cond", "--l-lock"], (t) => t.replace("--l-", "--on-l-")],
+  ["흐름 그룹", ["--g-market", "--g-account", "--g-dividend"], () => null],
+];
+const COMP = [["--flow-in", "--accent", "입금 · 손익 아님"], ["--flow-out", "--faint", "출금"], ["--trade-buy", "--accent", "매수"], ["--trade-sell", "--faint", "매도"],
+  ["--db-band", "accent 18%", "목표 허용 띠"], ["--db-out", "--st-warn", "범위 밖 점"], ["--line-mine", "--accent", "내 투자 선"], ["--line-index", "--faint", "지수 선"],
+  ["--series-deposit", "값", "입금 · 원금 시리즈"], ["--databar", "accent 45%", "표 안 데이터 막대"], ["--side-item-active", "--accent-wash", "패널 활성 면"],
+  ["--side-badge-warn-bg", "--st-warn", "목표 배지 면"], ["--chip-part-bg", "--q-part-wash", "주의 칩 면"], ["--chip-bad-fg", "--q-bad", "실패 칩 글자 · 테두리"],
+  ["--tooltip-bg", "--surface-2", "툴팁 · 팝오버 면"], ["--focus-ring", "--accent", "포커스 링"]];
+const RULES = ["글자 대비 4.5 이상", "선 · 표식 대비 3 이상", "색만으로 뜻을 전하지 않는다(글리프 · 부호 · 글자 함께)", "손익색은 손익에만",
+  "유채색 화면당 약 3% 이하", "주의색은 채움 면 금지", "채운 강조 버튼은 화면당 1개"];
+const SIGNS = [["kr", "▲ 빨강"], ["global", "▲ 초록"]];
+const CVDS = [["", "일반"], ["p", "적색맹"], ["d", "녹색맹"], ["t", "청색맹"], ["g", "회색조"]];
+
+/* ── 색 계산: 토큰을 그 범위에서 풀고 캔버스에 합성해 불투명 rgb 를 얻는다 ── */
+let CX = null;
+const ctx = () => { if (!CX) { const c = document.createElement("canvas"); c.width = c.height = 1; CX = c.getContext("2d", { willReadFrequently: true }); } return CX; };
+function resolveIn(scope, tok) { const i = document.createElement("i"); i.style.color = `var(${tok})`; scope.appendChild(i); const c = getComputedStyle(i).color; i.remove(); return c; }
+function px(under, over) { const x = ctx(); x.clearRect(0, 0, 1, 1); x.fillStyle = "white"; x.fillRect(0, 0, 1, 1); x.fillStyle = under; x.fillRect(0, 0, 1, 1); if (over) { x.fillStyle = over; x.fillRect(0, 0, 1, 1); } const d = x.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]]; }
+const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+const ratioOf = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const hexOf = (c) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+const solid = (scope, tok) => px(hexOf(px(resolveIn(scope, "--surface"))), resolveIn(scope, tok));
+function contrast(scope, fg, bg) { const b = px(hexOf(px(resolveIn(scope, "--surface"))), resolveIn(scope, bg)); return ratioOf(px(hexOf(b), resolveIn(scope, fg)), b); }
+function measure(root) {
+  root.querySelectorAll("[data-cr]").forEach((el) => {
+    const [fg, bg, min] = el.dataset.cr.split("|"), r = contrast(el.closest(".cm-tk"), fg, bg);
+    el.innerHTML = `${r.toFixed(2)}${r < Number(min) ? '<span class="cm-un">미달</span>' : ""}`;
+  });
+  root.querySelectorAll("[data-hx]").forEach((el) => { el.textContent = hexOf(solid(el.closest(".cm-tk"), el.dataset.hx)); });
+  return root.querySelectorAll(".cm-un").length;
+}
+const T = (dark, cls = "") => `cm-tk${dark ? " cm-dark" : ""}${SIGN === "global" ? " cm-global" : ""}${cls ? ` ${cls}` : ""}`;
+const Cr = (fg, bg, min = 4.5) => `<span class="cm-cr" data-cr="${fg}|${bg}|${min}">—</span>`;
+const Hx = (tok) => `<span class="cm-hxv" data-hx="${tok}">—</span>`;
+
+let SIGN = Q.get("sign") === "global" ? "global" : "kr", CVD = CVDS.some(([k]) => k && k === Q.get("cvd")) ? Q.get("cvd") : "";
+const matrix = (dark) => `<div class="${T(dark, "cm-panel")}"><h3>${dark ? "다크" : "라이트"}</h3><table class="cm-mx"><thead><tr><th scope="col">토큰</th>${SURF.map(([, n]) => `<th scope="col">${n}</th>`).join("")}</tr></thead><tbody>${TXT.map(([t, n, min]) => `<tr><th scope="row" class="cm-tok">${t.slice(2)}<small>${n} · ${min}</small></th>${SURF.map(([s]) => `<td><div class="cm-cell" style="background:var(${s})">${min < 4 ? `<span class="cm-ln" style="background:var(${t})" aria-hidden="true"></span>` : `<span class="cm-aa" style="color:var(${t})" aria-hidden="true">Aa</span>`}${Cr(t, s, min)}</div></td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const plCell = (dark, sign) => { const cur = sign === SIGN; return `<div class="cm-tk${dark ? " cm-dark" : ""}${sign === "global" ? " cm-global" : ""} cm-panel cm-pl${cur ? " cm-cur" : ""}"><h3>${sign} · ${dark ? "다크" : "라이트"}${cur ? '<span class="cm-kchip">미리보기</span>' : ""}</h3><div class="cm-big"><span style="color:var(--rise)"><span class="cm-g">▲</span> +3.42%</span>${Cr("--rise", "--surface")}</div><div class="cm-big"><span style="color:var(--fall)"><span class="cm-g">▼</span> ${M}1.20%</span>${Cr("--fall", "--surface")}</div><div class="cm-wsh" style="background:var(--rise-wash)" aria-hidden="true"></div><div class="cm-wsh" style="background:var(--fall-wash)" aria-hidden="true"></div></div>`; };
+const states = (dark) => `<div class="${T(dark, "cm-panel")}"><h3>${dark ? "다크" : "라이트"}</h3><table class="cm-st"><tbody>
+  <tr><th scope="row">정상</th><td><span class="cm-g" style="color:var(--q-ok)">●</span> <span style="color:var(--q-ok)">이상 없음</span></td><td class="cm-r">${Cr("--q-ok", "--surface")}</td></tr>
+  <tr><th scope="row">주의 · 지연</th><td><span class="cm-stc" style="background:var(--chip-part-bg);color:var(--chip-part-fg)"><span class="cm-g">◐</span>재산정 2</span></td><td class="cm-r">${Cr("--chip-part-fg", "--chip-part-bg")}</td></tr>
+  <tr><th scope="row">실패</th><td><span class="cm-stc" style="color:var(--chip-bad-fg);box-shadow:inset 0 0 0 1px var(--chip-bad-line)"><span class="cm-g">${BAD}</span>실패 1</span></td><td class="cm-r">${Cr("--chip-bad-fg", "--surface")}</td></tr>
+  <tr><th scope="row">범위 밖</th><td><span class="cm-stc" style="background:var(--st-warn);color:var(--on-st-warn)"><span class="cm-g">◆</span>2</span></td><td class="cm-r">${Cr("--on-st-warn", "--st-warn")}</td></tr></tbody></table></div>`;
+function draw() {
+  const root = $("#cmRoot");
+  if (!SCOPED) { root.innerHTML = '<div class="err" role="alert">토큰 파일 형식이 바뀌어 견본을 그리지 못함 · src/styles/tokens.css 블록 머리 확인</div>'; return; }
+  root.innerHTML = `<style>${SCOPED}</style>
+  <svg class="cm-defs" aria-hidden="true" focusable="false">
+    <filter id="cm-cvd-p" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+    <filter id="cm-cvd-d" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.011820 0.042940 0.968881 0 0  0 0 0 1 0"/></filter>
+    <filter id="cm-cvd-t" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.303900 0 0  0 0 0 1 0"/></filter>
+    <filter id="cm-cvd-g"><feColorMatrix type="saturate" values="0"/></filter>
+  </svg>
+  <div class="cm-grid grid" id="cmGrid"${CVD ? ` style="filter:url(#cm-cvd-${CVD})"` : ""}>
+    <section class="cm-card c1-12" aria-labelledby="cm-r1-h"><div class="cm-ch"><h2 id="cm-r1-h">가독성 기준</h2><span class="cm-sub">03 §1-1 · §1-8 · §1-9 · §1-11</span></div><ul class="cm-rules">${RULES.map((t) => `<li>${t}</li>`).join("")}</ul></section>
+    <section class="cm-card c1-12" aria-labelledby="cm-r2-h"><div class="cm-ch"><h2 id="cm-r2-h">표면 · 글자 대비</h2><span class="cm-sub" id="cmMiss">토큰 줄 × 표면 칸 · 숫자는 대비비 · 기준 밑은 미달</span></div><div class="cm-two">${matrix(false)}${matrix(true)}</div></section>
+    <section class="cm-card c1-6" aria-labelledby="cm-r3a-h"><div class="cm-ch"><h2 id="cm-r3a-h">손익색 · kr / global</h2><span class="cm-sub">상승 · 하락 · 옅은 면</span></div><div class="cm-two">${plCell(false, "kr")}${plCell(true, "kr")}${plCell(false, "global")}${plCell(true, "global")}</div></section>
+    <section class="cm-card c7-12" aria-labelledby="cm-r3b-h"><div class="cm-ch"><h2 id="cm-r3b-h">상태</h2><span class="cm-sub">글리프 + 글자 + 색 · 손익색과 별개</span></div><div class="cm-two">${states(false)}${states(true)}</div></section>
+    <section class="cm-card c1-12" aria-labelledby="cm-r4-h"><div class="cm-ch"><h2 id="cm-r4-h">범주 · 계좌 묶음 · 유동성 · 흐름 그룹</h2><span class="cm-sub">칸 왼쪽 라이트 · 오른쪽 다크 · 글자는 그 색 위 글자 토큰</span></div><div class="cm-pal">${PAL.map(([gn, toks, on]) => `<div class="cm-pal-row"><span class="cm-gn">${gn}</span><div class="cm-tiles">${toks.map((t) => `<div class="cm-tile"><div class="cm-tw">${[false, true].map((dk) => `<div class="${T(dk)}" style="background:var(${t})${on(t) ? `;color:var(${on(t)})` : ""}">${on(t) ? "가 12" : ""}</div>`).join("")}</div><div class="cm-tn">${t.slice(2)}<span class="cm-hx2"><span class="${T(false)}">${Hx(t)}</span> · <span class="${T(true)}">${Hx(t)}</span></span></div></div>`).join("")}</div></div>`).join("")}</div></section>
+    <section class="cm-card c1-12" aria-labelledby="cm-r5-h"><div class="cm-ch"><h2 id="cm-r5-h">차트 · 셸 토큰</h2><span class="cm-sub">이름 → 참조 → 실제 값</span></div><table class="cm-comp"><thead><tr><th scope="col">토큰</th><th scope="col">참조</th><th scope="col">라이트</th><th scope="col">다크</th><th scope="col">쓰임</th></tr></thead><tbody>${COMP.map(([t, r, use]) => `<tr><th scope="row"><code>${t}</code></th><td class="cm-ref">${r}</td>${[false, true].map((dk) => `<td><span class="${T(dk, "cm-hx")}"><i style="background:var(${t})" aria-hidden="true"></i>${Hx(t)}</span></td>`).join("")}<td class="cm-use">${use}</td></tr>`).join("")}</tbody></table></section>
+  </div>`;
+  const miss = measure(root);
+  if (miss) $("#cmMiss").textContent += ` · 미달 ${miss}`;
+}
+pills($("#signP"), SIGNS, SIGN, (k) => { SIGN = k; setQ({ sign: k === "kr" ? null : k }); draw(); }); // 이 화면 미리보기 전용(표시 설정 상승색을 바꾸지 않는다)
+pills($("#cvdP"), CVDS, CVD, (k) => { CVD = k; setQ({ cvd: k || null }); const g = $("#cmGrid"); if (g) g.style.filter = k ? `url(#cm-cvd-${k})` : ""; });
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { draw(); if (Q.has("qa")) runQA(); });
 
 /* ── 자기 검증(?qa) ── */
 function runQA() {
-  qaCommon((out, fail, Rc, inside) => {
-    const hr = Rc($("#mb")); $("#mb").querySelectorAll("text").forEach((t) => { if (t.textContent && !inside(Rc(t), hr, 1)) fail(`막대 글자 플롯 밖 '${t.textContent}'`); });
-    const ls = [...$("#mb").querySelectorAll(".ml")].filter((t) => t.textContent).map(Rc); ls.forEach((a, i) => { const b = ls[i + 1]; if (b && a.right > b.left - 2) fail("달 라벨 겹침"); });
-    const s = $("#fsum"); if (s.scrollWidth > s.clientWidth + 1) fail(`요약 줄 넘침 ${s.scrollWidth}>${s.clientWidth}`);
-    document.querySelectorAll("#tl .tmh .ds,#tl .trow .ds").forEach((d) => { if (d.scrollWidth > d.clientWidth + 1) out.push(`note 타임라인 잘림 '${d.textContent.slice(0, 24)}'`); });
-    out.push(`months=${$("#mb").querySelectorAll(".col").length} blocks=${$("#tl").querySelectorAll(".tm").length} rows=${$("#tl").querySelectorAll(".trow").length} cross=${CROSS}`);
-  });
+  const q = qaCore({ cards: ".cm-card" }); // ▲▼ 는 손익색 견본이라 글리프 0건 검사를 하지 않는다
+  q.add(((out) => {
+    let bad = 0;
+    const want = { "light ink canvas": ["#cmGrid .cm-tk:not(.cm-dark) .cm-mx tbody tr:nth-child(1) td:nth-child(3) .cm-cr", "16.26"] };
+    for (const [k, [sel, v]] of Object.entries(want)) { const t = document.querySelector(sel)?.textContent?.slice(0, 5); out.push(`${k} = ${t}`); if (t !== v) { bad++; out.push(`FAIL ${k} ${t} ≠ ${v}`); } }
+    out.push(`미달 ${document.querySelectorAll(".cm-un").length}`);
+    return bad;
+  })(q.out));
+  q.emit();
 }
 </script>
 </body>

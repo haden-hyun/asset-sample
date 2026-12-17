@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>색상 · 자산 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<!-- 빌드: node docs/redesign/tools/build-colors.mjs (tools/kit 조립: 셸 = home 원본 표식 구간, 토큰 = src/styles/tokens.css, hover = kit/tip.js(src/cl/tip.js 사본), 공용 = kit/core + kit/s2, 본문 = 이 파일 → docs/redesign/assets/colors.html).
+     규격: docs/redesign/02-ia-frame.md §4.14 · G-21(관리 › 색상 `/data/colors`). 시각 기준 = 구현 src/cl/Colors.jsx · colors.css — 이 시안은 그 화면을 그대로 옮긴다(표 정의 · 계산 · CSS 같음).
+     값은 src/styles/tokens.css 한 곳: 빌드가 원문을 DATA.tokens 로 넣고, 화면이 :root 블록을 범위 클래스(.cm-tk · .cm-dark · .cm-global)로 옮긴 사본을 <style> 로 넣는다.
+     URL 옵션: ?theme=system|light|dark(셸 테마, 견본은 늘 라이트 · 다크 나란히) · ?sign=global(상승색 미리보기) · ?cvd=p|d|t|g(색각 미리보기) · ?rail · ?qa -->
+<style>
+/*__CSS_SHELL__*/
+/*__CSS_TIP__*/
+/*__CSS_KIT__*/
+/* ── 색상 본문 (src/cl/colors.css 사본, 접두사 .cl-app 만 뺌) ── */
+
+/* ── 12컬럼 그리드(02 §2.8): 행 간격 16, 거터 24 ── */
+.cm-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:16px}
+@container (width < 1100px){.cm-grid{column-gap:16px}}
+.cm-grid .c1-12{grid-column:1/-1}
+.cm-grid .c1-6{grid-column:1/span 6}
+.cm-grid .c7-12{grid-column:7/span 6}
+@container (width < 1100px){.cm-grid > .c1-6,.cm-grid > .c7-12{grid-column:1/-1}}
+.cm-defs{position:absolute;width:0;height:0;overflow:hidden}
+
+/* ── 카드: --card-bg + 1px --card-line + --r-panel + --card-shadow, 여백 16 · 20 ── */
+.cm-card{position:relative;min-width:0;box-sizing:border-box;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;box-shadow:var(--card-shadow)}
+.cm-ch{display:flex;align-items:center;gap:8px;height:24px;min-width:0;white-space:nowrap;margin-bottom:12px}
+.cm-ch h2{flex:none;margin:0;font-size:15px;font-weight:650;line-height:24px;letter-spacing:-.01em;color:var(--ink)}
+.cm-sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+
+/* r1 가독성 기준 칩 */
+.cm-rules{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.cm-rules li{font-size:12px;line-height:20px;padding:2px 8px;border-radius:6px;background:var(--sunk);color:var(--body)}
+
+/* 견본 판(라이트 · 다크 범위) — 그 범위의 면 · 글자 */
+.cm-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@container (width < 1100px){.c1-12 > .cm-two{grid-template-columns:minmax(0,1fr)}}
+@container (width < 600px){.cm-two{grid-template-columns:minmax(0,1fr)}}
+.cm-panel{min-width:0;border-radius:10px;padding:10px 12px;background:var(--surface);border:1px solid var(--hair);color:var(--ink)}
+.cm-panel h3{display:flex;gap:6px;align-items:center;margin:0 0 6px;font-size:12px;font-weight:600;line-height:20px;color:var(--muted)}
+.cm-kchip{height:18px;padding:0 6px;border-radius:5px;background:var(--sunk);color:var(--ink);font-size:11px;font-weight:500;line-height:18px}
+.cm-cur{box-shadow:inset 0 0 0 2px var(--accent)}
+.cm-g{font-family:var(--f-ui);font-variant-emoji:text;font-style:normal}
+
+/* 표 공통 — 레퍼런스 표라 행 줄무늬 · hover · 손가락 커서 없음 */
+.cm-card table{font-size:12px}
+.cm-card tbody tr{cursor:default;background:none}
+@media (hover:hover){.cm-card tbody tr:hover{background:none}}
+.cm-card th,.cm-card td{color:inherit}
+
+/* r2 대비 표 */
+.cm-mx{table-layout:fixed}
+.cm-mx thead th{height:24px;padding:0 4px 4px;font-size:11px;color:var(--muted);border-bottom:1px solid var(--hair-strong)}
+.cm-mx thead th:first-child{width:104px;padding-left:0}
+.cm-mx tbody th{font-weight:500;text-align:left;padding:0 4px 0 0;height:36px;border-bottom:1px solid var(--hair);color:var(--body);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-mx tbody th small{display:block;color:var(--muted);font-size:11px;font-weight:400;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+.cm-mx td{height:36px;padding:0 2px;border-bottom:1px solid var(--hair)}
+.cm-cell{display:flex;align-items:center;gap:4px;height:26px;padding:0 4px;border-radius:6px;min-width:0;overflow:hidden;white-space:nowrap}
+.cm-aa{font-weight:650;font-size:13px;flex:none}
+.cm-ln{width:18px;height:2px;border-radius:1px;flex:none}
+.cm-cr{display:inline-flex;align-items:center;gap:3px;font:500 11px var(--f-num);color:var(--ink);white-space:nowrap}
+.cm-un{font-size:10px;font-weight:600;border:1px solid currentColor;border-radius:4px;padding:0 3px;line-height:14px;font-family:var(--f-ui)}
+
+/* r3 손익색 · 상태 */
+.cm-big{display:flex;align-items:baseline;gap:8px;font:600 16px/1.5 var(--f-num);white-space:nowrap}
+.cm-wsh{height:8px;border-radius:4px;margin-top:4px}
+.cm-st th{width:76px;font-weight:500;text-align:left;padding:0;height:36px;border-bottom:1px solid var(--hair);color:var(--body);white-space:nowrap}
+.cm-st td{height:36px;padding:0 4px;border-bottom:1px solid var(--hair)}
+.cm-st tr:last-child :is(th,td){border-bottom:0}
+.cm-st td.cm-r{text-align:right;padding-right:0}
+.cm-stc{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:10px;font-size:11px;font-weight:500}
+
+/* r4 팔레트 타일 */
+.cm-pal{display:flex;flex-direction:column;gap:12px}
+.cm-pal-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}
+.cm-gn{font-size:12px;color:var(--muted)}
+.cm-tiles{display:flex;flex-wrap:wrap;gap:8px}
+.cm-tile{width:150px;border:1px solid var(--hair);border-radius:8px;overflow:hidden;font-size:11px}
+.cm-tw{display:grid;grid-template-columns:1fr 1fr;height:40px}
+.cm-tw > div{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px}
+.cm-tn{padding:3px 6px;color:var(--body);background:var(--surface);line-height:1.35;white-space:nowrap}
+.cm-hx2{display:block;font:500 10px var(--f-num);color:var(--muted)}
+
+/* r5 차트 · 셸 토큰 표 */
+.cm-comp th{height:26px;padding:0 8px 4px;font-size:11px}
+.cm-comp thead th:first-child{width:200px;padding-left:0}
+.cm-comp thead th:nth-child(2){width:120px}
+.cm-comp thead th:nth-child(3),.cm-comp thead th:nth-child(4){width:124px}
+.cm-comp tbody th{font-weight:400;text-align:left;padding:0 8px 0 0;height:34px;border-bottom:1px solid var(--hair)}
+.cm-comp td{height:34px;padding:0 8px;font-size:12px}
+.cm-comp code{font:500 12px var(--f-num);color:var(--ink)}
+.cm-ref{color:var(--muted)}
+.cm-use{color:var(--body);white-space:normal}
+.cm-hx{display:inline-flex;align-items:center;gap:6px;font:500 11px var(--f-num);color:var(--ink);background:var(--surface);border:1px solid var(--hair);border-radius:6px;padding:2px 8px 2px 4px}
+.cm-hx i{width:16px;height:16px;border-radius:4px;border:1px solid var(--hair);flex:none}
+@container (width < 900px){.cm-comp thead th:first-child{width:auto}.cm-comp :is(th,td):nth-child(2){display:none}}
+/* 좁은 폭(본문 < 600, 760 이하 임시 모바일 상태): 표 줄을 두 줄로 — 토큰 · 라이트 · 다크 / 쓰임. 가로 넘침 없이 같은 정보 */
+@container (width < 600px){
+  .cm-comp,.cm-comp tbody{display:block}
+  .cm-comp thead{display:none}
+  .cm-comp tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--hair)}
+  .cm-comp tbody :is(th,td){height:auto;padding:0;border:0}
+  .cm-comp tbody th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cm-comp td.cm-use{grid-column:1/-1;padding-top:2px}
+  .cm-pal-row{grid-template-columns:minmax(0,1fr)}
+  .cm-tile{width:calc(50% - 4px)}
+}
+@container (width < 600px){.cm-mx thead th:first-child{width:68px}.cm-mx tbody th small{display:none}.cm-aa{font-size:11px}}
+
+/* 앱 공용 표 바탕(src/cl/cl.css .cl-app table · th · td) — 시안 셸에는 없어 여기서 같은 값을 준다 */
+:where(#cmRoot) table{border-collapse:collapse;width:100%;font-size:14px}
+:where(#cmRoot) th{font-size:13px;font-weight:500;color:var(--muted);text-align:left;padding:0 12px 10px;border-bottom:1px solid var(--hair-strong);white-space:nowrap}
+:where(#cmRoot) td{padding:0 12px;height:46px;border-bottom:1px solid var(--hair);color:var(--ink);white-space:nowrap}
+:where(#cmRoot) :is(th,td):first-child{padding-left:0}
+</style>
+</head>
+<body>
+<!--__BODY_TOP__-->
+    <main class="main"><div class="wrap"><div id="cmRoot"></div></div></main>
+<!--__BODY_BOT__-->
+<script>
+const DATA = /*__DATA__*/null;
+const SHELL_OK = true; // footer · 패널 배지 = 샘플 실제 상태(이상 없음)
+/*__JS_SHELL__*/
+/*__JS_KIT__*/
+/* ══ 색상 본문 (구현 Colors.jsx 와 같은 표 정의 · 계산) ══ */
+$("#asof").textContent = `${md(DATA.asOf)} 종가`;
+$("#asof").insertAdjacentHTML("afterend", '<span class="hsub" id="hsub">토큰 · 라이트 · 다크</span>');
+drawNav(); drawFoot(); applyRail();
+setTheme(Q.get("theme") || "light");
+pills($("#thP"), [["system", "기기"], ["light", "라이트"], ["dark", "다크"]], themePref, setTheme);
+pills($("#sgP"), [["kr", "▲ 빨강"], ["global", "▲ 초록"]], html.dataset.sign, setSign);
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => applyRail(), 120); });
+
+/* ── 범위 사본(proposals/ia-v2/build.mjs · Colors.jsx 와 같은 변환) ── */
+function scopeTokens(src) {
+  const out = src
+    .replace(/@media \(prefers-color-scheme: dark\)\{[\s\S]*?\n\}\n/, "")
+    .replace(/@media \(prefers-reduced-motion[\s\S]*?\n\}\n/, "")
+    .replace(':root[data-theme="dark"]{', ".cm-tk.cm-dark{")
+    .replace(/:root,\s*:root\[data-sign="kr"\]\s*\{/, ".cm-tk{")
+    .replace(/:root\[data-sign="global"\]\s*\{/, ".cm-tk.cm-global{")
+    .replace(/:root\s*\{/g, ".cm-tk{");
+  return /:root/.test(out) ? null : out;
+}
+const SCOPED = scopeTokens(DATA.tokens);
+const TXT = [["--ink", "제목 · 숫자", 4.5], ["--body", "본문", 4.5], ["--muted", "보조 글자", 4.5], ["--accent", "링크 · 활성", 4.5],
+  ["--rise", "상승 손익", 4.5], ["--fall", "하락 손익", 4.5], ["--q-ok", "정상", 4.5], ["--q-part", "주의 · 지연", 4.5], ["--q-bad", "실패", 4.5],
+  ["--st-warn", "범위 밖", 4.5], ["--faint", "선 · 표식 전용", 3], ["--hair-strong", "0선 · 표 머리선", 3]];
+const SURF = [["--canvas", "바탕"], ["--surface", "카드"], ["--sunk", "오목"], ["--surface-2", "떠 있는 면"]];
+const PAL = [
+  ["범주", ["--c1", "--c2", "--c3", "--c4", "--c5", "--c6"], () => "--on-cat"],
+  ["계좌 묶음", ["--a-invest", "--a-crypto", "--a-cash", "--a-isa", "--a-pension", "--a-retire"], (t) => t.replace("--a-", "--on-a-")],
+  ["유동성", ["--l-free", "--l-cond", "--l-lock"], (t) => t.replace("--l-", "--on-l-")],
+  ["흐름 그룹", ["--g-market", "--g-account", "--g-dividend"], () => null],
+];
+const COMP = [["--flow-in", "--accent", "입금 · 손익 아님"], ["--flow-out", "--faint", "출금"], ["--trade-buy", "--accent", "매수"], ["--trade-sell", "--faint", "매도"],
+  ["--db-band", "accent 18%", "목표 허용 띠"], ["--db-out", "--st-warn", "범위 밖 점"], ["--line-mine", "--accent", "내 투자 선"], ["--line-index", "--faint", "지수 선"],
+  ["--series-deposit", "값", "입금 · 원금 시리즈"], ["--databar", "accent 45%", "표 안 데이터 막대"], ["--side-item-active", "--accent-wash", "패널 활성 면"],
+  ["--side-badge-warn-bg", "--st-warn", "목표 배지 면"], ["--chip-part-bg", "--q-part-wash", "주의 칩 면"], ["--chip-bad-fg", "--q-bad", "실패 칩 글자 · 테두리"],
+  ["--tooltip-bg", "--surface-2", "툴팁 · 팝오버 면"], ["--focus-ring", "--accent", "포커스 링"]];
+const RULES = ["글자 대비 4.5 이상", "선 · 표식 대비 3 이상", "색만으로 뜻을 전하지 않는다(글리프 · 부호 · 글자 함께)", "손익색은 손익에만",
+  "유채색 화면당 약 3% 이하", "주의색은 채움 면 금지", "채운 강조 버튼은 화면당 1개"];
+const SIGNS = [["kr", "▲ 빨강"], ["global", "▲ 초록"]];
+const CVDS = [["", "일반"], ["p", "적색맹"], ["d", "녹색맹"], ["t", "청색맹"], ["g", "회색조"]];
+
+/* ── 색 계산: 토큰을 그 범위에서 풀고 캔버스에 합성해 불투명 rgb 를 얻는다 ── */
+let CX = null;
+const ctx = () => { if (!CX) { const c = document.createElement("canvas"); c.width = c.height = 1; CX = c.getContext("2d", { willReadFrequently: true }); } return CX; };
+function resolveIn(scope, tok) { const i = document.createElement("i"); i.style.color = `var(${tok})`; scope.appendChild(i); const c = getComputedStyle(i).color; i.remove(); return c; }
+function px(under, over) { const x = ctx(); x.clearRect(0, 0, 1, 1); x.fillStyle = "white"; x.fillRect(0, 0, 1, 1); x.fillStyle = under; x.fillRect(0, 0, 1, 1); if (over) { x.fillStyle = over; x.fillRect(0, 0, 1, 1); } const d = x.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]]; }
+const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+const ratioOf = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const hexOf = (c) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+const solid = (scope, tok) => px(hexOf(px(resolveIn(scope, "--surface"))), resolveIn(scope, tok));
+function contrast(scope, fg, bg) { const b = px(hexOf(px(resolveIn(scope, "--surface"))), resolveIn(scope, bg)); return ratioOf(px(hexOf(b), resolveIn(scope, fg)), b); }
+function measure(root) {
+  root.querySelectorAll("[data-cr]").forEach((el) => {
+    const [fg, bg, min] = el.dataset.cr.split("|"), r = contrast(el.closest(".cm-tk"), fg, bg);
+    el.innerHTML = `${r.toFixed(2)}${r < Number(min) ? '<span class="cm-un">미달</span>' : ""}`;
+  });
+  root.querySelectorAll("[data-hx]").forEach((el) => { el.textContent = hexOf(solid(el.closest(".cm-tk"), el.dataset.hx)); });
+  return root.querySelectorAll(".cm-un").length;
+}
+const T = (dark, cls = "") => `cm-tk${dark ? " cm-dark" : ""}${SIGN === "global" ? " cm-global" : ""}${cls ? ` ${cls}` : ""}`;
+const Cr = (fg, bg, min = 4.5) => `<span class="cm-cr" data-cr="${fg}|${bg}|${min}">—</span>`;
+const Hx = (tok) => `<span class="cm-hxv" data-hx="${tok}">—</span>`;
+
+let SIGN = Q.get("sign") === "global" ? "global" : "kr", CVD = CVDS.some(([k]) => k && k === Q.get("cvd")) ? Q.get("cvd") : "";
+const matrix = (dark) => `<div class="${T(dark, "cm-panel")}"><h3>${dark ? "다크" : "라이트"}</h3><table class="cm-mx"><thead><tr><th scope="col">토큰</th>${SURF.map(([, n]) => `<th scope="col">${n}</th>`).join("")}</tr></thead><tbody>${TXT.map(([t, n, min]) => `<tr><th scope="row" class="cm-tok">${t.slice(2)}<small>${n} · ${min}</small></th>${SURF.map(([s]) => `<td><div class="cm-cell" style="background:var(${s})">${min < 4 ? `<span class="cm-ln" style="background:var(${t})" aria-hidden="true"></span>` : `<span class="cm-aa" style="color:var(${t})" aria-hidden="true">Aa</span>`}${Cr(t, s, min)}</div></td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const plCell = (dark, sign) => { const cur = sign === SIGN; return `<div class="cm-tk${dark ? " cm-dark" : ""}${sign === "global" ? " cm-global" : ""} cm-panel cm-pl${cur ? " cm-cur" : ""}"><h3>${sign} · ${dark ? "다크" : "라이트"}${cur ? '<span class="cm-kchip">미리보기</span>' : ""}</h3><div class="cm-big"><span style="color:var(--rise)"><span class="cm-g">▲</span> +3.42%</span>${Cr("--rise", "--surface")}</div><div class="cm-big"><span style="color:var(--fall)"><span class="cm-g">▼</span> ${M}1.20%</span>${Cr("--fall", "--surface")}</div><div class="cm-wsh" style="background:var(--rise-wash)" aria-hidden="true"></div><div class="cm-wsh" style="background:var(--fall-wash)" aria-hidden="true"></div></div>`; };
+const states = (dark) => `<div class="${T(dark, "cm-panel")}"><h3>${dark ? "다크" : "라이트"}</h3><table class="cm-st"><tbody>
+  <tr><th scope="row">정상</th><td><span class="cm-g" style="color:var(--q-ok)">●</span> <span style="color:var(--q-ok)">이상 없음</span></td><td class="cm-r">${Cr("--q-ok", "--surface")}</td></tr>
+  <tr><th scope="row">주의 · 지연</th><td><span class="cm-stc" style="background:var(--chip-part-bg);color:var(--chip-part-fg)"><span class="cm-g">◐</span>재산정 2</span></td><td class="cm-r">${Cr("--chip-part-fg", "--chip-part-bg")}</td></tr>
+  <tr><th scope="row">실패</th><td><span class="cm-stc" style="color:var(--chip-bad-fg);box-shadow:inset 0 0 0 1px var(--chip-bad-line)"><span class="cm-g">${BAD}</span>실패 1</span></td><td class="cm-r">${Cr("--chip-bad-fg", "--surface")}</td></tr>
+  <tr><th scope="row">범위 밖</th><td><span class="cm-stc" style="background:var(--st-warn);color:var(--on-st-warn)"><span class="cm-g">◆</span>2</span></td><td class="cm-r">${Cr("--on-st-warn", "--st-warn")}</td></tr></tbody></table></div>`;
+function draw() {
+  const root = $("#cmRoot");
+  if (!SCOPED) { root.innerHTML = '<div class="err" role="alert">토큰 파일 형식이 바뀌어 견본을 그리지 못함 · src/styles/tokens.css 블록 머리 확인</div>'; return; }
+  root.innerHTML = `<style>${SCOPED}</style>
+  <svg class="cm-defs" aria-hidden="true" focusable="false">
+    <filter id="cm-cvd-p" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+    <filter id="cm-cvd-d" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.011820 0.042940 0.968881 0 0  0 0 0 1 0"/></filter>
+    <filter id="cm-cvd-t" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.303900 0 0  0 0 0 1 0"/></filter>
+    <filter id="cm-cvd-g"><feColorMatrix type="saturate" values="0"/></filter>
+  </svg>
+  <div class="cm-grid grid" id="cmGrid"${CVD ? ` style="filter:url(#cm-cvd-${CVD})"` : ""}>
+    <section class="cm-card c1-12" aria-labelledby="cm-r1-h"><div class="cm-ch"><h2 id="cm-r1-h">가독성 기준</h2><span class="cm-sub">03 §1-1 · §1-8 · §1-9 · §1-11</span></div><ul class="cm-rules">${RULES.map((t) => `<li>${t}</li>`).join("")}</ul></section>
+    <section class="cm-card c1-12" aria-labelledby="cm-r2-h"><div class="cm-ch"><h2 id="cm-r2-h">표면 · 글자 대비</h2><span class="cm-sub" id="cmMiss">토큰 줄 × 표면 칸 · 숫자는 대비비 · 기준 밑은 미달</span></div><div class="cm-two">${matrix(false)}${matrix(true)}</div></section>
+    <section class="cm-card c1-6" aria-labelledby="cm-r3a-h"><div class="cm-ch"><h2 id="cm-r3a-h">손익색 · kr / global</h2><span class="cm-sub">상승 · 하락 · 옅은 면</span></div><div class="cm-two">${plCell(false, "kr")}${plCell(true, "kr")}${plCell(false, "global")}${plCell(true, "global")}</div></section>
+    <section class="cm-card c7-12" aria-labelledby="cm-r3b-h"><div class="cm-ch"><h2 id="cm-r3b-h">상태</h2><span class="cm-sub">글리프 + 글자 + 색 · 손익색과 별개</span></div><div class="cm-two">${states(false)}${states(true)}</div></section>
+    <section class="cm-card c1-12" aria-labelledby="cm-r4-h"><div class="cm-ch"><h2 id="cm-r4-h">범주 · 계좌 묶음 · 유동성 · 흐름 그룹</h2><span class="cm-sub">칸 왼쪽 라이트 · 오른쪽 다크 · 글자는 그 색 위 글자 토큰</span></div><div class="cm-pal">${PAL.map(([gn, toks, on]) => `<div class="cm-pal-row"><span class="cm-gn">${gn}</span><div class="cm-tiles">${toks.map((t) => `<div class="cm-tile"><div class="cm-tw">${[false, true].map((dk) => `<div class="${T(dk)}" style="background:var(${t})${on(t) ? `;color:var(${on(t)})` : ""}">${on(t) ? "가 12" : ""}</div>`).join("")}</div><div class="cm-tn">${t.slice(2)}<span class="cm-hx2"><span class="${T(false)}">${Hx(t)}</span> · <span class="${T(true)}">${Hx(t)}</span></span></div></div>`).join("")}</div></div>`).join("")}</div></section>
+    <section class="cm-card c1-12" aria-labelledby="cm-r5-h"><div class="cm-ch"><h2 id="cm-r5-h">차트 · 셸 토큰</h2><span class="cm-sub">이름 → 참조 → 실제 값</span></div><table class="cm-comp"><thead><tr><th scope="col">토큰</th><th scope="col">참조</th><th scope="col">라이트</th><th scope="col">다크</th><th scope="col">쓰임</th></tr></thead><tbody>${COMP.map(([t, r, use]) => `<tr><th scope="row"><code>${t}</code></th><td class="cm-ref">${r}</td>${[false, true].map((dk) => `<td><span class="${T(dk, "cm-hx")}"><i style="background:var(${t})" aria-hidden="true"></i>${Hx(t)}</span></td>`).join("")}<td class="cm-use">${use}</td></tr>`).join("")}</tbody></table></section>
+  </div>`;
+  const miss = measure(root);
+  if (miss) $("#cmMiss").textContent += ` · 미달 ${miss}`;
+}
+pills($("#signP"), SIGNS, SIGN, (k) => { SIGN = k; setQ({ sign: k === "kr" ? null : k }); draw(); }); // 이 화면 미리보기 전용(표시 설정 상승색을 바꾸지 않는다)
+pills($("#cvdP"), CVDS, CVD, (k) => { CVD = k; setQ({ cvd: k || null }); const g = $("#cmGrid"); if (g) g.style.filter = k ? `url(#cm-cvd-${k})` : ""; });
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { draw(); if (Q.has("qa")) runQA(); });
+
+/* ── 자기 검증(?qa) ── */
+function runQA() {
+  const q = qaCore({ cards: ".cm-card" }); // ▲▼ 는 손익색 견본이라 글리프 0건 검사를 하지 않는다
+  q.add(((out) => {
+    let bad = 0;
+    const want = { "light ink canvas": ["#cmGrid .cm-tk:not(.cm-dark) .cm-mx tbody tr:nth-child(1) td:nth-child(3) .cm-cr", "16.26"] };
+    for (const [k, [sel, v]] of Object.entries(want)) { const t = document.querySelector(sel)?.textContent?.slice(0, 5); out.push(`${k} = ${t}`); if (t !== v) { bad++; out.push(`FAIL ${k} ${t} ≠ ${v}`); } }
+    out.push(`미달 ${document.querySelectorAll(".cm-un").length}`);
+    return bad;
+  })(q.out));
+  q.emit();
+}
+</script>
+</body>
+</html>

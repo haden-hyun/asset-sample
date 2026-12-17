@@ -472,13 +472,13 @@ function patchBadges() {
     if (n.querySelector(".badge.warn")) {
       const w = DATA.checks.filter((x) => x.g === "warn"), grp = {};
       w.forEach((x) => { const [sc, ...rest] = x.t.split(" "); (grp[sc] = grp[sc] || []).push({ ...x, nm: rest.join(" ") }); });
-      return head("목표 대비", `◆ 범위 밖 묶음 ${Object.keys(grp).length} · 항목 ${w.length}`)
+      return head("목표", `◆ 범위 밖 묶음 ${Object.keys(grp).length} · 항목 ${w.length}`)
         + Object.entries(grp).map(([sc, xs]) => `<div class="t-grp">${sc}</div>` + xs.map((x) => { const p = parseChk(x); return row(x.nm, band(p.cur, p.tg, p.bd), `${p.cur}% <span style="color:var(--tooltip-label);font-weight:400">${pp1(p.off)}</span>`); }).join("")).join("")
         + `<div class="t-act"><span style="color:var(--tooltip-label);display:inline-flex;align-items:center;gap:4px"><i style="display:inline-block;width:14px;height:6px;border-radius:2px;background:var(--hair-strong)"></i>허용 범위 · <span class="g" style="color:var(--st-warn)">◆</span> 지금</span></div><div class="t-n" style="border:0;margin-top:4px;padding-top:0">누르면 목표 대비 화면으로 간다.</div>`;
     }
-    return head("흐름", `${BAD} 실패 1`)
+    return head("데이터 흐름", `${BAD} 실패 1`)
       + row("환율 수집", "", `<span style="color:var(--q-bad)">${BAD} 실패</span>`) + row("마지막 성공", "", "10/22 18:00") + row("영향", "", "해외 2종목 원화 평가")
-      + note("환율 지연 1일과 같은 원인이다(예시). 누르면 흐름 화면으로 간다.");
+      + note("환율 지연 1일과 같은 원인이다(예시). 누르면 데이터 흐름 화면으로 간다.");
   };
   items.forEach((n) => {
     delete n.dataset.tip;
@@ -486,7 +486,7 @@ function patchBadges() {
   });
 }
 /* H-02 요약줄: hover 카드 없음(hover E U-3 A — 누르면 띠가 펼쳐진다, 클릭 결과를 미리 그리지 않는다 06 §2.1).
-   연동(→ 패널 '목표 대비' 배지 테두리)은 띠를 펼친 동안 붙인다 */
+   연동(→ 패널 '목표' 배지 테두리)은 띠를 펼친 동안 붙인다 */
 function patchChk() {
   const t = $("#chkT"), l = $("#chkL");
   const sync = () => { const a = [...document.querySelectorAll("#nav .nav")].find((n) => n.querySelector(".badge.warn")); document.querySelectorAll(".nav.hv-keep").forEach((n) => n.classList.remove("hv-keep")); if (a && !l.hidden && DATA.checks.some((x) => x.g === "warn")) a.classList.add("hv-keep"); };
@@ -498,7 +498,7 @@ function patchChips() {
     const part = c.classList.contains("part");
     const html = part
       ? head("◐ 환율 지연 1일", "예시") + row("마지막 수집", "", "10/22 18:00") + row("영향", "", "해외 2종목 원화 평가") + note("환율 타일과 기간 증감의 환 요인은 전일 환율 기준이다.")
-      : head(`${BAD} 실패 1`, "예시") + row("실패 단계", "", "환율 수집") + row("원인", "", "환율 지연과 같음") + note("상세는 데이터 › 흐름에 있다.");
+      : head(`${BAD} 실패 1`, "예시") + row("실패 단계", "", "환율 수집") + row("원인", "", "환율 지연과 같음") + note("상세는 관리 › 데이터 흐름에 있다.");
     uiHover(c, () => { tipAbove(html, c.getBoundingClientRect()); if (part) { DATA.fx.forEach((m) => $(`#tiles .tile[data-k="${m.key}"]`)?.classList.add("hv-on")); link($("#zb").closest(".card"), "전일 환율 기준 환 요인"); zbVeil && zbVeil(1); } else { const a = [...document.querySelectorAll("#nav .nav")].find((n) => n.querySelector(".badge.bad")); a && a.classList.add("hv-on"); } }, "foot");
   });
 }

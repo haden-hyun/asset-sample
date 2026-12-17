@@ -104,6 +104,7 @@
     --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
     --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
     --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+    --trade-sell-chip-bg:var(--ink); --trade-sell-chip-line:transparent; --trade-sell-chip-fg:var(--surface);   /* 매도 잉크 칩 다크: ink 면(13.39) + surface 글자 */
   }
 }
 :root[data-theme="dark"]{
@@ -144,6 +145,7 @@
   --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
   --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
   --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+  --trade-sell-chip-bg:var(--ink); --trade-sell-chip-line:transparent; --trade-sell-chip-fg:var(--surface);   /* 매도 잉크 칩 다크: ink 면(13.39) + surface 글자 */
 }
 
 /* 호환 이름 — base·controls·standalone 과 일부 화면 CSS 가 쓴다. 값은 위 토큰에서 */
@@ -227,7 +229,8 @@
   --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
   --trade-buy:var(--accent); --trade-sell:var(--faint);
   --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */
-  --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
+  --trade-sell-chip-bg:transparent; --trade-sell-chip-line:var(--ink); --trade-sell-chip-fg:var(--ink);   /* 매도 칩 = 매수 칩과 명도가 반대인 잉크 칩. 라이트 빈 칩 + 1.5px 링(16.26), 다크는 다크 블록(ink 면 + surface 글자). 03 §1-6 · proposals/trade-marks/side-column */
+  --series-expected:color-mix(in srgb,var(--accent) 12%,var(--surface)); --series-expected-line:var(--accent);   /* 배당 예상 옅은 면 + 외곽선(03 §1-6, 옛 40% 빗금 2026-12-17 교체) */
   --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
   --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */
   --dd-line:var(--ink);                    /* P-04f 하락 폭 선 1.25px. 16.26/15.07 */
@@ -576,7 +579,7 @@ svg.ch-svg{display:block;overflow:visible}
 .lgd2 span{display:inline-flex;align-items:center;gap:5px}
 .lgd2 i{display:inline-block;width:10px;height:10px;border-radius:2px}
 .k-rv{background:var(--accent-fill)}
-.k-pj{background:color-mix(in srgb,var(--accent) 12%,var(--surface));box-shadow:inset 0 0 0 1.25px var(--accent)}
+.k-pj{background:var(--series-expected);box-shadow:inset 0 0 0 1.25px var(--accent)}
 .lgd2 i.k-gh{width:12px;height:2px;border-radius:0;background:var(--ink)}
 .sum{height:40px;margin-top:8px;display:flex;align-items:stretch;white-space:nowrap;min-width:0}
 .sum .f{display:flex;flex-direction:column;justify-content:space-between;padding:0 20px;border-left:1px solid var(--hair);min-width:0}
@@ -596,7 +599,7 @@ svg.ch-svg{display:block;overflow:visible}
 .g0{stroke:var(--hair-strong);stroke-width:1}
 .sep{stroke:var(--hair-strong);stroke-dasharray:3 3}
 .rv{fill:var(--accent-fill)}
-.pj{fill:color-mix(in srgb,var(--accent) 12%,var(--surface));stroke:var(--accent);stroke-width:1.25}
+.pj{fill:var(--series-expected);stroke:var(--accent);stroke-width:1.25}
 .gh{stroke:var(--ink);stroke-width:2}
 .plot4 g[data-i] .hit{fill:transparent}
 .plot4 g[data-i].hv-me .hit{fill:var(--ink-wash)}
@@ -632,7 +635,7 @@ svg.ch-svg{display:block;overflow:visible}
 .mt td.xc{color:var(--body);font-weight:400}
 .mt thead th.xc{color:var(--body)}
 .mt .b0{border-left:1px dashed var(--hair-strong)}
-.xv{display:inline-block;padding:0 3px;border-radius:3px;line-height:16px;background:color-mix(in srgb,var(--accent) 12%,var(--surface));box-shadow:inset 0 0 0 1px var(--series-expected-line)}
+.xv{display:inline-block;padding:0 3px;border-radius:3px;line-height:16px;background:var(--series-expected);box-shadow:inset 0 0 0 1px var(--series-expected-line)}
 .xv.e{box-shadow:none;outline:1px dashed var(--series-expected-line);outline-offset:-1px}
 .dot{color:var(--faint)}
 .upg{font:600 .85em var(--f-ui);color:var(--ink)}
@@ -653,7 +656,7 @@ svg.ch-svg{display:block;overflow:visible}
 .hlg > span{display:inline-flex;align-items:center;gap:5px}
 .hlg .r{margin-left:auto;gap:14px}
 .sw{display:inline-block;width:12px;height:10px;border-radius:2px}
-.xk{background:color-mix(in srgb,var(--accent) 12%,var(--surface));box-shadow:inset 0 0 0 1px var(--series-expected-line)}
+.xk{background:var(--series-expected);box-shadow:inset 0 0 0 1px var(--series-expected-line)}
 .xk.e{box-shadow:none;outline:1px dashed var(--series-expected-line);outline-offset:-1px}
 @container (width < 1240px){.lg-n{display:none}}
 /* 보조 · 막대로 보기(종목 스트립, 안 B) */
@@ -670,7 +673,7 @@ svg.ch-svg{display:block;overflow:visible}
 .st-r svg{display:block;overflow:visible}
 .trk{stroke:var(--hair-strong);stroke-width:1}
 .sbar{fill:var(--series-primary)}
-.sfut{fill:color-mix(in srgb,var(--accent) 12%,var(--surface));stroke:var(--series-expected-line);stroke-width:1}
+.sfut{fill:var(--series-expected);stroke:var(--series-expected-line);stroke-width:1}
 .sfut.e{stroke-dasharray:2 2}
 .supt{fill:var(--ink);font:600 10px var(--f-ui)}
 .st-r rect[data-i]{fill:transparent}
@@ -1273,22 +1276,21 @@ const ICON = {
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9"/>',
   hold: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>',
   perf: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
-  flows: '<path d="M4 7.5h13a3 3 0 0 1 3 3V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7.5 15 4l1.5 3.5"/><path d="M16 14h1.5"/>', // 신규: 입출금(지갑)
   trades: '<path d="M7 20V4M3 8l4-4 4 4"/><path d="M17 4v16M13 16l4 4 4-4"/>',
   div: '<path d="M12 2.5v8M8.5 7 12 10.5 15.5 7"/><circle cx="12" cy="16.5" r="5"/><path d="M12 14.5v4"/>',
   conc: '<path d="M11 4.05A8 8 0 1 0 19.95 13H11z"/><path d="M14 2.6A7 7 0 0 1 21.4 10H14z"/>', // 신규: 쏠림 점검(한 조각이 튀어나온 원)
-  alloc: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
-  target: '<circle cx="11" cy="13" r="7.5"/><circle cx="11" cy="13" r="3.5"/><path d="M11 13 19 5M16 5h3v3"/>', // 신규: 목표 설정(과녁+화살)
+  target: '<circle cx="11" cy="13" r="7.5"/><circle cx="11" cy="13" r="3.5"/><path d="M11 13 19 5M16 5h3v3"/>', // 목표(과녁+화살, IA v2에서 옛 목표 설정 아이콘 승계)
   contrib: '<ellipse cx="9" cy="6" rx="6" ry="2.5"/><path d="M3 6v4.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6"/><path d="M3 10.5V15c0 1.4 2.7 2.5 6 2.5"/><path d="M18 13.5v7M14.5 17h7"/>', // 신규: 납입(동전 더미 + 더하기)
   rebal: '<path d="M12 4v16M8 20h8"/><path d="M5 7.5h14"/><path d="M5 7.5 2.5 13a2.5 2.5 0 0 0 5 0z"/><path d="M19 7.5 16.5 13a2.5 2.5 0 0 0 5 0z"/>', // 신규: 리밸런싱(저울)
   manual: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/><path d="M13 20h7"/>', // 신규: 수기 입력(연필+줄)
-  lineage: '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h2.5a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3H17M7 18h2.5a3 3 0 0 0 3-3v0a3 3 0 0 1 3-3"/>', // 신규: 흐름(노드 연결)
+  lineage: '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h2.5a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3H17M7 18h2.5a3 3 0 0 0 3-3v0a3 3 0 0 1 3-3"/>', // 데이터 흐름(노드 연결)
+  colors: '<path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.5-1.1-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.25"/><circle cx="10.5" cy="7.5" r="1.25"/><circle cx="15.5" cy="8" r="1.25"/>', // 색상(팔레트, assets/icons/colors.svg)
 };
-const NAV = [
+const NAV = [ // IA v2 안 B(02 §1.1 · src/cl/routes.js ROUTES): 4그룹 12화면
   ["개요", [["home", "홈"]]],
-  ["포트폴리오", [["hold", "보유"], ["perf", "성과"], ["flows", "입출금"], ["trades", "매매"], ["div", "배당", 1], ["conc", "쏠림 점검"]]],
-  ["계획", [["alloc", "목표 대비", 0, "warn"], ["target", "목표 설정"], ["contrib", "납입"], ["rebal", "리밸런싱"]]],
-  ["데이터", [["manual", "수기 입력"], ["lineage", "흐름", 0, "bad"]]],
+  ["포트폴리오", [["hold", "보유"], ["perf", "성과"], ["trades", "거래내역"], ["div", "배당", 1], ["conc", "쏠림 점검"], ["manual", "수기 입력"]]],
+  ["계획", [["target", "목표", 0, "warn"], ["contrib", "납입"], ["rebal", "리밸런싱"]]],
+  ["관리", [["lineage", "데이터 흐름", 0, "bad"], ["colors", "색상"]]],
 ];
 function drawNav() {
   const failN = STATE_OK ? 0 : 1;
@@ -1357,7 +1359,7 @@ function drawFoot() {
     ["가격", `<span class="g ok">●</span>정상 · ${md(DATA.asOf)}`],
     ["배당", `<span class="g ok">●</span>정상 · ${md(DATA.asOf)}`],
     ["환율", STATE_OK ? `<span class="g ok">●</span>정상` : `<span class="g part">◐</span>지연 1일 · 해외 2종목`],
-    ["수집 흐름", STATE_OK ? `<span class="g ok">●</span>37 정상 · ○ 수동 3` : `<span class="g bad">${BAD}</span>실패 1 · 데이터 › 흐름`],
+    ["수집 흐름", STATE_OK ? `<span class="g ok">●</span>37 정상 · ○ 수동 3` : `<span class="g bad">${BAD}</span>실패 1 · 관리 › 데이터 흐름`],
     ["적재", `${md(DATA.asOf)} ${DATA.loadedAt.slice(11, 16)} · 39행`],
   ];
   o4.innerHTML = `<h3>데이터 상태</h3><dl style="margin:0">${rows.map(([k, v]) => `<div class="row"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
@@ -1541,11 +1543,11 @@ function shellLoading() {
 /** 카드 높이 기록(상태 변형 간 높이 같음 확인용, G9) */
 const CARD_H = {};
 
-/* ── A/B 비교 토글(시안 전용 · 운영 아님): 오른쪽 아래 패널 하나에 URL 키마다 한 줄. 바꾸면 그 키로 다시 연다(첫 값은 키를 지운다). ?qa · ?shot 에서는 숨긴다 ── */
+/* ── A/B 비교 토글(시안 전용 · 운영 아님, 결정 끝 — 기본값이 채택안이고 다른 값은 비교 기록용): 오른쪽 아래 패널 하나에 URL 키마다 한 줄. 바꾸면 그 키로 다시 연다(첫 값은 키를 지운다). ?qa · ?shot 에서는 숨긴다 ── */
 function abToggle(label, key, items, cur = Q.get(key) || items[0][0]) {
   if (Q.has("qa") || Q.has("shot")) return cur;
   let box = $(".abx");
-  if (!box) { box = document.createElement("div"); box.className = "abx"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "시안 비교"); box.innerHTML = "<b>시안 비교 · 결정 대기</b>"; document.body.appendChild(box); }
+  if (!box) { box = document.createElement("div"); box.className = "abx"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "시안 비교"); box.innerHTML = "<b>시안 비교 · 결정됨 · 기본값이 채택안</b>"; document.body.appendChild(box); } // 2026-12-17 결정: 각 규격 §8 '결정됨' = 시안 기본값
   const row = document.createElement("div"); row.className = "row";
   row.innerHTML = `<span>${label}</span><div class="pills sm" role="group" aria-label="${label}"></div>`;
   box.appendChild(row);
