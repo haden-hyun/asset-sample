@@ -1,6 +1,6 @@
 # 제안 · 매매 표 '구분' 열 가독성 (드로어 O2a 매매 표 · 매매 화면 표)
 
-- 상태: **결정 대기**(2026-12-17 작성). 정본 · `src`는 바꾸지 않았다. §8 초안은 결정 뒤 적용한다.
+- 상태: **채택**(사용자 결정 2026-12-17: L 테마별 잉크 칩 + M 구분 맨 왼쪽, 매매 화면 종목별 보기는 종목 뒤 유지, 다크 매도 강조 수용). 드로어 · 토큰 · 03 §1-6 · 06 §5.1 반영 — §12. 매매 화면(`Trades.jsx` · `trades.css` · 10 §3.3)은 별도 작업.
 - 사용자 의견(2026-12-17): "드로어 — 구분에서 매도, 매수 더 가독성 좋게 구분할 수 있는 시안 고려."
 - 대상: 종목 드로어 매매 표(06 §5.1, `src/cl/PriceDrawer.jsx` `Trades` · `src/cl/holdings.css` `.pd-side`, 커밋 `1b78863`)와 매매 화면 날짜별 · 종목별 표 구분 칩(10 §3.3, `src/cl/Trades.jsx` `SideChip` · `src/cl/trades.css` `.tx-side`). 차트 매매 띠(README §7, 채택됨)는 범위 밖.
 - 파일: `side-column.html`(시안, 빌드 결과) · `side-column.src.html`(원본) · `build-side.mjs`(토큰 · 픽스처 주입) · `measure-side.mjs`(렌더 캡처 픽셀 실측). 앞 제안(README · `trade-marks.html`)과 파일을 나눴다.
@@ -189,3 +189,11 @@ node docs/redesign/tools/textcheck.mjs out.html
 ```
 
 시안 쿼리: `theme=light|dark` · `sign=kr|global` · `d=kodex|mix|nvda` · `v=normal|gray|protan|deutan|tritan` · `sel=0|1`(선택 행) · `o=<안>`(아래 매매 화면 표에 적용할 안).
+
+## 12. 결정 · 구현 (2026-12-17)
+
+- 사용자 결정: §9 #1 **L** · #2 **M**(맨 왼쪽) · #3 종목별 보기는 **종목 뒤 유지** · #4 다크 매도 강조 **수용**.
+- 드로어 구현: `src/cl/PriceDrawer.jsx` 열 순서 구분 · 날짜 · 수량 · 가격 · 금액(colgroup 48 · 76 · 1fr · 104 · 76), `src/cl/holdings.css` `.pd-side.s` = `--trade-sell-chip-*`, 강제 색상은 매도 1px 점선 + `box-shadow:none`. §6의 구분 44(첫 칸 왼쪽 0)는 **48 · 왼쪽 4**로 바꿨다 — 왼쪽 0이면 선택(연동) 행 2px `--accent` 막대가 칩 면에 가려 칩 높이에서 끊긴다.
+- 토큰: `src/styles/tokens.css` 라이트 차트 블록 + 다크 두 블록, `assets/tokens.diff`. 정본: 03 §1-6 표 · 결정 기록, 06 §5.1 매매 행 · 그림 · 결정 기록. 매매 화면(`Trades.jsx` · `trades.css` · 10 §3.3)은 다른 작업.
+- 검증(`vite --mode sample`, Chromium 1223 headless, `--disable-lcd-text`, KODEX 200 · 엔비디아 보유기간): 빌드 3종 통과. qa-probe(`.card, .cl-panel`) 1280 · 1440 · 1920 × 라이트 · 다크 fail=0, 표 칸 넘침 · 칩 잘림 0. 드로어 렌더 DOM textcheck 위반 0. CDP 실제 마우스로 표 행을 세로로 지나가기(행당 87~188ms) — 선택 행 · 띠 흐림 · 상자 0, 머묾(450ms) → 선택 행 + 띠 흐림 14. 강제 색상 에뮬레이션: 매수 2px 실선 · 매도 1px 점선, 그림자 없음. 색각 · 회색조는 에뮬레이션 캡처로 눈 확인.
+- 실제 앱 칩 실측(칩 상자 평균 vs 칩 오른쪽 같은 행 띠, 4 시각 최소 — §4-1과 행 배경 기준이 달라 절대값은 다르다): 매도 두드러짐 라이트 6.0 → **7.8** · 다크 15.5 → **43.6**. 매수 ↔ 매도 ΔE00 정상 · P · D · T 라이트 20.0 · 13.4 · 15.4 · 21.4(최소 13.4, 현행 17.8), 다크 27.2 · 16.8 · 20.4 · 25.8(최소 16.8, 현행 20.6), 회색조 ΔL* 19.4 · 24.1. 모두 ≥ 10. `color-audit` HEAD 대비 차이는 새 별칭 3개가 '정의 없음'에서 빠진 것뿐.
