@@ -957,7 +957,7 @@ function drawCmp() {
     const m = idx.find((x) => x.key === hiKey), e = m.s.at(-1);
     svg("path", { d: path(m.s), class: "l-idx on", "stroke-dasharray": DASH[m.key] }, s);
     let hy = Y(e[1]);
-    if (Math.abs(hy - myY) < 13) { if (hy >= myY) hy = myY + 13; else hy = myY - 13; }
+    if (Math.abs(hy - myY) < 16) { if (hy >= myY) hy = myY + 16; else hy = myY - 16; } // 11px 600 글자 높이 ≈ 15 → 16px 띄운다(13이면 S&P 500 · 내 투자가 겹쳤다)
     lab(X(e[0]) + 6, hy, `${m.name.replace(" 종합", "")} ${pct(e[1], 1)}`, "var(--ink)");
   }
   lab(X(me[0]) + 6, myY, `내 투자 ${pct(me[1])}`, "var(--line-mine)");

@@ -505,13 +505,13 @@ function drawContrib() {
       + tR("등락률", "", `<span class="${dir(r.p)}">${pct(r.p, 1)}</span>`) + tR("포트폴리오 비중", tM(sh / 0.2, "var(--series-deposit)"), `${(sh * 100).toFixed(1)}% · ${manU(r.e)}`)
       + tR("기여 순위", "", `${all.indexOf(r) + 1}위 / ${all.length}`) + tN([evNote, held ? "클릭 · <kbd>Enter</kbd> 종목 상세" : "지금 보유하지 않은 종목이다."].filter(Boolean).join(" "));
   };
-  const fz = () => $("#fz li");
-  const on = (i) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); unlink(); if (!real[i].rest) { const pr = fz(); pr && pr.classList.add("hl"); link(pr, "이 종목 몫이 들어간 요인"); } };
-  const clear = () => { lis.forEach((l) => l.classList.remove("hl")); const pr = fz(); pr && pr.classList.remove("hl"); unlink(); tipHide(); };
+  // 행 hover 는 카드 안(행 강조 · 툴팁)에서 끝난다 — 요인 '가격' 행 링 · 이유 칩 `이 종목 몫이 들어간 요인`은 뺐다(2026-12-17, 홈 6-1과 같은 근거, 03 결정 기록)
+  const on = (i) => lis.forEach((l, k) => l.classList.toggle("hl", k === i));
+  const clear = () => { lis.forEach((l) => l.classList.remove("hl")); tipHide(); };
   host.onmouseleave = null;
-  // 데이터 마크 행(틀 A): 머무름 200ms · 이웃 행 즉시 · 요인 '가격' 행 연동은 250ms 뒤
+  // 데이터 마크 행(틀 A): 머무름 200ms · 이웃 행 즉시 · 다른 카드 연동 없음
   HV.reg(host, "mark", { at: liAt(lis), open: (i) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); tipBeside(html(i), lis[i].getBoundingClientRect()); },
-    close: clear, link: (i) => { unlink(); if (!real[i].rest) { const pr = fz(); pr && pr.classList.add("hl"); link(pr, "이 종목 몫이 들어간 요인"); } }, unlink: () => { const pr = fz(); pr && pr.classList.remove("hl"); unlink(); } });
+    close: clear });
   keyNav2(host, lis.length, (i) => { on(i); tipBeside(html(i), lis[i].getBoundingClientRect()); live.textContent = `${real[i].n} ${wonS(real[i].v)}`; }, clear);
   host.setAttribute("aria-label", `종목 기여 ${period} · 상위 3 · 하위 3 · 그 외 ${rest.length}종목 · ↑/↓ 행 이동`);
 }

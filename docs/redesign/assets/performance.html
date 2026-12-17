@@ -224,6 +224,7 @@
   --spark-grid-label:var(--muted);         /* 격자선 값 라벨 9px, 5.77/6.60 */
   --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
   --trade-buy:var(--accent); --trade-sell:var(--faint);
+  --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */
   --series-expected:color-mix(in srgb,var(--accent) 40%,transparent); --series-expected-line:var(--accent);
   --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
   --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */
@@ -450,6 +451,9 @@ svg.ch-svg{display:block;overflow:visible}
 .v2 .t-act{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid var(--tooltip-line);font-size:12px}
 /* 용어 토글팁(06 P-tip): 폭 290, 높이 = 내용(≤ 6행), 누를 수 있다(바깥 누름으로 닫힘). 셸 toggleTip 이 연다 */
 .tip.ptip{width:290px;max-width:290px;pointer-events:auto;z-index:52}
+.tip.ptip.w{width:300px;max-width:300px} /* H-07 타일 토글팁 = 틀 B 300 */
+.ptip.w .t-h{white-space:nowrap}
+.ptip.w .t-n{margin-top:6px;padding-top:6px;border-top:1px solid var(--tooltip-line)}
 .ptip .t-h{white-space:normal}
 .ptip .t-n{border:0;margin:0;padding:0}
 .it[aria-expanded="true"]{color:var(--accent)}
@@ -1102,11 +1106,12 @@ const PTIP = (() => {
   document.body.append(box, sr);
   let cur = null;
   const put = () => { if (!cur) return; const p = HVK.place({ width: box.offsetWidth, height: box.offsetHeight }, cur.getBoundingClientRect(), "below"); box.style.left = p.left + "px"; box.style.top = p.top + "px"; };
-  const close = () => { if (!cur) return; cur.setAttribute("aria-expanded", "false"); cur.removeAttribute("aria-controls"); cur = null; box.hidden = true; sr.textContent = ""; };
-  const open = (b, html) => {
+  let hooks = null; // H-07 타일: { on, off } — 연 동안 비교선 선 강조 · 타일 테두리(2026-12-17 6-2)
+  const close = () => { if (!cur) return; cur.setAttribute("aria-expanded", "false"); cur.removeAttribute("aria-controls"); cur = null; box.hidden = true; box.classList.remove("w"); sr.textContent = ""; const h = hooks; hooks = null; h?.off?.(); };
+  const open = (b, html, o = {}) => {
     close(); tipHide();
     for (const [p, t] of [["#o3", "#setBtn"], ["#o4", "#fl"]]) { const e = $(p); if (e && !e.hidden) { e.hidden = true; $(t)?.setAttribute("aria-expanded", "false"); } }
-    cur = b; box.innerHTML = html; box.hidden = false;
+    cur = b; hooks = o; box.innerHTML = html; box.hidden = false; box.classList.toggle("w", !!o.wide); o.on?.();
     b.setAttribute("aria-expanded", "true"); b.setAttribute("aria-controls", "ptip");
     sr.textContent = box.textContent; put();
   };
@@ -1114,17 +1119,17 @@ const PTIP = (() => {
   document.addEventListener("keydown", (e) => { if (cur && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } }, true); // P > D: 아래 드로어 · 차트 고정은 다음 Esc
   addEventListener("scroll", put, { capture: true, passive: true }); addEventListener("resize", put); addEventListener("cl:overlay", close);
   return {
-    /** b = 용어 버튼(.it), html() = 토글팁 내용(03 §5-3 형식, ≤ 6행) */
-    bind(b, html) {
+    /** b = 용어 버튼(.it) · H-07 타일, html() = 토글팁 내용(03 §5-3 형식, ≤ 6행), o = { wide(틀 B 300), on(), off() } */
+    bind(b, html, o) {
       if (b.dataset.ptip) return; b.dataset.ptip = "1";
       b.setAttribute("aria-expanded", "false");
-      b.addEventListener("click", (e) => { e.stopPropagation(); if (cur === b) close(); else open(b, html()); });
+      b.addEventListener("click", (e) => { e.stopPropagation(); if (cur === b) close(); else open(b, html(), o); });
       b.addEventListener("blur", (e) => { if (cur === b && !(e.relatedTarget && box.contains(e.relatedTarget))) close(); });
     },
     close, get cur() { return cur; },
   };
 })();
-const toggleTip = (b, html) => PTIP.bind(b, html);
+const toggleTip = (b, html, o) => PTIP.bind(b, html, o);
 /** 꺾은선 면(03 §3-6): 앱 charts.js areaGrad 와 같은 규칙 — 극값 y(진한 끝, 불투명도 토큰) → 기준 y(0%). 1px 미만이면 null(면 없음) */
 function areaGrad(yFar, yBase, color, op) {
   if (!Number.isFinite(yFar) || !Number.isFinite(yBase) || Math.abs(yFar - yBase) < 1) return null;
@@ -1611,13 +1616,13 @@ function drawContrib() {
       + tR("등락률", "", `<span class="${dir(r.p)}">${pct(r.p, 1)}</span>`) + tR("포트폴리오 비중", tM(sh / 0.2, "var(--series-deposit)"), `${(sh * 100).toFixed(1)}% · ${manU(r.e)}`)
       + tR("기여 순위", "", `${all.indexOf(r) + 1}위 / ${all.length}`) + tN([evNote, held ? "클릭 · <kbd>Enter</kbd> 종목 상세" : "지금 보유하지 않은 종목이다."].filter(Boolean).join(" "));
   };
-  const fz = () => $("#fz li");
-  const on = (i) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); unlink(); if (!real[i].rest) { const pr = fz(); pr && pr.classList.add("hl"); link(pr, "이 종목 몫이 들어간 요인"); } };
-  const clear = () => { lis.forEach((l) => l.classList.remove("hl")); const pr = fz(); pr && pr.classList.remove("hl"); unlink(); tipHide(); };
+  // 행 hover 는 카드 안(행 강조 · 툴팁)에서 끝난다 — 요인 '가격' 행 링 · 이유 칩 `이 종목 몫이 들어간 요인`은 뺐다(2026-12-17, 홈 6-1과 같은 근거, 03 결정 기록)
+  const on = (i) => lis.forEach((l, k) => l.classList.toggle("hl", k === i));
+  const clear = () => { lis.forEach((l) => l.classList.remove("hl")); tipHide(); };
   host.onmouseleave = null;
-  // 데이터 마크 행(틀 A): 머무름 200ms · 이웃 행 즉시 · 요인 '가격' 행 연동은 250ms 뒤
+  // 데이터 마크 행(틀 A): 머무름 200ms · 이웃 행 즉시 · 다른 카드 연동 없음
   HV.reg(host, "mark", { at: liAt(lis), open: (i) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); tipBeside(html(i), lis[i].getBoundingClientRect()); },
-    close: clear, link: (i) => { unlink(); if (!real[i].rest) { const pr = fz(); pr && pr.classList.add("hl"); link(pr, "이 종목 몫이 들어간 요인"); } }, unlink: () => { const pr = fz(); pr && pr.classList.remove("hl"); unlink(); } });
+    close: clear });
   keyNav2(host, lis.length, (i) => { on(i); tipBeside(html(i), lis[i].getBoundingClientRect()); live.textContent = `${real[i].n} ${wonS(real[i].v)}`; }, clear);
   host.setAttribute("aria-label", `종목 기여 ${period} · 상위 3 · 하위 3 · 그 외 ${rest.length}종목 · ↑/↓ 행 이동`);
 }
