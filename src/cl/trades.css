@@ -1,4 +1,55 @@
-/* 매매 `/trades` — 10-trades.md §2 · §3(시안 trades.tpl.html · tools/kit/hold.css 값). 공용 그리드 · 카드 · 막대 · 세그먼트는 ledger.css. 접두사 tx- */
+/* 거래내역 `/trades` — 10-trades.md §2 · §3(IA v2 안 B, 입출금 흡수). 색은 토큰만. 접두사 lk-(카드 · 그리드 · 막대 공용) · tx-(거래내역) */
+
+/* ── 12컬럼 그리드(02 §2.8): 행 간격 16, 거터 24(본문 < 1100 이면 16) ── */
+.cl-app .lk-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:16px}
+@container (width < 1100px){.cl-app .lk-grid{column-gap:16px}}
+.cl-app .lk-grid .c1-3{grid-column:1/4}.cl-app .lk-grid .c4-6{grid-column:4/7}.cl-app .lk-grid .c7-9{grid-column:7/10}.cl-app .lk-grid .c10-12{grid-column:10/13}
+.cl-app .lk-grid .c1-12{grid-column:1/-1}
+/* 데스크톱(1280 이상) 범위 밖: 좁으면 쌓는다(모바일은 별도 설계) */
+@container (width < 900px){.cl-app .lk-grid > *{grid-column:1/-1!important}}
+
+/* ── 카드: --card-bg + 1px --card-line + --r-panel + --card-shadow(R + DK5), 여백 16 · 20 · 16 ── */
+.cl-app .lk-card{position:relative;min-width:0;box-sizing:border-box;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;box-shadow:var(--card-shadow)}
+.cl-app .lk-ch{display:flex;align-items:center;gap:8px;height:24px;min-width:0;white-space:nowrap}
+.cl-app .lk-ch h2{margin:0;font-size:15px;font-weight:650;line-height:24px;letter-spacing:-.01em;color:var(--ink)}
+.cl-app .lk-sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.cl-app .lk-tag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);font:500 11px/18px var(--f-ui);white-space:nowrap;vertical-align:middle}
+.cl-app .lk-mt8{margin-top:8px}
+.cl-app .lk-h216{height:216px;overflow:hidden}
+.cl-app .lk-note{margin:8px 0 0;font-size:12px;line-height:18px;color:var(--muted)}
+.cl-app .lk-lnk{display:inline-flex;align-items:center;gap:1px;color:var(--accent);font-size:13px;font-weight:600;border-radius:6px;padding:2px 2px 2px 6px;text-decoration:none;white-space:nowrap}
+.cl-app .lk-lnk:hover{color:var(--accent-hover);background:var(--accent-wash)}
+.cl-app .lk-lnk svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.cl-app .lk-empty{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:24px;font-size:13px;color:var(--body)}
+.cl-app .lk-empty b{color:var(--ink);font-size:14px;font-weight:600}
+.cl-app .lk-empty span{color:var(--muted)}
+.cl-app .lk-empty button{height:32px;padding:0 12px;font-size:13px;margin-top:2px}
+
+/* ── 한 줄 막대 48(02 §2.8 예외: 0 · 좌 20 우 12 · 0, 머리 없음) ── */
+.cl-app .lk-bar1{height:48px;padding:0 12px 0 20px;display:flex;align-items:center;gap:16px;white-space:nowrap;font-size:13px;color:var(--body)}
+.cl-app .lk-bar1 .lk-grpk{font-size:12px;color:var(--muted);margin-right:-8px}
+.cl-app .lk-bar1 .lk-sep{color:var(--faint)}
+.cl-app .lk-bar1 .lk-right{margin-left:auto;display:flex;align-items:center;gap:12px;min-width:0}
+.cl-app .lk-bar1 .lk-right .n{color:var(--ink);font-weight:600;font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.cl-app .tx-cnt{display:inline-flex;align-items:center;gap:6px}
+
+/* 카드 안 작은 세그먼트(02 §2.9): 22 · 좌우 9 · 12px, 눌림 = --surface + --ink + 안쪽 1px --hair-strong 링 */
+.cl-app .lk-seg{display:inline-flex;flex:none;gap:2px;padding:3px;border-radius:999px;background:var(--sunk);border:1px solid var(--hair)}
+.cl-app .lk-seg button{height:22px;padding:0 9px;border:0;background:none;border-radius:999px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.cl-app .lk-seg button:hover{color:var(--ink)}
+.cl-app .lk-seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1px var(--hair-strong);font-weight:600}
+.cl-app .lk-seg button:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+
+/* ◐ 글리프(누락 · 재산정) */
+.cl-app .lk-g{font-size:11px;color:var(--q-part);font-variant-emoji:text}
+
+/* 종류 필 견본: 매매 = 알약(매수 채움 · 매도 잉크 칩), 입출금 = 네모 견본 */
+.cl-app .tx-sw{display:inline-block;flex:none;width:12px;height:8px;border-radius:4px;box-sizing:border-box}
+.cl-app .tx-sw.buy{background:var(--trade-buy)}
+:root[data-theme="dark"] .cl-app .tx-sw.buy{background:var(--accent-fill)}
+.cl-app .tx-sw.sell{background:var(--trade-sell-chip-bg);box-shadow:inset 0 0 0 1.5px var(--trade-sell-chip-line)}
+.cl-app .tx-sw.in,.cl-app .tx-sw.out{width:8px;border-radius:2px}
+.cl-app .tx-sw.in{background:var(--flow-in)}.cl-app .tx-sw.out{background:var(--flow-out)}
 
 /* ── r1 KPI 118(02 §2.8: 16 + 머리 24 + 8 + 값 36 + 꼬리 18 + 16) ── */
 .cl-app .tx-kpi{height:118px}
@@ -15,9 +66,8 @@
 .cl-app .tx-kskel{margin-top:8px}
 .cl-app .tx-kerr{position:absolute;left:20px;right:20px;top:44px;bottom:12px;display:flex;align-items:center;gap:10px;padding:0 12px 0 16px;border:1px dashed var(--hair-strong);border-radius:10px;font-size:13px}
 .cl-app .tx-kerr b{font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* 용어 토글팁: 식 · 예가 없는 용어(매매 3개)는 빈 줄을 그리지 않는다 */
 
-/* ── r3 매매 내역 표(03 §1-3: 머리선 --hair-strong · 행 --hair, 숫자 --f-num 오른쪽 정렬) ── */
+/* ── r3 거래내역 표(03 §1-3: 머리선 --hair-strong · 행 --hair, 숫자 --f-num 오른쪽 정렬) ── */
 .cl-app .tx-t{width:100%;border-collapse:collapse;font-size:13px;color:var(--ink);margin-top:8px;table-layout:auto}
 .cl-app .tx-t th{height:32px;padding:0 8px;font-size:12px;font-weight:500;color:var(--muted);text-align:left;white-space:nowrap;border-bottom:1px solid var(--hair-strong);background:none}
 .cl-app .tx-t td{height:40px;padding:0 8px;border-bottom:1px solid var(--hair);white-space:nowrap;background:none}
@@ -26,30 +76,64 @@
 .cl-app .tx-t .r{text-align:right}
 .cl-app .tx-t td.r,.cl-app .tx-t td.tx-dt{font-family:var(--f-num);font-variant-numeric:tabular-nums}
 .cl-app .tx-t tbody tr{background:none}
-.cl-app .tx-t tbody tr:not(.tx-fold):hover td{background:var(--ink-wash)}
+.cl-app .tx-t tbody tr:not(.tx-fold):not(.tx-mon):hover td{background:var(--ink-wash)}
 .cl-app .tx-t tfoot td{height:36px;border-top:1px solid var(--hair-strong);border-bottom:0;font-weight:600}
 .cl-app .tx-t tfoot tr + tr td{border-top:0}
 .cl-app .tx-t .tx-mut{color:var(--muted);font-weight:400}
 .cl-app .tx-t td.cl-up{color:var(--rise)}.cl-app .tx-t td.cl-down{color:var(--fall)}
+.cl-app .tx-t .tx-kd{width:64px}
 .cl-app .tx-t .tx-dt{width:88px}
 .cl-app .tx-t .tx-nm{min-width:200px}
-.cl-app .tx-t td.tx-nm{max-width:360px}
+.cl-app .tx-t td.tx-nm{max-width:360px;overflow:hidden;text-overflow:ellipsis}
 .cl-app .tx-t .tx-ac{color:var(--body)}
 .cl-app .tx-t .tx-sd{width:56px}
 .cl-app .tx-t .tx-qu{font-size:11px;color:var(--muted);margin-left:1px;font-family:var(--f-ui)}
 .cl-app .tx-nmb{display:block;max-width:100%;border:0;background:none;padding:0;font:inherit;text-align:left;color:var(--ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
 .cl-app .tx-nmb:hover{text-decoration-color:var(--hair-strong)}
 .cl-app .tx-nmb:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px;border-radius:3px}
-/* 구분 칩: 매수 = --trade-buy 면(다크 --accent-fill) + --on-accent, 매도 = 면 없음 + 1px --trade-sell 안쪽 링 */
+
+/* 달 머리 줄(월 합계 · 접기, 40): ⌄ · 달 · 합계 · 순입금 */
+.cl-app .tx-t tr.tx-mon th{height:40px;padding:0;border-bottom:1px solid var(--hair);color:var(--body);font-weight:400;font-size:13px}
+.cl-app .tx-t tbody.tx-mg + tbody.tx-mg tr.tx-mon th{border-top:1px solid var(--hair-strong)}
+.cl-app .tx-monb{width:100%;height:40px;display:grid;grid-template-columns:20px 88px minmax(0,1fr) auto;column-gap:8px;align-items:center;text-align:left;font:inherit;font-size:13px;color:var(--body);border:0;background:none;padding:0;border-radius:6px;box-sizing:border-box}
+.cl-app button.tx-monb{cursor:pointer}
+.cl-app button.tx-monb:hover{background:var(--ink-wash)}
+.cl-app button.tx-monb:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.cl-app .tx-monb svg{width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:2;transform:rotate(-90deg);transition:transform var(--dur)}
+.cl-app .tx-monb[aria-expanded="true"] svg{transform:none}
+.cl-app .tx-monb .tx-ym{font-weight:600;color:var(--ink);white-space:nowrap}
+.cl-app .tx-monb .tx-ds{display:flex;gap:12px;min-width:0;overflow:hidden;white-space:nowrap}
+.cl-app .tx-monb .n{color:var(--ink);font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.cl-app .tx-monb .tx-mut{color:var(--muted)}
+.cl-app .tx-monb .tx-net{font:600 13px var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;padding-right:0}
+
+/* 누락 · 재산정 행(늘 보임, 연동 받는 행) */
+.cl-app .tx-t tr.tx-qr td{color:var(--body)}
+.cl-app .tx-t tr.tx-qr.hl td{background:var(--ink-wash)}
+.cl-app .tx-rd{display:inline-flex;align-items:center;gap:8px;min-width:0;font-size:12px}
+.cl-app .tx-lk{display:inline-flex;align-items:center;gap:1px;font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap;text-decoration:none}
+.cl-app .tx-lk svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
+.cl-app .tx-lk:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* 종류 표식 — 매매 칩(side-column L): 높이 18 · 반경 9 · 11px/600.
+ * 매수 = --trade-buy 면(다크 --accent-fill) + --on-accent, 매도 = 매수와 명도가 반대인 잉크 칩(--trade-sell-chip-*: 라이트 1.5px --ink 링 · 다크 --ink 면) */
 .cl-app .tx-side{display:inline-block;height:18px;padding:0 7px;border-radius:9px;font-size:11px;line-height:18px;font-weight:600;white-space:nowrap}
 .cl-app .tx-side.b{background:var(--trade-buy);color:var(--on-accent)}
 :root[data-theme="dark"] .cl-app .tx-side.b{background:var(--accent-fill)}
-.cl-app .tx-side.s{box-shadow:inset 0 0 0 1px var(--trade-sell);color:var(--body)}
+.cl-app .tx-side.s{background:var(--trade-sell-chip-bg);box-shadow:inset 0 0 0 1.5px var(--trade-sell-chip-line);color:var(--trade-sell-chip-fg)}
+/* 입출금 = 칩 없이 네모 견본 8 + 글자(--flow-in accent · --flow-out faint, A-09와 같은 견본), 누락 · 재산정 = ◐ + 글자 */
+.cl-app .tx-cash,.cl-app .tx-qe{display:inline-flex;align-items:center;gap:5px;height:18px;font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap}
+.cl-app .tx-cash i{width:8px;height:8px;border-radius:2px;flex:none}
+.cl-app .tx-cash i.in{background:var(--flow-in)}.cl-app .tx-cash i.out{background:var(--flow-out)}
+.cl-app .tx-qe{font-weight:500;color:var(--body)}
+
 .cl-app .tx-t tr.tx-fold td{border-bottom:0;height:36px}
 .cl-app .tx-foldb{height:32px;border:0;background:none;padding:0;font-size:12px;font-weight:600;color:var(--accent);cursor:pointer}
 .cl-app .tx-foldb:hover{text-decoration:underline;text-underline-offset:3px}
-/* 강제 색상(10 §3.3): 매수 2px 실선 · 매도 1px 점선 테두리 */
+.cl-app .lk-note .tx-foldb{height:18px;margin-left:6px}
+/* 강제 색상(10 §3.3): 매수 2px 실선 · 매도 1px 점선 테두리, 견본은 테두리로 */
 @media (forced-colors: active){
   .cl-app .tx-side.b{border:2px solid CanvasText;line-height:14px;box-shadow:none}
   .cl-app .tx-side.s{border:1px dashed CanvasText;line-height:16px;box-shadow:none}
+  .cl-app .tx-cash i,.cl-app .tx-sw{border:1px solid CanvasText}
 }
