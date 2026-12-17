@@ -26,6 +26,26 @@
 | `032a005` | ⑥ 계획 4화면 | 13~16 규격, 쏠림 점검 라우트 연결 |
 | (미커밋) | 공용 정리 · ⑦ 문구 | 아래 §2.2 |
 
+### 2.2a 미커밋 — IA v2 구현 1: 경로 · 셸 · 찾기 · 리다이렉트 · 색상 화면 · 정본 02 (2026-12-17)
+
+사용자 결정(2026-12-17): [proposals/ia-v2](proposals/ia-v2/README.md) 안 B, §13 전부 권장. 이 묶음은 5개 동시 작업 중 1번(경로 · 셸 쪽)이다. 거래내역 본문(`Trades.jsx` · `Ledger.jsx`) · 목표 본문(`Allocation*`) · 드로어 · 토큰은 다른 작업자 몫이다.
+
+| 파일 | 한 일 |
+|---|---|
+| `src/cl/routes.js` | 4그룹 12화면(`manage` 그룹), 별칭 `ALIASES`(`/allocation/settings` → 목표 활성), `routeOf().to`. 리다이렉트 #6~#8 → `/trades?kind=in,out,q,ev&p=ytd`, 신규 #14 `/flows`(kind 변환 · `p` 없으면 `ytd`) · #15 `?side=` → `kind` · #16 `/data` → `/manual` |
+| `src/App.jsx` | `/manual` · `/data/colors` 라우트, `/flows` · `/data` 라우트 삭제(리다이렉트가 먼저 받는다), `FlowsPage` import 삭제 |
+| `src/cl/Shell.jsx` | 패널 · 더보기 시트 · 하단 탭 활성 = `routeOf` 별칭(NavLink `end` → Link + `aria-current`), 하단 탭 `거래내역` · `목표`(과녁), 아이콘 `colors` 추가 · `flows` · `allocation` 은퇴, O4 링크 `관리 › 데이터 흐름` · `포트폴리오 › 수기 입력`(`/manual`), 배지 카드 이름 `목표` · `데이터 흐름`. `CHIP_LINK` 키 그대로(받는 쪽 = 거래내역 표 카드 + 행) |
+| `src/cl/Search.jsx` | `SCREEN_KEYS` 12화면(거래내역 = 매매 + 입출금 키, 목표 = 목표 대비 · 목표 설정 키, 색상 키), 최근 항목은 `migrateUrl` 뒤 경로 · 별칭으로 색인을 찾고 쿼리가 붙은 새 주소를 지킨다 |
+| `src/cl/Colors.jsx` · `colors.css`(신규) | 관리 › 색상(02 §4.14, G-21). `tokens.css?raw` → 범위 사본 `<style>`, 대비비 화면 계산, 상승색 · 색각 미리보기(H-R2) |
+| `src/cl/Data.jsx` · `Lineage.jsx` | 머리 주석의 경로 · 이름만 |
+| `scripts/check-redirects.mjs` | 28사례(쿼리 순서 · `%2C`는 실제 출력으로 고정), 12경로 + 별칭 1 단언, 별칭 활성 · 2중 이동 없음 |
+| `docs/redesign/02` | §12 초안 반영(§0 · §1.1~§1.5 · §2.4 · §2.5 · §2.6 칩 연동 · §3.1 · §3.2 · §3.3 · §4.3 띠 링크 · §4.4 거래내역 · §4.8 목표 · §4.12~§4.14 · §6 결정 5행), 기능 87개(G-21) |
+| `docs/redesign/00` · `01 §6` · `assets/icons/colors.svg` | 색인 · 결정 한 줄 · 새 아이콘 |
+
+검증(2026-12-17): `npm run build && npm run build:sample && npm run test:redirects` 통과(`redirects ok · 28 cases · 12 routes + 1 alias`). `vite --mode sample` + Chromium 1223 `page.mjs --qa` 13경로(12 + `/allocation/settings`) × 1280 · 1440 · 1920 × 라이트 · 다크 78회 모두 `RESULT fail=0`. 실제 이동: `/flows` · `/ledger` · `/data` · `?side=` · `?tab=log` 주소창 결과가 표와 같다. CDP 실제 마우스(`Input.dispatchMouseEvent`) 패널 세로 빠름 2회 · 본문 대각 느긋 · footer 가로 — 지나가기 상자 0, 목표 배지 머묾 → 카드 `목표 ◆ 범위 밖 n묶음`. 760: 하단 탭 `홈 · 성과 · 보유 · 거래내역 · 목표 · 더보기`, `/allocation/settings`에서 목표 활성, 시트 `포트폴리오(배당 · 쏠림 점검 · 수기 입력) / 계획(납입 · 리밸런싱) / 관리(데이터 흐름 · 색상)`. textcheck 렌더 DOM(색상 화면 · 더보기 시트 · 찾기) · 소스(Colors · Shell · Search · routes) 위반 0. 콘솔 오류 0. 색상 화면 대비 계산 = 03 값(라이트 ink 16.26 · muted sunk 4.95 · faint 3.48 · hair-strong 3.03, 다크 ink 15.07 · faint 3.76 · hair-strong 3.03).
+
+남은 것(이 묶음 밖): 앱 내부 링크 `/flows` · `입출금 ›`(`Performance.jsx:149` → `/trades?kind=ev&…` `거래내역 ›`), 홈 `매매` · 드로어 `매매 ›` 문구(`Home.jsx:389` · `PriceDrawer.jsx:323` → `거래내역`), 거래내역 표가 `useHvLink("events" · "gap")`을 받는 것, 목표 `?scope=` · `편집 끝` · X-09 트리거 — 각 화면 작업자. 390 폭에서 색상 화면 헤더 알약이 넘친다(보유 · 거래내역과 같은 임시 모바일 상태). 03 §4-6 · §5-5 · 06 X-09 · 09 · 10 · 13 · 14 · 17 · 18 머리 경로 갱신(IA v2 §12 '02 밖'), 시안 · 와이어 13 → 12화면.
+
 ### 2.2 미커밋 — 공용 정리(A) · ⑦ 문구(B) (다음 커밋 대상)
 
 A(공용 정리)와 B(문구)를 다른 커밋으로 나눈다. 파일별 목록은 작업 보고에 있다.
@@ -187,7 +207,7 @@ A(공용 정리)와 B(문구)를 다른 커밋으로 나눈다. 파일별 목록
 ```bash
 npm ci
 npm run build && npm run build:sample          # 커밋 전 둘 다 통과
-npm run test:redirects                          # 커밋 전 통과 → redirects ok · 17 cases · 13 routes
+npm run test:redirects                          # 커밋 전 통과 → redirects ok · 28 cases · 12 routes + 1 alias
 npm run dev:sample                              # 샘플 화면(라이트 · 다크 · 1280 · 1440 · 1920)
 node docs/redesign/tools/color-audit.mjs        # 토큰 대비 · 색각(03 §1-12)
 node docs/redesign/tools/page.mjs "<URL>" --qa  # 배치 QA(겹침 · 넘침), 사용법 tools/README.md
