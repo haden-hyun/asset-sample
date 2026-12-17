@@ -3,15 +3,16 @@
  * 비교선 = lineChart 다중 계열(지수 4, 쉼 1.25px · 강조 ink 2px, 대시 4종). hover = 카드 안 리드아웃:
  * 오른쪽 112 칸이 그 날짜 순위표로, 머리 주석이 날짜로 바뀐다(떠 있는 상자 없음). 환율은 비교선에 넣지 않는다.
  * '내 투자'는 서버 INVESTED 집계 전이라 '준비 중'(02 §5.5, 01 A2) — 선 · 끝 라벨 없이 그 자리에 `내 투자 준비 중`.
- * 타일 hover · 포커스 ↔ 비교선 그 지수 선 강조(host.lc.highlight / onHighlight). 타일 → 선 강조는 연동이라 tip.js 데이터 마크
- * 시간(머무름 200ms + 250ms 뒤, 03 §4-5)을 따르고, 키보드 포커스는 즉시다. 타일 테두리(진입 피드백)는 CSS :hover 로 즉시.
+ * 타일 = 클릭 토글팁(2026-12-17 사용자 결정, 06 P-tip 규칙): hover 는 타일 테두리(진입 피드백, CSS :hover)만이고 아무것도 열지 않는다.
+ * 클릭 · Enter · Space = 틀 B 상자(타일 아래, 공간 없으면 위) + 비교선의 그 지수 선 강조(host.lc.highlight). 다시 클릭 · Esc · 바깥 누름 ·
+ * Tab/화살표로 떠남 · 오버레이가 열리면 닫는다. 비교선 hover = 스크럽 80ms + 클릭 고정(03 §4-5 시계열 규칙), 선 hover → 그 타일 테두리.
  */
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api.js";
 import { lineChart, useChart } from "./charts.js";
 import { CardError, Skeleton } from "./states.jsx";
-import { useMarkHost } from "./tip.jsx";
+import { Tip, TipHead, TipHero, TipNote } from "./tip.jsx";
 import { fix, mmdd, num, pct, sg, tri, ymdDot } from "./homeFmt.js";
 
 const ORDER = ["KOSPI", "KOSDAQ", "USDKRW", "SPX", "COMP", "JPYKRW100"];
@@ -92,15 +93,58 @@ export function MarketCard({ rg, asOf, link }) {
         <h2 id="hm-mk-h">시장</h2>
         <span className="hm-sub cl-num">{rg.label} · 지수 {n} · 환율 {nf}</span>
       </div>
-      {body || <MarketBody d={d} asOf={asOf} linkFx={!!link?.fx} />}
+      {body || <MarketBody d={d} asOf={asOf} label={rg.label} linkFx={!!link?.fx} />}
     </section>
   );
 }
 
+/** 타일 토글팁 공통 값 — 기간 시작 · 최저 · 최고 · 현지일 · 위치 문장 */
+function tileVals(m, label, asOf) {
+  const s = (m.series || []).filter((p) => p.close != null), vals = s.map((p) => p.close);
+  const lo = vals.length ? Math.min(...vals) : m.close, hi = vals.length ? Math.max(...vals) : m.close, st = s.length ? s[0].close : m.close;
+  const f = (v) => (hi > lo ? ((v - lo) / (hi - lo)) * 100 : 50);
+  const ld = s.length ? s[s.length - 1].date : null, loc = !m.fx && ld && ld !== asOf ? `현지 ${mmdd(ld)}` : "";
+  const fc = f(m.close), pos = fc >= 90 ? "기간 고점 부근" : fc <= 10 ? "기간 저점 부근" : `기간 범위의 ${Math.round(fc)}% 지점`;
+  const pd = Math.abs(m.change || 0) >= 1000 ? 1 : 2;
+  const chg = m.change == null ? "—" : `${sg(m.change)}${fix(m.change, pd)}`;
+  const fxNote = m.fx && m.change ? `원화 ${m.change > 0 ? "약세로" : "강세로"} ${m.key === "JPYKRW100" ? "엔화" : "달러"} 자산 원화 평가가 ${pct(m.change_pct)} 바뀌었다.` : "";
+  return { lo, hi, st, f, chip: loc || label, pos, chg, fxNote };
+}
+const tileSay = (m, label, asOf) => {
+  const v = tileVals(m, label, asOf);
+  return [`${SHORT[m.key] || m.name} ${v.chip}.`, `${fix(m.close)}, ${v.chg} (${pct(m.change_pct)}).`, `기간 시작 ${num(v.st)}, 최저 ${num(v.lo)}, 최고 ${num(v.hi)}, ${v.pos}.`, v.fxNote].filter(Boolean).join(" ");
+};
+
+/** H-07 타일 토글팁(틀 B 300): ① 이름 + 현지일 · 기간 ② 종가 · 변동 ③ 범위 막대(최저~최고, 시작 │, 지금 ●) ④ 환율 문장.
+ *  '내 투자' · '차이' 행과 지수 ④ 문장은 INVESTED 집계 전이라 숨긴다(04 §3.6 상태) */
+function TileTip({ m, label, asOf }) {
+  const v = tileVals(m, label, asOf), up = m.close >= v.st;
+  const cls = m.fx ? "" : m.change > 0 ? "up" : m.change < 0 ? "dn" : "";
+  return (
+    <>
+      <TipHead chip={v.chip}>{SHORT[m.key] || m.name}</TipHead>
+      <TipHero cls={cls} side={`${m.fx || !tri(m.change) ? "" : `${tri(m.change)} `}${v.chg} (${pct(m.change_pct)})`}>{fix(m.close)}</TipHero>
+      <div className="t-rng" aria-hidden="true">
+        <span className="bar">
+          <i className="fill" style={{ left: `${Math.min(v.f(v.st), v.f(m.close))}%`, width: `${Math.abs(v.f(m.close) - v.f(v.st))}%`, background: m.fx ? "var(--ink)" : `var(--bar-${up ? "rise" : "fall"})` }} />
+          <i className="st" style={{ left: `${v.f(v.st)}%` }} /><i className="cur" style={{ left: `${v.f(m.close)}%` }} />
+        </span>
+        <span className="lo">최저 {num(v.lo)}</span><span className="hi">최고 {num(v.hi)}</span>
+      </div>
+      <div className="t-sub">│ 기간 시작 {num(v.st)} → ● 지금 · {v.pos}</div>
+      <TipNote>{v.fxNote}</TipNote>
+    </>
+  );
+}
+
 /** 본문 — 머리 오른쪽 주석(.hm-ch-note, 머리 행 위에 절대 위치)은 리드아웃 상태를 같이 써서 여기서 그린다 */
-function MarketBody({ d, asOf, linkFx }) {
+function MarketBody({ d, asOf, label, linkFx }) {
   const [tilesRef, tw] = useWidth();
-  const [hi, setHi] = useState(null);       // 타일 → 비교선 강조 지수 키
+  const [open, setOpen] = useState(null);   // 클릭으로 연 타일 번호(토글팁) — 그 지수 선을 비교선에서 강조
+  const [, reflow] = useState(0);
+  const tipId = useId();
+  const btns = useRef([]);
+  const box = useRef(null);
   const [lineHi, setLineHi] = useState(null); // 비교선 선 hover → 타일 테두리
   const [ro, setRo] = useState(null);       // 리드아웃 { date, rows }
   const idx = useMemo(() => (d.indices_available ? d.indices || [] : []), [d]);
@@ -139,34 +183,61 @@ function MarketBody({ d, asOf, linkFx }) {
   });
   // lineChart 기본 낭독 꼬리('…옮깁니다.')는 03 §5 글자 규칙과 맞지 않아 홈 정본 형식(04 §3.6)으로 덮는다
   if (host.tabIndex === 0) host.setAttribute("aria-label", `${cmpLabel} · ←/→ · Home/End 날짜 이동`);
+  host.lc?.highlight(hiK.current); // 다시 그려도 열린 타일의 선 강조를 잇는다
   }, [cmp]);
-  const highlight = (key) => {
-    setHi(key);
-    const k = cmp.series.findIndex((s) => s.key === key);
-    chartRef.current?.lc?.highlight(k >= 0 ? k : null);
-  };
-  // 지나가는 손에는 선 강조를 붙이지 않는다 — 환율 타일은 비교선에 없어 대상 아님
-  const tm = useMarkHost("data-ti", { ok: (i) => !all[i]?.fx, link: (i) => highlight(all[i]?.key ?? null), unlink: () => highlight(null) });
-  const tmRef = tm.ref;
-  const setTiles = useCallback((el) => { tilesRef.current = el; tmRef(el); }, [tilesRef, tmRef]); // 안정된 ref — 다시 그릴 때 intent 등록이 풀리지 않게
+  // 열린 타일 → 비교선 그 지수 선 강조(환율 타일은 비교선에 없어 선 강조 없음)
+  const hiKey = open != null && !all[open]?.fx ? all[open]?.key ?? null : null;
+  const hiK = useRef(null);
+  hiK.current = hiKey == null ? null : (() => { const k = cmp.series.findIndex((s) => s.key === hiKey); return k >= 0 ? k : null; })();
+  useLayoutEffect(() => { chartRef.current?.lc?.highlight(hiK.current); }, [hiKey, chartRef]);
+  // 토글팁 닫기(06 P-tip): 바깥 누름 · Esc(오버레이가 없을 때) · 오버레이 열림. 스크롤 · 크기 바뀜은 위치만 다시 잰다
+  useEffect(() => {
+    if (open == null) return undefined;
+    const inside = (t) => btns.current[open]?.contains(t) || box.current?.contains(t);
+    const down = (e) => { if (!inside(e.target)) setOpen(null); };
+    const key = (e) => {
+      if (e.key !== "Escape" || document.querySelector('[aria-modal="true"]')) return;
+      e.preventDefault();
+      e.stopPropagation(); // 비교선 고정 · 다른 층이 같은 Esc 로 함께 닫히지 않게
+      setOpen(null);
+    };
+    const move = () => reflow((n) => n + 1);
+    const over = () => setOpen(null);
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("keydown", key, true);
+    addEventListener("scroll", move, { capture: true, passive: true });
+    addEventListener("resize", move);
+    addEventListener("cl:overlay", over);
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("keydown", key, true);
+      removeEventListener("scroll", move, { capture: true });
+      removeEventListener("resize", move);
+      removeEventListener("cl:overlay", over);
+    };
+  }, [open]);
   const tileKey = (e, i) => {
-    const bs = [...e.currentTarget.parentElement.querySelectorAll(".hm-tile")];
+    const bs = btns.current.filter(Boolean);
     if (e.key === "ArrowRight") { bs[(i + 1) % bs.length].focus(); e.preventDefault(); }
     else if (e.key === "ArrowLeft") { bs[(i + bs.length - 1) % bs.length].focus(); e.preventDefault(); }
   };
+  const om = open != null ? all[open] : null;
   return (
     <>
       <span className={`hm-ch-note${ro ? " ro" : ""}`} aria-hidden={ro ? "true" : undefined}>{ro ? `${ymdDot(ro.date)} · 기간 시작 대비 · 지수 ${ro.rows.length}` : "가격지수 · 현지 통화 기준"}{ro?.pin && <span className="cl-pin">고정</span>}</span>
-      <div className="hm-tiles" ref={setTiles} role="group" aria-label="지수·환율 타일">
+      <div className="hm-tiles" ref={tilesRef} role="group" aria-label="지수·환율 타일">
         {all.map((m, i) => {
           const isFx = m.fx, s = m.series || [], ld = s.length ? s[s.length - 1].date : null, loc = !isFx && ld && ld !== asOf ? mmdd(ld) : "";
           const nm = SHORT[m.key] || m.name, pd = Math.abs(m.change || 0) >= 1000 ? 1 : 2;
           const chg = m.change == null ? "—" : `${sg(m.change)}${fix(m.change, pd)}`;
-          const on = hi === m.key || lineHi === m.key || (linkFx && isFx);
+          const on = open === i || lineHi === m.key || (linkFx && isFx);
           return (
-            <button key={m.key} type="button" data-ti={i} className={`hm-tile${on ? " on" : ""}${linkFx && isFx ? " hm-tile-link" : ""}`}
+            <button key={m.key} ref={(el) => { btns.current[i] = el; }} type="button" data-ti={i} className={`hm-tile${on ? " on" : ""}${linkFx && isFx ? " hm-tile-link" : ""}`}
               aria-label={`${LONG[m.key] || nm} ${fix(m.close)}, ${chg} (${pct(m.change_pct)})${loc ? `, 현지 ${loc} 종가` : ""}`}
-              onFocus={() => !isFx && highlight(m.key)} onBlur={() => highlight(null)} onKeyDown={(e) => tileKey(e, i)}>
+              aria-expanded={open === i} aria-controls={open === i ? tipId : undefined}
+              onClick={() => setOpen((o) => (o === i ? null : i))}
+              onBlur={(ev) => { if (open === i && ev.relatedTarget && !box.current?.contains(ev.relatedTarget)) setOpen(null); }}
+              onKeyDown={(e) => tileKey(e, i)}>
               <span className="hm-tile-t">
                 <span className="hm-tn">
                   {nm}
@@ -183,6 +254,12 @@ function MarketBody({ d, asOf, linkFx }) {
           );
         })}
       </div>
+      <span className="sh-sr" role="status">{om ? tileSay(om, label, asOf) : ""}</span>
+      {om && (
+        <Tip id={tipId} anchor={() => btns.current[open]} place="below" frame="B" role="note" className="hm-tiletip" boxRef={box}>
+          <TileTip m={om} label={label} asOf={asOf} />
+        </Tip>
+      )}
       <div className={`hm-cmp${ro ? " ro" : ""}`}>
         {cmp.dates.length >= 2 ? <div className="hm-cmp-host" ref={chartRef} /> : <p className="hm-muted">지수 데이터 없음</p>}
         <div className="hm-cmp-r" aria-hidden="true">

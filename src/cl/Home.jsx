@@ -266,7 +266,8 @@ function TotalCard({ ser, rg, onLatest, onRow, link }) {
 
 /* ───────────── H-05 등락 ───────────── */
 
-function MoversCard({ rg, onCell, link }) {
+/** 칸 hover 는 카드 안(툴팁 · 형제 흐림)에서 끝난다 — H-04 링 · 이유 칩 `이 종목 몫이 들어간 요인`은 뺐다(2026-12-17 사용자 의견 6-1, 03 결정 기록) */
+function MoversCard({ rg, link }) {
   const open = useOpenItem();
   const q = useQuery({
     queryKey: ["movers", rg.qFrom, rg.to],
@@ -279,7 +280,7 @@ function MoversCard({ rg, onCell, link }) {
   if (rg.qFrom >= rg.to) body = <div className="hm-empty-c"><b>기간 데이터 없음</b></div>;
   else if (q.isError) body = <CardError what="등락" q={q} h={260} />;
   else if (!d) body = <Skeleton h={260} />;
-  else body = <SplitTreemap rows={d.rows || []} P={rangeP(rg.days)} onOpen={open} onActive={(info) => onCell(info?.kind === "cell" && info.row ? info : null)} />;
+  else body = <SplitTreemap rows={d.rows || []} P={rangeP(rg.days)} onOpen={open} />;
   return (
     <section className={`hm-card hm-h320 hm-c8-12${link ? " hm-link" : ""}`} aria-labelledby="hm-tm-h" aria-busy={q.isFetching}>
       <Cue link={link} />
@@ -515,7 +516,7 @@ export default function Home() {
           <CheckBand sumAll={sum.data} link={lk("chk")} />
           <TotalCard ser={ser} rg={rg} onLatest={() => pick("1m")} link={lk("tot")} onRow={setLink} />
           {ser.isError ? <ErrCard cls="hm-h320 hm-c1-7" title="자산 추이" q={ser} h={260} /> : <TrendCard pts={pts} quality={ser.data?.meta?.quality} />}
-          <MoversCard rg={rg} link={lk("tm")} onCell={(info) => setLink(info ? { to: "tot", cue: "이 종목 몫이 들어간 요인" } : null)} />
+          <MoversCard rg={rg} link={lk("tm")} />
           <MarketCard rg={rg} asOf={asOf} link={lk("mkt")} />
           <TradesCard rg={rg} onPick={pick} wide={!divOn} />
           {divOn && <DividendCard q={divQ} link={lk("dv")} />}

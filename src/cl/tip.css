@@ -18,3 +18,13 @@
 /* 시계열 클릭 고정 칩(03 §4-5 '시계열 고정') — 범례 · 리드아웃 끝에. 다시 클릭 · Esc · 바깥 누름으로 풀린다 */
 .cl-pin{display:inline-flex;align-items:center;height:18px;padding:0 7px;margin-left:6px;border:1px solid var(--accent);border-radius:9px;color:var(--accent);font-size:11px;font-weight:600;line-height:1;vertical-align:1px;white-space:nowrap}
 
+
+/* 범위 막대(03 §4-3, H-07 타일 토글팁) — 최저~최고 띠 · 기간 시작 │ · 지금 ● · 아래 최저/최고 숫자 */
+.cl-tip .t-sub{font-size:11px;line-height:1.45;color:var(--tooltip-label);margin:0 0 4px}
+.cl-tip .t-rng{position:relative;height:30px;margin:2px 0 0}
+.cl-tip .t-rng .bar{position:absolute;left:0;right:0;top:7px;height:4px;border-radius:2px;background:var(--sunk)}
+.cl-tip .t-rng .fill{position:absolute;top:0;bottom:0;border-radius:2px}
+.cl-tip .t-rng .st{position:absolute;top:-4px;width:2px;height:12px;margin-left:-1px;background:var(--tooltip-label);border-radius:1px}
+.cl-tip .t-rng .cur{position:absolute;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--tooltip-fg);box-shadow:0 0 0 2px var(--tooltip-bg)}
+.cl-tip .t-rng .lo,.cl-tip .t-rng .hi{position:absolute;bottom:0;font:500 10px var(--f-num);color:var(--tooltip-label);font-variant-numeric:tabular-nums}
+.cl-tip .t-rng .hi{right:0}

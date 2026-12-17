@@ -121,9 +121,10 @@
 .cl-app .hm-ch-note{position:absolute;top:12px;right:20px;height:24px;line-height:24px;font-size:12px;color:var(--muted);white-space:nowrap}
 .cl-app .hm-ch-note.ro{color:var(--ink);font-weight:600}
 .cl-app .hm-tiles{grid-column:1/9;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:77px 77px;row-gap:10px;column-gap:8px;min-width:0}
-.cl-app .hm-tile{display:grid;grid-template-columns:112px minmax(93px,1fr);column-gap:10px;align-items:center;padding:0 8px;border-radius:var(--r-control);border:1px solid transparent;background:none;font:inherit;color:inherit;text-align:left;min-width:0;cursor:default}
+.cl-app .hm-tile{display:grid;grid-template-columns:112px minmax(93px,1fr);column-gap:10px;align-items:center;padding:0 8px;border-radius:var(--r-control);border:1px solid transparent;background:none;font:inherit;color:inherit;text-align:left;min-width:0;cursor:pointer}
 .cl-app .hm-tile:hover,.cl-app .hm-tile.on{border-color:var(--hair-strong)}
 .cl-app .hm-tile.hm-tile-link{border-color:var(--link-ring)}
+.cl-tip.hm-tiletip{pointer-events:auto;z-index:60} /* 클릭 토글팁 — 상자 안 누름은 바깥 누름이 아니다(06 P-tip) */
 .cl-app .hm-tile:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
 .cl-app .hm-tile-t{display:flex;flex-direction:column;min-width:0}
 .cl-app .hm-tn{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);white-space:nowrap}
