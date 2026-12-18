@@ -85,7 +85,25 @@ function renderItem() {
     <p class="ov-note">매수가는 원가 변화를 수량 변화로 나눈 추정값이다.${cur === "USD" ? " 미국 종가는 하루 늦게 반영되는 날이 있다." : ""}</p>
   </div>`;
   drawer.setAttribute("aria-describedby", "ovRo");
+  attachResize();
   drawChart(DR.ip);
+}
+// 너비 조정(06 §5.1, 구현 DrawerResize.jsx와 같은 규칙): 끌기 · ←/→ 16(Shift 64) · Home/End · Enter · 두 번 누름 = 480. 놓을 때 차트를 다시 그린다
+const RS = { min: 400, def: 480, key: "hja.drawerW.item", max: () => Math.max(400, Math.min(960, innerWidth - 360)) };
+const rsLoad = () => { try { const v = +localStorage.getItem(RS.key); return v > 0 ? v : RS.def; } catch { return RS.def; } };
+function attachResize() {
+  const cl = (w) => Math.round(Math.min(RS.max(), Math.max(RS.min, w)));
+  let w = cl(rsLoad()), drag = null;
+  const h = document.createElement("div");
+  h.className = "ov-rs"; h.tabIndex = 0; h.title = "끌어서 너비 조정 · 두 번 누르면 기본 너비";
+  Object.entries({ role: "separator", "aria-orientation": "vertical", "aria-label": "종목 드로어 너비", "aria-valuemin": RS.min }).forEach(([k, v]) => h.setAttribute(k, v));
+  const set = (nw, commit) => { w = cl(nw); drawer.style.width = w + "px"; h.setAttribute("aria-valuenow", w); h.setAttribute("aria-valuemax", RS.max()); h.setAttribute("aria-valuetext", w + "픽셀"); if (commit) { try { localStorage.setItem(RS.key, w); } catch {} drawChart(DR.ip); } };
+  h.onpointerdown = (e) => { if (e.button) return; e.preventDefault(); try { h.setPointerCapture(e.pointerId); } catch {} drag = { x: e.clientX, w }; drawer.classList.add("rs-drag"); };
+  h.onpointermove = (e) => { if (drag) set(drag.w + drag.x - e.clientX, false); };
+  h.onpointerup = h.onpointercancel = () => { if (!drag) return; drag = null; drawer.classList.remove("rs-drag"); set(w, true); };
+  h.ondblclick = () => set(RS.def, true);
+  h.onkeydown = (e) => { const st = e.shiftKey ? 64 : 16, k = { ArrowLeft: w + st, ArrowRight: w - st, Home: RS.min, End: RS.max(), Enter: RS.def }[e.key]; if (k == null) return; e.preventDefault(); set(k, true); };
+  drawer.prepend(h); set(w, false);
 }
 function drawChart(ip) {
   DR.ip = ip;
@@ -100,8 +118,8 @@ function drawChart(ip) {
   if (pts.length < 2) { emptyP("기간 내 시세 없음"); return; }
   const chg = ((pts.at(-1)[1] - pts[0][1]) / pts[0][1]) * 100;
   $("#ovChg").innerHTML = `${md(endD)} 종가 · ${IP.find(([k]) => k === ip)[1]} 등락 ${delta(chg, pct(chg))}`;
-  const W = host.clientWidth || 440, H = 200, m = { l: 46, r: 62, t: 10, b: 60 }; // 가격 플롯 y 10–140 · 매매 띠 기준선 y 160 · x 눈금 y 194(06 §5.1, 구현 PriceDrawer.jsx 와 같다)
-  const MID = 160, HALF = 16, PB = H - m.b;
+  const W = host.clientWidth || 440, H = 200, m = { l: 46, r: 62, t: 10, b: 28 }; // 가격 플롯 y 10–172 · x 눈금 y 194(06 §5.1, 구현 PriceDrawer.jsx 와 같다)
+  const PB = H - m.b;
   const avgNow = DR.p?.avg ?? null;
   const vals = pts.map((x) => x[1]).concat(avgNow != null ? [avgNow] : []);
   let lo = Math.min(...vals), hi = Math.max(...vals); const rg = hi - lo || hi * 0.02 || 1; lo -= rg * 0.1; hi += rg * 0.08;
@@ -125,10 +143,13 @@ function drawChart(ip) {
     return `<defs>${gu}${gd}</defs>${gu ? `<path class="ov-area" d="${dA}" fill="url(#${id}gu)" clip-path="url(#${id}u)"/>` : ""}${gd ? `<path class="ov-area" d="${dA}" fill="url(#${id}gd)" clip-path="url(#${id}d)"/>` : ""}`;
   })();
   const evs = (it.ev || []).filter((e) => Date.parse(e.d) >= t0).map((e) => { const q = pts.find((x) => x[0] >= e.d) || pts.at(-1); return { ...e, x: X(q[0]), y: Y(q[1]), amt: Math.abs(e.qty || 0) * (e.px || 0) }; });
-  // 매매 띠(trade-marks C): 같은 날 · 같은 방향은 막대 하나(금액 합), 막대 높이는 금액 ÷ 최대 × 16, 폭 ≥ 3
-  const gs = []; evs.forEach((e) => { const g = gs.find((x) => x.side === e.side && Math.abs(x.x - e.x) < 3); if (g) { g.amt += e.amt; g.ds.push(e.d); } else gs.push({ side: e.side, x: e.x, amt: e.amt, ds: [e.d] }); });
-  const mxA = Math.max(1, ...gs.map((g) => g.amt));
-  const lane = `<g class="lane"><line x1="${m.l}" x2="${W - m.r}" y1="${MID}" y2="${MID}" stroke="var(--trade-lane-base)"/><text x="${m.l - 8}" y="${MID - 4}" text-anchor="end" class="ui">매수</text><text x="${m.l - 8}" y="${MID + 12}" text-anchor="end" class="ui">매도</text>${gs.map((g, k) => { const bh = Math.max(3, (g.amt / mxA) * HALF); return `<rect class="tb ${g.side === "sell" ? "s" : "b"}" data-g="${k}" x="${(g.x - 1.5).toFixed(1)}" y="${(g.side === "sell" ? MID + 1 : MID - 1 - bh).toFixed(1)}" width="3" height="${bh.toFixed(1)}" rx="1"/>`; }).join("")}<g class="tguide" visibility="hidden"><line y1="${MID - HALF - 2}" stroke="var(--trade-guide)" stroke-dasharray="2 2"/><circle r="4" fill="none" stroke="var(--trade-guide)" stroke-width="1.5"/></g></g>`;
+  // 매매 시점(06 §5.1): 같은 방향 4px 안은 한 선(가운데 x · 종가 평균), 같은 자리 매수 · 매도는 ±1.5px. 선 = 바닥 PB → 종가 점 아래 3px, 종가 위로는 없음
+  const gs = []; evs.forEach((e) => { const g = gs.find((x) => x.side === e.side && Math.abs(x.x - e.x) < 4); if (g) { g.ys.push(e.y); g.xs.push(e.x); g.ds.push(e.d); } else gs.push({ side: e.side, xs: [e.x], ys: [e.y], ds: [e.d] }); });
+  gs.forEach((g) => { g.x = (Math.min(...g.xs) + Math.max(...g.xs)) / 2; g.y = g.ys.reduce((a, b) => a + b, 0) / g.ys.length; });
+  gs.forEach((g) => { if (g.side !== "sell") { const o = gs.find((h) => h.side === "sell" && Math.abs(h.x - g.x) < 3); if (o) { g.x -= 1.5; o.x += 1.5; } } });
+  const sc = (g) => (g.side === "sell" ? "s" : "b");
+  const marks = gs.map((g, k) => `<line class="mk ${sc(g)}" data-g="${k}" x1="${g.x.toFixed(1)}" x2="${g.x.toFixed(1)}" y1="${PB}" y2="${Math.min(PB, g.y + 3).toFixed(1)}"/>`).join("");
+  const caps = gs.map((g, k) => `<circle class="cap ${sc(g)}" data-g="${k}" cx="${g.x.toFixed(1)}" cy="${g.y.toFixed(1)}" r="3"/>`).join("") + `<circle class="tguide" visibility="hidden" r="5" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
   drawTrades(evs, ip, cur);
   const xt = []; const span = t1 - t0;
   for (let t = t0; t <= t1; t += 864e5) { const d = new Date(t + 9 * 36e5).toISOString().slice(0, 10); if (span <= 40 * 864e5 ? new Date(d).getUTCDay() === 1 : d.endsWith("-01") && (span < 200 * 864e5 || +d.slice(5, 7) % 2)) xt.push(d); }
@@ -138,17 +159,17 @@ function drawChart(ip) {
     ${xt.map((d) => `<text x="${X(d)}" y="${H - 6}" text-anchor="middle">${span <= 40 * 864e5 ? md(d) : +d.slice(5, 7) + "월"}</text>`).join("")}
     ${area}
     ${dPre ? `<path d="${dPre}" fill="none" stroke="var(--faint)" stroke-width="1.5"/>` : ""}
-    ${yA != null ? `<line x1="${m.l}" x2="${W - m.r}" y1="${yA}" y2="${yA}" stroke="var(--ref-line)" stroke-dasharray="4 3"/>
-      <path d="${dHeld}" fill="none" stroke="var(--rise)" stroke-width="1.75" clip-path="url(#${id}u)"/><path d="${dHeld}" fill="none" stroke="var(--fall)" stroke-width="1.75" clip-path="url(#${id}d)"/>` : `<path d="${dHeld}" fill="none" stroke="var(--ink)" stroke-width="1.75"/>`}
+    ${marks}
+    ${yA != null ? `<line x1="${m.l}" x2="${W - m.r}" y1="${yA}" y2="${yA}" stroke="var(--ref-line)" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <path d="${dHeld}" fill="none" stroke="var(--rise)" stroke-width="2" clip-path="url(#${id}u)"/><path d="${dHeld}" fill="none" stroke="var(--fall)" stroke-width="2" clip-path="url(#${id}d)"/>` : `<path d="${dHeld}" fill="none" stroke="var(--ink)" stroke-width="2"/>`}
     <line x1="${m.l}" x2="${W - m.r}" y1="${PB}" y2="${PB}" stroke="var(--hair-strong)"/>
-    ${lane}
+    ${caps}
     <g><rect x="${W - m.r + 6}" y="${lastY - 9}" width="${m.r - 8}" height="18" rx="9" fill="var(--${up ? "rise" : "fall"})"/><text x="${W - m.r + 6 + (m.r - 8) / 2}" y="${lastY + 4}" text-anchor="middle" style="fill:var(--on-accent);font-weight:600">${fmtA(pts.at(-1)[1])}</text></g>
     ${yA != null && Math.abs(yA - lastY) > 18 ? `<text x="${W - m.r + 8}" y="${yA + 4}">평단</text>` : ""}
-    <g id="${id}h" visibility="hidden"><line y1="${m.t}" y2="177" stroke="var(--ink)" stroke-dasharray="3 3"/><circle r="4" fill="var(--ink)" stroke="var(--surface-2)" stroke-width="1.5"/></g>
+    <g id="${id}h" visibility="hidden"><line y1="${m.t}" y2="${PB}" stroke="var(--ink)" stroke-dasharray="3 3"/><circle r="4" fill="var(--ink)" stroke="var(--surface-2)" stroke-width="1.5"/></g>
   </svg>`;
-  $("#ovLg").innerHTML = `<span><i></i>종가(평단 위 · 아래)</span>${avgNow != null ? `<span><i class="ref"></i>내 평단</span>` : ""}${dPre ? `<span><i class="pre"></i>보유 전</span>` : ""}${(() => { const hb = evs.some((e) => e.side !== "sell"), hs = evs.some((e) => e.side === "sell"), sw = (b) => `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">${b}</svg>`, base = (y) => `<line x1="0" x2="14" y1="${y}" y2="${y}" stroke="var(--trade-lane-base)"/>`;
-    return (hb ? `<span>${sw(base(9) + '<rect class="tb b" x="5" y="1" width="4" height="7" rx="1"/>')}매수</span>` : "") + (hs ? `<span>${sw(base(5) + '<rect class="tb s" x="5" y="6" width="4" height="7" rx="1"/>')}매도</span>` : "")
-      + (hb || hs ? `<span>${sw(base(12) + `<rect class="tb ${hb ? "b" : "s"}" x="2" y="8" width="3" height="3" rx="1"/><rect class="tb ${hb ? "b" : "s"}" x="8" y="2" width="3" height="9" rx="1"/>`)}매매 금액</span>` : ""); })()}${it.unit ? `<span>단위 ${esc(it.unit)}</span>` : ""}`;
+  $("#ovLg").innerHTML = `<span><i></i>종가(평단 위 · 아래)</span>${avgNow != null ? `<span><i class="ref"></i>내 평단</span>` : ""}${dPre ? `<span><i class="pre"></i>보유 전</span>` : ""}${(() => { const hb = evs.some((e) => e.side !== "sell"), hs = evs.some((e) => e.side === "sell"), sw = (c) => `<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><line class="mk ${c}" x1="7" x2="7" y1="0" y2="14"/><circle class="cap ${c}" cx="7" cy="7" r="3"/></svg>`;
+    return (hb ? `<span>${sw("b")}매수</span>` : "") + (hs ? `<span>${sw("s")}매도</span>` : ""); })()}${it.unit ? `<span>단위 ${esc(it.unit)}</span>` : ""}`;
   // 스크럽(틀 D, core scrubHost = HVK.intent "scrub" + 클릭 고정): 상자 없이 읽기 줄을 그 날 값으로, 떠나면 기간 끝 값
   const svgEl = host.querySelector("svg"), hv = svgEl.querySelector(`#${id}h`);
   const say = (i, how) => {
@@ -156,9 +177,9 @@ function drawChart(ip) {
     ro.innerHTML = i == null ? `기간 끝 ${md(endD)} · 종가 <b>${pxf(pts.at(-1)[1], cur)}</b>${avgNow != null ? ` · 내 평단 <b>${pxf(avgNow, cur)}</b>` : ""}`
       : `${ymd(x[0])}${pinChip(how)} · 종가 <b>${pxf(x[1], cur)}</b>${v != null && avgNow != null ? ` · 평단 대비 ${delta(v, pct(v))}` : ""} · ${held(x) ? `보유 <b>${qtyf(x[3], (DR.p || it).at)}</b>` : "보유 전"}${evs.filter((e) => e.d === x[0]).map((e) => ` · <b>${e.side === "sell" ? "매도" : "매수"} ${qtyf(Math.abs(e.qty), (DR.p || it).at)}</b> ${e.px ? pxf(e.px, cur) : ""}`).join("")}`;
     const tg = svgEl.querySelector(".tguide"), on = i == null ? [] : evs.filter((e) => e.d === pts[i][0]);
-    svgEl.querySelectorAll(".tb").forEach((r) => r.classList.toggle("dim", on.length > 0 && !gs[+r.dataset.g].ds.includes(pts[i][0])));
+    svgEl.querySelectorAll(".mk,.cap").forEach((r) => { const hit = on.length > 0 && gs[+r.dataset.g].ds.includes(pts[i][0]); r.classList.toggle("dim", on.length > 0 && !hit); r.classList.toggle("on", hit); });
     document.querySelectorAll("#ovTr tbody tr").forEach((r) => r.classList.toggle("on", on.length > 0 && r.dataset.d === pts[i][0]));
-    if (on.length) { const e = on[0]; tg.setAttribute("visibility", "visible"); tg.querySelector("line").setAttribute("x1", e.x); tg.querySelector("line").setAttribute("x2", e.x); tg.querySelector("line").setAttribute("y2", e.y + 4); tg.querySelector("circle").setAttribute("cx", e.x); tg.querySelector("circle").setAttribute("cy", e.y); } else tg.setAttribute("visibility", "hidden");
+    if (on.length) { const g = gs.find((h) => h.ds.includes(on[0].d)); tg.setAttribute("visibility", "visible"); tg.setAttribute("cx", g.x); tg.setAttribute("cy", g.y); } else tg.setAttribute("visibility", "hidden");
     if (i == null) { hv.setAttribute("visibility", "hidden"); return; }
     hv.setAttribute("visibility", "visible"); hv.querySelector("line").setAttribute("x1", X(x[0])); hv.querySelector("line").setAttribute("x2", X(x[0]));
     hv.querySelector("circle").setAttribute("cx", X(x[0])); hv.querySelector("circle").setAttribute("cy", Y(x[1]));

@@ -81,10 +81,18 @@ th[aria-sort="ascending"] .sortb,th[aria-sort="descending"] .sortb{color:var(--i
 .ov-note{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
 .ov-empty{margin:0;font-size:13px;color:var(--body)}
 
-/* O2a 매매 띠(trade-marks C, 06 §5.1): 매수 = 기준선 위 --trade-buy · 매도 = 아래 --trade-sell, 선택 날짜 밖 막대 흐림. 표 2 선택 행 */
-.ov-plot .tb.b{fill:var(--trade-buy)}.ov-plot .tb.s{fill:var(--trade-sell)}
-.ov-plot .tb{transition:opacity .12s}.ov-plot .tb.dim{opacity:.38}
+/* O2a 매매 시점(06 §5.1, 2026-12-18): 바닥 → 종가 세로 점선 1 `2 3` .85 + 종가 점 r 3. 매수 청록 채움 · 매도 호박 고리. 선 굵기 종가 2 > 평단 1.5 > 매매 1. 선택 날짜 밖 흐림 · 표 2 선택 행 */
+.ov-plot .mk,.ov-lg .mk{stroke-width:1;stroke-dasharray:2 3;opacity:.85;transition:opacity .12s}
+.ov-plot .mk.b,.ov-lg .mk.b{stroke:var(--trade-buy-mark)}.ov-plot .mk.s,.ov-lg .mk.s{stroke:var(--trade-sell-mark)}
+.ov-plot .mk.on{opacity:1;stroke-width:1.5}.ov-plot .mk.dim{opacity:.25}
+.ov-plot .cap,.ov-lg .cap{transition:opacity .12s}.ov-plot .cap.dim{opacity:.38}
+.ov-plot .cap.b,.ov-lg .cap.b{fill:var(--trade-buy-mark);stroke:var(--surface-2);stroke-width:1.25}
+.ov-plot .cap.s,.ov-lg .cap.s{fill:var(--surface-2);stroke:var(--trade-sell-mark);stroke-width:1.75}
 .ov-plot text.ui{font-family:var(--f-ui)}
-.ov-lg .tb.b{fill:var(--trade-buy)}.ov-lg .tb.s{fill:var(--trade-sell)}
+/* 드로어 너비 조정(06 §5.1, DrawerResize.jsx와 같은 규칙): 왼쪽 8px 손잡이, 400 ~ min(960, 창 − 360), 기본 480 */
+.ov-rs{position:absolute;top:0;bottom:0;left:0;z-index:3;width:8px;cursor:ew-resize;touch-action:none;outline:none}
+.ov-rs::after{content:"";position:absolute;top:0;bottom:0;left:0;width:2px;transition:background-color .12s}
+.ov-rs:hover::after,.ov-rs:focus-visible::after,.ov-d.rs-drag .ov-rs::after{background:var(--accent)}
+.ov-d.rs-drag{user-select:none;animation:none}
 #ovTr tbody tr.on td{background:var(--ink-wash)}
-@media (prefers-reduced-motion:reduce){.ov-plot .tb{transition:none}}
+@media (prefers-reduced-motion:reduce){.ov-plot .mk,.ov-plot .cap,.ov-rs::after{transition:none}}

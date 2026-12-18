@@ -11,7 +11,7 @@ const OUT = process.argv[2] || path.resolve(ROOT, "../../sian.html");
 const GROUPS = [
   ["개요 · 포트폴리오", [
     ["홈", "점검 띠 · 자산 추이 · 시장 타일", "assets/home.html", "/"],
-    ["보유", "트리맵 · 표 · 종목 드로어(매매 띠 · 구분 칩 T8)", "assets/portfolio.html", "/portfolio"],
+    ["보유", "트리맵 · 표 · 종목 드로어(매매 세로 점선 · 너비 조정 · 구분 칩 T8)", "assets/portfolio.html", "/portfolio"],
     ["성과", "KPI 3칸 · 재산정 띠 · 수익률 · 요인 · 종목 기여 · 하락 폭", "assets/performance.html", "/performance"],
     ["거래내역", "입출금 · 매매 한 표, 종류 필 6개 · 구분 칩 T8", "assets/trades.html", "/trades"],
     ["배당", "계좌별 누적 막대(예상 3개월) · 지급 내역 메인 색 4단계 · 증감 칩 · 빈 칸 빗금", "assets/dividend.html", "/dividend"],
@@ -38,7 +38,7 @@ const GROUPS = [
     ["구분 칩 v2", "배경 채움 없는 안 비교", "proposals/side-column-v2/compare.html", "T8"],
     ["메뉴 재구성 IA v2", "안 A · B · C 비교", "proposals/ia-v2/ia-v2.html", "안 B"],
     ["드로어 구분 열", "15안 비교, 회색조 · 색각 토글", "proposals/trade-marks/side-column.html", "M → T8"],
-    ["매수 · 매도 차트 표식", "A~D 비교", "proposals/trade-marks/trade-marks.html", "C 매매 띠"],
+    ["매수 · 매도 차트 표식", "A~D 비교", "proposals/trade-marks/trade-marks.html", "C 매매 띠(2026-12-18 세로 점선 + 종가 점으로 대체)"],
     ["배당 추이", "현행 · A~E 비교", "proposals/dividend-trend/dividend-trend.html", "A"],
     ["배당 지급 내역", "현행 · 히트맵 · 스트립 · 월별 표 비교", "proposals/dividend-history/dividend-history.html", "→ v4"],
     ["hover 클릭 · 지연 분리", "현행 · A~E 토글, 같은 궤적 측정", "proposals/hover/hover.html", "E"],

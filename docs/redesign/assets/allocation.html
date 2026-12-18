@@ -230,7 +230,7 @@
   --spark-grid-label:var(--muted);         /* 격자선 값 라벨 9px, 5.77/6.60 */
   --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
   --trade-buy:var(--accent); --trade-sell:var(--faint);
-  --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */
+  --trade-buy-mark:var(--accent); --trade-sell-mark:var(--c2);   /* O2a 매매 시점 세로 점선 · 종가 점: 매수 청록 · 매도 호박(2026-12-18). 손익 적 · 청 · 녹과 ΔE76 ≥ 13(정상 · 제1 · 제2색각), 표면 대비 ≥ 5.1. 평단은 --ref-line(회색) */
   --trade-chip-fg:var(--ink); --trade-buy-chip-bg:var(--accent-area); --trade-sell-chip-line:var(--ink);   /* 구분 열 칩(side-column-v2 T8, 두 테마 한 규칙): 매수 = 옅은 accent 면 + ink 글자(면 합성 계산 13.38/9.83), 매도 = 면 없음 + 1.5px ink 링 + ink 글자. 03 §1-6 · 06 §5.1 · 10 §3.3 */
   --series-expected:color-mix(in srgb,var(--accent) 12%,var(--surface)); --series-expected-line:var(--accent);   /* 배당 예상 옅은 면 + 외곽선(03 §1-6, 옛 40% 빗금 2026-12-17 교체) */
   /* 배당 v4(2026-12-18 채택, proposals/dividend-v4): 추이 계좌 누적 전용 색 — 계좌 토큰 --a-* 는 그대로. 쌓기 순서 ISA · 위탁 · 연금저축 · 퇴직연금, 라이트는 아래가 가장 진하다(oklch 같은 채도 · 명도 사다리). 대 surface 7.76 · 5.20 · 3.74 · 6.26 */
