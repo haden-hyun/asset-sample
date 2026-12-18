@@ -1,9 +1,10 @@
 /*
  * O2a 종목 시세 드로어(06 §5.1 X-01 · 08 §3.6 · 10 §3.4) — 오른쪽 480 비모달, 머리 64 고정 + 본문 스크롤.
  * 본문: 현재가 → 기간 · 차트(읽기 줄 · 가격 플롯 · 매매 띠 · 범례) → 보유 → 매매(최근 5) → 배당 → 주석.
- * 매매 표시 = proposals/trade-marks §7(C 매매 띠 + 표 2): 가격 플롯 아래 띠에 매수는 기준선 위쪽 · 매도는 아래쪽 막대,
- * 높이 = 매매 금액(보이는 구간 최대 대비, 최소 3 · 최대 16). 표는 칩 + 부호 수량(잉크) + 금액.
- * 연동: 차트 스크럽 · 고정 · ↑/↓(이전 · 다음 매매) → 그 날 표 행 강조, 표 행 머묾(mark 200ms) → 띠 막대 + 안내선 + 고리.
+ * 매매 표시(2026-12-18 사용자 결정, 매매 띠 대체): 매매 날마다 플롯 바닥 → 그 날 종가까지 세로 점선 + 종가 위 점.
+ * 매수 = 청록(--trade-buy-mark) 점선 + 채운 점, 매도 = 호박(--trade-sell-mark) 점선 + 고리, 내 평단 = 회색(--ref-line) 가로 파선.
+ * 표는 칩 + 부호 수량(잉크) + 금액.
+ * 연동: 차트 스크럽 · 고정 · ↑/↓(이전 · 다음 매매) → 그 날 표 행 강조, 표 행 머묾(mark 200ms) → 그 세로선 진하게 · 나머지 흐림 + 고리.
  * 상태는 URL ?item=<코드>&ip=<기간> 이 전부이고, 셸의 ItemDrawer 가 어느 화면에서든 띄운다.
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -18,6 +19,7 @@ import { man1, manU, pct, tri, ymdDot } from "./homeFmt.js";
 import { areaGrad, niceTicks, vGrid } from "./charts.js";
 import { useOverlay } from "./overlay.jsx";
 import { useIntent, useMarkHost } from "./tip.jsx";
+import { DrawerResizer } from "./DrawerResize.jsx";
 import "./holdings.css";
 
 const DAY = 864e5;
@@ -50,7 +52,7 @@ function cut(data, period) {
   return { pts, priced: pts.filter((p) => p.close != null), evs, t0, t1, endIso };
 }
 
-/** 띠 막대 합침 — 같은 방향, 중심 간격 < 4px 면 하나로(금액 · 수량 · 건수 합) */
+/** 매매 시점 합침 — 같은 방향, 중심 간격 < 4px 면 한 선으로(금액 · 수량 · 건수 합) */
 function groupPx(evs) {
   const out = [];
   ["buy", "sell"].forEach((s) => evs.filter((e) => e.side === s).sort((a, b) => a.x - b.x).forEach((e) => {
@@ -62,7 +64,8 @@ function groupPx(evs) {
 }
 
 /**
- * 종가 차트(SVG 200 = 가격 플롯 y 10–140 + 매매 띠 기준선 y 160 + x 눈금 y 194). 매매 0건이면 띠 기준선 · 라벨만(06 §5.1).
+ * 종가 차트(SVG 200 = 가격 플롯 y 10–172 + x 눈금 y 194). 매매는 바닥 → 종가 세로 점선 + 종가 점(06 §5.1).
+ * 선 굵기 3단계(03 §3-6): 종가 꺾은선 2 > 내 평단 가로 파선 1.5 > 매매 세로 점선 1.
  * 스크럽 = 틀 D(tip.js intent "scrub", 상자 없음): 읽기 줄이 그 날 값. 마우스 클릭 = 고정('고정' 칩). 터치 = 누른 채 끌기.
  * linkD = 표 행 머묾 날짜(띠 강조), onSel(날짜 | null) = 스크럽 · 고정 날짜(표 행 강조)
  */
@@ -99,7 +102,7 @@ function PriceChart({ data, cutv, a, avgNow, name, linkD, onSel }) {
     );
   }
   const H = 200, m = { l: 46, r: 62, t: 10 };
-  const pb = 140, mid = 160, half = 16;
+  const pb = 172; // 가격 플롯 y 10–172(매매 띠 없음), x 눈금 y 194
   const ref = avgNow ?? null;
   const vals = priced.map((p) => p.close);
   if (ref != null) vals.push(ref);
@@ -171,8 +174,9 @@ function PriceChart({ data, cutv, a, avgNow, name, linkD, onSel }) {
   // 매매 → 그 날(또는 다음 시세일) 점, 금액 = 수량 × 체결가(펀드는 1,000좌 기준가)
   const idxOn = (d) => { const i = pts.findIndex((p) => p.close != null && T(p.d) >= T(d)); return i < 0 ? pts.length - 1 : i; };
   const evs = rawEvs.map((e) => { const i = idxOn(e.d); return { ...e, i, x: X(pts[i].d), y: Y(pts[i].close ?? priced[priced.length - 1].close), amt: Math.abs(e.qty || 0) * (e.px || 0) * (a.mul || 1) }; });
-  const gs = groupPx(evs);
-  const mx = Math.max(1, ...gs.map((g) => g.amt));
+  // 매매 시점 = 같은 방향 4px 안은 한 선(가운데 x · 종가 평균). 같은 자리 매수 · 매도는 ±1.5px 나란히
+  const gs = groupPx(evs).map((g) => ({ ...g, x: (g.x0 + g.x1) / 2, y: g.items.reduce((s, e) => s + e.y, 0) / g.items.length }));
+  gs.forEach((g) => { if (g.side === "buy" && gs.some((o) => o.side === "sell" && Math.abs(o.x - g.x) < 3)) { g.x -= 1.5; gs.filter((o) => o.side === "sell" && Math.abs(o.x - g.x - 1.5) < 3).forEach((o) => { o.x += 1.5; }); } });
   const tradeIdx = [...new Set(evs.map((e) => e.i))].sort((p, q) => p - q);
 
   const last = priced[priced.length - 1];
@@ -257,32 +261,31 @@ function PriceChart({ data, cutv, a, avgNow, name, linkD, onSel }) {
         {ag.dn && <path className="pd-area" d={area} fill={`url(#pd-dn-${hid})`} clipPath={`url(#pd-cd-${hid})`} />}
         {yRef != null && <line className="pd-ref" x1={xL} x2={xR} y1={yRef} y2={yRef} />}
         {xHold != null && <g><line className="pd-holdline" x1={xHold} x2={xHold} y1={m.t} y2={pb} /><text className="pd-ax-ui" x={xHold + 6} y={m.t + 12}>보유 시작</text></g>}
+        {gs.map((g, i) => {
+          // 매매 시점 세로선(플롯 바닥 → 그 날 종가 점 아래, 종가 위로는 그리지 않음): 매수 --trade-buy-mark(청록) · 매도 --trade-sell-mark(호박) 점선, 꺾은선 뒤. 선택된 날은 진하게, 나머지 흐림
+          const on = selD && g.items.some((e) => e.d === selD);
+          return <line key={`m${i}`} className={`pd-mk pd-mk-${g.side}${on ? " pd-on" : dimAll ? " pd-dim" : ""}`} x1={g.x} x2={g.x} y1={pb} y2={Math.min(pb, g.y + 3)} />;
+        })}
         {lPre && <path className="pd-line-pre" d={lPre} />}
         {yRef != null ? <>
           <path className="pd-line pd-line-up" d={lHeld} clipPath={`url(#pd-cu-${hid})`} />
           <path className="pd-line pd-line-dn" d={lHeld} clipPath={`url(#pd-cd-${hid})`} />
         </> : <path className="pd-line" d={lHeld} />}
+        {gs.map((g, i) => {
+          // 종가 위 점: 매수 채운 점 · 매도 고리(색 말고 모양으로도 갈린다, WCAG 1.4.1)
+          const on = selD && g.items.some((e) => e.d === selD);
+          return <circle key={`c${i}`} className={`pd-cap-${g.side}${dimAll && !on ? " pd-dim" : ""}`} cx={g.x} cy={g.y} r="3" />;
+        })}
         {qev.map((e) => (
           <g key={e.d}><circle className="pd-qring" cx={X(e.d)} cy={e.y} r="5" /><text className="pd-qlb" x={X(e.d) + 8} y={e.y + 16}>재산정</text></g>
         ))}
-        <g>
-          <line className="pd-lane-base" x1={xL} x2={xR} y1={mid} y2={mid} />
-          <text className="pd-ax-ui" x={xL - 8} y={mid - 4} textAnchor="end">매수</text>
-          <text className="pd-ax-ui" x={xL - 8} y={mid + 12} textAnchor="end">매도</text>
-          {gs.map((g, i) => {
-            const bh = Math.max(3, (g.amt / mx) * half), bw = Math.max(3, g.x1 - g.x0 + 3), bx = g.x0 - 1.5;
-            const on = selD && g.items.some((e) => e.d === selD);
-            const cls = `${g.side === "buy" ? "pd-bar-buy" : "pd-bar-sell"}${dimAll && !on ? " pd-dim" : ""}`;
-            return <rect key={i} className={cls} x={bx} y={g.side === "buy" ? mid - 1 - bh : mid + 1} width={bw} height={bh} rx="1" />;
-          })}
-          {selE.slice(0, 1).map((e) => <g key="sel"><line className="pd-guide" x1={e.x} x2={e.x} y1={mid - half - 2} y2={e.y + 4} /><circle className="pd-sel-ring" cx={e.x} cy={e.y} r="4" /></g>)}
-        </g>
+        {selE.slice(0, 1).map((e) => <circle key="sel" className="pd-sel-ring" cx={gs.find((g) => g.items.includes(e))?.x ?? e.x} cy={e.y} r="5" />)}
         <circle className={`pd-end ${upNow ? "pd-end-up" : "pd-end-dn"}`} cx={X(last.d)} cy={yc} r="4" />
         <g className={`pd-pill ${upNow ? "pd-pill-up" : "pd-pill-dn"}`}><rect x={xR + 4} y={yc - 9 + dc} width={m.r - 4} height="18" rx="9" /><text x={xR + 4 + (m.r - 4) / 2} y={yc + 4 + dc} textAnchor="middle">{fmt(last.close)}</text></g>
         {yRef != null && <g className="pd-pill pd-pill-ref"><rect x={xR + 4} y={yRef - 9 - dc} width={m.r - 4} height="18" rx="9" /><text x={xR + 4 + (m.r - 4) / 2} y={yRef + 4 - dc} textAnchor="middle">평단 {fmt(ref)}</text></g>}
         {h && (
           <g>
-            <line className="pd-cross" x1={X(h.d)} x2={X(h.d)} y1={m.t} y2={177} />
+            <line className="pd-cross" x1={X(h.d)} x2={X(h.d)} y1={m.t} y2={pb} />
             {h.close != null && <circle className="pd-dot" cx={X(h.d)} cy={Y(h.close)} r="4" />}
             <g className="pd-flag"><rect x={flagX} y={H - 19} width="52" height="18" rx="4" /><text x={flagX + 26} y={H - 6} textAnchor="middle">{ymdDot(h.d)}</text></g>
           </g>
@@ -301,9 +304,8 @@ function Legend({ cutv, data, avg, unit }) {
       <span>{sw(<line className="pd-sw-up" x1="1" x2="13" y1="7" y2="7" />)}종가(평단 위 · 아래)</span>
       {avg != null && <span>{sw(<line className="pd-ref" x1="1" x2="13" y1="7" y2="7" />)}내 평단</span>}
       {cutv.pts.some((p) => p.close != null && !(p.qty > 0)) && <span>{sw(<line className="pd-line-pre" x1="1" x2="13" y1="7" y2="7" />)}보유 전</span>}
-      {hasB && <span>{sw(<><line className="pd-lane-base" x1="0" x2="14" y1="9" y2="9" /><rect className="pd-bar-buy" x="5" y="1" width="4" height="7" rx="1" /></>)}매수</span>}
-      {hasS && <span>{sw(<><line className="pd-lane-base" x1="0" x2="14" y1="5" y2="5" /><rect className="pd-bar-sell" x="5" y="6" width="4" height="7" rx="1" /></>)}매도</span>}
-      {(hasB || hasS) && <span>{sw(<><line className="pd-lane-base" x1="0" x2="14" y1="12" y2="12" /><rect className={hasB ? "pd-bar-buy" : "pd-bar-sell"} x="2" y="8" width="3" height="3" rx="1" /><rect className={hasB ? "pd-bar-buy" : "pd-bar-sell"} x="8" y="2" width="3" height="9" rx="1" /></>)}매매 금액</span>}
+      {hasB && <span>{sw(<><line className="pd-mk pd-mk-buy" x1="7" x2="7" y1="0" y2="14" /><circle className="pd-cap-buy" cx="7" cy="7" r="3" /></>)}매수</span>}
+      {hasS && <span>{sw(<><line className="pd-mk pd-mk-sell" x1="7" x2="7" y1="0" y2="14" /><circle className="pd-cap-sell" cx="7" cy="7" r="3" /></>)}매도</span>}
       {(data.quality_events || []).some((e) => T(e.d) >= cutv.t0) && <span>{sw(<circle className="pd-qring" cx="7" cy="7" r="4" />)}기준가 재산정</span>}
       {unit && <span>단위 {unit}</span>}
     </div>
@@ -418,7 +420,8 @@ function PriceDrawer({ code, period, onPeriod, onClose, onReplaced, pos, account
   const failed = q.isError || d?.available === false;
 
   return (
-    <div className="hd-drawer ov-d pd" role="dialog" aria-labelledby={tid} ref={ref}>
+    <div className="hd-drawer ov-d ov-rs pd" role="dialog" aria-labelledby={tid} ref={ref}>
+      <DrawerResizer host={ref} storageKey="hja.drawerW.item" label="종목 드로어 너비" />
       <div className="pd-head">
         <div className="pd-tt">
           <h2 id={tid} ref={titleRef} tabIndex={-1} title={name}>{name}</h2>

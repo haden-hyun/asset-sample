@@ -9,6 +9,17 @@
 .cl-app .hd-drawer.ov-d .hd-head{background:var(--surface-2)}
 .cl-app .hd-drawer.ov-d:focus{outline:none}
 @keyframes ov-d-in{from{opacity:0;transform:translateX(16px)}}
+/* 너비 조정(ov-rs, DrawerResize.jsx): --ov-w 400 ~ min(960, 창 − 360), 기본 480. 왼쪽 가장자리 8px 손잡이(평소 경계선만, 머묾 · 포커스 · 끄는 중 accent 2px) */
+@media (min-width:761px){
+  .cl-app .hd-drawer.ov-d.ov-rs{width:var(--ov-w,480px)}
+  .cl-app .ov-rs-h{position:absolute;top:0;bottom:0;left:0;z-index:3;width:8px;cursor:ew-resize;touch-action:none;outline:none}
+  .cl-app .ov-rs-h::after{content:"";position:absolute;top:0;bottom:0;left:0;width:2px;background:transparent;transition:background-color .12s}
+  .cl-app .ov-rs-h:hover::after,.cl-app .ov-rs-h:focus-visible::after,.cl-app .ov-rs-drag .ov-rs-h::after{background:var(--accent)}
+  .cl-app .hd-drawer.ov-d.ov-rs-drag{animation:none;user-select:none;cursor:ew-resize}
+}
+@media (max-width:760px){.cl-app .ov-rs-h{display:none}}
+@media (prefers-reduced-motion:reduce){.cl-app .ov-rs-h::after{transition:none}}
+@media (forced-colors:active){.cl-app .ov-rs-h:hover::after,.cl-app .ov-rs-h:focus-visible::after,.cl-app .ov-rs-drag .ov-rs-h::after{background:Highlight}}
 /* ≤760 은 셸이 헤더 · footer 를 숨긴다 — 모바일 설계 전까지 화면 전체 시트 */
 @media (max-width:760px){
   .cl-app .hd-drawer.ov-d{top:0;bottom:0;left:0;width:100%;border-left:0}
