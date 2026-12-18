@@ -10,7 +10,8 @@
     "build:sample": "vite build --mode sample --outDir dist-sample --emptyOutDir",
     "preview": "vite preview",
     "preview:sample": "vite preview --mode sample --outDir dist-sample",
-    "test:redirects": "node scripts/check-redirects.mjs"
+    "test:redirects": "node scripts/check-redirects.mjs",
+    "sian": "node docs/redesign/tools/build-sian.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.59.0",
