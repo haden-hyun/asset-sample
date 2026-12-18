@@ -1,7 +1,7 @@
 <!-- 홈 v2 hover — 11-hover.md 제안안을 본체에 통합(토글 없음). build-home.mjs 가 home.tpl.html 의 __HOVER__ 자리표시에 넣는다.
      기반: hover.inject.html(프로토타입). 원칙 5개: 4단 위계 · 미니 시각 · 시계열 스크럽 · 연동 하이라이트 · 시간 규칙(03 §4-5 D안)·Esc·키보드.
      시간 판정은 셸의 HV 하나(= src/cl/tip.js intent, tools/kit/tip.js 사본): 데이터 마크 0.2px/ms · 200ms(warm 300), 스크럽 80ms(상자 없음) + 클릭 고정, UI 300/150, 연동 · 흐림 250ms 뒤.
-     hover E(03 §4 · 06 P-tip): 용어 ? · H-07 타일 = 클릭 토글팁(셸 toggleTip), 시계열 = hover 스크럽 + 클릭 고정('고정' 칩), hover 미리보기 안에 링크 · 버튼 없음, H-02 요약줄 카드 없음 -->
+     hover E(03 §4 · 06 P-tip): 용어 버튼 · 시장 타일은 클릭 토글팁(셸 toggleTip), 시계열은 hover 스크럽 + 클릭 고정('고정' 칩), hover 미리보기 안에 링크 · 버튼 없음, H-02 요약줄 카드 없음 -->
 <style>
 /* 툴팁 v2: 같은 --tooltip-* 한 벌. 머리(무엇·맥락 칩) → 핵심 값 → 맥락 비교(미니 시각) → 주석 */
 .tip.v2{min-width:208px;max-width:300px;padding:10px 12px 11px}
@@ -164,12 +164,12 @@ function patchTreemap() {
     const c = list[i], isUp = c.k > 0, sh = Math.abs(c.k) / (isUp ? su : sd), rk = byAbs.indexOf(c) + 1;
     return head(c.n, `${isUp ? "상승" : "하락"} ${(isUp ? up : dn).indexOf(c) + 1}위 / ${isUp ? up.length : dn.length}`)
       + hero(`${tri(c.k)} ${man1(c.k)}원`, pct(c.p, 1), dir(c.k))
-      + row("포트폴리오 비중", meter(c.wp / maxW, "var(--series-deposit)"), `${c.wp.toFixed(1)}% · ${manU(c.e)}`) // 평가액 보존(06 R1)
+      + row("포트폴리오 비중", meter(c.wp / maxW, "var(--series-deposit)"), `${c.wp.toFixed(1)}% · ${manU(c.e)}`) // 평가액 보존(06 정본)
       + row("영향 순위", "", `${rk}위 / ${rows.length}`)
       + note(`넓이는 손익 금액, 색은 등락률이다.${c.s ? ` ${md(c.s)} 편입.` : ""} 클릭 · <kbd>Enter</kbd> 종목 상세`);
   };
   const hl = (i) => els.forEach((x, k) => x.classList.toggle("hl", k === i));
-  // 형제 흐림만(카드 안). H-04 링 · 이유 칩 `이 종목 몫이 들어간 요인`은 뺐다(2026-12-17 6-1, 03 결정 기록)
+  // 형제 흐림만(카드 안). 기간 증감 카드 링 · 이유 칩 `이 종목 몫이 들어간 요인`은 뺐다(2026-12-17 6-1, 03 결정 기록)
   const dim = (i) => { els.forEach((x, k) => x.classList.toggle("hv-dim", k !== i)); unlink(); };
   const undim = () => { els.forEach((x) => x.classList.remove("hv-dim")); $("#zb svg")?.querySelectorAll("rect[data-i]").forEach((e) => e.setAttribute("fill", "transparent")); unlink(); };
   const on = (i) => { hl(i); dim(i); }; // 키보드: 지연 없이 둘 다
@@ -178,7 +178,7 @@ function patchTreemap() {
   const put = (i, pt) => (big(i) ? tipCursor(html(i), pt.x, pt.y) : tipBeside(html(i), els[i].getBoundingClientRect()));
   els.forEach((el) => { el.onmouseleave = null; el.onmousemove = null; });
   host.onmouseleave = null;
-  // 데이터 마크(03 §4-5): 머무름 200ms 뒤 상자 · 같은 맵 이웃 즉시 · 형제 흐림 · H-04 연동은 250ms 뒤
+  // 데이터 마크(03 §4-5): 머무름 200ms 뒤 상자 · 같은 맵 이웃 즉시 · 형제 흐림 · 기간 증감 카드 연동은 250ms 뒤
   HV.reg(host, "mark", { at: (x, y, t) => { const i = els.indexOf(t?.closest?.(".tm-c")); return i < 0 || i >= list.length ? null : i; },
     open: (i, how, pt) => { hl(i); put(i, pt); }, move: (i, pt) => { if (big(i)) tipCursor(html(i), pt.x, pt.y); }, close: clear, link: dim, unlink: undim });
   keyNav2(host, list.length, (i) => { on(i); tipBeside(html(i), els[i].getBoundingClientRect()); live.textContent = `${list[i].n} ${wonS(list[i].k)} ${pct(list[i].p)}`; }, clear);
@@ -228,7 +228,7 @@ function patchDecomp() {
   const on = (i) => { rowBg(i); lk(i); }; // 키보드: 지연 없이 둘 다
   const clear = () => { veils.forEach((v) => v.setAttribute("opacity", 0)); s.querySelectorAll("rect[data-i]").forEach((e) => e.setAttribute("fill", "transparent")); unlink(); tipHide(); };
   s.onmousemove = s.onmouseleave = null;
-  // 넓은 행 = 커서 추종 상자. 머무름 200ms · 같은 4행 이웃 즉시 · 다른 행 베일 · 관련 카드 연동은 250ms 뒤
+  // 넓은 행은 커서 추종 상자. 머무름 200ms · 같은 4행 이웃 즉시 · 다른 행 베일 · 관련 카드 연동은 250ms 뒤
   HV.reg(s, "mark", { group: host, at: (x, y) => { const k = Math.floor((y - host.getBoundingClientRect().top) / 16); return k >= 0 && k < 4 ? k : null; },
     open: (i, how, pt) => { rowBg(i); tipCursor(html(i), pt.x, pt.y); }, move: (i, pt) => tipCursor(html(i), pt.x, pt.y), close: clear, link: lk, unlink: unlk });
   keyNav2(host, 4, (i) => { on(i); const r = host.getBoundingClientRect(); tipBelow(html(i), { left: r.left + W / 2 - 40, right: r.right, top: r.top, bottom: r.top + 16 * (i + 1) + 2 }); live.textContent = `${rows[i][0]} ${wonS(rows[i][1])}`; }, clear);
@@ -266,7 +266,7 @@ function patchTrend() {
   };
   const clear = () => { g.setAttribute("visibility", "hidden"); ro(pts.length - 1, false); };
   s.onmousemove = s.onmouseleave = null;
-  // 틀 D 스크럽(상자 없음): 0.5px/ms 이하 80ms 뒤 시작, 열린 뒤 끊김 없이 따라감, 떠나면 즉시 최근 값. 클릭 = 그 주 고정(범례 '고정' 칩, U-4 A)
+  // 틀 D 스크럽(상자 없음): 0.5px/ms 이하 80ms 뒤 시작, 열린 뒤 끊김 없이 따라감, 떠나면 즉시 최근 값. 클릭하면 그 주 고정(범례 '고정' 칩, hover 결정 A)
   HV.reg(s, "scrub", { group: host, clickPin: true, at: (x) => Math.max(0, Math.min(pts.length - 1, Math.round(((x - host.getBoundingClientRect().left - L) / (W - L - R)) * (pts.length - 1)))),
     open: (i, how) => { draw(i, how); tipHide(); }, close: clear });
   keyNav2(host, pts.length, (i) => { draw(i); const p = pts[i]; live.textContent = `${p[0].slice(2).replace(/-/g, ".")} 주 · 평가금 ${won(p[1])}원 · 넣은 원금 ${won(p[2])}원 · 손익 ${wonS(p[1] - p[2])}`; }, clear);
@@ -293,7 +293,7 @@ function patchMarket() {
           + row(m.name.replace(" 종합", ""), meter(Math.abs(chg) / Math.max(Math.abs(mineEnd), Math.abs(chg)), `var(--bar-${chg >= 0 ? "rise" : "fall"})`), pct(chg))
           + row("차이", "", pp(mineEnd - chg)) + note(`내 투자가 ${Math.abs(mineEnd - chg).toFixed(2)}%p ${mineEnd >= chg ? "앞선다" : "뒤처진다"}.`));
     // 클릭 토글팁(2026-12-17 6-2, 06 P-tip): hover 는 테두리(진입 피드백, CSS)만. 클릭 · Enter · Space = 틀 B 상자 + 비교선의 그 지수 선 강조.
-    // 다시 클릭 · Esc · 바깥 누름 · Tab/화살표로 떠남 = 닫기. 비교선은 다시 그리므로(drawCmp) 선 강조 = hiKey
+    // 다시 클릭 · Esc · 바깥 누름 · Tab/화살표로 떠나면 닫는다. 비교선은 다시 그리므로(drawCmp) 선 강조는 hiKey
     const on = () => { hiKey = isFx ? null : m.key; host.querySelectorAll(".tile").forEach((t) => t.classList.toggle("on", t === b)); drawCmp(); };
     const off = () => { const had = hiKey != null; hiKey = null; b.classList.remove("on"); if (had) drawCmp(); };
     b.onmouseenter = b.onmousemove = b.onmouseleave = b.onfocus = b.onblur = null;
@@ -330,7 +330,7 @@ function patchCmp() {
     return head(`${d.slice(2).replace(/-/g, ".")} · 기간 시작 대비`, `내 투자 ${me}위 / ${rs.length}`)
       + rs.map((r) => { const w = (Math.abs(r.v) / mx) * 50; return row(`${swatch(r)}${r.name}`, `<span class="t-dv"><i style="left:${r.v >= 0 ? 50 : 50 - w}%;width:${Math.max(1, w)}%;background:${r.key === "mine" ? "var(--line-mine)" : `var(--bar-${r.v >= 0 ? "rise" : "fall"})`}"></i></span>`, `<span class="${dir(r.v)}">${pct(r.v, r.key === "mine" ? 2 : 1)}</span>`, r.key === "mine" ? "me" : ""); }).join("")
       + note("지수는 가격지수·현지 통화 기준이고, 해외는 하루 늦은 현지 종가다."); };
-  // (a) 리드아웃: 오른쪽 라벨 칸(R) 5행 = 그 날짜 순위. 선 견본 + 이름 + %(손익색). 행 간격 24
+  // (a) 리드아웃: 오른쪽 라벨 칸(R) 5행은 그 날짜 순위. 선 견본 + 이름 + %(손익색). 행 간격 24
   const readout = (i, how) => {
     const { d, rs, me } = ranked(i), x0 = W - R + 8;
     rog.innerHTML = "";
@@ -360,7 +360,7 @@ function patchCmp() {
   cmpGuard = (e) => { if (g.getAttribute("visibility") !== "visible" || document.activeElement === host || api?.isPinned()) return; const r = s.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) clear(); };
   s.onpointerleave = s.onmousemove = s.onmouseleave = null;
   const near = (cx) => { const rx = cx - host.getBoundingClientRect().left - 16, f = Math.max(0, Math.min(1, (rx - L) / (W - L - R))); let i = 0, best = 9; days.forEach((d, k) => { const gg = Math.abs(fx01(d) - f); if (gg < best) { best = gg; i = k; } }); return i; };
-  // 카드 안 리드아웃 스크럽(03 §4-4): 0.5px/ms 이하 80ms 뒤 시작, 떠 있는 상자 없음, 떠나면 끝 라벨. 클릭 = 그 날짜 고정(주석 끝 '고정' 칩, U-4 A)
+  // 카드 안 리드아웃 스크럽(03 §4-4): 0.5px/ms 이하 80ms 뒤 시작, 떠 있는 상자 없음, 떠나면 끝 라벨. 클릭하면 그 날짜 고정(주석 끝 '고정' 칩, hover 결정 A)
   api = HV.reg(s, "scrub", { group: host, clickPin: true, at: (x) => near(x), open: (i, how, pt) => draw(i, pt.x, how), close: clear });
   keyNav2(host, days.length, (i) => { draw(i); const { rs, me } = ranked(i); live.textContent = `${md(days[i])} · 내 투자 ${pct(mine[i][1])} · ${me}위 / ${rs.length} · ${rs.map((r) => `${r.name} ${pct(r.v, 2)}`).join(" · ")}`; }, clear);
 }
@@ -517,7 +517,7 @@ function demo() {
     tm: () => at($("#tm").querySelectorAll(".tm-c")[k], 0.4, 0.4),
     trend: () => at($("#trend svg"), fx, 0.5),
     zb: () => at($("#zb svg"), 0.45, (k * 16 + 9) / 66),
-    tile: () => $("#tiles").querySelectorAll(".tile")[k].click(), // 타일 = 클릭 토글팁(6-2)
+    tile: () => $("#tiles").querySelectorAll(".tile")[k].click(), // 타일은 클릭 토글팁(6-2)
     cmp: () => at($("#cmp svg"), fx, 0.5),
     ret: () => enter($("#rets")), dd: () => enter($("#totD")), cum: () => enter($("#cum")), eq: () => enter($("#eq")),
     trd: () => at($("#trR").querySelectorAll("li")[k]), gl: () => at($("#gl").querySelectorAll(".gl")[k]), dv: () => enter($("#dvB")),

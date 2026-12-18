@@ -17,3 +17,6 @@ __pycache__/
 .omc/design/w21/
 .omc/design/**/*.png
 .omc/design/visual/**/node_modules/
+.omc/out/
+.omc/shots/
+.omc/qa-*/

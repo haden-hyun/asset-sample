@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>제안 · 배당 v4 — 막대 색 · 입체감 · 지급 내역 색</title>
+<style>
+/* 디자인 토큰 — 값의 유일한 출처. 의미·대비 근거는 docs/redesign/03-visual-text.md §1. 다크는 OS 다크 · [data-theme="dark"] 두 블록에 같은 값. */
+:root{
+  --canvas:#F2F6F6; --surface:#FFFFFF; --sunk:#E8EFEF; --hair:#DCE5E4; --hair-strong:#7D9A96;
+  --ink:#0F2328; --body:#2F4449; --muted:#56696E; --faint:#7A8D90;            /* 2.69 → 3.48 */
+  --accent:#0F766E; --accent-hover:#0B5F58; --accent-wash:#E3F3F0; --accent-soft:#9FD3CB; --on-accent:#FFFFFF;
+  --hero:#FFFFFF; --hero-line:#DCE5E4;
+  --red:#C8213A; --blue:#1F5FCC; --green:#2A7330;
+  --red-wash:rgba(200,33,58,.14); --blue-wash:rgba(31,95,204,.14); --green-wash:rgba(42,115,48,.14);
+  --q-ok:#2A7330; --q-part:#8C5A00; --q-bad:#B8243F;
+  --q-part-wash:rgba(140,90,0,.09); --q-bad-wash:rgba(184,36,63,.09);
+  /* 상태(범위 밖·주의·경고) — 품질·손익과 별개 레이어. 모양·글자와 함께만 쓴다. DESIGN §2-4 */
+  --st-warn:#8A3208; --st-warn-wash:rgba(138,50,8,.08); --on-st-warn:#FFFFFF; /* CVD 최소 ΔE 1.70 → 7.4, sunk 7.10, on 8.27 */
+  --ink-wash:rgba(15,35,40,.06);
+  --c1:#5E4DB2; --c2:#96620F; --c3:#5A6B78; --c4:#94457F; --c5:#5F7020; --c6:#7A6A58; --on-cat:#FFFFFF;
+  /* 계좌 묶음 6색 — 같은 채도, 밝기 두 단을 번갈아(색각 이상에서도 이웃 구분). DESIGN §2-6 */
+  --a-invest:#3A9EC8; --a-crypto:#944E21; --a-cash:#A79139; --a-isa:#0B764D; --a-pension:#7B5FB5; --a-retire:#924666; /* 녹색맹 0.48 → 9.6 */
+  /* 세부 유형 — 같은 계열 밝기 차이 */
+  --a-pension-credit:var(--a-pension); --a-pension-non:#3B4D8F; --a-irp:var(--a-retire); --a-dc:#B879B2;
+  --on-a-invest:#0F2328; --on-a-crypto:#FFFFFF; --on-a-isa:#FFFFFF; --on-a-cash:#0F2328; --on-a-pension:#FFFFFF; --on-a-retire:#FFFFFF;
+  --on-a-pension-credit:var(--on-a-pension); --on-a-pension-non:#FFFFFF; --on-a-irp:var(--on-a-retire); --on-a-dc:#0F2328;
+  /* 유동성 3단계 — 한 색상의 밝기 단계(유동이 가장 진하다) */
+  --l-free:#003540; --l-cond:#376C79; --l-lock:#649AA8; --on-l-free:#FFFFFF; --on-l-cond:#FFFFFF; --on-l-lock:#0F2328; /* 2.63 → 3.12 */
+  /* 흐름 그룹 — 키 색(띠 윗선·그룹 이름) + 회색빛 띠 면, 연결선. DESIGN §2-8 */
+  --g-market:#33607E; --g-account:#503E64; --g-dividend:#71543A;
+  --g-market-bg:#EAF4FB; --g-account-bg:#F4F0FA; --g-dividend-bg:#FAF1E9; --edge:#7F9291;
+  /* 깊이: 광택 · 막대 테두리 · 홈(트로프) 그림자 · 카드 그림자 */
+  --gloss:rgba(255,255,255,.26); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.2);
+  --trough:inset 0 1px 2px rgba(15,35,40,.10); --shadow-card:0 1px 2px rgba(15,35,40,.04),0 8px 18px -10px rgba(15,35,40,.14);
+  --elev-ground:0 1px 0 rgba(15,35,40,.05),0 1px 3px rgba(15,35,40,.05);   /* 카드 접지 그림자(depth R). 대 canvas 1.04. --shadow-card 는 기존 호환용(새 카드 금지) */
+  --shadow-lift:0 2px 4px rgba(15,35,40,.06),0 14px 28px -12px rgba(15,35,40,.22);
+  --shadow-pop:0 10px 28px rgba(15,35,40,.12),0 2px 6px rgba(15,35,40,.06);
+  --f-num:"IBM Plex Sans","Pretendard CL","Pretendard Variable",Pretendard,system-ui,sans-serif;
+  --f-ui:"Pretendard CL","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --r-control:8px; --r-panel:14px;
+  --dur:160ms; --ease:cubic-bezier(.16,1,.3,1);
+  --on-q-bad:#FFFFFF;                                                          /* 6.25 */
+  /* 표면층 · 시리즈 · 오버레이 (신규) */
+  --surface-0:var(--canvas); --surface-1:var(--surface); --surface-2:var(--surface); --surface-sunk:var(--sunk);
+  --series-deposit:#4C9E91;
+  /* 트리맵 등락 발산 스케일 — 손익색(kr/global)을 따라 바뀐다. 단계 = |등락률|/기간 범위 P 의 1/4씩, P 초과는 4단계 포화 */
+  --div-zero:var(--sunk);
+  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 40%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 70%,var(--div-zero));
+  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 40%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 70%,var(--div-zero));
+  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:var(--ink); --on-div-4:#FFFFFF;   /* 라벨 최저 4.82 */
+  --scrim:rgba(0,0,0,.36);
+  --drop-sm:drop-shadow(0 1px 1.5px rgba(15,35,40,.22)); --drop-md:drop-shadow(0 2px 4px rgba(15,35,40,.2));
+  --row-alt:color-mix(in srgb,var(--ink) 3.5%,var(--surface));
+  --accent-area:color-mix(in srgb,var(--accent) 14%,transparent);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]):not([data-theme="dark"]){
+    --canvas:#060B0D; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70. canvas #0A1214 → #060B0D(depth DK5: 대 surface 1.08 → 1.13) */
+    --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */
+    --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;
+    --hero:#111B1E; --hero-line:#1F2E31;
+    --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;
+    --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
+    --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
+    --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
+    --st-warn:#BF7946; --st-warn-wash:rgba(191,121,70,.12); --on-st-warn:#0A1214;   /* warn-color W2: #EE8857 → #BF7946, 실패 · 상승 빨강과 CVD 최소 ΔE 4.2 → 8.6, 대 surface 5.03 */
+    --ink-wash:rgba(230,240,239,.07);
+    --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;
+    --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */
+    --a-pension-non:#7288CF; --a-dc:#DF9ED9;
+    --on-a-invest:#0A1214; --on-a-crypto:#0A1214; --on-a-isa:#0A1214; --on-a-cash:#0A1214; --on-a-pension:#0A1214; --on-a-retire:#0A1214;
+    --on-a-pension-non:#0A1214; --on-a-dc:#0A1214;
+    --l-free:#9ED5E3; --l-cond:#72A8B6; --l-lock:#3F7582; --on-l-free:#0A1214; --on-l-cond:#0A1214; --on-l-lock:#FFFFFF;
+    --g-market:#9BC4E1; --g-account:#A18FB7; --g-dividend:#DFBDA0;
+    --g-market-bg:#171F25; --g-account-bg:#201C24; --g-dividend-bg:#241C16; --edge:#5F7779;
+    --gloss:rgba(255,255,255,.14); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);
+    --trough:inset 0 1px 3px rgba(0,0,0,.5); --shadow-card:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px -12px rgba(0,0,0,.7);
+    --elev-ground:inset 0 1px 0 rgba(255,255,255,.05);                          /* depth DK5: 다크는 그림자 대신 윗변 빛. 윗변 대 면 1.14 */
+    --shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 32px -12px rgba(0,0,0,.8);
+    --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px #2E4245;
+    color-scheme:dark;
+    --on-q-bad:#0A1214;                                                         /* 7.62 */
+    --accent-fill:#1FB5A3;                                                      /* 큰 채움 면 전용(07 B1): 대 surface 6.83, on-accent 6.67 */
+    --surface-2:#18262A;
+    --series-deposit:#2A7A70;
+    --tooltip-line:var(--hair-strong);
+    --div-zero:#2E4245;                                                       /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
+    --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
+    --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
+    --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */
+    --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); --drop-md:drop-shadow(0 2px 4px rgba(0,0,0,.5));
+    --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
+    --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
+    --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+  }
+}
+:root[data-theme="dark"]{
+  --canvas:#060B0D; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70. canvas #0A1214 → #060B0D(depth DK5: 대 surface 1.08 → 1.13) */
+  --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */
+  --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;
+  --hero:#111B1E; --hero-line:#1F2E31;
+  --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;
+  --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
+  --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
+  --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
+  --st-warn:#BF7946; --st-warn-wash:rgba(191,121,70,.12); --on-st-warn:#0A1214;   /* warn-color W2: #EE8857 → #BF7946, 실패 · 상승 빨강과 CVD 최소 ΔE 4.2 → 8.6, 대 surface 5.03 */
+  --ink-wash:rgba(230,240,239,.07);
+  --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;
+  --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */
+  --a-pension-non:#7288CF; --a-dc:#DF9ED9;
+  --on-a-invest:#0A1214; --on-a-crypto:#0A1214; --on-a-isa:#0A1214; --on-a-cash:#0A1214; --on-a-pension:#0A1214; --on-a-retire:#0A1214;
+  --on-a-pension-non:#0A1214; --on-a-dc:#0A1214;
+  --l-free:#9ED5E3; --l-cond:#72A8B6; --l-lock:#3F7582; --on-l-free:#0A1214; --on-l-cond:#0A1214; --on-l-lock:#FFFFFF;
+  --g-market:#9BC4E1; --g-account:#A18FB7; --g-dividend:#DFBDA0;
+  --g-market-bg:#171F25; --g-account-bg:#201C24; --g-dividend-bg:#241C16; --edge:#5F7779;
+  --gloss:rgba(255,255,255,.14); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);
+  --trough:inset 0 1px 3px rgba(0,0,0,.5); --shadow-card:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px -12px rgba(0,0,0,.7);
+  --elev-ground:inset 0 1px 0 rgba(255,255,255,.05);                          /* depth DK5: 다크는 그림자 대신 윗변 빛. 윗변 대 면 1.14 */
+  --shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 32px -12px rgba(0,0,0,.8);
+  --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px #2E4245;
+  color-scheme:dark;
+  --on-q-bad:#0A1214;                                                         /* 7.62 */
+  --accent-fill:#1FB5A3;                                                      /* 큰 채움 면 전용(07 B1): 대 surface 6.83, on-accent 6.67 */
+  --surface-2:#18262A;
+  --series-deposit:#2A7A70;
+  --tooltip-line:var(--hair-strong);
+  --div-zero:#2E4245;                                                       /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
+  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
+  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
+  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */
+  --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); --drop-md:drop-shadow(0 2px 4px rgba(0,0,0,.5));
+  --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
+  --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
+  --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+}
+
+/* 호환 이름 — base·controls·standalone 과 일부 화면 CSS 가 쓴다. 값은 위 토큰에서 */
+:root {
+  color-scheme: light;
+  --paper:var(--canvas); --paper-sunk:var(--sunk); --surface-hover:var(--sunk);
+  --rule-strong:var(--hair-strong); --rule-ink:var(--body);
+  --ink-body:var(--body); --ink-muted:var(--muted); --ink-faint:var(--faint);
+  --font-display:var(--f-ui); --font-body:var(--f-ui);
+  --radius-xs:4px; --radius-sm:var(--r-control); --radius-full:999px;
+  --dur-fast:var(--dur);
+  --fs-xs:12px;  --fs-sm:13px;   --lh-sm:1.55;
+  --fs-md:15px;  --lh-md:1.6;
+  --fs-lg:16px;  --lh-lg:1.6;
+  --fs-xl:20px;  --lh-xl:1.4;
+  --fs-2xl:24px; --lh-2xl:1.3;
+  --tracking-tight:-0.02em; --tracking-normal:0; --tracking-label:0;
+  --fw-medium:500; --fw-bold:700;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px;
+}
+
+/* 손익 색 — 컴포넌트는 --rise/--fall(+-wash)만 쓴다. kr = 상승 적·하락 청(기본), global = 상승 녹·하락 적 */
+:root,
+:root[data-sign="kr"] {
+  --rise: var(--red); --rise-wash: var(--red-wash);
+  --fall: var(--blue); --fall-wash: var(--blue-wash);
+}
+:root[data-sign="global"] {
+  --rise: var(--green); --rise-wash: var(--green-wash);
+  --fall: var(--red); --fall-wash: var(--red-wash);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; }
+}
+
+/* 셸·카드·차트 component 토큰 — 값은 위 semantic 별칭뿐. 근거 .omc/design/03-color.md §5-3, §6 */
+:root{
+  --side-bg:var(--surface-1); --side-line:var(--hair); --side-brand-fg:var(--ink);
+  --side-find-bg:var(--sunk); --side-find-fg:var(--muted); --side-find-line:var(--hair-strong);
+  --side-group-label:var(--muted);
+  --side-fg:var(--muted); --side-fg-hover:var(--ink); --side-item-hover:var(--ink-wash);
+  --side-fg-active:var(--accent); --side-item-active:var(--accent-wash); --side-indicator:var(--accent);
+  --side-badge-warn-bg:transparent; --side-badge-warn-fg:var(--st-warn); --side-badge-warn-line:var(--st-warn);   /* warn-color W2 외곽선형: 실패 배지와 같은 형(1px 링 + ◆), 글자 8.27/5.03 */
+  --side-badge-bad-bg:transparent; --side-badge-bad-fg:var(--q-bad); --side-badge-bad-line:var(--q-bad);   /* §12-7 외곽선형: 빨강 면 대신 ✖ + 1px 테두리. 글자 6.25/7.05 */
+  --side-badge-dot-warn:var(--st-warn); --side-badge-dot-bad:var(--q-bad); --side-badge-dot-ring:var(--side-bg);
+  --rail-icon:var(--muted); --rail-icon-active:var(--accent);
+  --head-bg:var(--surface-1); --head-line:var(--hair);
+  --head-crumb:var(--muted); --head-title:var(--ink); --head-asof:var(--body); --head-sub:var(--muted);
+  --skeleton:var(--sunk);
+  --foot-bg:var(--surface-1); --foot-line:var(--hair); --foot-fg-strong:var(--ink); --foot-fg:var(--muted);
+  --foot-dot-ok:var(--q-ok); --foot-dot-part:var(--q-part); --foot-dot-bad:var(--q-bad);
+  --chip-neutral-bg:var(--sunk); --chip-neutral-fg:var(--body);
+  --chip-part-bg:var(--q-part-wash); --chip-part-fg:var(--q-part);
+  --chip-bad-bg:transparent; --chip-bad-fg:var(--q-bad); --chip-bad-line:var(--q-bad);   /* §12-7 외곽선형 */
+  --tag-sample-bg:var(--sunk); --tag-sample-fg:var(--body);   /* [샘플] 조건부 — 운영 빌드는 슬롯 미렌더 */
+  --card-bg:var(--surface-1); --card-line:var(--hair); --card-shadow:var(--elev-ground); --card-row-alt:var(--row-alt);   /* depth R + DK5: 라이트 접지 그림자 · 다크 윗변 빛. --shadow-card 는 기존 화면 호환용으로만 남김(새 카드 금지) */
+  --card-hero-bg:var(--hero); --card-hero-line:var(--hero-line);
+  --series-primary:var(--accent); --series-area:var(--accent-area); --series-gloss:var(--gloss);   /* 이름만 남는다. 데이터 마크에 쓰지 않는다(depth) */
+  --focus-ring:var(--accent); --focus-halo:var(--accent-soft);
+  /* 호버 카드(11-hover.md, §11-8) — 별칭만 */
+  --tooltip-hero:var(--tooltip-fg); --link-ring:var(--accent); --on-link-ring:var(--on-accent);
+  --scrub-pill-bg:var(--ink); --scrub-pill-fg:var(--surface);
+  --accent-fill:var(--accent);   /* 큰 채움 면(약 24×24 초과) 전용. 다크는 위 다크 블록에서 #1FB5A3. 글자·선·링은 --accent */
+  /* 툴팁 한 벌 — 레일 이름 툴팁 + 차트 데이터 툴팁(.cl-tip). 다크 line 만 위 다크 블록에서 hair-strong */
+  --tooltip-bg:var(--surface-2); --tooltip-fg:var(--ink); --tooltip-label:var(--muted); --tooltip-note:var(--body);
+  --tooltip-line:var(--hair); --tooltip-shadow:var(--shadow-pop);
+}
+/* 차트(06-viz) component 토큰 — 근거 03-color.md §11. 손익 의미가 아닌 값(입금·출금·매수·매도·배당)에는 rise/fall 금지 */
+:root{
+  --div-rise-4:var(--rise); --div-fall-4:var(--fall); --div-gap:var(--surface); --div-other-line:var(--hair-strong);
+  --div-top-ring:var(--ink); --div-top-ring-inner:var(--surface);   /* H-05 상위 5 칸: inset 0 0 0 2px ring, inset 0 0 0 3px inner. ink 단독은 4단계 면 위 1.62~2.89 미달 → 이중 테두리로 16.26/15.07 */
+  --bar-rise:var(--rise); --bar-fall:var(--fall); --ref-line:var(--muted);
+  --band-ok:var(--sunk); --band-part:color-mix(in srgb,var(--q-part) 18%,var(--surface)); --band-warn:color-mix(in srgb,var(--st-warn) 40%,var(--surface)); --bullet-value:var(--ink);   /* 이름만 남음: A-02 경고 기준 대비 % 막대의 현재 값(불릿 폐기) */
+  --db-track:var(--sunk); --db-band:color-mix(in srgb,var(--accent) 18%,var(--surface)); --db-now:var(--ink); --db-after:var(--accent); --db-link:var(--muted); --db-target:var(--ink); --db-out:var(--st-warn);
+  --flow-in:var(--accent); --flow-out:var(--faint); --flow-net:var(--ink); --flow-net-ring:var(--surface);
+  --line-mine:var(--accent); --line-index:var(--faint);
+  --line-index-rest:color-mix(in oklab,var(--line-index) 55%,var(--surface)); --line-index-hover:var(--ink);   /* H-07 v3: 기본 연하게(보조선 1.88), 호버·포커스 ink 2px */
+  --spark-grid:var(--faint);               /* H-07 스파크 가로 격자선, 1px 점선. y값 가늠용 읽기 보조 → 1.4.11 대상, 3.48/3.76. 데이터 선(ink 1.25 실선)과 대비 4.68/4.00 */
+  --spark-grid-label:var(--muted);         /* 격자선 값 라벨 9px, 5.77/6.60 */
+  --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
+  --trade-buy:var(--accent); --trade-sell:var(--faint);
+  --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */
+  --trade-chip-fg:var(--ink); --trade-buy-chip-bg:var(--accent-area); --trade-sell-chip-line:var(--ink);   /* 구분 열 칩(side-column-v2 T8, 두 테마 한 규칙): 매수 = 옅은 accent 면 + ink 글자(면 합성 계산 13.38/9.83), 매도 = 면 없음 + 1.5px ink 링 + ink 글자. 03 §1-6 · 06 §5.1 · 10 §3.3 */
+  --series-expected:color-mix(in srgb,var(--accent) 12%,var(--surface)); --series-expected-line:var(--accent);   /* 배당 예상 옅은 면 + 외곽선(03 §1-6, 옛 40% 빗금 2026-12-17 교체) */
+  --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
+  --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */
+  --dd-line:var(--ink);                    /* P-04f 하락 폭 선 1.25px. 16.26/15.07 */
+  --dd-area:color-mix(in srgb,var(--ink) 8%,transparent);   /* P-04f 단색 폴백(지금 그리는 면은 --dd-area-op 그라데이션) */
+  /* 꺾은선 면 세로 그라데이션 진한 끝 불투명도(숫자, stop-opacity:var()). 기준 쪽 끝은 0. 03 §3-6 · 다크 값은 위 다크 블록 */
+  --series-area-op:.18;   /* H-06 평가금 면 B: --accent, 평가금 최댓값 → 플롯 바닥 0 */
+  --pl-area-op:.18;       /* P-02f 누적선 면 D: --rise/--fall, 극값 → 0선 0 */
+  --dd-area-op:.12;       /* P-04f 하락 폭 면 D: --ink, 0선 0 → 최대 저점 */
+  --price-area-op:.16;    /* O2a 가격 드로어 면 D: --rise/--fall, 극값 → 평단 0 */
+  --dd-mark:var(--ink);                    /* P-04f 고점 ○ · 최대 저점 ● */
+}
+
+:root:not([data-theme="dark"]) .pal-cur{--b0:var(--a-isa);--b1:var(--a-invest);--b2:var(--a-pension);--b3:var(--a-retire)}
+:root[data-theme="dark"] .pal-cur{--b0:var(--a-isa);--b1:var(--a-invest);--b2:var(--a-pension);--b3:var(--a-retire)}
+:root:not([data-theme="dark"]) .pal-p1{--b0:#195E3F;--b1:#367397;--b2:#8A7CB4;--b3:#845169}
+:root[data-theme="dark"] .pal-p1{--b0:#8DCFAB;--b1:#6DA9D1;--b2:#8A7CB4;--b3:#C992AB}
+:root:not([data-theme="dark"]) .pal-p2{--b0:#00544B;--b1:#2E7579;--b2:#5D93A0;--b3:#6E94A6}
+:root[data-theme="dark"] .pal-p2{--b0:#98DACA;--b1:#71B6B5;--b2:#55919D;--b3:#4B7687}
+:root:not([data-theme="dark"]) .pal-p3{--b0:#096150;--b1:#9C703A;--b2:#7889B6;--b3:#7A5476}
+:root[data-theme="dark"] .pal-p3{--b0:#8BD6C1;--b1:#C69D63;--b2:#7084BA;--b3:#B88FB3}
+:root:not([data-theme="dark"]) .hm-n.s1{background:color-mix(in srgb,var(--ink) 6%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"]) .hm-n.s2{background:color-mix(in srgb,var(--ink) 12%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"]) .hm-n.s3{background:color-mix(in srgb,var(--ink) 22%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"]) .hm-n.s4{background:color-mix(in srgb,var(--ink) 36%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"] .hm-n.s1{background:color-mix(in srgb,var(--ink) 6%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"] .hm-n.s2{background:color-mix(in srgb,var(--ink) 12%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"] .hm-n.s3{background:color-mix(in srgb,var(--ink) 22%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"] .hm-n.s4{background:color-mix(in srgb,var(--ink) 36%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"]) .hm-acc.s1{background:color-mix(in oklab,var(--accent) 12%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"]) .hm-acc.s2{background:color-mix(in oklab,var(--accent) 26%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"]) .hm-acc.s3{background:color-mix(in oklab,var(--accent) 42%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"]) .hm-acc.s4{background:color-mix(in oklab,var(--accent) 60%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"] .hm-acc.s1{background:color-mix(in oklab,color-mix(in oklab,var(--accent-fill) 50%,var(--muted)) 12%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"] .hm-acc.s2{background:color-mix(in oklab,color-mix(in oklab,var(--accent-fill) 50%,var(--muted)) 26%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"] .hm-acc.s3{background:color-mix(in oklab,color-mix(in oklab,var(--accent-fill) 50%,var(--muted)) 40%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"] .hm-acc.s4{background:color-mix(in oklab,color-mix(in oklab,var(--accent-fill) 50%,var(--muted)) 56%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-rise.s1{background:var(--div-rise-1);color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-rise.s2{background:var(--div-rise-2);color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-rise.s3{background:var(--div-rise-3);color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-rise.s4{background:var(--div-rise-4);color:var(--on-cat)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-rise.s1{background:var(--div-rise-1);color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-rise.s2{background:var(--div-rise-2);color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-rise.s3{background:var(--div-rise-3);color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-rise.s4{background:var(--div-rise-4);color:var(--on-cat)}
+:root[data-theme="dark"][data-sign="kr"] .hm-rise.s1{background:var(--div-rise-1);color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-rise.s2{background:var(--div-rise-2);color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-rise.s3{background:var(--div-rise-3);color:var(--on-cat)}
+:root[data-theme="dark"][data-sign="kr"] .hm-rise.s4{background:var(--div-rise-4);color:var(--on-cat)}
+:root[data-theme="dark"][data-sign="global"] .hm-rise.s1{background:var(--div-rise-1);color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-rise.s2{background:var(--div-rise-2);color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-rise.s3{background:var(--div-rise-3);color:var(--on-cat)}
+:root[data-theme="dark"][data-sign="global"] .hm-rise.s4{background:var(--div-rise-4);color:var(--on-cat)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-fall.s1{background:var(--div-fall-1);color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-fall.s2{background:var(--div-fall-2);color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-fall.s3{background:var(--div-fall-3);color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-fall.s4{background:var(--div-fall-4);color:var(--on-cat)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-fall.s1{background:var(--div-fall-1);color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-fall.s2{background:var(--div-fall-2);color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-fall.s3{background:var(--div-fall-3);color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-fall.s4{background:var(--div-fall-4);color:var(--on-cat)}
+:root[data-theme="dark"][data-sign="kr"] .hm-fall.s1{background:var(--div-fall-1);color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-fall.s2{background:var(--div-fall-2);color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-fall.s3{background:var(--div-fall-3);color:var(--on-cat)}
+:root[data-theme="dark"][data-sign="kr"] .hm-fall.s4{background:var(--div-fall-4);color:var(--on-cat)}
+:root[data-theme="dark"][data-sign="global"] .hm-fall.s1{background:var(--div-fall-1);color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-fall.s2{background:var(--div-fall-2);color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-fall.s3{background:var(--div-fall-3);color:var(--on-cat)}
+:root[data-theme="dark"][data-sign="global"] .hm-fall.s4{background:var(--div-fall-4);color:var(--on-cat)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-neu.s1{background:color-mix(in oklab,var(--muted) var(--neu-1),var(--div-zero));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-neu.s2{background:color-mix(in oklab,var(--muted) var(--neu-2),var(--div-zero));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-neu.s3{background:color-mix(in oklab,var(--muted) var(--neu-3),var(--div-zero));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-neu.s4{background:color-mix(in oklab,var(--muted) var(--neu-4),var(--div-zero));color:var(--on-cat)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-neu.s1{background:color-mix(in oklab,var(--muted) var(--neu-1),var(--div-zero));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-neu.s2{background:color-mix(in oklab,var(--muted) var(--neu-2),var(--div-zero));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-neu.s3{background:color-mix(in oklab,var(--muted) var(--neu-3),var(--div-zero));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-neu.s4{background:color-mix(in oklab,var(--muted) var(--neu-4),var(--div-zero));color:var(--on-cat)}
+:root[data-theme="dark"][data-sign="kr"] .hm-neu.s1{background:color-mix(in oklab,var(--muted) var(--neu-1),var(--div-zero));color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-neu.s2{background:color-mix(in oklab,var(--muted) var(--neu-2),var(--div-zero));color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-neu.s3{background:color-mix(in oklab,var(--muted) var(--neu-3),var(--div-zero));color:var(--on-cat)}
+:root[data-theme="dark"][data-sign="kr"] .hm-neu.s4{background:color-mix(in oklab,var(--muted) var(--neu-4),var(--div-zero));color:var(--on-cat)}
+:root[data-theme="dark"][data-sign="global"] .hm-neu.s1{background:color-mix(in oklab,var(--muted) var(--neu-1),var(--div-zero));color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-neu.s2{background:color-mix(in oklab,var(--muted) var(--neu-2),var(--div-zero));color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-neu.s3{background:color-mix(in oklab,var(--muted) var(--neu-3),var(--div-zero));color:var(--on-cat)}
+:root[data-theme="dark"][data-sign="global"] .hm-neu.s4{background:color-mix(in oklab,var(--muted) var(--neu-4),var(--div-zero));color:var(--on-cat)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-rise-s.s1{background:color-mix(in oklab,var(--rise) 10%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-rise-s.s2{background:color-mix(in oklab,var(--rise) 22%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-rise-s.s3{background:color-mix(in oklab,var(--rise) 36%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-rise-s.s4{background:color-mix(in oklab,var(--rise) 52%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-rise-s.s1{background:color-mix(in oklab,var(--rise) 10%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-rise-s.s2{background:color-mix(in oklab,var(--rise) 22%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-rise-s.s3{background:color-mix(in oklab,var(--rise) 36%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-rise-s.s4{background:color-mix(in oklab,var(--rise) 52%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-rise-s.s1{background:color-mix(in oklab,var(--rise) 10%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-rise-s.s2{background:color-mix(in oklab,var(--rise) 22%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-rise-s.s3{background:color-mix(in oklab,var(--rise) 36%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-rise-s.s4{background:color-mix(in oklab,var(--rise) 52%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-rise-s.s1{background:color-mix(in oklab,var(--rise) 10%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-rise-s.s2{background:color-mix(in oklab,var(--rise) 22%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-rise-s.s3{background:color-mix(in oklab,var(--rise) 36%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-rise-s.s4{background:color-mix(in oklab,var(--rise) 52%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-fall-s.s1{background:color-mix(in oklab,var(--fall) 10%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-fall-s.s2{background:color-mix(in oklab,var(--fall) 22%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-fall-s.s3{background:color-mix(in oklab,var(--fall) 36%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-fall-s.s4{background:color-mix(in oklab,var(--fall) 52%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-fall-s.s1{background:color-mix(in oklab,var(--fall) 10%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-fall-s.s2{background:color-mix(in oklab,var(--fall) 22%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-fall-s.s3{background:color-mix(in oklab,var(--fall) 36%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-fall-s.s4{background:color-mix(in oklab,var(--fall) 52%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-fall-s.s1{background:color-mix(in oklab,var(--fall) 10%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-fall-s.s2{background:color-mix(in oklab,var(--fall) 22%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-fall-s.s3{background:color-mix(in oklab,var(--fall) 36%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-fall-s.s4{background:color-mix(in oklab,var(--fall) 52%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-fall-s.s1{background:color-mix(in oklab,var(--fall) 10%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-fall-s.s2{background:color-mix(in oklab,var(--fall) 22%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-fall-s.s3{background:color-mix(in oklab,var(--fall) 36%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-fall-s.s4{background:color-mix(in oklab,var(--fall) 52%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-neu-s.s1{background:color-mix(in oklab,var(--muted) 10%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-neu-s.s2{background:color-mix(in oklab,var(--muted) 22%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-neu-s.s3{background:color-mix(in oklab,var(--muted) 36%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="kr"] .hm-neu-s.s4{background:color-mix(in oklab,var(--muted) 52%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-neu-s.s1{background:color-mix(in oklab,var(--muted) 10%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-neu-s.s2{background:color-mix(in oklab,var(--muted) 22%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-neu-s.s3{background:color-mix(in oklab,var(--muted) 36%,var(--surface));color:var(--ink)}
+:root:not([data-theme="dark"])[data-sign="global"] .hm-neu-s.s4{background:color-mix(in oklab,var(--muted) 52%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-neu-s.s1{background:color-mix(in oklab,var(--muted) 10%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-neu-s.s2{background:color-mix(in oklab,var(--muted) 22%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-neu-s.s3{background:color-mix(in oklab,var(--muted) 36%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="kr"] .hm-neu-s.s4{background:color-mix(in oklab,var(--muted) 52%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-neu-s.s1{background:color-mix(in oklab,var(--muted) 10%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-neu-s.s2{background:color-mix(in oklab,var(--muted) 22%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-neu-s.s3{background:color-mix(in oklab,var(--muted) 36%,var(--surface));color:var(--ink)}
+:root[data-theme="dark"][data-sign="global"] .hm-neu-s.s4{background:color-mix(in oklab,var(--muted) 52%,var(--surface));color:var(--ink)}
+:root{--neu-1:20%;--neu-2:40%;--neu-3:70%;--neu-4:100%}:root[data-theme="dark"]{--neu-2:38%;--neu-3:72%}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--body);font:13px/1.45 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--hair);font-size:12px}
+.bar b{color:var(--ink);font-weight:600;margin-right:4px}
+.bar .g{display:inline-flex;gap:2px;align-items:center}
+.bar button{font:inherit;font-size:12px;border:1px solid var(--hair);background:var(--surface);color:var(--muted);border-radius:999px;padding:2px 9px;cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--ink);color:var(--surface);border-color:transparent}
+.shot .bar{display:none}
+main{max-width:var(--cw,1136px);margin:16px auto 24px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card-bg);border:1px solid var(--card-line);border-radius:12px;padding:16px;position:relative;box-shadow:var(--card-shadow)}
+.ch{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-height:24px}
+.ch h2{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
+.sub{font-size:12px;color:var(--muted)}
+.lgd{margin-left:auto;display:flex;gap:12px;font-size:11.5px;color:var(--muted);align-items:center;flex-wrap:wrap}
+.lgd>span{display:inline-flex;gap:5px;align-items:center}
+.sw{display:inline-block;width:12px;height:10px;border-radius:2px}
+.sw-expn{background:var(--surface);border:1.25px solid var(--body)}
+.sw-gh{width:14px;height:2px;background:var(--ink);border-radius:0}
+.tag-v{font-size:11px;color:var(--body);background:var(--sunk);border-radius:4px;padding:1px 6px}
+svg text{font-family:inherit}
+.ax{font-size:11px;fill:var(--muted)}
+.gl{stroke:var(--hair);stroke-width:1}
+.g0{stroke:var(--hair-strong);stroke-width:1}
+.sep{stroke:var(--hair-strong);stroke-dasharray:3 3}
+.vl{font-size:11px;fill:var(--ink);font-weight:600}
+.vlm{font-size:11px;fill:var(--body)}
+.hit{fill:transparent}
+.col.on .hit{fill:var(--ink);opacity:.05}
+.gh{stroke:var(--ink);stroke-width:2}
+.tip{position:fixed;z-index:20;pointer-events:none;min-width:190px;max-width:300px;background:var(--tooltip-bg,var(--surface));color:var(--tooltip-fg,var(--ink));border:1px solid var(--hair);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+.tip .th{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.tip .chip{font-weight:400;font-size:11px;padding:0 6px;border-radius:999px;background:var(--sunk);color:var(--body)}
+.tip .hero{font-size:16px;font-weight:600;margin:2px 0 4px}
+.tip .hero small{font-size:11px;font-weight:400;color:var(--muted);margin-left:6px}
+.tip .r{display:flex;justify-content:space-between;gap:12px}
+.tip .r>span:first-child{color:var(--muted);display:inline-flex;gap:5px;align-items:center}
+.tip .note{margin-top:4px;color:var(--muted);font-size:11px}
+/* ── 지급 내역 ── */
+table.hm{border-collapse:separate;border-spacing:2px;table-layout:fixed;width:100%;font-size:12px}
+.hm th,.hm td{padding:0;font-weight:400;text-align:center;white-space:nowrap}
+.hm thead th{font-size:11px;color:var(--muted);height:20px}
+.hm .nm{text-align:left;color:var(--ink);overflow:hidden;text-overflow:ellipsis;padding-right:6px}
+.hm .nm .tag{font-size:10px;color:var(--body);background:var(--sunk);border-radius:4px;padding:0 4px;margin-left:4px}
+.hm tr.rest .nm{color:var(--muted)}
+.hm .tot{text-align:right;padding-left:6px}
+.c{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:4px;overflow:hidden;line-height:1.15;height:36px}
+.c .a{font-size:12px;font-weight:600}
+.c .r{font-size:10.5px;font-weight:400;display:inline-flex;align-items:center;gap:2px}
+/* 빈 칸(보유 중 지급 없음) = 회색 빗금 + 낮은 불투명도. 보유 안 함 = 완전히 빈 칸 */
+.c.void::before{content:"";position:absolute;inset:0;border-radius:4px;background:repeating-linear-gradient(135deg,var(--faint) 0 1px,transparent 1px 5px);opacity:var(--void-op,.35)}
+.c.void.dot::after{content:"·";color:var(--faint);font-size:14px}
+.c:hover,.c.kb{box-shadow:inset 0 0 0 2px var(--ink)}
+/* 증감 칩(안 c): surface 바탕 위 손익색 글리프 — 칸 면색과 무관하게 대비 유지 */
+.dir{display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:3px;background:var(--surface);font-size:10px;font-weight:700;font-style:normal;line-height:1}
+.dir.up{color:var(--rise)}
+.dir.dn{color:var(--fall)}
+.db{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.db .bx{display:flex;align-items:center;gap:6px;width:100%;justify-content:flex-end}
+.db i{display:block;height:6px;background:var(--databar);border-radius:1px}
+.db .a{font-weight:600;color:var(--ink);font-size:12px;min-width:38px;text-align:right}
+.db .r{font-size:10.5px;color:var(--muted)}
+.hlg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11.5px;color:var(--muted);align-items:center}
+.hlg>span{display:inline-flex;gap:5px;align-items:center}
+.ramp{display:inline-flex;gap:2px}
+.ramp i{display:inline-block;width:18px;height:12px;border-radius:2px}
+.sw-void{position:relative;width:18px;height:12px;border-radius:2px;overflow:hidden}
+.sw-void::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,var(--faint) 0 1px,transparent 1px 5px);opacity:var(--void-op,.35)}
+.qa{font-size:11px;color:var(--muted);text-align:right}
+</style>
+</head>
+<body>
+<div class="bar" id="ctl"></div>
+<main>
+  <section class="card" id="trend"></section>
+  <section class="card" id="hist"></section>
+  <p class="qa" id="qa"></p>
+</main>
+<div class="tip" id="tip" hidden></div>
+<script>
+const DATA = {"asOf":"2026-10-23","V":{"all.pre":{"months":["2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10"],"trend":[{"m":"2025-11","kind":"received","by":{"ISA":34097,"BROKERAGE":35480,"PENSION_SAVINGS":37428,"RETIREMENT":0},"pby":null,"tot":107005,"pend":0},{"m":"2025-12","kind":"received","by":{"ISA":0,"BROKERAGE":3870,"PENSION_SAVINGS":7779,"RETIREMENT":0},"pby":null,"tot":11649,"pend":0},{"m":"2026-01","kind":"received","by":{"ISA":0,"BROKERAGE":0,"PENSION_SAVINGS":8037,"RETIREMENT":0},"pby":null,"tot":8037,"pend":0},{"m":"2026-02","kind":"received","by":{"ISA":34568,"BROKERAGE":2648,"PENSION_SAVINGS":37649,"RETIREMENT":0},"pby":null,"tot":74865,"pend":0},{"m":"2026-03","kind":"received","by":{"ISA":0,"BROKERAGE":7727,"PENSION_SAVINGS":7392,"RETIREMENT":0},"pby":null,"tot":15119,"pend":0},{"m":"2026-04","kind":"received","by":{"ISA":0,"BROKERAGE":43511,"PENSION_SAVINGS":7521,"RETIREMENT":0},"pby":null,"tot":51032,"pend":0},{"m":"2026-05","kind":"received","by":{"ISA":40897,"BROKERAGE":42707,"PENSION_SAVINGS":41050,"RETIREMENT":0},"pby":null,"tot":124654,"pend":0},{"m":"2026-06","kind":"received","by":{"ISA":0,"BROKERAGE":4170,"PENSION_SAVINGS":8198,"RETIREMENT":0},"pby":null,"tot":12368,"pend":0},{"m":"2026-07","kind":"received","by":{"ISA":7182,"BROKERAGE":3840,"PENSION_SAVINGS":7263,"RETIREMENT":0},"pby":null,"tot":18285,"pend":0},{"m":"2026-08","kind":"received","by":{"ISA":60265,"BROKERAGE":27523,"PENSION_SAVINGS":45135,"RETIREMENT":0},"pby":null,"tot":132923,"pend":0},{"m":"2026-09","kind":"received","by":{"ISA":7866,"BROKERAGE":4039,"PENSION_SAVINGS":8440,"RETIREMENT":0},"pby":null,"tot":20345,"pend":0},{"m":"2026-10","kind":"current","by":{"ISA":9576,"BROKERAGE":7935,"PENSION_SAVINGS":9254,"RETIREMENT":0},"pby":{"ISA":0,"BROKERAGE":0,"PENSION_SAVINGS":0,"RETIREMENT":0},"tot":26765,"pend":0},{"m":"2026-11","kind":"projected","by":{"ISA":60605,"BROKERAGE":29942,"PENSION_SAVINGS":43728,"RETIREMENT":0},"pby":null,"tot":134275,"pend":0},{"m":"2026-12","kind":"projected","by":{"ISA":9576,"BROKERAGE":12820,"PENSION_SAVINGS":9254,"RETIREMENT":0},"pby":null,"tot":31650,"pend":0},{"m":"2027-01","kind":"projected","by":{"ISA":9576,"BROKERAGE":0,"PENSION_SAVINGS":9254,"RETIREMENT":0},"pby":null,"tot":18830,"pend":0}],"rows":[{"c":"069500","n":"KODEX 200","cur":"KRW","ppy":4,"trp":1.66,"held":true,"tot":108822,"cells":[[25591,2.11,null,1,163,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[21182,1.54,-1,1,119,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[29651,1.93,1,1,149,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[32398,2.16,1,1,167,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"329200","n":"TIGER 리츠부동산인프라","cur":"KRW","ppy":12,"trp":3.18,"held":true,"tot":71533,"cells":[[2877,5.4,null,1,21,null],[2877,5.4,0,1,21,0],[2877,5.4,0,1,21,0],[3014,5.66,1,1,22,1],[2877,5.4,-1,1,21,-1],[2877,5.4,0,1,21,0],[3288,6.17,1,1,24,1],[3425,6.43,1,1,25,1],[10059,5.36,-1,1,21,1],[12933,6.89,1,1,27,1],[11017,5.87,-1,1,23,-1],[13412,7.15,1,1,28,1]]},{"c":"279530","n":"KODEX 고배당","cur":"KRW","ppy":4,"trp":5.84,"held":true,"tot":62198,"cells":[[16302,4.72,null,1,143,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[16416,4.76,1,1,144,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[15136,5.68,1,1,172,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[14344,5.39,-1,1,163,-1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"005930","n":"삼성전자","cur":"KRW","ppy":4,"trp":1.66,"held":true,"tot":59396,"cells":[[10530,1.91,null,1,351,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[10982,1.6,-1,1,289,1],[16974,2.09,1,1,369,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[20910,2.34,1,1,410,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"458730","n":"TIGER 미국배당다우존스","cur":"KRW","ppy":12,"trp":3.71,"held":true,"tot":57921,"cells":[[4773,3.67,null,1,37,null],[4902,3.76,1,1,38,1],[5160,3.96,1,1,40,1],[4902,3.76,-1,1,38,-1],[4515,3.47,-1,1,35,-1],[4644,3.57,1,1,36,1],[4773,3.67,1,1,37,1],[4773,3.67,0,1,37,0],[4386,3.37,-1,1,34,-1],[4386,3.37,0,1,34,0],[5289,4.06,1,1,41,1],[5418,4.16,1,1,42,1]]},{"c":"005380","n":"현대차","cur":"KRW","ppy":null,"trp":null,"held":false,"tot":57871,"cells":[[18832,3.88,null,1,1712,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[19767,4.08,1,1,1797,1],[19272,3.97,-1,1,1752,-1],[0,null,null,1,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null]]},{"c":"148070","n":"KIWOOM 국고채10년","cur":"KRW","ppy":4,"trp":2.04,"held":true,"tot":51538,"cells":[[10808,2.6,null,1,772,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[12530,3.01,1,1,895,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[11018,2.65,-1,1,787,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[17182,2.72,-1,1,781,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"360750","n":"TIGER 미국S&P500","cur":"KRW","ppy":4,"trp":0.79,"held":true,"tot":32858,"cells":[[5977,1.01,null,1,43,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[7009,1.01,0,1,43,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[8316,1.02,1,1,44,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[11556,1.25,1,1,54,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"379800","n":"KODEX 미국S&P500","cur":"KRW","ppy":4,"trp":0.86,"held":true,"tot":21483,"cells":[[3375,1.05,null,1,45,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[4650,1.16,1,1,50,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[5832,1.23,1,1,54,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[7626,1.39,1,1,62,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"VOO","n":"VANGUARD S&P 500 ETF","cur":"USD","ppy":4,"trp":0.84,"held":true,"tot":18131,"cells":[[0,null,null,1,null,null],[1669,0.95,null,1,1.29,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[4687,1.34,1,1,1.82,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[3840,1.11,-1,1,1.5,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[7935,1.45,1,1,1.93,1]]},{"c":"000660","n":"SK하이닉스","cur":"KRW","ppy":4,"trp":0.78,"held":true,"tot":17779,"cells":[[4470,0.58,null,1,298,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[5070,0.65,1,1,338,1],[4136,0.73,1,1,376,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[4103,0.72,-1,1,373,-1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"MSFT","n":"마이크로소프트","cur":"USD","ppy":4,"trp":0.51,"held":true,"tot":12604,"cells":[[0,null,null,1,null,null],[1978,0.63,null,1,0.76,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[2822,0.88,1,1,1.07,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[3952,0.65,-1,1,0.78,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[3852,0.62,-1,1,0.73,-1],[0,null,null,1,null,null]]},{"c":"AAPL","n":"애플","cur":"USD","ppy":4,"trp":0.37,"held":true,"tot":9131,"cells":[[1648,0.54,null,1,0.25,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[2648,0.56,1,1,0.28,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2325,0.52,-1,1,0.26,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2510,0.41,-1,1,0.21,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"133690","n":"TIGER 미국나스닥100","cur":"KRW","ppy":4,"trp":0.3,"held":true,"tot":6969,"cells":[[1012,0.43,null,1,92,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[1344,0.43,1,1,96,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2193,0.56,1,1,129,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2420,0.5,-1,1,121,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"379810","n":"KODEX 미국나스닥100","cur":"KRW","ppy":4,"trp":0.39,"held":true,"tot":6275,"cells":[[810,0.87,null,1,27,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[1170,0.67,-1,1,26,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[1740,0.69,1,1,29,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2555,0.79,1,1,35,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"035420","n":"NAVER","cur":"KRW","ppy":1,"trp":0.38,"held":true,"tot":6036,"cells":[[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[6036,0.5,null,1,1006,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"035720","n":"카카오","cur":"KRW","ppy":1,"trp":0.14,"held":true,"tot":1656,"cells":[[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[1656,0.14,null,1,69,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"NVDA","n":"엔비디아","cur":"USD","ppy":4,"trp":0.04,"held":true,"tot":846,"cells":[[0,null,null,1,null,null],[223,0.03,null,1,0.01,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[218,0.03,0,1,0.01,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[218,0.03,0,1,0.01,0],[0,null,null,1,null,null],[0,null,null,1,null,null],[187,0.03,0,1,0.01,-1],[0,null,null,1,null,null]]}],"q":[2877,4687,10982],"max":32398,"n":81},"all.post":{"months":["2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10"],"trend":[{"m":"2025-11","kind":"received","by":{"ISA":34097,"BROKERAGE":30033,"PENSION_SAVINGS":37428,"RETIREMENT":0},"pby":null,"tot":101558,"pend":0},{"m":"2025-12","kind":"received","by":{"ISA":0,"BROKERAGE":3288,"PENSION_SAVINGS":7779,"RETIREMENT":0},"pby":null,"tot":11067,"pend":0},{"m":"2026-01","kind":"received","by":{"ISA":0,"BROKERAGE":0,"PENSION_SAVINGS":8037,"RETIREMENT":0},"pby":null,"tot":8037,"pend":0},{"m":"2026-02","kind":"received","by":{"ISA":34568,"BROKERAGE":2250,"PENSION_SAVINGS":37649,"RETIREMENT":0},"pby":null,"tot":74467,"pend":0},{"m":"2026-03","kind":"received","by":{"ISA":0,"BROKERAGE":6568,"PENSION_SAVINGS":7392,"RETIREMENT":0},"pby":null,"tot":13960,"pend":0},{"m":"2026-04","kind":"received","by":{"ISA":0,"BROKERAGE":36831,"PENSION_SAVINGS":7521,"RETIREMENT":0},"pby":null,"tot":44352,"pend":0},{"m":"2026-05","kind":"received","by":{"ISA":40897,"BROKERAGE":36158,"PENSION_SAVINGS":41050,"RETIREMENT":0},"pby":null,"tot":118105,"pend":0},{"m":"2026-06","kind":"received","by":{"ISA":0,"BROKERAGE":3545,"PENSION_SAVINGS":8198,"RETIREMENT":0},"pby":null,"tot":11743,"pend":0},{"m":"2026-07","kind":"received","by":{"ISA":7182,"BROKERAGE":3264,"PENSION_SAVINGS":7263,"RETIREMENT":0},"pby":null,"tot":17709,"pend":0},{"m":"2026-08","kind":"received","by":{"ISA":60265,"BROKERAGE":23297,"PENSION_SAVINGS":45135,"RETIREMENT":0},"pby":null,"tot":128697,"pend":0},{"m":"2026-09","kind":"received","by":{"ISA":7866,"BROKERAGE":3434,"PENSION_SAVINGS":8440,"RETIREMENT":0},"pby":null,"tot":19740,"pend":0},{"m":"2026-10","kind":"current","by":{"ISA":9576,"BROKERAGE":6745,"PENSION_SAVINGS":9254,"RETIREMENT":0},"pby":{"ISA":0,"BROKERAGE":0,"PENSION_SAVINGS":0,"RETIREMENT":0},"tot":25575,"pend":0},{"m":"2026-11","kind":"projected","by":{"ISA":60605,"BROKERAGE":25350,"PENSION_SAVINGS":43728,"RETIREMENT":0},"pby":null,"tot":129683,"pend":0},{"m":"2026-12","kind":"projected","by":{"ISA":9576,"BROKERAGE":10897,"PENSION_SAVINGS":9254,"RETIREMENT":0},"pby":null,"tot":29727,"pend":0},{"m":"2027-01","kind":"projected","by":{"ISA":9576,"BROKERAGE":0,"PENSION_SAVINGS":9254,"RETIREMENT":0},"pby":null,"tot":18830,"pend":0}],"rows":[{"c":"069500","n":"KODEX 200","cur":"KRW","ppy":4,"trp":1.66,"held":true,"tot":108822,"cells":[[25591,2.11,null,1,163,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[21182,1.54,-1,1,119,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[29651,1.93,1,1,149,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[32398,2.16,1,1,167,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"329200","n":"TIGER 리츠부동산인프라","cur":"KRW","ppy":12,"trp":3.18,"held":true,"tot":71533,"cells":[[2877,5.4,null,1,21,null],[2877,5.4,0,1,21,0],[2877,5.4,0,1,21,0],[3014,5.66,1,1,22,1],[2877,5.4,-1,1,21,-1],[2877,5.4,0,1,21,0],[3288,6.17,1,1,24,1],[3425,6.43,1,1,25,1],[10059,5.36,-1,1,21,1],[12933,6.89,1,1,27,1],[11017,5.87,-1,1,23,-1],[13412,7.15,1,1,28,1]]},{"c":"279530","n":"KODEX 고배당","cur":"KRW","ppy":4,"trp":5.84,"held":true,"tot":62198,"cells":[[16302,4.72,null,1,143,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[16416,4.76,1,1,144,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[15136,5.68,1,1,172,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[14344,5.39,-1,1,163,-1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"458730","n":"TIGER 미국배당다우존스","cur":"KRW","ppy":12,"trp":3.71,"held":true,"tot":57921,"cells":[[4773,3.67,null,1,37,null],[4902,3.76,1,1,38,1],[5160,3.96,1,1,40,1],[4902,3.76,-1,1,38,-1],[4515,3.47,-1,1,35,-1],[4644,3.57,1,1,36,1],[4773,3.67,1,1,37,1],[4773,3.67,0,1,37,0],[4386,3.37,-1,1,34,-1],[4386,3.37,0,1,34,0],[5289,4.06,1,1,41,1],[5418,4.16,1,1,42,1]]},{"c":"148070","n":"KIWOOM 국고채10년","cur":"KRW","ppy":4,"trp":2.04,"held":true,"tot":51538,"cells":[[10808,2.6,null,1,772,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[12530,3.01,1,1,895,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[11018,2.65,-1,1,787,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[17182,2.72,-1,1,781,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"005930","n":"삼성전자","cur":"KRW","ppy":4,"trp":1.66,"held":true,"tot":50256,"cells":[[8910,1.91,null,1,351,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[9292,1.6,-1,1,289,1],[14364,2.09,1,1,369,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[17690,2.34,1,1,410,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"005380","n":"현대차","cur":"KRW","ppy":null,"trp":null,"held":false,"tot":48971,"cells":[[15932,3.88,null,1,1712,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[16727,4.08,1,1,1797,1],[16312,3.97,-1,1,1752,-1],[0,null,null,1,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null]]},{"c":"360750","n":"TIGER 미국S&P500","cur":"KRW","ppy":4,"trp":0.79,"held":true,"tot":32858,"cells":[[5977,1.01,null,1,43,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[7009,1.01,0,1,43,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[8316,1.02,1,1,44,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[11556,1.25,1,1,54,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"379800","n":"KODEX 미국S&P500","cur":"KRW","ppy":4,"trp":0.86,"held":true,"tot":21483,"cells":[[3375,1.05,null,1,45,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[4650,1.16,1,1,50,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[5832,1.23,1,1,54,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[7626,1.39,1,1,62,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"VOO","n":"VANGUARD S&P 500 ETF","cur":"USD","ppy":4,"trp":0.84,"held":true,"tot":15411,"cells":[[0,null,null,1,null,null],[1418,0.95,null,1,1.29,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[3984,1.34,1,1,1.82,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[3264,1.11,-1,1,1.5,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[6745,1.45,1,1,1.93,1]]},{"c":"000660","n":"SK하이닉스","cur":"KRW","ppy":4,"trp":0.78,"held":true,"tot":15059,"cells":[[3790,0.58,null,1,298,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[4290,0.65,1,1,338,1],[3506,0.73,1,1,376,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[3473,0.72,-1,1,373,-1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"MSFT","n":"마이크로소프트","cur":"USD","ppy":4,"trp":0.51,"held":true,"tot":10715,"cells":[[0,null,null,1,null,null],[1681,0.63,null,1,0.76,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[2399,0.88,1,1,1.07,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[3360,0.65,-1,1,0.78,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[3275,0.62,-1,1,0.73,-1],[0,null,null,1,null,null]]},{"c":"AAPL","n":"애플","cur":"USD","ppy":4,"trp":0.37,"held":true,"tot":7761,"cells":[[1401,0.54,null,1,0.25,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[2250,0.56,1,1,0.28,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[1976,0.52,-1,1,0.26,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2134,0.41,-1,1,0.21,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"133690","n":"TIGER 미국나스닥100","cur":"KRW","ppy":4,"trp":0.3,"held":true,"tot":6969,"cells":[[1012,0.43,null,1,92,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[1344,0.43,1,1,96,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2193,0.56,1,1,129,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2420,0.5,-1,1,121,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"379810","n":"KODEX 미국나스닥100","cur":"KRW","ppy":4,"trp":0.39,"held":true,"tot":6275,"cells":[[810,0.87,null,1,27,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[1170,0.67,-1,1,26,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[1740,0.69,1,1,29,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2555,0.79,1,1,35,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"035420","n":"NAVER","cur":"KRW","ppy":1,"trp":0.38,"held":true,"tot":5116,"cells":[[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[5116,0.5,null,1,1006,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"035720","n":"카카오","cur":"KRW","ppy":1,"trp":0.14,"held":true,"tot":1406,"cells":[[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[1406,0.14,null,1,69,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"NVDA","n":"엔비디아","cur":"USD","ppy":4,"trp":0.04,"held":true,"tot":718,"cells":[[0,null,null,1,null,null],[189,0.03,null,1,0.01,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[185,0.03,0,1,0.01,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[185,0.03,0,1,0.01,0],[0,null,null,1,null,null],[0,null,null,1,null,null],[159,0.03,0,1,0.01,-1],[0,null,null,1,null,null]]}],"q":[2877,4644,10808],"max":32398,"n":81},"ISA.pre":{"months":["2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10"],"trend":[{"m":"2025-11","kind":"received","by":{"ISA":34097},"pby":null,"tot":34097,"pend":0},{"m":"2025-12","kind":"received","by":{"ISA":0},"pby":null,"tot":0,"pend":0},{"m":"2026-01","kind":"received","by":{"ISA":0},"pby":null,"tot":0,"pend":0},{"m":"2026-02","kind":"received","by":{"ISA":34568},"pby":null,"tot":34568,"pend":0},{"m":"2026-03","kind":"received","by":{"ISA":0},"pby":null,"tot":0,"pend":0},{"m":"2026-04","kind":"received","by":{"ISA":0},"pby":null,"tot":0,"pend":0},{"m":"2026-05","kind":"received","by":{"ISA":40897},"pby":null,"tot":40897,"pend":0},{"m":"2026-06","kind":"received","by":{"ISA":0},"pby":null,"tot":0,"pend":0},{"m":"2026-07","kind":"received","by":{"ISA":7182},"pby":null,"tot":7182,"pend":0},{"m":"2026-08","kind":"received","by":{"ISA":60265},"pby":null,"tot":60265,"pend":0},{"m":"2026-09","kind":"received","by":{"ISA":7866},"pby":null,"tot":7866,"pend":0},{"m":"2026-10","kind":"current","by":{"ISA":9576},"pby":{"ISA":0},"tot":9576,"pend":0},{"m":"2026-11","kind":"projected","by":{"ISA":60605},"pby":null,"tot":60605,"pend":0},{"m":"2026-12","kind":"projected","by":{"ISA":9576},"pby":null,"tot":9576,"pend":0},{"m":"2027-01","kind":"projected","by":{"ISA":9576},"pby":null,"tot":9576,"pend":0}],"rows":[{"c":"069500","n":"KODEX 200","cur":"KRW","ppy":4,"trp":1.69,"held":true,"tot":69228,"cells":[[16300,2.13,null,1,163,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[13685,1.55,-1,1,119,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[19370,1.94,1,1,149,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[19873,2.17,1,1,167,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"148070","n":"KIWOOM 국고채10년","cur":"KRW","ppy":4,"trp":2.04,"held":true,"tot":51538,"cells":[[10808,2.6,null,1,772,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[12530,3.01,1,1,895,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[11018,2.65,-1,1,787,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[17182,2.72,-1,1,781,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"329200","n":"TIGER 리츠부동산인프라","cur":"KRW","ppy":12,"trp":2.1,"held":true,"tot":33858,"cells":[[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,1,null,null],[7182,5.34,null,1,21,null],[9234,6.87,1,1,27,1],[7866,5.85,-1,1,23,-1],[9576,7.13,1,1,28,1]]},{"c":"360750","n":"TIGER 미국S&P500","cur":"KRW","ppy":4,"trp":0.79,"held":true,"tot":32858,"cells":[[5977,1.01,null,1,43,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[7009,1.01,0,1,43,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[8316,1.02,1,1,44,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[11556,1.25,1,1,54,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"133690","n":"TIGER 미국나스닥100","cur":"KRW","ppy":4,"trp":0.3,"held":true,"tot":6969,"cells":[[1012,0.43,null,1,92,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[1344,0.43,1,1,96,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2193,0.56,1,1,129,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2420,0.5,-1,1,121,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]}],"q":[5977,9234,12530],"max":19873,"n":20},"ISA.post":{"months":["2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10"],"trend":[{"m":"2025-11","kind":"received","by":{"ISA":34097},"pby":null,"tot":34097,"pend":0},{"m":"2025-12","kind":"received","by":{"ISA":0},"pby":null,"tot":0,"pend":0},{"m":"2026-01","kind":"received","by":{"ISA":0},"pby":null,"tot":0,"pend":0},{"m":"2026-02","kind":"received","by":{"ISA":34568},"pby":null,"tot":34568,"pend":0},{"m":"2026-03","kind":"received","by":{"ISA":0},"pby":null,"tot":0,"pend":0},{"m":"2026-04","kind":"received","by":{"ISA":0},"pby":null,"tot":0,"pend":0},{"m":"2026-05","kind":"received","by":{"ISA":40897},"pby":null,"tot":40897,"pend":0},{"m":"2026-06","kind":"received","by":{"ISA":0},"pby":null,"tot":0,"pend":0},{"m":"2026-07","kind":"received","by":{"ISA":7182},"pby":null,"tot":7182,"pend":0},{"m":"2026-08","kind":"received","by":{"ISA":60265},"pby":null,"tot":60265,"pend":0},{"m":"2026-09","kind":"received","by":{"ISA":7866},"pby":null,"tot":7866,"pend":0},{"m":"2026-10","kind":"current","by":{"ISA":9576},"pby":{"ISA":0},"tot":9576,"pend":0},{"m":"2026-11","kind":"projected","by":{"ISA":60605},"pby":null,"tot":60605,"pend":0},{"m":"2026-12","kind":"projected","by":{"ISA":9576},"pby":null,"tot":9576,"pend":0},{"m":"2027-01","kind":"projected","by":{"ISA":9576},"pby":null,"tot":9576,"pend":0}],"rows":[{"c":"069500","n":"KODEX 200","cur":"KRW","ppy":4,"trp":1.69,"held":true,"tot":69228,"cells":[[16300,2.13,null,1,163,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[13685,1.55,-1,1,119,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[19370,1.94,1,1,149,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[19873,2.17,1,1,167,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"148070","n":"KIWOOM 국고채10년","cur":"KRW","ppy":4,"trp":2.04,"held":true,"tot":51538,"cells":[[10808,2.6,null,1,772,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[12530,3.01,1,1,895,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[11018,2.65,-1,1,787,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[17182,2.72,-1,1,781,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"329200","n":"TIGER 리츠부동산인프라","cur":"KRW","ppy":12,"trp":2.1,"held":true,"tot":33858,"cells":[[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,1,null,null],[7182,5.34,null,1,21,null],[9234,6.87,1,1,27,1],[7866,5.85,-1,1,23,-1],[9576,7.13,1,1,28,1]]},{"c":"360750","n":"TIGER 미국S&P500","cur":"KRW","ppy":4,"trp":0.79,"held":true,"tot":32858,"cells":[[5977,1.01,null,1,43,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[7009,1.01,0,1,43,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[8316,1.02,1,1,44,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[11556,1.25,1,1,54,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"133690","n":"TIGER 미국나스닥100","cur":"KRW","ppy":4,"trp":0.3,"held":true,"tot":6969,"cells":[[1012,0.43,null,1,92,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[1344,0.43,1,1,96,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2193,0.56,1,1,129,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2420,0.5,-1,1,121,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]}],"q":[5977,9234,12530],"max":19873,"n":20},"BROKERAGE.pre":{"months":["2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10"],"trend":[{"m":"2025-11","kind":"received","by":{"BROKERAGE":35480},"pby":null,"tot":35480,"pend":0},{"m":"2025-12","kind":"received","by":{"BROKERAGE":3870},"pby":null,"tot":3870,"pend":0},{"m":"2026-01","kind":"received","by":{"BROKERAGE":0},"pby":null,"tot":0,"pend":0},{"m":"2026-02","kind":"received","by":{"BROKERAGE":2648},"pby":null,"tot":2648,"pend":0},{"m":"2026-03","kind":"received","by":{"BROKERAGE":7727},"pby":null,"tot":7727,"pend":0},{"m":"2026-04","kind":"received","by":{"BROKERAGE":43511},"pby":null,"tot":43511,"pend":0},{"m":"2026-05","kind":"received","by":{"BROKERAGE":42707},"pby":null,"tot":42707,"pend":0},{"m":"2026-06","kind":"received","by":{"BROKERAGE":4170},"pby":null,"tot":4170,"pend":0},{"m":"2026-07","kind":"received","by":{"BROKERAGE":3840},"pby":null,"tot":3840,"pend":0},{"m":"2026-08","kind":"received","by":{"BROKERAGE":27523},"pby":null,"tot":27523,"pend":0},{"m":"2026-09","kind":"received","by":{"BROKERAGE":4039},"pby":null,"tot":4039,"pend":0},{"m":"2026-10","kind":"current","by":{"BROKERAGE":7935},"pby":{"BROKERAGE":0},"tot":7935,"pend":0},{"m":"2026-11","kind":"projected","by":{"BROKERAGE":29942},"pby":null,"tot":29942,"pend":0},{"m":"2026-12","kind":"projected","by":{"BROKERAGE":12820},"pby":null,"tot":12820,"pend":0},{"m":"2027-01","kind":"projected","by":{"BROKERAGE":0},"pby":null,"tot":0,"pend":0}],"rows":[{"c":"005930","n":"삼성전자","cur":"KRW","ppy":4,"trp":1.66,"held":true,"tot":59396,"cells":[[10530,1.91,null,1,351,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[10982,1.6,-1,1,289,1],[16974,2.09,1,1,369,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[20910,2.34,1,1,410,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"005380","n":"현대차","cur":"KRW","ppy":null,"trp":null,"held":false,"tot":57871,"cells":[[18832,3.88,null,1,1712,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[19767,4.08,1,1,1797,1],[19272,3.97,-1,1,1752,-1],[0,null,null,1,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null]]},{"c":"VOO","n":"VANGUARD S&P 500 ETF","cur":"USD","ppy":4,"trp":0.84,"held":true,"tot":18131,"cells":[[0,null,null,1,null,null],[1669,0.95,null,1,1.29,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[4687,1.34,1,1,1.82,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[3840,1.11,-1,1,1.5,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[7935,1.45,1,1,1.93,1]]},{"c":"000660","n":"SK하이닉스","cur":"KRW","ppy":4,"trp":0.78,"held":true,"tot":17779,"cells":[[4470,0.58,null,1,298,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[5070,0.65,1,1,338,1],[4136,0.73,1,1,376,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[4103,0.72,-1,1,373,-1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"MSFT","n":"마이크로소프트","cur":"USD","ppy":4,"trp":0.51,"held":true,"tot":12604,"cells":[[0,null,null,1,null,null],[1978,0.63,null,1,0.76,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[2822,0.88,1,1,1.07,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[3952,0.65,-1,1,0.78,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[3852,0.62,-1,1,0.73,-1],[0,null,null,1,null,null]]},{"c":"AAPL","n":"애플","cur":"USD","ppy":4,"trp":0.37,"held":true,"tot":9131,"cells":[[1648,0.54,null,1,0.25,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[2648,0.56,1,1,0.28,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2325,0.52,-1,1,0.26,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2510,0.41,-1,1,0.21,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"035420","n":"NAVER","cur":"KRW","ppy":1,"trp":0.38,"held":true,"tot":6036,"cells":[[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[6036,0.5,null,1,1006,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"035720","n":"카카오","cur":"KRW","ppy":1,"trp":0.14,"held":true,"tot":1656,"cells":[[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[1656,0.14,null,1,69,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"NVDA","n":"엔비디아","cur":"USD","ppy":4,"trp":0.04,"held":true,"tot":846,"cells":[[0,null,null,1,null,null],[223,0.03,null,1,0.01,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[218,0.03,0,1,0.01,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[218,0.03,0,1,0.01,0],[0,null,null,1,null,null],[0,null,null,1,null,null],[187,0.03,0,1,0.01,-1],[0,null,null,1,null,null]]}],"q":[1978,3952,7935],"max":20910,"n":29},"BROKERAGE.post":{"months":["2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10"],"trend":[{"m":"2025-11","kind":"received","by":{"BROKERAGE":30033},"pby":null,"tot":30033,"pend":0},{"m":"2025-12","kind":"received","by":{"BROKERAGE":3288},"pby":null,"tot":3288,"pend":0},{"m":"2026-01","kind":"received","by":{"BROKERAGE":0},"pby":null,"tot":0,"pend":0},{"m":"2026-02","kind":"received","by":{"BROKERAGE":2250},"pby":null,"tot":2250,"pend":0},{"m":"2026-03","kind":"received","by":{"BROKERAGE":6568},"pby":null,"tot":6568,"pend":0},{"m":"2026-04","kind":"received","by":{"BROKERAGE":36831},"pby":null,"tot":36831,"pend":0},{"m":"2026-05","kind":"received","by":{"BROKERAGE":36158},"pby":null,"tot":36158,"pend":0},{"m":"2026-06","kind":"received","by":{"BROKERAGE":3545},"pby":null,"tot":3545,"pend":0},{"m":"2026-07","kind":"received","by":{"BROKERAGE":3264},"pby":null,"tot":3264,"pend":0},{"m":"2026-08","kind":"received","by":{"BROKERAGE":23297},"pby":null,"tot":23297,"pend":0},{"m":"2026-09","kind":"received","by":{"BROKERAGE":3434},"pby":null,"tot":3434,"pend":0},{"m":"2026-10","kind":"current","by":{"BROKERAGE":6745},"pby":{"BROKERAGE":0},"tot":6745,"pend":0},{"m":"2026-11","kind":"projected","by":{"BROKERAGE":25350},"pby":null,"tot":25350,"pend":0},{"m":"2026-12","kind":"projected","by":{"BROKERAGE":10897},"pby":null,"tot":10897,"pend":0},{"m":"2027-01","kind":"projected","by":{"BROKERAGE":0},"pby":null,"tot":0,"pend":0}],"rows":[{"c":"005930","n":"삼성전자","cur":"KRW","ppy":4,"trp":1.66,"held":true,"tot":50256,"cells":[[8910,1.91,null,1,351,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[9292,1.6,-1,1,289,1],[14364,2.09,1,1,369,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[17690,2.34,1,1,410,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"005380","n":"현대차","cur":"KRW","ppy":null,"trp":null,"held":false,"tot":48971,"cells":[[15932,3.88,null,1,1712,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[16727,4.08,1,1,1797,1],[16312,3.97,-1,1,1752,-1],[0,null,null,1,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null],[0,null,null,0,null,null]]},{"c":"VOO","n":"VANGUARD S&P 500 ETF","cur":"USD","ppy":4,"trp":0.84,"held":true,"tot":15411,"cells":[[0,null,null,1,null,null],[1418,0.95,null,1,1.29,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[3984,1.34,1,1,1.82,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[3264,1.11,-1,1,1.5,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[6745,1.45,1,1,1.93,1]]},{"c":"000660","n":"SK하이닉스","cur":"KRW","ppy":4,"trp":0.78,"held":true,"tot":15059,"cells":[[3790,0.58,null,1,298,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[4290,0.65,1,1,338,1],[3506,0.73,1,1,376,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[3473,0.72,-1,1,373,-1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"MSFT","n":"마이크로소프트","cur":"USD","ppy":4,"trp":0.51,"held":true,"tot":10715,"cells":[[0,null,null,1,null,null],[1681,0.63,null,1,0.76,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[2399,0.88,1,1,1.07,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[3360,0.65,-1,1,0.78,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[3275,0.62,-1,1,0.73,-1],[0,null,null,1,null,null]]},{"c":"AAPL","n":"애플","cur":"USD","ppy":4,"trp":0.37,"held":true,"tot":7761,"cells":[[1401,0.54,null,1,0.25,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[2250,0.56,1,1,0.28,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[1976,0.52,-1,1,0.26,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2134,0.41,-1,1,0.21,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"035420","n":"NAVER","cur":"KRW","ppy":1,"trp":0.38,"held":true,"tot":5116,"cells":[[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[5116,0.5,null,1,1006,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"035720","n":"카카오","cur":"KRW","ppy":1,"trp":0.14,"held":true,"tot":1406,"cells":[[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[1406,0.14,null,1,69,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"NVDA","n":"엔비디아","cur":"USD","ppy":4,"trp":0.04,"held":true,"tot":718,"cells":[[0,null,null,1,null,null],[189,0.03,null,1,0.01,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[185,0.03,0,1,0.01,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[185,0.03,0,1,0.01,0],[0,null,null,1,null,null],[0,null,null,1,null,null],[159,0.03,0,1,0.01,-1],[0,null,null,1,null,null]]}],"q":[1681,3360,6745],"max":17690,"n":29},"PENSION_SAVINGS.pre":{"months":["2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10"],"trend":[{"m":"2025-11","kind":"received","by":{"PENSION_SAVINGS":37428},"pby":null,"tot":37428,"pend":0},{"m":"2025-12","kind":"received","by":{"PENSION_SAVINGS":7779},"pby":null,"tot":7779,"pend":0},{"m":"2026-01","kind":"received","by":{"PENSION_SAVINGS":8037},"pby":null,"tot":8037,"pend":0},{"m":"2026-02","kind":"received","by":{"PENSION_SAVINGS":37649},"pby":null,"tot":37649,"pend":0},{"m":"2026-03","kind":"received","by":{"PENSION_SAVINGS":7392},"pby":null,"tot":7392,"pend":0},{"m":"2026-04","kind":"received","by":{"PENSION_SAVINGS":7521},"pby":null,"tot":7521,"pend":0},{"m":"2026-05","kind":"received","by":{"PENSION_SAVINGS":41050},"pby":null,"tot":41050,"pend":0},{"m":"2026-06","kind":"received","by":{"PENSION_SAVINGS":8198},"pby":null,"tot":8198,"pend":0},{"m":"2026-07","kind":"received","by":{"PENSION_SAVINGS":7263},"pby":null,"tot":7263,"pend":0},{"m":"2026-08","kind":"received","by":{"PENSION_SAVINGS":45135},"pby":null,"tot":45135,"pend":0},{"m":"2026-09","kind":"received","by":{"PENSION_SAVINGS":8440},"pby":null,"tot":8440,"pend":0},{"m":"2026-10","kind":"current","by":{"PENSION_SAVINGS":9254},"pby":{"PENSION_SAVINGS":0},"tot":9254,"pend":0},{"m":"2026-11","kind":"projected","by":{"PENSION_SAVINGS":43728},"pby":null,"tot":43728,"pend":0},{"m":"2026-12","kind":"projected","by":{"PENSION_SAVINGS":9254},"pby":null,"tot":9254,"pend":0},{"m":"2027-01","kind":"projected","by":{"PENSION_SAVINGS":9254},"pby":null,"tot":9254,"pend":0}],"rows":[{"c":"279530","n":"KODEX 고배당","cur":"KRW","ppy":4,"trp":5.84,"held":true,"tot":62198,"cells":[[16302,4.72,null,1,143,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[16416,4.76,1,1,144,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[15136,5.68,1,1,172,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[14344,5.39,-1,1,163,-1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"458730","n":"TIGER 미국배당다우존스","cur":"KRW","ppy":12,"trp":3.71,"held":true,"tot":57921,"cells":[[4773,3.67,null,1,37,null],[4902,3.76,1,1,38,1],[5160,3.96,1,1,40,1],[4902,3.76,-1,1,38,-1],[4515,3.47,-1,1,35,-1],[4644,3.57,1,1,36,1],[4773,3.67,1,1,37,1],[4773,3.67,0,1,37,0],[4386,3.37,-1,1,34,-1],[4386,3.37,0,1,34,0],[5289,4.06,1,1,41,1],[5418,4.16,1,1,42,1]]},{"c":"069500","n":"KODEX 200","cur":"KRW","ppy":4,"trp":1.61,"held":true,"tot":39594,"cells":[[9291,2.08,null,1,163,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[7497,1.52,-1,1,119,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[10281,1.91,1,1,149,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[12525,2.14,1,1,167,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"329200","n":"TIGER 리츠부동산인프라","cur":"KRW","ppy":12,"trp":5.9,"held":true,"tot":37675,"cells":[[2877,5.4,null,1,21,null],[2877,5.4,0,1,21,0],[2877,5.4,0,1,21,0],[3014,5.66,1,1,22,1],[2877,5.4,-1,1,21,-1],[2877,5.4,0,1,21,0],[3288,6.17,1,1,24,1],[3425,6.43,1,1,25,1],[2877,5.4,-1,1,21,-1],[3699,6.95,1,1,27,1],[3151,5.92,-1,1,23,-1],[3836,7.2,1,1,28,1]]},{"c":"379800","n":"KODEX 미국S&P500","cur":"KRW","ppy":4,"trp":0.86,"held":true,"tot":21483,"cells":[[3375,1.05,null,1,45,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[4650,1.16,1,1,50,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[5832,1.23,1,1,54,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[7626,1.39,1,1,62,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"379810","n":"KODEX 미국나스닥100","cur":"KRW","ppy":4,"trp":0.39,"held":true,"tot":6275,"cells":[[810,0.87,null,1,27,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[1170,0.67,-1,1,26,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[1740,0.69,1,1,29,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2555,0.79,1,1,35,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]}],"q":[2877,4515,5418],"max":16416,"n":40},"PENSION_SAVINGS.post":{"months":["2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10"],"trend":[{"m":"2025-11","kind":"received","by":{"PENSION_SAVINGS":37428},"pby":null,"tot":37428,"pend":0},{"m":"2025-12","kind":"received","by":{"PENSION_SAVINGS":7779},"pby":null,"tot":7779,"pend":0},{"m":"2026-01","kind":"received","by":{"PENSION_SAVINGS":8037},"pby":null,"tot":8037,"pend":0},{"m":"2026-02","kind":"received","by":{"PENSION_SAVINGS":37649},"pby":null,"tot":37649,"pend":0},{"m":"2026-03","kind":"received","by":{"PENSION_SAVINGS":7392},"pby":null,"tot":7392,"pend":0},{"m":"2026-04","kind":"received","by":{"PENSION_SAVINGS":7521},"pby":null,"tot":7521,"pend":0},{"m":"2026-05","kind":"received","by":{"PENSION_SAVINGS":41050},"pby":null,"tot":41050,"pend":0},{"m":"2026-06","kind":"received","by":{"PENSION_SAVINGS":8198},"pby":null,"tot":8198,"pend":0},{"m":"2026-07","kind":"received","by":{"PENSION_SAVINGS":7263},"pby":null,"tot":7263,"pend":0},{"m":"2026-08","kind":"received","by":{"PENSION_SAVINGS":45135},"pby":null,"tot":45135,"pend":0},{"m":"2026-09","kind":"received","by":{"PENSION_SAVINGS":8440},"pby":null,"tot":8440,"pend":0},{"m":"2026-10","kind":"current","by":{"PENSION_SAVINGS":9254},"pby":{"PENSION_SAVINGS":0},"tot":9254,"pend":0},{"m":"2026-11","kind":"projected","by":{"PENSION_SAVINGS":43728},"pby":null,"tot":43728,"pend":0},{"m":"2026-12","kind":"projected","by":{"PENSION_SAVINGS":9254},"pby":null,"tot":9254,"pend":0},{"m":"2027-01","kind":"projected","by":{"PENSION_SAVINGS":9254},"pby":null,"tot":9254,"pend":0}],"rows":[{"c":"279530","n":"KODEX 고배당","cur":"KRW","ppy":4,"trp":5.84,"held":true,"tot":62198,"cells":[[16302,4.72,null,1,143,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[16416,4.76,1,1,144,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[15136,5.68,1,1,172,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[14344,5.39,-1,1,163,-1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"458730","n":"TIGER 미국배당다우존스","cur":"KRW","ppy":12,"trp":3.71,"held":true,"tot":57921,"cells":[[4773,3.67,null,1,37,null],[4902,3.76,1,1,38,1],[5160,3.96,1,1,40,1],[4902,3.76,-1,1,38,-1],[4515,3.47,-1,1,35,-1],[4644,3.57,1,1,36,1],[4773,3.67,1,1,37,1],[4773,3.67,0,1,37,0],[4386,3.37,-1,1,34,-1],[4386,3.37,0,1,34,0],[5289,4.06,1,1,41,1],[5418,4.16,1,1,42,1]]},{"c":"069500","n":"KODEX 200","cur":"KRW","ppy":4,"trp":1.61,"held":true,"tot":39594,"cells":[[9291,2.08,null,1,163,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[7497,1.52,-1,1,119,-1],[0,null,null,1,null,null],[0,null,null,1,null,null],[10281,1.91,1,1,149,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[12525,2.14,1,1,167,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"329200","n":"TIGER 리츠부동산인프라","cur":"KRW","ppy":12,"trp":5.9,"held":true,"tot":37675,"cells":[[2877,5.4,null,1,21,null],[2877,5.4,0,1,21,0],[2877,5.4,0,1,21,0],[3014,5.66,1,1,22,1],[2877,5.4,-1,1,21,-1],[2877,5.4,0,1,21,0],[3288,6.17,1,1,24,1],[3425,6.43,1,1,25,1],[2877,5.4,-1,1,21,-1],[3699,6.95,1,1,27,1],[3151,5.92,-1,1,23,-1],[3836,7.2,1,1,28,1]]},{"c":"379800","n":"KODEX 미국S&P500","cur":"KRW","ppy":4,"trp":0.86,"held":true,"tot":21483,"cells":[[3375,1.05,null,1,45,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[4650,1.16,1,1,50,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[5832,1.23,1,1,54,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[7626,1.39,1,1,62,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]},{"c":"379810","n":"KODEX 미국나스닥100","cur":"KRW","ppy":4,"trp":0.39,"held":true,"tot":6275,"cells":[[810,0.87,null,1,27,null],[0,null,null,1,null,null],[0,null,null,1,null,null],[1170,0.67,-1,1,26,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[1740,0.69,1,1,29,1],[0,null,null,1,null,null],[0,null,null,1,null,null],[2555,0.79,1,1,35,1],[0,null,null,1,null,null],[0,null,null,1,null,null]]}],"q":[2877,4515,5418],"max":16416,"n":40}},"PAL":{"cur":"현행","p1":"안 P1 계좌색 톤 맞춤","p2":"안 P2 청록 한 계열","p3":"안 P3 차분한 범주색"}};
+// 제안 · 배당 v4 시안 — 막대 팔레트 · 입체감 · 지급 내역 색 비교. build.mjs 가 v4.src.html 에 넣는다.
+// URL: ?pal=cur|p1|p2|p3 · ?depth=flat|grad|round|both|gloss · ?hm=n|a|b|c · ?void=0|20|25|35|50 · ?scope= · ?tax=post
+// ?ramp=acc|s|div(메인 색 · 상승 차분 · 트리맵) — 지급 내역은 받은 12개월만(예상 열 없음, 11 §8 #17)
+//      ?theme=dark · ?sign=global · ?w=<카드 폭> · ?shot(조작 띠 숨김) · ?only=trend|hist · ?tip=hm:<행>:<달>
+const Q = new URLSearchParams(location.search);
+const S = {
+  pal: Q.get("pal") || "p1", depth: Q.get("depth") || "both", hm: Q.get("hm") || "c", void: Q.get("void") ?? "25",
+  ramp: Q.get("ramp") || "acc", scope: Q.get("scope") || "all", tax: Q.get("tax") || "pre", theme: Q.get("theme") || "light", sign: Q.get("sign") || "kr",
+};
+const root = document.documentElement;
+root.dataset.theme = S.theme; root.dataset.sign = S.sign;
+root.style.setProperty("--void-op", String(+S.void / 100));
+if (Q.get("w")) root.style.setProperty("--cw", Q.get("w") + "px");
+if (Q.has("shot")) document.body.classList.add("shot");
+const ACC = [["ISA", "ISA"], ["BROKERAGE", "위탁"], ["PENSION_SAVINGS", "연금저축"], ["RETIREMENT", "퇴직연금"]];
+const nf = new Intl.NumberFormat("ko-KR");
+const manK = (v) => (Math.abs(v) >= 1e4 ? `${nf.format(Math.round(v / 1e3) / 10)}만` : `${nf.format(Math.round(v))}원`);
+const man1u = (v) => (v >= 1e4 ? `${(v / 1e4).toFixed(1)}만원` : `${nf.format(Math.round(v))}원`);
+const cellK = (v) => (v < 1000 ? `${nf.format(Math.round(v))}원` : v >= 1e6 ? `${Math.round(v / 1e4)}만` : `${(v / 1e4).toFixed(1)}만`);
+const mlab = (m) => `${m.slice(2, 4)}년 ${+m.slice(5, 7)}월`;
+const mhead = (m, i) => (i === 0 || m.endsWith("-01") ? `${m.slice(2, 4)}.${m.slice(5, 7)}` : `${+m.slice(5, 7)}월`);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const setQ = (k, v) => { const u = new URLSearchParams(location.search); if (v == null) u.delete(k); else u.set(k, v); location.search = u.toString(); };
+const addM = (m, k) => { const [y, mo] = m.split("-").map(Number), t = y * 12 + mo - 1 + k; return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}`; };
+const V = DATA.V[`${S.scope}.${S.tax}`];
+const taxL = S.tax === "post" ? "세후" : "세전";
+document.body.classList.add(`pal-${S.pal}`);
+
+/* ── 조작 띠 ── */
+(function ctl() {
+  const grp = (label, key, items, cur) => `<span class="g"><b>${label}</b>${items.map(([v, l]) => `<button aria-pressed="${String(cur) === String(v)}" data-k="${key}" data-v="${v}">${l}</button>`).join("")}</span>`;
+  const el = document.getElementById("ctl");
+  el.innerHTML = [
+    grp("막대 색", "pal", Object.entries(DATA.PAL).map(([k, n]) => [k, n.replace(/^안 /, "")]), S.pal),
+    grp("입체", "depth", [["flat", "평면"], ["grad", "바탕 쪽 음영"], ["round", "둥근 윗변 · 틈"], ["both", "음영 + 둥근"], ["gloss", "광택(기각 참고)"]], S.depth),
+    grp("지급 내역", "hm", [["n", "현행 무채"], ["a", "(a) 단색 4단계"], ["b", "(b) 증감 색"], ["c", "(c) 단색 + 증감 칩"]], S.hm),
+    S.hm !== "n" ? grp("램프", "ramp", [["acc", "메인 색(청록)"], ["s", "상승 차분"], ["div", "상승 트리맵"]], S.ramp) : "",
+    grp("빈 칸 빗금", "void", [["0", "없음"], ["20", "20%"], ["25", "25%"], ["35", "35%"], ["50", "50%"]], S.void),
+    grp("범위", "scope", [["all", "전체"], ["ISA", "ISA"], ["BROKERAGE", "위탁"], ["PENSION_SAVINGS", "연금저축"]], S.scope),
+    grp("테마", "theme", [["light", "라이트"], ["dark", "다크"]], S.theme),
+    grp("상승색", "sign", [["kr", "kr 빨강"], ["global", "global 초록"]], S.sign),
+  ].join("");
+  el.onclick = (e) => { const b = e.target.closest("button"); if (b) setQ(b.dataset.k, b.dataset.v); };
+})();
+
+/* ── 툴팁 ── */
+const tipEl = document.getElementById("tip");
+function showTip(html, rect) {
+  tipEl.innerHTML = html; tipEl.hidden = false;
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  let x = rect.right + 8; if (x + w > innerWidth - 8) x = rect.left - 8 - w;
+  let y = rect.top; if (y + h > innerHeight - 8) y = innerHeight - 8 - h;
+  tipEl.style.left = Math.max(8, x) + "px"; tipEl.style.top = Math.max(8, y) + "px";
+}
+const hideTip = () => { tipEl.hidden = true; };
+const T = {
+  head: (t, chip) => `<div class="th"><span>${esc(t)}</span>${chip ? `<span class="chip">${esc(chip)}</span>` : ""}</div>`,
+  hero: (v, side) => `<div class="hero num">${v}${side ? `<small>${esc(side)}</small>` : ""}</div>`,
+  row: (k, v, sw) => `<div class="r"><span>${sw ? `<i class="sw" style="background:${sw}"></i>` : ""}${esc(k)}</span><span class="num">${v}</span></div>`,
+  note: (t) => `<div class="note">${esc(t)}</div>`,
+};
+
+/* ── 1. 막대(받음 12 + 예상 3, 전체면 계좌별 누적) ── */
+function drawTrend() {
+  const el = document.getElementById("trend");
+  const tr = V.trend, stack = S.scope === "all" ? ACC.map((a, i) => [...a, `var(--b${i})`]).filter(([k]) => tr.some((b) => (b.by[k] || 0) + (b.pby?.[k] || 0) > 0)) : null;
+  const lgd = (stack ? stack.map(([, n, c]) => `<span><i class="sw" style="background:${c}"></i>${n}</span>`).join("") : `<span><i class="sw" style="background:var(--accent-fill)"></i>받음</span>`)
+    + `<span><i class="sw sw-expn"></i>예상(옅은 면)</span><span><i class="sw sw-gh"></i>1년 전 같은 달</span>`;
+  const dl = { flat: "평면", grad: "바탕 쪽 음영", round: "둥근 윗변 · 틈", both: "음영 + 둥근", gloss: "광택(기각 참고)" }[S.depth];
+  el.innerHTML = `<div class="ch"><h2>배당 추이</h2><span class="sub num">${tr[0].m.slice(2, 4)}.${tr[0].m.slice(5)}–${tr.at(-1).m.slice(2, 4)}.${tr.at(-1).m.slice(5)} · ${taxL}</span><span class="tag-v">${esc(DATA.PAL[S.pal])} · ${dl}</span><span class="lgd">${lgd}</span></div><div id="plot"></div>`;
+  const host = el.querySelector("#plot"), W = host.clientWidth, H = 200, L = 44, TT = 22, B = 20, PH = H - TT - B, n = tr.length;
+  const val = (b) => b.tot + (b.pend || 0);
+  const ghost = (b) => (b.kind === "projected" ? tr.find((x) => x.m === addM(b.m, -12))?.tot ?? null : null);
+  const max = Math.max(1, ...tr.map(val), ...tr.map((b) => ghost(b) || 0));
+  const step = [1, 2, 2.5, 5].map((m) => m * 10 ** Math.floor(Math.log10(max / 3))).find((s) => s >= max / 3) || 10 ** Math.ceil(Math.log10(max / 3));
+  let top = Math.ceil(max / step) * step; if (max > top * (1 - 16 / PH)) top = max / (1 - 16 / PH);
+  const y = (v) => TT + PH - (v / top) * PH, band = (W - L) / n, bw = Math.min(28, band * 0.56);
+  const ci = tr.findIndex((b) => b.kind === "current");
+  const dark = S.theme === "dark", grad = S.depth === "grad" || S.depth === "both", round = S.depth === "round" || S.depth === "both", gloss = S.depth === "gloss";
+  const GAP = round ? 2 : 1, RAD = 3;
+  // 바탕 쪽 음영: 라이트 = 위 0 → 아래 ink 14%(바닥이 어두워짐), 다크 = 위 ink 12% → 아래 0(윗면이 빛을 받음). 두 경우 모두 값 가장자리(윗변) 대비는 그대로이거나 오른다
+  let g = `<defs><linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">${dark ? `<stop offset="0" stop-color="var(--ink)" stop-opacity=".12"/><stop offset="1" stop-color="var(--ink)" stop-opacity="0"/>` : `<stop offset="0" stop-color="var(--ink)" stop-opacity="0"/><stop offset="1" stop-color="var(--ink)" stop-opacity=".14"/>`}</linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--surface)" stop-opacity=".26"/><stop offset=".5" stop-color="var(--surface)" stop-opacity=".26"/><stop offset=".5" stop-color="var(--surface)" stop-opacity="0"/></linearGradient></defs>`;
+  for (let v = 0; v <= top + 0.5; v += step) g += `<line class="${v ? "gl" : "g0"}" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v ? manK(v) : "0"}</text>`;
+  const dx = L + band * (ci + 1);
+  g += `<line class="sep" x1="${dx}" x2="${dx}" y1="${TT - 16}" y2="${TT + PH}"/><text class="ax" x="${dx - 6}" y="${TT - 8}" text-anchor="end">받음</text><text class="ax" x="${dx + 6}" y="${TT - 8}">예상</text>`;
+  const iR = tr.reduce((a, b, i) => (b.kind !== "projected" && val(b) > val(tr[a]) ? i : a), 0);
+  const iP = tr.reduce((a, b, i) => (b.kind === "projected" && (a < 0 || val(b) > val(tr[a])) ? i : a), -1);
+  // 윗모서리만 둥근 사각형(값 = 평평한 윗변 높이 그대로, 모서리는 막대 안쪽으로 깎임)
+  const rr = (x, yt, w, h, r) => (r && h > r ? `M${x},${yt + h}V${yt + r}Q${x},${yt} ${x + r},${yt}H${x + w - r}Q${x + w},${yt} ${x + w},${yt + r}V${yt + h}Z` : `M${x},${yt}h${w}v${h}h${-w}Z`);
+  tr.forEach((b, i) => {
+    const X = L + band * i + (band - bw) / 2, proj = b.kind === "projected";
+    let s = `<g class="col" data-i="${i}"><rect class="hit" x="${L + band * i}" y="${TT - 2}" width="${band}" height="${PH + 2}"/>`;
+    const segs = [];
+    if (stack) {
+      stack.forEach(([k, , c]) => { const v = b.by[k] || 0; if (v > 0) segs.push({ v, fill: proj ? `color-mix(in srgb,${c} 28%,var(--surface))` : c, exp: proj }); });
+      if (b.pby) stack.forEach(([k, , c]) => { const v = b.pby[k] || 0; if (v > 0) segs.push({ v, fill: `color-mix(in srgb,${c} 28%,var(--surface))`, exp: true }); });
+    } else {
+      if (b.tot > 0) segs.push({ v: b.tot, fill: proj ? "var(--series-expected)" : "var(--accent-fill)", exp: proj });
+      if (!proj && b.pend > 0) segs.push({ v: b.pend, fill: "var(--series-expected)", exp: true });
+    }
+    let base = y(0), recvTop = null;
+    segs.forEach((sg, j) => {
+      const h = (sg.v / top) * PH, yt = base - h, last = j === segs.length - 1;
+      const hh = Math.max(1, h - (j ? GAP : 0));
+      s += `<path d="${rr(X, yt, bw, hh, round && last ? RAD : 0)}" style="fill:${sg.fill}"/>`;
+      if (!sg.exp) recvTop = yt;
+      base = yt;
+    });
+    // 음영 · 광택은 받은 조각에만(예상 옅은 면은 평면 유지 — 받음/예상 구분을 흐리지 않게)
+    if (recvTop != null && (grad || gloss)) {
+      const lastRecv = segs.filter((x) => !x.exp).length === segs.length;
+      s += `<path d="${rr(X, recvTop, bw, y(0) - recvTop, round && lastRecv ? RAD : 0)}" fill="url(#${gloss ? "gloss" : "shade"})"/>`;
+      if (gloss) s += `<rect x="${X}" y="${recvTop}" width="${bw}" height="1" style="fill:var(--surface);opacity:.22"/>`;
+    }
+    const expV = proj ? b.tot : b.pend || 0;
+    if (expV > 0) {
+      const yt = y(proj ? b.tot : val(b)), hb = (expV / top) * PH;
+      s += `<path d="${rr(X + 0.625, yt + 0.625, bw - 1.25, hb - 1.25, round ? RAD - 0.5 : 0)}" fill="none" style="stroke:var(--body);stroke-width:1.25"/>`;
+    }
+    const gv = ghost(b);
+    if (gv) s += `<line class="gh" x1="${X - 3}" x2="${X + bw + 3}" y1="${y(gv)}" y2="${y(gv)}"/>`;
+    if (i === iR || i === iP) s += `<text class="${i === iR ? "vl" : "vlm"}" x="${X + bw / 2}" y="${Math.min(y(val(b)), gv ? y(gv) : 1e9) - 6}" text-anchor="middle">${manK(val(b))}</text>`;
+    const mo = +b.m.slice(5, 7);
+    if (band >= 34 || mo % 2 === 1) s += `<text class="ax" x="${X + bw / 2}" y="${H - 4}" text-anchor="middle">${mo === 1 ? `${b.m.slice(2, 4)}년 1월` : `${mo}월`}</text>`;
+    g += s + "</g>";
+  });
+  host.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="배당 추이 ${taxL}, 받음 12개월과 예상 3개월${stack ? ", 계좌별 쌓기" : ""}">${g}</svg>`;
+  const tipOf = (i) => {
+    const b = tr[i], proj = b.kind === "projected", v = val(b);
+    let h = T.head(mlab(b.m), proj ? `예상 · ${taxL}` : taxL) + T.hero(v ? man1u(v) : "0원", proj ? "예상" : "받음");
+    if (stack) stack.forEach(([k, nm, c]) => { const a = (b.by[k] || 0) + (b.pby?.[k] || 0); if (a > 0) h += T.row(nm, `${manK(a)} · ${Math.round((a / v) * 100)}%`, c); });
+    return h;
+  };
+  host.onmousemove = (e) => { const gi = e.target.closest?.(".col"); host.querySelectorAll(".col.on").forEach((x) => x.classList.remove("on")); if (!gi) return hideTip(); gi.classList.add("on"); showTip(tipOf(+gi.dataset.i), gi.getBoundingClientRect()); };
+  host.onmouseleave = () => { hideTip(); host.querySelectorAll(".col.on").forEach((x) => x.classList.remove("on")); };
+}
+
+/* ── 2. 지급 내역 ── */
+function rowsOf() {
+  let rows = V.rows.map((r) => ({ ...r })).sort((a, b) => b.tot - a.tot);
+  if (rows.length > 8) {
+    const rest = rows.slice(7);
+    rows = rows.slice(0, 7);
+    const cells = V.months.map((_, k) => [rest.reduce((a, r) => a + (r.cells[k][0] || 0), 0), null, null, 1, null, null]);
+    rows.push({ rest: true, n: `그 외 ${rest.length}종목`, members: rest, tot: rest.reduce((a, r) => a + r.tot, 0), cells, trp: null, held: true });
+  }
+  return rows;
+}
+const stepOf = (v) => { const q = V.q; return v <= q[0] ? 1 : v <= q[1] ? 2 : v <= q[2] ? 3 : 4; };
+const sfx = () => (S.ramp === "div" ? "" : "-s");
+/** 칸 면 클래스: n = 무채, a · c = 단색 4단계(메인 색 또는 상승색), b = 증감 방향 색상(상승 · 하락 · 무채) × 금액 단계 */
+const mono = () => (S.ramp === "acc" ? "acc" : "rise" + sfx());
+const rampOf = (dir) => (S.hm === "n" ? "n" : S.hm === "b" ? (dir === 1 ? "rise" : dir === -1 ? "fall" : "neu") + sfx() : mono());
+function cell(r, ri, k) {
+  const id = `data-c="${ri}:${k}"`;
+  const [v, rate, dir, held] = r.cells[k];
+  if (!v) return `<td><span class="c${held ? " void" : ""}${held && S.void === "0" ? " dot" : ""}" ${id}></span></td>`;
+  let mark = "";
+  if (S.hm === "c" && dir) mark = `<i class="dir ${dir > 0 ? "up" : "dn"}" aria-label="${dir > 0 ? "인상" : "인하"}">${dir > 0 ? "↑" : "↓"}</i>`;
+  else if (dir === 1) mark = "↑"; else if (dir === -1 && S.hm !== "n") mark = "↓";
+  const rt = rate == null ? "" : `${mark}${rate.toFixed(1)}%`;
+  return `<td><span class="c hm-${rampOf(dir)} s${stepOf(v)}" ${id}><span class="a num">${cellK(v)}</span><span class="r num">${rt}</span></span></td>`;
+}
+function drawHist() {
+  const el = document.getElementById("hist");
+  const rows = rowsOf(), months = V.months; // 받은 12개월만(예상 열 없음)
+  const totMax = Math.max(1, ...rows.filter((r) => !r.rest).map((r) => r.tot));
+  const hl = { n: "현행 무채 4단계", a: "(a) 단색 4단계", b: "(b) 증감 색", c: "(c) 단색 + 증감 칩" }[S.hm] + (S.hm === "n" || S.hm === "b" ? "" : { acc: " · 메인 색", s: " · 상승 차분", div: " · 상승 트리맵" }[S.ramp]);
+  const head = `<div class="ch"><h2>지급 내역</h2><span class="sub num">${mhead(V.months[0], 0)}–${V.months.at(-1).slice(2, 4)}.${V.months.at(-1).slice(5)} 받음 · ${taxL}</span><span class="tag-v">${hl} · 빈 칸 ${S.void === "0" ? "점" : `빗금 ${S.void}%`}</span></div>`;
+  const colg = `<colgroup><col style="width:150px">${months.map(() => "<col>").join("")}<col style="width:104px"></colgroup>`;
+  const th = `<thead><tr><th class="nm" scope="col">종목</th>${months.map((m, k) => `<th scope="col" class="num">${mhead(m, k)}</th>`).join("")}<th class="tot" scope="col">12개월 합계</th></tr></thead>`;
+  const tb = rows.map((r, ri) => `<tr class="${r.rest ? "rest" : ""}"><th class="nm" scope="row" title="${esc(r.n)}">${esc(r.n.replace(/^VANGUARD /, ""))}${r.cur && r.cur !== "KRW" ? `<span class="tag">${r.cur}</span>` : ""}</th>${months.map((m, k) => cell(r, ri, k)).join("")}
+    <td class="tot"><div class="db"><span class="bx">${r.rest ? "" : `<i style="width:${Math.max(2, (r.tot / totMax) * 40)}px"></i>`}<span class="a num">${manK(r.tot)}</span></span>${r.trp == null ? "" : `<span class="r num">${r.trp.toFixed(2)}%</span>`}</div></td></tr>`).join("");
+  el.innerHTML = head + `<table class="hm">${colg}${th}<tbody>${tb}</tbody></table>` + legend();
+  const tipOf = (ri, k) => {
+    const r = rows[ri], m = months[k];
+    const [v, rate, dir, held, dps, adir] = r.cells[k];
+    if (!v) return T.head(r.n, mlab(m)) + T.hero(held ? "지급 없음" : "보유 안 함");
+    const dl = (d) => (d === 1 ? "↑ 인상" : d === -1 ? "↓ 인하" : d === 0 ? "같음" : "기간 안 첫 지급");
+    return T.head(r.n, mlab(m)) + T.hero(man1u(v), taxL) + T.row("배당률(연환산)", rate == null ? "—" : `${rate.toFixed(2)}%`)
+      + (r.rest ? "" : T.row("주당 배당 · 직전 대비", `${dps == null ? "—" : r.cur !== "KRW" ? `$${dps.toFixed(2)}` : `${nf.format(dps)}원`} · ${dl(dir)}`) + T.row("금액 · 직전 대비", dl(adir)));
+  };
+  el.onmousemove = (e) => { const c = e.target.closest?.("[data-c]"); if (!c) return hideTip(); const [ri, k] = c.dataset.c.split(":").map(Number); showTip(tipOf(ri, k), c.getBoundingClientRect()); };
+  el.onmouseleave = hideTip;
+  const tq = Q.get("tip"); if (tq?.startsWith("hm:")) { const [, ri, k] = tq.split(":"); const c = el.querySelector(`[data-c="${ri}:${k}"]`); if (c) { c.classList.add("kb"); showTip(tipOf(+ri, +k), c.getBoundingClientRect()); } }
+}
+function legend() {
+  const q = V.q, lab = [`~${cellK(q[0])}`, `~${cellK(q[1])}`, `~${cellK(q[2])}`, `${cellK(q[2])} 넘음`];
+  const ramp = (r) => `<span class="ramp">${[1, 2, 3, 4].map((i) => `<i class="hm-${r} s${i}"></i>`).join("")}</span>`;
+  const up = S.sign === "kr" ? "빨강" : "초록";
+  let scale;
+  if (S.hm === "b") scale = `<span>인상 ${ramp("rise" + sfx())}</span><span>인하 ${ramp("fall" + sfx())}</span><span>같음 · 첫 지급 ${ramp("neu" + sfx())}</span><span class="num">진하기 = 금액 ${lab.join(" · ")}</span>`;
+  else scale = `<span>지급 금액 ${ramp(S.hm === "n" ? "n" : mono())}</span><span class="num">${lab.join(" · ")}</span>`;
+  const dirL = S.hm === "c" ? `<span><i class="dir up">↑</i><i class="dir dn">↓</i> 주당 배당 직전 대비</span>` : S.hm === "b" ? "" : `<span>↑ 분배금 인상</span>`;
+  return `<div class="hlg">${scale}${dirL}<span>${S.void === "0" ? "·" : `<i class="sw sw-void"></i>`} 지급 없음</span><span>빈 칸 보유 안 함</span>${S.hm !== "n" && (S.hm === "b" || S.ramp !== "acc") ? `<span>상승색 ${up}(표시 설정)</span>` : ""}</div>`;
+}
+
+/* ── 자체 검사 — 칸 글자 넘침 · 카드 가로 넘침 ── */
+function qa() {
+  let over = 0;
+  document.querySelectorAll(".hm .c .a,.hm .c .r").forEach((x) => { if (x.offsetParent && x.scrollWidth > x.clientWidth + 1) over++; });
+  const cardOver = [...document.querySelectorAll(".card")].filter((c) => c.scrollWidth > c.clientWidth + 1).length;
+  const cw = document.querySelector(".hm tbody td:nth-child(2)")?.getBoundingClientRect().width || 0;
+  const res = `QA pal=${S.pal} depth=${S.depth} hm=${S.hm} cellW=${cw.toFixed(1)} overflowText=${over} cardOverflowX=${cardOver}`;
+  document.getElementById("qa").textContent = res;
+  document.body.dataset.qa = res;
+  console.log(res);
+}
+const only = Q.get("only");
+if (only !== "hist") drawTrend(); else document.getElementById("trend").remove();
+if (only !== "trend") drawHist(); else document.getElementById("hist").remove();
+qa();
+
+</script>
+</body>
+</html>

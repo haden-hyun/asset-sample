@@ -104,7 +104,7 @@ function drawTrack() {
   const F = (v) => (Math.max(0, Math.min(MX, v)) / MX) * 100;
   $("#tkAx").innerHTML = [0, MX / 2, MX].map((v) => `<span style="left:${F(v)}%">${v}%</span>`).join("");
   const rh = Math.max(28, Math.min(44, Math.floor(224 / s.cats.length)));
-  $("#tkl").setAttribute("aria-label", `${s.n} 목표 대비 ${s.cats.length}개 카테고리, 범위 밖 ${outOf(SCOPE)}. 화살표로 카테고리를 읽는다`);
+  $("#tkl").setAttribute("aria-label", `${s.n} 목표 대비, 카테고리 ${s.cats.length}, 범위 밖 ${outOf(SCOPE)}`); $("#tkl").setAttribute("aria-description", "화살표 카테고리 이동");
   $("#tkl").innerHTML = s.cats.map((c, i) => {
     const o = !c.in, lo = c.tgt - c.band, hi = c.tgt + c.band;
     const gap = o ? (c.cur > hi ? [hi, c.cur] : [c.cur, lo]) : null;

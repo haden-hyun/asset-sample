@@ -1,6 +1,7 @@
 # 제안 · 매매 표 '구분' 열 가독성 (드로어 O2a 매매 표 · 매매 화면 표)
 
 - 상태: **채택**(사용자 결정 2026-12-17: L 테마별 잉크 칩 + M 구분 맨 왼쪽, 매매 화면 종목별 보기는 종목 뒤 유지, 다크 매도 강조 수용). 드로어 · 토큰 · 03 §1-6 · 06 §5.1 반영 — §12. 매매 화면(`Trades.jsx` · `trades.css` · 10 §3.3)은 별도 작업.
+- 2026-12-18 side-column-v2 T8로 대체(칩 모양: 매수 옅은 면 + 잉크 글자 · 매도 잉크 링, 두 테마 같음. 열 위치 M은 유지).
 - 사용자 의견(2026-12-17): "드로어 — 구분에서 매도, 매수 더 가독성 좋게 구분할 수 있는 시안 고려."
 - 대상: 종목 드로어 매매 표(06 §5.1, `src/cl/PriceDrawer.jsx` `Trades` · `src/cl/holdings.css` `.pd-side`, 커밋 `1b78863`)와 매매 화면 날짜별 · 종목별 표 구분 칩(10 §3.3, `src/cl/Trades.jsx` `SideChip` · `src/cl/trades.css` `.tx-side`). 차트 매매 띠(README §7, 채택됨)는 범위 밖.
 - 파일: `side-column.html`(시안, 빌드 결과) · `side-column.src.html`(원본) · `build-side.mjs`(토큰 · 픽스처 주입) · `measure-side.mjs`(렌더 캡처 픽셀 실측). 앞 제안(README · `trade-marks.html`)과 파일을 나눴다.

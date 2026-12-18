@@ -1,4 +1,4 @@
-/* ══ 화면 묶음 s2 — 배당 11 · 쏠림 점검 12 · 수기 입력 17 · 흐름 18 (구 kit-s2/runtime.js). 공용(툴팁 4단 · 마크 호스트 · 상태 · A/B · ?qa)은 kit/core.js ══ */
+/* ══ 화면 묶음 s2 — 배당 11 · 쏠림 12 · 수기 입력 17 · 흐름 18 (구 kit-s2/runtime.js). 공용(툴팁 4단 · 마크 호스트 · 상태 · A/B · ?qa)은 kit/core.js ══ */
 const MARK = { on: "hv-me", dim: "host", num: false }; // core markHost: 마크 표시 .hv-me · 형제 흐림 = 호스트 .hv-dimmed · 키 문자열
 const man1u = (v) => { const a = Math.abs(v); return a >= 1e8 ? (a / 1e8).toFixed(1) + "억" : a >= 1e4 ? (a / 1e4).toFixed(1) + "만" : nf.format(Math.round(a)); }; // 툴팁 핵심 값: 만 단위 소수 1자리(부호 없음). 1만 미만은 원 단위 숫자(뒤에 "원"을 붙인다)
 /** 칸 · 보조 글자 금액(부호 없음): 1억 · 1.2억 · 8,400만 · 3,036원(1만 미만) — 03 §5-4 */

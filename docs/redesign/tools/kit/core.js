@@ -122,7 +122,7 @@ function demoTip() { const t = Q.get("tip"); if (!t) return; const [id, k] = t.s
 
 /**
  * 시계열 스크럽(틀 D, 상자 없음): HVK.intent(host, "scrub") — 0.5px/ms 이하 80ms 에 시작, 이탈 즉시.
- * 클릭 = 그 날짜 고정(show(i, "pin") → 읽기 줄에 pinChip("pin")), 고정 중 포인터 이동 무시, 다시 클릭 · Esc · 바깥 누름 · ←/→ 해제(03 §4-5 '시계열 고정').
+ * 클릭하면 그 날짜 고정(show(i, "pin") → 읽기 줄에 pinChip("pin")), 고정 중 포인터 이동 무시, 다시 클릭 · Esc · 바깥 누름 · ←/→ 해제(03 §4-5 '시계열 고정').
  * idxAt(x) = 포인터 x → 항목 번호, show(i, how) · clear(). 키보드 ←/→ · Home/End · Esc
  */
 function scrubHost(host, n, idxAt, show, clear) {
@@ -191,7 +191,8 @@ function qaCore(o = {}) {
   const out = []; let bad = 0;
   const fail = (s) => { bad++; out.push("FAIL " + s.trim()); };
   out.push(`viewport ${innerWidth}x${innerHeight} rail=${app.classList.contains("rail")} theme=${html.dataset.theme} sign=${html.dataset.sign} state=${ST || "-"}${o.head ? " " + o.head : ""} docW=${document.documentElement.scrollWidth} docH=${document.documentElement.scrollHeight}`);
-  out.push(`main inner=${Math.round($(".grid").clientWidth)} gap=${getComputedStyle($(".grid")).columnGap}`);
+  const grid = $(".grid");   // 색상 시안은 .grid 가 없다
+  if (grid) out.push(`main inner=${Math.round(grid.clientWidth)} gap=${getComputedStyle(grid).columnGap}`);
   if (document.documentElement.scrollWidth > innerWidth) fail("가로 넘침");
   document.querySelectorAll(o.cards || ".card").forEach((c) => {
     if (c.hidden || c.closest("[hidden]")) return;

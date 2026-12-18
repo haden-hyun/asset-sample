@@ -18,7 +18,7 @@ const nodes = g.nodes.map((n) => {
     runs: det?.runs?.slice(0, 5).map((r) => [r.run_type, r.state, r.start, r.end]) || [],
   };
 });
-// 자기 검사: ① 단계 5 · 노드 단계 0–4 ② 간선 양 끝이 노드 ③ 14일 칸 = days 길이 ④ 수집 노드 실패 수 = /data-health 수집 실패(F-L · 패널 배지와 같은 원천, 02 §2.6)
+// 자기 검사: ① 단계 5 · 노드 단계 0–4 ② 간선 양 끝이 노드 ③ 14일 칸 수와 days 길이 일치 ④ 수집 노드 실패 수와 /data-health 수집 실패 일치(적재 누락 칩 · 패널 배지와 같은 원천, 02 §2.6)
 if (g.stages.length !== 5) throw new Error("단계 수 ≠ 5");
 if (nodes.some((n) => n.st < 0 || n.st > 4)) throw new Error("단계 범위 밖 노드");
 if (g.edges.some((e) => !byId[e.from] || !byId[e.to])) throw new Error("간선 끝 노드 없음");

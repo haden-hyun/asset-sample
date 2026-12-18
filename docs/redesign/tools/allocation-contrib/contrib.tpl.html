@@ -90,7 +90,7 @@
       </section>
       <!-- 2.2 배분 결과 · A-05 (금액 발산 │ 편차 덤벨 · 표 · 저장) -->
       <section class="card c5-12" id="resCard" aria-labelledby="resH">
-        <div class="ch"><h2 id="resH">배분 결과</h2><span class="sub" id="resSub"></span></div>
+        <div class="ch"><h2 id="resH">배분 결과</h2><span class="sub" id="resSub"></span><button type="button" class="lnk-x" id="rsAll" aria-expanded="false" hidden>종목 모두 펼치기</button></div>
         <div id="rs"></div>
       </section>
 
@@ -141,7 +141,7 @@ function drawChart() {
   geo = { x, y, m, pb, W };
   $("#ctSub").textContent = `${Y}년 · ${CH.l}`;
   $("#ctFig").innerHTML = `<b>${manU(CH.a)}</b> / ${manU(CH.t)}${CH.t > CH.a ? ` · 남은 ${manU(CH.t - CH.a)}` : " · 한도 채움"}`;
-  host.setAttribute("aria-label", `${Y}년 ${CH.l} 누적 납입 ${won(CH.a)}원, 한도 ${won(CH.t)}원, 균등 페이스 대비 ${man1(CH.a - paceAt(aMs))}. 화살표로 달마다 읽는다`);
+  host.setAttribute("aria-label", `${Y}년 ${CH.l} 누적 납입 ${won(CH.a)}원, 한도 ${won(CH.t)}원, 균등 페이스 대비 ${man1(CH.a - paceAt(aMs))}`); host.setAttribute("aria-description", "←/→ 달 이동");
   ctLegend(null);
 }
 function ctShow(k, how) {

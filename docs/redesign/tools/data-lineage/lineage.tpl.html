@@ -12,7 +12,7 @@
      규격: docs/redesign/18-data-lineage.md
      URL 옵션: ?stage=0..4(단계 · 기본 1 수집) · ?node=<id>(경로 고정) · ?theme= · ?sign=global · ?rail · ?qa · ?tip=g:<노드 번호> · ?tip=strip:<행*100+일>
      A/B: ?label=b(노드 이름을 기술 이름으로)
-     ?state= loading · error · empty · fail(수집 실패 1 합성) · unknown(Airflow 확인 불가 합성) -->
+     ?state= loading · error · empty · fail(수집 실패 1 합성) · unknown(Airflow 확인 불가 합성) · ?open=<단계>:<담당>,…(묶음 펼침 뒤집기) -->
 <style>
 /*__CSS_SHELL__*/
 /*__CSS_TIP__*/
@@ -20,39 +20,76 @@
 /* ── 흐름 본문 (18-data-lineage.md §2·§3) ── */
 .band .g.bad{color:var(--q-bad)}.band .g.na{color:var(--faint)}
 .kv .u2{font-size:15px;font-weight:500;color:var(--body);margin-left:2px}
-.h480{height:480px}
-.lgq{margin-left:auto;display:flex;gap:10px;font-size:11px;color:var(--muted);white-space:nowrap}
-.lgq span{display:inline-flex;gap:3px;align-items:center}
 .g.ok{color:var(--q-ok)}.g.part{color:var(--q-part)}.g.bad{color:var(--q-bad)}.g.man{color:var(--muted)}.g.na{color:var(--faint)}
-/* 단계 머리 28 */
-.stg{position:relative;height:28px;margin-top:8px}
-.stg button{position:absolute;top:0;height:28px;border-radius:var(--r-control);font-size:12px;font-weight:600;color:var(--body);display:flex;align-items:center;gap:6px;padding:0 8px;border:1px solid var(--hair);white-space:nowrap;overflow:hidden}
-.stg button b{font:500 12px var(--f-num);color:var(--muted)}
-.stg button:hover{border-color:var(--hair-strong);color:var(--ink)}
-.stg button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-wash)}
-.stg button .q{margin-left:auto;font-size:11px}
-/* 그래프 380 */
-.gw{position:relative;height:380px;margin-top:8px}
-.gw svg{position:absolute;inset:0;overflow:visible}
-.gw .lane{fill:var(--row-alt)}
-.gw .ln-lab{font:600 11px var(--f-ui);fill:var(--muted);paint-order:stroke;stroke:var(--card-bg);stroke-width:4px;stroke-linejoin:round}
-.gw path.e{fill:none;stroke:var(--hair-strong);stroke-width:1}
-.gw path.e.ref{stroke-dasharray:3 3}
-.gw.path path.e{opacity:.18}
-.gw.path path.e.on{opacity:1;stroke:var(--accent);stroke-width:1.5}
-.nd{position:absolute;height:20px;display:flex;align-items:center;gap:5px;padding:0 6px;border-radius:5px;background:var(--card-bg);border:1px solid var(--hair-strong);font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;cursor:pointer}
-.nd .g{font-size:10px;width:10px;flex:none;text-align:center}
-.nd .t{overflow:hidden;text-overflow:ellipsis;min-width:0}
-.nd .t i{font-style:normal;color:var(--muted)}
-.nd.tech{font:500 11px var(--f-num)}
-.nd[data-q="bad"]{border-color:var(--q-bad);box-shadow:inset 0 0 0 1px var(--q-bad)}
+/* 전체 흐름(가변, B 묶음 접기 — 18 §3.3 · §8 #5): 담당 시스템 24 + 단계 탭 48 + 담당 띠 · 묶음 그래프 + 범례. 캔버스 최소 1000, 좁으면 가로 스크롤 */
+.gsc{overflow-x:auto;margin-top:12px;padding-bottom:4px}
+.gcv{display:flex;flex-direction:column;gap:8px}
+.zones{position:relative;height:24px}
+.zones > div{position:absolute;top:0;height:24px;display:flex;flex-direction:column;align-items:center}
+.zones span{font-size:12px;line-height:16px;font-weight:600;color:var(--muted)}
+.zones i{margin-top:4px;width:100%;height:4px;border:1px solid var(--hair-strong);border-bottom:0;border-radius:3px 3px 0 0}
+.stg{position:relative;height:48px}
+.stg button{position:absolute;top:0;height:48px;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:0 10px;border:0;border-radius:8px 8px 0 0;box-shadow:inset 0 -2px 0 var(--hair);background:transparent;color:var(--ink);text-align:left}
+.stg button[aria-pressed="true"]{background:var(--accent-wash);color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+.stg .s1{display:flex;align-items:center;gap:6px;width:100%;font-size:14px;font-weight:600;line-height:20px;white-space:nowrap}
+.stg .sn{width:18px;height:18px;flex:none;border-radius:999px;background:var(--card-bg);border:1px solid var(--hair-strong);display:grid;place-items:center;font:600 11px var(--f-num);color:var(--ink)}
+.stg .sc{font-weight:400;color:var(--muted)}
+.stg .q{margin-left:auto;font-size:12px;font-weight:500}
+.stg .s2{font-size:12px;line-height:16px;font-weight:400;color:var(--muted);padding-left:24px;white-space:nowrap}
+.stg .chev{position:absolute;top:0;height:48px;display:grid;place-items:center;color:var(--faint);font-size:18px}
+.gw{position:relative}
+.gw .bl{position:absolute;left:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.gw .bl span:first-child{font-size:13px;font-weight:650}
+.gw .bl span + span{font-size:12px;color:var(--muted)}
+.gw .lane{position:absolute;border-radius:12px;background:var(--gb);box-shadow:inset 0 2px 0 var(--gk)}
+/* 묶음 상자 52(접힘) · 펼친 칸 점선 틀 + 머리 버튼(18 §3.3) */
+.gb{position:absolute;display:flex;flex-direction:column;gap:2px;padding:6px 10px 0;margin:0;border-radius:10px;background:var(--card-bg);border:1px solid var(--hair);border-left:3px solid var(--gk);box-shadow:var(--shadow-card);color:var(--ink);text-align:left;font:inherit;cursor:pointer;overflow:hidden}
+.gb[data-q="bad"]{border-color:var(--q-bad);border-left-color:var(--gk)}
+.gb1{display:flex;align-items:center;gap:6px;width:100%;font-size:13px;line-height:18px;font-weight:600;white-space:nowrap;min-width:0}
+.gbn{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.gbc{font-weight:400;color:var(--muted);flex:none;font-family:var(--f-num)}
+.gbs{margin-left:auto;display:inline-flex;gap:8px;flex:none;font-size:12px}
+.gbs .g{font-size:11px}.gbs b{font:600 12px var(--f-num);color:var(--ink)}
+.gb2{display:block;width:100%;font-size:12px;line-height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gb:hover,.gb.hv-me{box-shadow:var(--shadow-lift);border-color:var(--hair-strong);border-left-color:var(--gk)}
+.gbo{position:absolute;border-radius:10px;border:1px dashed var(--hair-strong)}
+.gbo-h{position:absolute;left:0;right:0;top:0;height:24px;display:flex;align-items:center;padding:0 8px 0 10px;margin:0;border:0;border-radius:10px 10px 0 0;background:none;color:var(--ink);font:inherit;cursor:pointer;box-shadow:inset 3px 0 0 var(--gk)}
+.gbo-h .gb1{font-size:12px}
+.gw.path .gb{opacity:.35;box-shadow:none}
+.gw.path .gb.on{opacity:1}
+.gw.path .gb.me{opacity:1;border-color:var(--accent);background:var(--accent-wash)}
+.gw .frame{position:absolute;top:0;border-radius:12px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+.gw svg{position:absolute;left:0;top:0;overflow:visible}
+.e{fill:none;stroke:var(--edge);stroke-width:1.25;stroke-linecap:round}
+.e.ref{stroke-dasharray:2 3}
+.gw .dot{fill:var(--card-bg);stroke:var(--edge);stroke-width:1.25}
+.gw .eg.same{display:none}
+.gw.path .eg{opacity:.18}
+.gw.path .eg.on{opacity:1;display:inline}
+.gw .eg.on .e,.e.on{stroke:var(--accent);stroke-width:2}
+.gw .eg.on .e.ref{stroke-dasharray:3 3}
+.gw .eg.on .dot{stroke:var(--accent);stroke-width:1.5}
+.nd{position:absolute;height:40px;display:flex;align-items:flex-start;gap:6px;padding:3px 8px 0;border-radius:8px;background:var(--card-bg);border:1px solid var(--hair);box-shadow:var(--shadow-card);color:var(--ink);overflow:hidden;cursor:pointer}
+.nd .g{font-size:11px;line-height:18px;width:12px;flex:none;text-align:center}
+.nd .tx{display:flex;flex-direction:column;min-width:0;flex-grow:1}
+.nd .t{font-size:13px;line-height:18px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.nd .t2{font-size:12px;line-height:16px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nd .t i{font-style:normal;font-weight:400;color:var(--muted)}
+.nd.tech .t{font:500 12px/18px var(--f-num)}
+.nd[data-q="bad"]{border:1.5px solid var(--q-bad)}
+.nd[data-q="unknown"]{border:1px dashed var(--hair-strong)}
 .nd[data-q="unknown"] .t{color:var(--muted)}
-.nd.hv-me{background:var(--ink-wash)}
-.nd.col-on{border-color:var(--accent)}
-.gw.path .nd{opacity:.35}
+.nd:hover,.nd.hv-me{box-shadow:var(--shadow-lift);border-color:var(--hair-strong)}
+.gw.path .nd{opacity:.35;box-shadow:none}
 .gw.path .nd.on{opacity:1}
-.gw.path .nd.me{opacity:1;box-shadow:inset 0 0 0 1px var(--accent);border-color:var(--accent)}
-@media (prefers-reduced-motion:no-preference){.gw .nd,.gw path.e{transition:opacity .12s}}
+.gw.path .nd.me{opacity:1;border:1.5px solid var(--accent);background:var(--accent-wash)}
+@media (prefers-reduced-motion:no-preference){.gw .nd,.gw .gb,.gw .eg{transition:opacity .12s,box-shadow .12s}}
+.lgd{display:flex;gap:8px 24px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);border-top:1px solid var(--hair);padding-top:12px;margin-top:12px}
+.lgd > div{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center}
+.lgd span{display:inline-flex;align-items:center;gap:5px}
+.lgd .h{font-weight:600;color:var(--body)}
+.lgd .gg{font-weight:600}
+.lgd .gg i{width:16px;height:10px;border-radius:3px;background:var(--gb);box-shadow:inset 0 2px 0 var(--gk)}
 /* 단계별 상태 표 + 14일 칸 */
 .strip{display:inline-flex;gap:2px;vertical-align:middle}
 .strip i{width:10px;height:14px;border-radius:2px;display:inline-grid;place-items:center;font:normal 9px/1 var(--f-ui);box-sizing:border-box}
@@ -68,6 +105,7 @@
 .tb tr.prob td{background:var(--ink-wash)}
 .slg{display:flex;gap:10px;font-size:11px;color:var(--muted);white-space:nowrap;margin-left:auto}
 .slg span{display:inline-flex;gap:4px;align-items:center}
+.is-loading .card.var.ld-fix::after{height:calc(100% - 32px)}
 </style>
 </head>
 <body>
@@ -84,10 +122,14 @@
       <section class="card kpi c10-12" id="k4"></section>
 
       <!-- 3.1 L-03 전체 흐름 그래프 -->
-      <section class="card h480 c1-12" id="gCard" data-qa="전체 흐름" aria-labelledby="gH">
-        <div class="ch"><h2 id="gH">전체 흐름</h2><span class="sub" id="gSub"></span><span class="lgq" aria-hidden="true"><span><span class="g ok">●</span>정상</span><span><span class="g part">◐</span>지연</span><span><span class="g bad">✖︎</span>실패</span><span><span class="g man">○</span>수동</span><span><span class="g na">—</span>확인 불가</span></span></div>
-        <div class="stg" id="stg" role="group" aria-label="단계"></div>
-        <div class="gw" id="gw" role="img"></div>
+      <section class="card var c1-12" id="gCard" data-qa="전체 흐름" aria-labelledby="gH">
+        <div class="ch"><h2 id="gH">전체 흐름</h2><span class="sub" id="gSub"></span></div>
+        <div class="gsc" id="gsc"><div class="gcv" id="gcv">
+          <div class="zones" id="gz" role="group" aria-label="담당 시스템"></div>
+          <div class="stg" id="stg" role="group" aria-label="단계"></div>
+          <div class="gw" id="gw" role="img"></div>
+        </div></div>
+        <div class="lgd" id="gLg" aria-hidden="true"></div>
       </section>
 
       <!-- 4.1 L-04 단계별 상태 표(가변) -->
@@ -178,72 +220,178 @@ function drawKpis() {
   cell("k4", "영향 화면", `${hit.length}`, "곳", `화면 ${screens.length} 중`, `영향 화면 ${hit.length}곳, 화면 ${screens.length} 중`);
 }
 
-/* ── 3.1 L-03 전체 흐름: 단계 5열 × 담당 띠(시장 · 계좌 · 배당). 출처 · 화면 열은 띠 없이 전체 높이에 고르게 ── */
-let gHost = null, LAY = null;
-const PITCH = 22, NH = 20, LGAP = 12, GUT = 28;
-function layout(W) {
-  const fr = [0.15, 0.21, 0.22, 0.25, 0.17], usable = W - GUT * 4;
-  const CW = fr.map((f) => Math.floor(usable * f)), CX = []; CW.reduce((x, w, i) => { CX[i] = x; return x + w + GUT; }, 0);
-  const lanes = DATA.groups.map((g) => g.id).filter((k) => N.some((n) => n.gr === k && n.st > 0 && n.st < 4));
-  const rows = Object.fromEntries(lanes.map((k) => [k, Math.max(...[1, 2, 3].map((c) => N.filter((n) => n.st === c && n.gr === k).length))]));
-  const LT = {}; let y = 0; lanes.forEach((k) => { LT[k] = { top: y, h: rows[k] * PITCH }; y += rows[k] * PITCH + LGAP; });
-  const H = y - LGAP, pos = {};
-  // 처음 자리: 띠 안 위에서부터, 출처 · 화면은 전체 높이에 고르게
-  [0, 4].forEach((c) => { const col = N.filter((n) => n.st === c), slot = H / col.length; col.forEach((n, i) => (pos[n.id] = { c, y: Math.round(slot * i + (slot - NH) / 2) })); });
-  [1, 2, 3].forEach((c) => lanes.forEach((k) => N.filter((n) => n.st === c && n.gr === k).forEach((n, i) => (pos[n.id] = { c, y: LT[k].top + i * PITCH }))));
-  // 무게중심 정렬 2회(앞 단계 → 뒤 단계): 띠 안 순서만 바꾼다
-  for (let pass = 0; pass < 2; pass++) [1, 2, 3, 4].forEach((c) => {
-    const groups = c === 4 ? [null] : lanes;
-    groups.forEach((k) => {
-      const col = N.filter((n) => n.st === c && (c === 4 || n.gr === k));
-      const bc = (n) => { const nb = back[n.id].filter((x) => pos[x] && pos[x].c < c); return nb.length ? nb.reduce((a, x) => a + pos[x].y, 0) / nb.length : pos[n.id].y; };
-      const ys = col.map((n) => pos[n.id].y).sort((a, b) => a - b);
-      col.slice().sort((a, b) => bc(a) - bc(b)).forEach((n, i) => (pos[n.id].y = ys[i]));
-    });
-  });
-  return { CW, CX, lanes, LT, H, pos };
+/* ── 3.1 L-03 전체 흐름(B 묶음 접기, 18 §3.3 · §8 #5 · proposals/lineage-v3 D2–D5): 담당 시스템 · 단계 탭 · 담당 띠(가로 한 장) ·
+   출처 · 화면 = 2줄 노드 40, 수집 · 저장 · 계산 = 담당 × 단계 묶음 52(접힘, 실패 칸만 자동 펼침 · 누르면 펼침/접힘) · 묶음선(굵기 = 묶인 연결 수).
+   띠 순서 = 실패 띠 위 → 교차 적은 순(6가지, 기준 폭 1096에서 한 번). 구현 src/cl/Lineage.jsx bLayout · laneOrder 와 같은 식 ── */
+let gHost = null, LAY = null, XL = null, ORD = null;
+const COMMON = "_", RH = 48, NH = 40, BH = 52, LP = 8, BGAP = 12, GUT = 64, PAD = 4, GAP = 48, MINW = 1000, FR = [0.22, 0.19, 0.19, 0.22, 0.18];
+const OWNER = ["외부", "Airflow", "PostgreSQL", "PostgreSQL", "대시보드"], SUBS = ["API · 입력", "Airflow 작업", "테이블", "MV · 뷰 · 함수", "대시보드 화면"];
+const gKey = (g) => (g ? `var(--g-${g})` : "var(--muted)"), gBg = (g) => (g ? `var(--g-${g}-bg)` : "transparent");
+const gOf = (n) => (n.st > 0 && n.st < 4 ? n.gr || COMMON : null);
+const TOG = new Set((Q.get("open") || "").split(",").filter(Boolean)); // 사용자가 누른 칸(기본 펼침과 뒤집기)
+function xLayout(w) {
+  const W = Math.max(MINW, Math.floor(w)), usable = W - GUT - GAP * 4 - PAD * 10;
+  const CW = FR.map((f) => Math.floor(usable * f)), TX = []; CW.reduce((x, cw, i) => { TX[i] = x; return x + cw + PAD * 2 + GAP; }, GUT);
+  return { W, CW, TX, TW: (c) => CW[c] + PAD * 2, L: (c) => TX[c] + PAD, R: (c) => TX[c] + PAD + CW[c] };
 }
+const cubicPts = (x1, y1, x2, y2, dx) => Array.from({ length: 13 }, (_, k) => { const t = k / 12, u = 1 - t; return [u * u * u * x1 + 3 * u * u * t * (x1 + dx) + 3 * u * t * t * (x2 - dx) + t * t * t * x2, u * u * u * y1 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y2]; });
+function crossings(paths) {
+  const S = []; paths.forEach((p, k) => { if (p.pl) for (let i = 0; i < p.pl.length - 1; i++) S.push([k, p.pl[i], p.pl[i + 1]]); });
+  const hits = [];
+  for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
+    const [ka, p, q] = S[i], [kb, r, s] = S[j];
+    if (ka === kb || Math.max(p[0], q[0]) < Math.min(r[0], s[0]) || Math.max(r[0], s[0]) < Math.min(p[0], q[0]) || Math.max(p[1], q[1]) < Math.min(r[1], s[1]) || Math.max(r[1], s[1]) < Math.min(p[1], q[1])) continue;
+    const d = (q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0]); if (Math.abs(d) < 1e-9) continue;
+    const t = ((r[0] - p[0]) * (s[1] - r[1]) - (r[1] - p[1]) * (s[0] - r[0])) / d, u = ((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) / d;
+    if (t <= 1e-3 || t >= 1 - 1e-3 || u <= 1e-3 || u >= 1 - 1e-3) continue;
+    const pt = [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])], key = `${Math.min(ka, kb)}|${Math.max(ka, kb)}`;
+    if (!hits.some((h) => h.key === key && Math.hypot(h.pt[0] - pt[0], h.pt[1] - pt[1]) < 2)) hits.push({ key, pt });
+  }
+  return hits.length;
+}
+const NB = () => N.map((n) => ({ id: n.id, c: n.st, gr: gOf(n), state: n.state }));
+const EO = () => DATA.edges.map(([from, to, ref], i) => ({ from, to, ref, i })).filter((e) => e.from !== e.to);
+function cellsOf(V) { const cells = {}; V.filter((n) => n.c > 0 && n.c < 4).forEach((n) => { const k = `${n.c}:${n.gr}`; (cells[k] = cells[k] || { key: k, c: n.c, g: n.gr, ids: [] }).ids.push(n.id); }); return cells; }
+function bLayout(V, edges, GO, open, X) {
+  const byId = Object.fromEntries(V.map((n) => [n.id, n])), cells = cellsOf(V);
+  Object.values(cells).forEach((cl) => { cl.open = open.has(cl.key); cl.h = cl.open ? 26 + cl.ids.length * RH : BH; });
+  const lanes = {}; let top = 0;
+  GO.forEach((g) => { const h = Math.max(BH, ...[1, 2, 3].map((c) => cells[`${c}:${g}`]?.h || 0)) + LP * 2; lanes[g] = { top, h }; top += h + BGAP; });
+  const H0 = top - BGAP, boxOf = {}, boxes = [], midB = (b) => b.y + b.h / 2;
+  Object.values(cells).forEach((cl) => {
+    const L = lanes[cl.g], y = L.top + LP + (cl.open ? 0 : Math.round((L.h - LP * 2 - BH) / 2));
+    const b = { k: "cell", key: cl.key, ids: cl.ids, open: cl.open, x: X.L(cl.c), y, w: X.CW[cl.c], h: cl.h, c: cl.c, g: cl.g };
+    boxes.push(b); if (!cl.open) cl.ids.forEach((id) => { boxOf[id] = b; });
+  });
+  const nbY = (id) => { const ys = edges.filter((e) => e.from === id || e.to === id).map((e) => boxOf[e.from === id ? e.to : e.from]).filter(Boolean).map(midB); return ys.length ? ys.reduce((p, q) => p + q, 0) / ys.length : 0; };
+  boxes.filter((b) => b.open).forEach((b) => b.ids.slice().sort((p, q) => nbY(p) - nbY(q)).forEach((id, i) => { const nb = { k: "node", id, x: b.x + 6, y: b.y + 24 + i * RH, w: b.w - 12, h: NH, c: b.c }; boxes.push(nb); boxOf[id] = nb; }));
+  for (const c of [0, 4]) {
+    const col = V.filter((n) => n.c === c), Hc = Math.max(H0, col.length * RH), it = col.map((n) => ({ n, b: nbY(n.id) })).sort((p, q) => p.b - q.b);
+    it.forEach((x, i) => { x.y = Math.max(x.b - NH / 2, 0, i ? it[i - 1].y + RH : 0); });
+    for (let i = it.length - 1; i >= 0; i--) it[i].y = Math.round(Math.min(it[i].y, Hc - NH, i < it.length - 1 ? it[i + 1].y - RH : Hc));
+    it.forEach((x) => { const b = { k: "node", id: x.n.id, x: X.L(c), y: x.y, w: X.CW[c], h: NH, c }; boxes.push(b); boxOf[x.n.id] = b; });
+  }
+  const H = Math.max(H0, NH, ...boxes.map((b) => b.y + b.h)), agg = new Map();
+  edges.forEach((e) => {
+    const A0 = boxOf[e.from], B0 = boxOf[e.to]; if (!A0 || !B0 || A0 === B0) return;
+    const [A, B] = A0.c <= B0.c ? [A0, B0] : [B0, A0], key = `${A.k}${A.key || A.id}>${B.k}${B.key || B.id}`;
+    const o = agg.get(key) || { A, B, e: [], ref: true }; o.e.push(e); o.ref = o.ref && !!e.ref; agg.set(key, o);
+  });
+  const list = [...agg.values()], outs = new Map(), ins = new Map(), push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
+  list.forEach((o) => { if (o.A.c !== o.B.c) { push(outs, o.A, o); push(ins, o.B, o); } });
+  const port = (b, i, k) => (k === 1 ? midB(b) : b.y + 8 + ((i + 0.5) * (b.h - 16)) / k);
+  outs.forEach((os, b) => os.sort((p, q) => midB(p.B) - midB(q.B)).forEach((o, i) => { o.y1 = port(b, i, os.length); }));
+  ins.forEach((os, b) => os.sort((p, q) => midB(p.A) - midB(q.A)).forEach((o, i) => { o.y2 = port(b, i, os.length); }));
+  const dot = (x, y) => `M${x - 2} ${y}a2 2 0 1 0 4 0a2 2 0 1 0 -4 0`;
+  const paths = list.map((o) => {
+    const w = Math.min(3.5, 1.25 + 0.75 * Math.log2(o.e.length));
+    if (o.A.c === o.B.c) { const x = o.A.x + o.A.w, y1 = midB(o.A), y2 = midB(o.B); return { ...o, w, same: true, d: `M${x} ${y1}C${x + 20} ${y1} ${x + 20} ${y2} ${x} ${y2}`, dots: dot(x + 2, y1) + dot(x + 2, y2) }; }
+    const x1 = o.A.x + o.A.w, x2 = o.B.x, dots = dot(x1 + 2, o.y1) + dot(x2 - 2, o.y2);
+    if (o.B.c - o.A.c > 1) { const g = o.A.g || byId[o.e[0].from].gr, gy = lanes[g] ? lanes[g].top + lanes[g].h + BGAP / 2 : H0 + 6, xa = X.L(o.A.c + 1), xb = X.R(o.B.c - 1), dx = (xa - x1) / 2, dx2 = (x2 - xb) / 2;
+      return { ...o, w, dots, d: `M${x1} ${o.y1}C${x1 + dx} ${o.y1} ${xa - dx} ${gy} ${xa} ${gy}L${xb} ${gy}C${xb + dx2} ${gy} ${x2 - dx2} ${o.y2} ${x2} ${o.y2}`, pl: [...cubicPts(x1, o.y1, xa, gy, dx), ...cubicPts(xb, gy, x2, o.y2, dx2)] }; }
+    const dx = Math.max(12, (x2 - x1) / 2);
+    return { ...o, w, dots, d: `M${x1} ${o.y1}C${x1 + dx} ${o.y1} ${x2 - dx} ${o.y2} ${x2} ${o.y2}`, pl: cubicPts(x1, o.y1, x2, o.y2, dx) };
+  });
+  return { boxes, boxOf, paths, lanes, H, GO };
+}
+function laneOrder(V, edges) {
+  const used = [...new Set(V.filter((n) => n.c > 0 && n.c < 4).map((n) => n.gr))];
+  const base = [...new Set([...DATA.groups.map((g) => g.id), ...used])].filter((k) => used.includes(k) && k !== COMMON).concat(used.includes(COMMON) ? [COMMON] : []);
+  const perm = (a) => (a.length <= 1 ? [a] : a.flatMap((x, i) => perm([...a.slice(0, i), ...a.slice(i + 1)]).map((r) => [x, ...r])));
+  const open = new Set(Object.values(cellsOf(V)).filter((cl) => cl.ids.some((id) => V.find((n) => n.id === id).state === "bad")).map((cl) => cl.key));
+  const badG = V.find((n) => n.state === "bad" && n.gr)?.gr, X = xLayout(1096);
+  let best = null;
+  for (const GO of base.length <= 4 ? perm(base) : [base]) { const L = bLayout(V, edges, GO, open, X), k = (badG ? GO.indexOf(badG) * 1000 : 0) + crossings(L.paths.filter((p) => !p.same)); if (!best || k < best.k) best = { k, GO, H: L.H, cross: k % 1000 }; }
+  return { ...best, open };
+}
+const openSet = () => { const s = new Set(ORD.open); TOG.forEach((k) => (s.has(k) ? s.delete(k) : s.add(k))); return s; };
+function sumOf(ids) { const c = {}; ids.forEach((id) => { const s = byId[id].state in SO ? byId[id].state : "unknown"; c[s] = (c[s] || 0) + 1; }); const ks = Object.keys(c).sort((a, b) => SO[a] - SO[b]), bad = ks.filter((k) => k !== "ok" && k !== "man"); return (bad.length ? bad : ks).slice(0, 2).map((k) => [k, c[k]]); }
+const worstOf = (ids) => ids.map((id) => byId[id].state).sort((a, b) => (SO[a] ?? 3) - (SO[b] ?? 3))[0];
 function drawStages() {
-  const L = LAY;
-  $("#stg").innerHTML = DATA.stages.map((s, c) => { const col = N.filter((n) => n.st === c), prob = col.filter((n) => n.state === "bad" || n.state === "late" || n.state === "up").length; return `<button type="button" data-c="${c}" aria-pressed="${c === stage}" style="left:${L.CX[c]}px;width:${L.CW[c]}px">${s}<b>${col.length}</b>${prob ? `<span class="q g ${col.some((n) => n.state === "bad") ? "bad" : "part"}" aria-label="문제 ${prob}">${col.some((n) => n.state === "bad") ? BAD : "◐"} ${prob}</span>` : ""}</button>`; }).join("");
+  const X = XL;
+  $("#stg").innerHTML = DATA.stages.map((s, c) => {
+    const col = N.filter((n) => n.st === c), prob = col.filter((n) => n.state === "bad" || n.state === "late" || n.state === "up").length, hasBad = col.some((n) => n.state === "bad");
+    return `<button type="button" data-c="${c}" aria-pressed="${c === stage}" style="left:${X.TX[c]}px;width:${X.TW(c)}px"><span class="s1"><span class="sn" aria-hidden="true">${c + 1}</span>${s}<span class="sc">${col.length}</span>${prob ? `<span class="q g ${hasBad ? "bad" : "part"}" aria-label="문제 ${prob}">${hasBad ? BAD : "◐"} ${prob}</span>` : ""}</span><span class="s2">${SUBS[c]}</span></button>${c < DATA.stages.length - 1 ? `<span class="chev" aria-hidden="true" style="left:${X.TX[c] + X.TW(c)}px;width:${GAP}px">›</span>` : ""}`;
+  }).join("");
   $("#stg").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; stage = +b.dataset.c; drawStages(); drawTable(); markCol(); };
 }
-function markCol() { document.querySelectorAll("#gw .nd").forEach((d) => d.classList.toggle("col-on", +d.dataset.c === stage)); }
-function drawGraph() {
-  const host = $("#gw"), W = host.clientWidth;
-  LAY = layout(W); const L = LAY;
-  drawStages();
-  $("#gSub").textContent = `노드 ${N.length} · 연결 ${DATA.edges.length}`;
-  let s = `<svg width="${W}" height="380" aria-hidden="true">`;
-  L.lanes.forEach((k) => { const t = L.LT[k]; s += `<rect class="lane" x="${L.CX[1] - 8}" y="${t.top - 3}" width="${L.CX[3] + L.CW[3] - L.CX[1] + 16}" height="${t.h + 4}" rx="6"/>`; });
-  DATA.edges.forEach(([a, b, ref], i) => {
-    const p = L.pos[a], q = L.pos[b]; if (!p || !q || p.c === q.c) return;
-    const x1 = L.CX[p.c] + L.CW[p.c], y1 = p.y + NH / 2, x2 = L.CX[q.c], y2 = q.y + NH / 2, dx = Math.max(16, (x2 - x1) / 2);
-    s += `<path class="e${ref ? " ref" : ""}" data-e="${i}" d="M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}"/>`;
-  });
-  L.lanes.forEach((k) => { const t = L.LT[k]; s += `<text class="ln-lab" transform="translate(${L.CX[1] - 14},${t.top + t.h / 2}) rotate(-90)" text-anchor="middle">${GROUP[k]}</text>`; });
-  s += "</svg>";
-  s += N.map((n, i) => { const p = L.pos[n.id], [g, k] = qOf(n.state); return `<div class="nd${LABEL === "b" ? " tech" : ""}" data-i="${i}" data-c="${p.c}" data-q="${n.state}" style="left:${L.CX[p.c]}px;top:${p.y}px;width:${L.CW[p.c]}px" aria-haspopup="dialog"><span class="g ${k}" aria-hidden="true">${g}</span><span class="t">${LABEL === "b" && n.kind !== "screen" && n.kind !== "source" ? `<i>${n.pre}</i>${n.nm}` : nameOf(n)}</span></div>`; }).join("");
-  host.innerHTML = s;
-  host.setAttribute("aria-label", `전체 흐름 ${N.length}개 노드, 단계 ${DATA.stages.join(" · ")}. 화살표로 노드를 읽고 Enter 로 노드 상세를 연다.`);
-  markCol();
-  if (pinned) showPath(N.findIndex((n) => n.id === pinned), true);
-  gHost = markHost(host, { id: "g", html: nodeTip, say: nodeSay, mode: "beside", link: (i) => showPath(+i), unlink: () => { if (!pinned) clearPath(); else showPath(N.findIndex((n) => n.id === pinned), true); }, enter: (i) => pinNode(+i) });
-  host.onclick = (e) => { const d = e.target.closest(".nd"); if (d) pinNode(+d.dataset.i); };
+function markCol() { // 고른 단계 = 그 열 틀(출처 · 화면 = 전체 높이, 수집 · 저장 · 계산 = 띠 높이) accent 45%
+  const f = $("#gw .frame"), X = XL, Y = LAY; if (!f) return;
+  const laneBot = Math.max(...Y.GO.map((k) => Y.lanes[k].top + Y.lanes[k].h));
+  f.style.left = `${X.TX[stage]}px`; f.style.width = `${X.TW(stage)}px`; f.style.height = `${stage === 0 || stage === 4 ? Y.H : laneBot}px`;
 }
+const CELLS = () => LAY.boxes.filter((b) => b.k === "cell");
+function drawGraph() {
+  const V = NB(), E = EO();
+  ORD = ORD || laneOrder(V, E);
+  XL = xLayout($("#gsc").clientWidth); LAY = bLayout(V, E, ORD.GO, openSet(), XL);
+  const X = XL, Y = LAY, host = $("#gw"), cells = CELLS();
+  $("#gcv").style.width = `${X.W}px`;
+  $("#gz").innerHTML = [[0, X.TX[0], X.TW(0)], [1, X.TX[1], X.TW(1)], [2, X.TX[2], X.TW(2) + GAP + X.TW(3)], [4, X.TX[4], X.TW(4)]].map(([c, x, w]) => `<div style="left:${x}px;width:${w}px"><span>${OWNER[c]}</span><i aria-hidden="true"></i></div>`).join("");
+  drawStages();
+  $("#gSub").textContent = `단계 ${DATA.stages.length} · 담당 ${Y.GO.filter((k) => k !== COMMON).length} · 노드 ${N.length} · 연결 ${DATA.edges.length}`;
+  host.style.height = `${Y.H}px`;
+  let s = Y.GO.map((k) => `<div class="bl" aria-hidden="true" style="top:${Y.lanes[k].top}px;height:${Y.lanes[k].h}px;width:${GUT - 8}px;color:${k === COMMON ? "var(--muted)" : gKey(k)}"><span>${GROUP[k] || "공통"}</span><span>${N.filter((n) => gOf(n) === k).length}개</span></div>`
+    + `<div class="lane" aria-hidden="true" style="left:${X.TX[1]}px;top:${Y.lanes[k].top}px;width:${X.TX[3] + X.TW(3) - X.TX[1]}px;height:${Y.lanes[k].h}px;--gk:${gKey(k === COMMON ? null : k)};--gb:${gBg(k === COMMON ? null : k)}"></div>`).join("");
+  s += `<div class="frame" aria-hidden="true"></div><svg width="${X.W}" height="${Y.H}" aria-hidden="true">`;
+  Y.paths.forEach((p, i) => { s += `<g class="eg${p.same ? " same" : ""}" data-p="${i}"><path class="e${p.ref ? " ref" : ""}" d="${p.d}"${p.w > 1.25 ? ` style="stroke-width:${p.w.toFixed(2)}"` : ""}/><path class="dot" d="${p.dots}"/></g>`; });
+  s += "</svg>";
+  // 마크 = 화면 순서(열 → 위에서 아래): 노드 data-i = 노드 번호, 접힌 묶음 data-i = c<칸 번호>
+  const marks = [...Y.boxes.filter((b) => b.k === "node").map((b) => ({ b, i: String(N.findIndex((n) => n.id === b.id)) })), ...cells.map((b, j) => ({ b, i: `c${j}` }))].sort((p, q) => p.b.c - q.b.c || p.b.y - q.b.y);
+  s += cells.filter((b) => b.open).map((b) => `<div class="gbo" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;--gk:${gKey(b.g === COMMON ? null : b.g)}"><button type="button" class="gbo-h" data-cell="${b.key}" aria-expanded="true" aria-label="${GROUP[b.g] || "공통"} ${DATA.stages[b.c]} ${b.ids.length}개">${cellHead(b)}</button></div>`).join("");
+  s += marks.map(({ b, i }) => {
+    if (b.k === "cell") {
+      if (b.open) return "";
+      const st = sumOf(b.ids);
+      return `<button type="button" class="gb" data-i="${i}" data-cell="${b.key}" data-q="${worstOf(b.ids)}" aria-expanded="false" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;--gk:${gKey(b.g === COMMON ? null : b.g)}" aria-label="${GROUP[b.g] || "공통"} ${DATA.stages[b.c]} ${b.ids.length}개, ${st.map(([k, c]) => `${qOf(k)[2]} ${c}`).join(", ")}">${cellHead(b)}<span class="gb2">${b.ids.map((id) => nameOf(byId[id])).join(" · ")}</span></button>`;
+    }
+    const n = N[+i], [g, k] = qOf(n.state), tech = LABEL === "b" && n.kind !== "screen" && n.kind !== "source";
+    const l2 = tech ? [n.role, n.info].filter(Boolean).join(" · ") : n.state === "unknown" ? "확인 불가" : n.kind === "source" ? [n.role, n.info].filter(Boolean).join(" · ") : n.info;
+    return `<div class="nd${tech ? " tech" : ""}" data-i="${i}" data-c="${b.c}" data-q="${n.state}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px" aria-haspopup="dialog"><span class="g ${k}" aria-hidden="true">${g}</span><span class="tx"><span class="t">${tech ? `<i>${n.pre}</i>${n.nm}` : nameOf(n)}</span>${l2 ? `<span class="t2">${l2}</span>` : ""}</span></div>`;
+  }).join("");
+  host.innerHTML = s;
+  host.setAttribute("aria-label", `전체 흐름, 노드 ${N.length}, 단계 ${DATA.stages.join(" · ")}, 수집 · 저장 · 계산 담당별 묶음`); host.setAttribute("aria-description", "화살표 노드 이동, Enter 노드 상세 · 묶음 펼치기");
+  $("#gLg").innerHTML = `<div><span class="h">담당</span>${Y.GO.filter((k) => k !== COMMON).map((k) => `<span class="gg" style="color:${gKey(k)};--gk:${gKey(k)};--gb:${gBg(k)}"><i></i>${GROUP[k]}</span>`).join("")}</div>`
+    + `<div><span class="h">상태</span><span><span class="g ok">●</span>정상</span><span><span class="g part">◐</span>지연 · 이전 단계 영향</span><span><span class="g bad">${BAD}</span>실패</span><span><span class="g man">○</span>수동</span><span><span class="g na">—</span>확인 불가</span></div>`
+    + `<div><span class="h">선</span><span><svg width="24" height="6"><line x1="1" y1="3" x2="23" y2="3" class="e"/></svg>수집 · 저장</span><span><svg width="24" height="6"><line x1="1" y1="3" x2="23" y2="3" class="e ref"/></svg>참조</span><span><svg width="24" height="8"><line x1="1" y1="4" x2="23" y2="4" class="e" style="stroke-width:3"/></svg>선 굵기 · 묶인 연결 수</span><span><svg width="24" height="6"><line x1="1" y1="3" x2="23" y2="3" class="e on"/></svg>선택 경로</span></div>`;
+  markCol();
+  if (pinned) showPath(pinned, true);
+  const idsOfK = (k) => (String(k)[0] === "c" ? cells[+String(k).slice(1)].ids : [N[+k].id]);
+  gHost = markHost(host, { id: "g", html: (k) => (String(k)[0] === "c" ? cellTip(cells[+String(k).slice(1)]) : nodeTip(k)), say: (k) => (String(k)[0] === "c" ? cellSay(cells[+String(k).slice(1)]) : nodeSay(k)), mode: "beside",
+    link: (k) => showPath(idsOfK(k)), unlink: () => { if (!pinned) clearPath(); else showPath(pinned, true); },
+    enter: (k) => (String(k)[0] === "c" ? toggleCell(cells[+String(k).slice(1)].key) : pinNode(+k)) });
+  host.onclick = (e) => { const c = e.target.closest("[data-cell]"); if (c) { toggleCell(c.dataset.cell); return; } const d = e.target.closest(".nd"); if (d) pinNode(+d.dataset.i); };
+}
+function cellHead(b) {
+  return `<span class="gb1"><span class="gbn">${GROUP[b.g] || "공통"} ${DATA.stages[b.c]}</span><span class="gbc">${b.ids.length}</span><span class="gbs">${sumOf(b.ids).map(([k, c]) => `<span class="g ${qOf(k)[1]}"><span aria-hidden="true">${qOf(k)[0]}</span> <b>${c}</b></span>`).join("")}</span></span>`;
+}
+function toggleCell(key) { if (TOG.has(key)) TOG.delete(key); else TOG.add(key); const u = new URL(location.href); if (TOG.size) u.searchParams.set("open", [...TOG].join(",")); else u.searchParams.delete("open"); history.replaceState(null, "", u); drawGraph(); }
+function cellTip(b) {
+  const st = sumOf(b.ids), w = worstOf(b.ids), [g, k, t] = qOf(w), mem = b.ids.slice().sort((p, q) => SO[byId[p].state] - SO[byId[q].state]);
+  return tH(`${GROUP[b.g] || "공통"} ${DATA.stages[b.c]} ${b.ids.length}`, DATA.stages[b.c]) + tV(`<span class="g ${k}" style="font-size:14px">${g}</span> ${t}`, st.map(([s, c]) => `${qOf(s)[2]} ${c}`).join(" · "))
+    + mem.slice(0, 3).map((id) => { const n = byId[id], [gg, kk] = qOf(n.state); return tR(`<span class="g ${kk}">${gg}</span> ${nameOf(n)}`, "", n.info || "—"); }).join("") + (mem.length > 3 ? tR("그 밖", "", `${mem.length - 3}곳`) : "")
+    + tN(`클릭 · <kbd>Enter</kbd> ${b.open ? "접기" : "펼치기"}`);
+}
+const cellSay = (b) => `${DATA.stages[b.c]} ${GROUP[b.g] || "공통"} 묶음 ${b.ids.length}개, ${sumOf(b.ids).map(([s, c]) => `${qOf(s)[2]} ${c}`).join(", ")}, ${b.open ? "펼침" : "접힘"}`;
 function pinNode(i) { // 노드 선택 → O2b 노드 상세(06 §5.2 · 시안 overlays.html) + 경로 고정. 이 시안은 경로 고정과 ?node= 만 보인다
   const n = N[i]; pinned = pinned === n.id ? null : n.id;
   const u = new URL(location.href); if (pinned) u.searchParams.set("node", pinned); else u.searchParams.delete("node"); history.replaceState(null, "", u);
-  if (pinned) showPath(i, true); else clearPath();
+  if (pinned) showPath(pinned, true); else clearPath();
 }
-function showPath(i, pin) {
-  const n = N[i]; if (!n) return;
-  const on = new Set([n.id, ...walk(n.id, fwd), ...walk(n.id, back)]);
-  const host = $("#gw"); host.classList.add("path");
-  host.querySelectorAll(".nd").forEach((d) => { const id = N[+d.dataset.i].id; d.classList.toggle("on", on.has(id)); d.classList.toggle("me", id === n.id); });
-  host.querySelectorAll("path.e").forEach((p) => { const [a, b] = DATA.edges[+p.dataset.e]; p.classList.toggle("on", on.has(a) && on.has(b) && (walk(n.id, fwd).has(b) || b === n.id || walk(n.id, back).has(a) || a === n.id)); });
+function showPath(ids) { // ids = 노드 id 하나 또는 묶음 구성 id 목록 — 앞 · 뒤 단계 전부를 켠다
+  ids = [].concat(ids).filter((id) => byId[id]); if (!ids.length) return;
+  const me = new Set(ids), up = new Set(), down = new Set();
+  ids.forEach((id) => { walk(id, back).forEach((x) => up.add(x)); walk(id, fwd).forEach((x) => down.add(x)); });
+  const on = new Set([...ids, ...up, ...down]), host = $("#gw"), cells = CELLS();
+  host.classList.add("path");
+  host.querySelectorAll(".nd").forEach((d) => { const id = N[+d.dataset.i].id; d.classList.toggle("on", on.has(id)); d.classList.toggle("me", me.has(id)); });
+  host.querySelectorAll(".gb").forEach((d) => { const b = cells[+d.dataset.i.slice(1)]; d.classList.toggle("on", b.ids.some((x) => on.has(x))); d.classList.toggle("me", b.ids.some((x) => me.has(x))); });
+  const svg = host.querySelector("svg"), hi = [], eOn = (e) => ((me.has(e.from) || down.has(e.from)) && down.has(e.to)) || (up.has(e.from) && (me.has(e.to) || up.has(e.to)));
+  host.querySelectorAll(".eg").forEach((g) => { const x = LAY.paths[+g.dataset.p].e.some(eOn); g.classList.toggle("on", x); if (x) hi.push(g); });
+  svg.append(...hi); // 경로 선을 맨 위로
 }
-function clearPath() { const h = $("#gw"); h.classList.remove("path"); h.querySelectorAll(".on,.me").forEach((e) => e.classList.remove("on", "me")); }
+function clearPath() { const h = $("#gw"); h.classList.remove("path"); h.querySelectorAll(".nd.on,.nd.me,.gb.on,.gb.me,.eg.on").forEach((e) => e.classList.remove("on", "me")); }
+
 function nodeTip(i) {
   const n = N[+i], [g, k, t] = qOf(n.state), f = n.f;
   let rows = "";
@@ -290,16 +438,17 @@ const stripSay = (i) => { const n = tRows[Math.floor(+i / 100)], d = +i % 100; r
 
 function applyState() {
   const grid = $("#grid");
-  if (ST === "loading") { grid.classList.add("is-loading"); shellLoading(); $("#hsub").textContent = ""; ["#gSub", "#tSub"].forEach((s) => ($(s).textContent = "")); $("#tLg").innerHTML = ""; $("#stg").innerHTML = ""; }
+  if (ST === "loading") { const gh = Math.round(qaRect($("#gCard")).height); grid.classList.add("is-loading"); $("#gCard").style.height = gh + "px"; $("#gCard").classList.add("ld-fix"); // 그래프 틀 = 다 그린 카드 높이(그래프 H + 206, G9 — 높이가 뛰지 않는다)
+    shellLoading(); $("#hsub").textContent = ""; ["#gSub", "#tSub"].forEach((s) => ($(s).textContent = "")); $("#tLg").innerHTML = ""; $("#stg").innerHTML = ""; }
   if (ST === "error") { // /lineage/graph 한 응답 → 지표 · 그래프 · 표가 함께 실패. 띠는 그리지 않는다
     ["k1", "k2", "k3", "k4"].forEach((id) => { const c = $("#" + id); c.classList.add("is-err"); c.querySelectorAll(".kv,.kt").forEach((x) => (x.style.visibility = "hidden")); c.insertAdjacentHTML("beforeend", '<div class="err" role="alert" style="top:44px;bottom:12px;flex-direction:row;gap:10px"><b style="font-size:13px">흐름 불러오기 실패</b></div>'); });
-    $("#stg").style.visibility = "hidden"; cardErr($("#gCard"), "흐름", "7f20c3");
+    $("#gsc").hidden = true; $("#gLg").hidden = true; $("#gCard").style.minHeight = "480px"; cardErr($("#gCard"), "흐름", "7f20c3");
     const t = $("#tCard"); t.style.minHeight = "132px"; $("#tb").hidden = true; $("#tLg").innerHTML = ""; cardErr(t, "흐름", "7f20c3");
   }
   if (ST === "empty") grid.innerHTML = '<section class="card c1-12" data-qa="흐름 빈 상태"><div class="ch"><h2>흐름</h2></div><div class="empty"><b>흐름 정보 없음</b><span>Airflow · DB 카탈로그 연결 설정이 없다.</span></div></section>';
 }
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
-  if (ST !== "empty") { drawCheck(); drawKpis(); drawGraph(); drawTable(); }
+  if (ST !== "empty") { drawCheck(); drawKpis(); drawGraph(); drawTable(); $("#gH").after(infoBtn("전체 흐름", "출처에서 화면까지 데이터가 거쳐 가는 단계와 연결이다. 데이터 도구에서는 lineage라고 부른다. 수집 · 저장 · 계산은 담당 × 단계 묶음으로 접어 보이고, 실패가 든 묶음만 펼친다.")); }
   applyState();
   demoTip();
   if (Q.has("qa")) runQA();
@@ -310,16 +459,17 @@ function runQA() {
   qaRun((out) => {
     let bad = 0;
     if (ST === "empty") return 0;
-    [["k1", 118], ["k2", 118], ["k3", 118], ["k4", 118], ["gCard", 480]].forEach(([id, h]) => { const v = Math.round(qaRect($("#" + id)).height); if (v !== h) { bad++; out.push(`FAIL 높이 ${id} ${v} ≠ ${h}`); } });
+    [["k1", 118], ["k2", 118], ["k3", 118], ["k4", 118]].forEach(([id, h]) => { const v = Math.round(qaRect($("#" + id)).height); if (v !== h) { bad++; out.push(`FAIL 높이 ${id} ${v} ≠ ${h}`); } });
     if (!$("#chk").hidden && Math.round(qaRect($("#chk")).height) !== 40) { bad++; out.push("FAIL 점검 띠 높이 ≠ 40"); }
     if (ST === "loading" || ST === "error") return bad;
     // 노드: 그래프 안 · 서로 안 겹침 · 이름 말줄임 수
     const gr = qaRect($("#gw")), nds = [...document.querySelectorAll("#gw .nd")].map((d) => [d, qaRect(d)]);
     let ell = 0;
-    nds.forEach(([d, r], i) => { if (!qaInside(r, gr, 1)) { bad++; out.push(`FAIL 노드 그래프 밖 '${d.textContent}'`); } nds.slice(i + 1).forEach(([e, s]) => { if (qaOver(r, s)) { bad++; out.push(`FAIL 노드 겹침 '${d.textContent}' · '${e.textContent}'`); } }); const t = d.querySelector(".t"); if (t.scrollWidth > t.clientWidth + 1) ell++; });
-    out.push(`graph nodes=${nds.length} ellipsis=${ell} lanes=${LAY.lanes.join(",")} H=${LAY.H}`);
-    if (LAY.H > 380) { bad++; out.push(`FAIL 그래프 높이 ${LAY.H} > 380`); }
-    const c = qaContrast([["KPI 값", ".kv b", "color", 4.5], ["KPI 꼬리", ".kt", "color", 4.5], ["노드 이름", ".nd .t", "color", 4.5], ["노드 테두리", ".nd", "borderTopColor", 3], ["간선", "#gw path.e", "stroke", 3], ["단계 수", ".stg button b", "color", 4.5], ["띠 이름", ".ln-lab", "fill", 4.5], ["표 기술 이름", ".tb .tech", "color", 4.5], ["정상 칸", ".strip i[data-k=ok]", "backgroundColor", 3], ["범례", ".lgq", "color", 4.5]]);
+    nds.forEach(([d, r], i) => { if (!qaInside(r, gr, 1)) { bad++; out.push(`FAIL 노드 그래프 밖 '${d.textContent}'`); } nds.slice(i + 1).forEach(([e, s]) => { if (qaOver(r, s)) { bad++; out.push(`FAIL 노드 겹침 '${d.textContent}' · '${e.textContent}'`); } }); d.querySelectorAll(".t,.t2").forEach((t) => { if (t.scrollWidth > t.clientWidth + 1) ell++; }); });
+    const gbs = [...document.querySelectorAll("#gw .gb")].map((d) => [d, qaRect(d)]); gbs.forEach(([d, r]) => { if (!qaInside(r, gr, 1)) { bad++; out.push(`FAIL 묶음 그래프 밖 ${d.dataset.cell}`); } nds.forEach(([e, s]) => { if (qaOver(r, s)) { bad++; out.push(`FAIL 묶음 · 노드 겹침 ${d.dataset.cell}`); } }); d.querySelectorAll(".gbn").forEach((t) => { if (t.scrollWidth > t.clientWidth + 1) ell++; }); });
+    out.push(`graph nodes=${nds.length} cells=${gbs.length} ellipsis=${ell} lanes=${LAY.GO.join(",")} cross=${ORD.cross} H=${LAY.H} W=${XL.W}`);
+    if (LABEL !== "b" && ell) { bad++; out.push(`FAIL 노드 말줄임 ${ell}`); }
+    const c = qaContrast([["KPI 값", ".kv b", "color", 4.5], ["KPI 꼬리", ".kt", "color", 4.5], ["노드 이름", ".nd .t", "color", 4.5], ["노드 둘째 줄", ".nd .t2", "color", 4.5], ["간선", "#gw path.e", "stroke", 3], ["단계 수", ".stg .sc", "color", 4.5], ["담당 시스템", ".zones span", "color", 4.5], ["표 기술 이름", ".tb .tech", "color", 4.5], ["정상 칸", ".strip i[data-k=ok]", "backgroundColor", 3], ["범례", ".lgd", "color", 4.5]]);
     out.push(c.line); c.notes.forEach((n) => out.push(n));
     return bad;
   });

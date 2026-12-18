@@ -150,7 +150,7 @@ function drawBlock() {
 
 /* ── 3.1 입력 폼(펀드: 결제일 · 좌수 · 납입원금 · 평가금액 / 예적금: 방식 · 납입일 · 납입액 또는 총 납입액) ── */
 const today = DATA.asOf;
-// [시안] 입력 중인 예시 값(펀드 = 다음 달 납입 1회, 예적금 = 한 달 납입액)
+// [시안] 입력 중인 예시 값(펀드는 다음 달 납입 1회, 예적금은 한 달 납입액)
 const EX = { IRP: { qty: "6,321,540", total: "7,919,048", ev: "" }, DC: { qty: "11,893,410", total: "12,871,134", ev: "" }, INSTALLMENT_SAVINGS: { dep: "250,000" }, HOUSING_SUBSCRIPTION: { dep: "100,000" } };
 let cashMode = "deposit";
 const field = (id, label, hint, val, err) => `<div class="fd"><label for="${id}">${label}${hint ? `<small>${hint}</small>` : ""}</label><input id="${id}" type="text" inputmode="decimal" autocomplete="off" value="${val}" ${BLOCKED ? "disabled" : ""} ${err ? `aria-invalid="true" aria-describedby="${id}E"` : ""}><span class="fe" id="${id}E">${err || ""}</span></div>`;
@@ -173,7 +173,7 @@ function drawForm() {
   h += '<div id="lnote"></div>';
   h += `<div class="fa"><button type="submit" class="btn" id="save" ${BLOCKED || ST === "run" ? "disabled" : ""}>${ST === "run" ? "저장 중" : "저장"}</button>${BLOCKED ? '<span class="why">07:30부터 입력</span>' : inv ? '<span class="err1" role="alert">입력값 2곳 확인</span>' : '<span class="why">확인 창에서 값을 한 번 더 보여 준다</span>'}</div>`;
   $("#fm").innerHTML = h;
-  const dayIn = $("#fDay"), note = () => { // 원장 규칙(현행 Airflow check_ledger_date): 같은 날 = 덮어씀, 마지막 기록 이전 = 과거 날짜 확인
+  const dayIn = $("#fDay"), note = () => { // 원장 규칙(현행 Airflow check_ledger_date): 같은 날은 덮어씀, 마지막 기록 이전은 과거 날짜 확인
     const d = dayIn.value, exists = acct.ledger.some(([x]) => x === d), past = !exists && d < acct.last;
     $("#lnote").innerHTML = exists ? `<p class="nt"><span class="g" aria-hidden="true">◐</span>${md(d)} 기록 덮어씀</p>` : past ? `<label class="ck"><input type="checkbox" id="fBack">과거 날짜로 저장<small style="color:var(--muted);font-size:11px">마지막 기록 ${md(acct.last)} 이전</small></label>` : "";
     const sv = $("#save"); if (sv && !BLOCKED && ST !== "run") { sv.disabled = past; const b = $("#fBack"); if (b) b.onchange = () => (sv.disabled = !b.checked); }

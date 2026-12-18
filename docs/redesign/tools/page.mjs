@@ -3,7 +3,7 @@
 //        [--dom <out.html>] [--shot <out.png>] [--full] [--rect "<선택자>"]
 //        [--theme light|dark] [--pre <js 파일|식>] [--console]
 // --theme: 새 문서 전에 앱 표시 설정(localStorage "hja.display")의 theme 을 넣고 prefers-color-scheme 도 같은 값으로 흉내 낸다
-//          (앱 = 저장값, 시안 = 기본 '기기' 설정이 흉내 낸 값을 따른다).
+//          (앱은 저장값, 시안은 기본 '기기' 설정이 흉내 낸 값을 따른다).
 // --pre:   새 문서마다 페이지 스크립트보다 먼저 실행할 JS(파일 경로면 그 내용, 아니면 식 그대로). 예: 저장값 · 플래그 심기.
 // --console: 콘솔 error · 잡히지 않은 예외를 끝에 `console errors n` 줄로 낸다(경고는 세지 않는다).
 // 브라우저 경로: 환경 변수 BROWSER(없으면 Windows Edge 기본 위치). 리눅스 headless 는 BROWSER_ARGS="--no-sandbox" 처럼 인자를 더한다.

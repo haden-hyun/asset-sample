@@ -22,7 +22,7 @@
 | 09 | [09-flows.md](09-flows.md) | **거래내역으로 흡수됨**(IA v2, 2026-12-17) — 옛 입출금 `/flows` 시안 규격의 기록. 지금 입출금 · 누락 · 재산정은 거래내역 `/trades`의 행(10), `/flows`는 리다이렉트(02 §3.3 #14). 시안 `flows.html`은 지웠다 | 옛 입출금 결정의 근거가 필요할 때만 |
 | 10 | [10-trades.md](10-trades.md) | 거래내역 `/trades` 규격(IA v2: 매매 + 입출금 한 표 — KPI 순입금 · 매수 · 매도 · 실현손익, 종류 필, 달 머리 줄, 누락 · 재산정 행, 구분 열 M, 종목 드로어), 결정됨 §8 · 정본 변경 요청(반영 완료) §9 | 거래내역을 구현할 때 |
 | 11 | [11-dividend.md](11-dividend.md) | 배당 `/dividend` 시안 규격(KPI · 추이 · 종목 · 지급 내역), 결정됨 · 정본 변경 요청(반영 완료) §8 | 배당을 구현할 때 |
-| 12 | [12-concentration.md](12-concentration.md) | 쏠림 점검 `/concentration` 시안 규격(규칙 표 A-02), 결정됨 · 정본 변경 요청(반영 완료) §8 | 쏠림 점검을 구현할 때 |
+| 12 | [12-concentration.md](12-concentration.md) | 쏠림 `/concentration`(2026-12-18 전 이름 쏠림 점검) 시안 규격(규칙 표 A-02 · 지수 칸 · 상위 10종목 · 비중 분포), 결정됨 · 정본 변경 요청(반영 완료) §8 | 쏠림 화면을 구현할 때 |
 | 13 | [13-allocation.md](13-allocation.md) | 목표 `/allocation`(보기) ↔ `/allocation/settings`(편집) 규격 — 메뉴 하나 · 경로 둘 · 헤더 전환 버튼(§1.3), 편집 상태 §10(옛 14), 계획 4화면 공통 §5(시안 파일 · 빌드), 결정됨 §8 · 정본 변경 요청(반영 완료) §9 | 목표 · 계획 화면을 구현할 때 |
 | 14 | [14-allocation-settings.md](14-allocation-settings.md) | **안내만**: 목표 설정 규격은 13 §10(편집 상태)으로 합쳐졌다(IA v2). 옛 절 → 새 절 대응표 | 옛 `14 §n` 참조를 찾을 때 |
 | 15 | [15-allocation-contrib.md](15-allocation-contrib.md) | 납입 `/allocation/contrib` 시안 규격(A-04 누적 납입 · 계산 결과), 결정됨 §8 · 정본 변경 요청(반영 완료) §9 | 납입을 구현할 때 |
@@ -30,7 +30,7 @@
 | 17 | [17-data.md](17-data.md) | 포트폴리오 › 수기 입력 `/manual`(IA v2, 옛 데이터 › `/data`) 시안 규격(계좌 탭 · 입력 폼 · 최근 입력), 결정됨 · 정본 변경 요청(반영 완료) §8 | 수기 입력을 구현할 때 |
 | 18 | [18-data-lineage.md](18-data-lineage.md) | 관리 › 데이터 흐름 `/data/lineage`(IA v2 이름, 옛 데이터 › 흐름) 시안 규격(단계 · 노드 그래프 · 실행 표), 결정됨 · 정본 변경 요청(반영 완료) §8 | 데이터 흐름을 구현할 때 |
 | notes | [notes/](notes/) | 작업 기록 요약: [research](notes/research.md)(참고 사이트 · 컬러 벤치마크), [verification](notes/verification.md)(검증 · 콜드 스타트 시험 결과), [viz-decisions](notes/viz-decisions.md)(그래프 · hover 대안 기각 근거) | 결정의 배경이 필요할 때. 정본이 아니다 |
-| proposals | [proposals/](proposals/) | 사용자 결정을 받기 위한 제안(근거 · 비교 시안 · 측정 도구 · 결정 기록). 결정됨: [hover](proposals/hover/README.md)(D안 → [E 혼합](proposals/hover/click-vs-delay.md)) · [line-fill](proposals/line-fill/README.md)(면 채움) · [depth](proposals/depth/README.md)(입체감 R + DK5) · [dividend-trend](proposals/dividend-trend/README.md)(배당 추이 D-03, 안 A 채택) · [dividend-history](proposals/dividend-history/README.md)(지급 내역 D-06, B + C 채택) · [trade-marks](proposals/trade-marks/README.md)(드로어 매매 띠 C + 표 2 채택, 구분 열 [side-column](proposals/trade-marks/side-column.md) M) · [ia-v2](proposals/ia-v2/README.md)(메뉴 재구성 안 B: 거래내역 · 목표 · `/manual` · 관리 › 데이터 흐름 · 색상), 모두 2026-12-17. 결정된 규칙은 01~06에 옮겼고 정본이 아니다 | 결정의 근거 · 수치가 필요할 때, 새 제안을 만들 때 |
+| proposals | [proposals/](proposals/) | 사용자 결정을 받기 위한 제안(근거 · 비교 시안 · 측정 도구 · 결정 기록). 결정됨: [hover](proposals/hover/README.md)(D안 → [E 혼합](proposals/hover/click-vs-delay.md)) · [line-fill](proposals/line-fill/README.md)(면 채움) · [depth](proposals/depth/README.md)(입체감 R + DK5) · [dividend-trend](proposals/dividend-trend/README.md)(배당 추이 D-03, 안 A 채택) · [dividend-history](proposals/dividend-history/README.md)(지급 내역 D-06, B + C 채택) · [trade-marks](proposals/trade-marks/README.md)(드로어 매매 띠 C + 표 2 채택, 구분 열 [side-column](proposals/trade-marks/side-column.md) M) · [ia-v2](proposals/ia-v2/README.md)(메뉴 재구성 안 B: 거래내역 · 목표 · `/manual` · 관리 › 데이터 흐름 · 색상), 모두 2026-12-17. 2026-12-18: [concentration-place](proposals/concentration-place/README.md)(쏠림 보강 안 C · 리밸런싱 '실행 뒤 쏠림' 줄 · [terms](proposals/concentration-place/terms.md) 문구 정리와 화면 이름 `쏠림`) · [dividend-v3](proposals/dividend-v3/README.md)(배당 추이 계좌별 누적 · 지급 내역 히트맵) · [warn-color](proposals/warn-color/README.md)(주의 ◆ 다크 색 W2 · 배지 외곽선) · [side-column-v2](proposals/side-column-v2/README.md)(매매 구분 칩 T8) · [dividend-v4](proposals/dividend-v4/README.md)(배당 추이 계좌 누적 배당 전용 색 · 음영, 지급 내역 메인 색 4단계 · 증감 칩 · 예상 열 제거) · [lineage-v3](proposals/lineage-v3/README.md)(데이터 흐름 B 묶음 접기 + 상태 우선) · [noun-form](proposals/noun-form/README.md)(유동성 3단 이름 · 기준 통일, 낭독 문구 구조, 주석 문구 정리). 결정된 규칙은 01~06에 옮겼고 정본이 아니다 | 결정의 근거 · 수치가 필요할 때, 새 제안을 만들 때 |
 
 ## 자산
 
@@ -38,7 +38,7 @@
 |---|---|
 | [assets/performance.html](assets/performance.html) | 성과 하이파이 시안(05). `?state=`, `?qa`, 하락 폭 A안 |
 | assets/portfolio.html · trades.html | 보유 · 거래내역 시안(08 · 10). 거래내역은 구현(`Trades.jsx`)과 같은 모양 — 매매 + 입출금 한 표, `?kind=` · `?state=gaps`. O2a 종목 드로어 `?item=`(구분 열 M · 매매 띠 C + 표 2). 옛 입출금 `flows.html`은 지웠다(IA v2) |
-| assets/dividend.html · concentration.html · data.html · data-lineage.html | 배당 · 쏠림 점검 · 수기 입력(`/manual`) · 데이터 흐름 시안(11 · 12 · 17 · 18) |
+| assets/dividend.html · concentration.html · data.html · data-lineage.html | 배당 · 쏠림 · 수기 입력(`/manual`) · 데이터 흐름 시안(11 · 12 · 17 · 18) |
 | assets/colors.html | 관리 › 색상 `/data/colors` 시안(02 §4.14 · G-21, IA v2 신규) — 구현 `Colors.jsx`와 같은 표 · 계산 · CSS, `?sign=global` · `?cvd=` |
 | assets/allocation.html · allocation-settings.html · allocation-contrib.html · allocation-rebal.html | 계획 시안(13 · 15 · 16): 목표 보기(`allocation.html`) ↔ 편집(`allocation-settings.html`, 13 §10)은 헤더 버튼 `편집` / `보기`로 오간다 · 납입 · 리밸런싱 |
 | [assets/overlays.html](assets/overlays.html) | 오버레이 시안(06): 종목 드로어 · 노드 상세 · 찾기 · 팝오버 O3~O8 · 확인 · 재로그인, `?ovqa` |

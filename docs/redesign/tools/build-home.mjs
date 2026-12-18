@@ -21,7 +21,7 @@ const health = get("/data-health");
 const [p0, p1] = val.slice(-2);
 // 전일 대비(D5) = 평가금 변화 − 순입금(넣은 원금 변화). % 분모는 전일 평가금
 
-// H-04: 배당은 락일 기준 dividend_krw(09 C3). 기타 = 시장 − 가격 − 환 − 배당(락일)로 다시 맞춘다
+// 기간 증감 카드: 배당은 락일 기준 dividend_krw(09 정본). 기타는 시장 − 가격 − 환 − 배당(락일)으로 다시 맞춘다
 const market = s1.total_gain_krw;
 const other = market - s1.price_gain_krw - s1.fx_gain_krw - s1.dividend_krw;
 
@@ -29,7 +29,7 @@ const other = market - s1.price_gain_krw - s1.fx_gain_krw - s1.dividend_krw;
 const weekly = val.filter((p, i) => new Date(p.date).getDay() === 5 || i === val.length - 1 || i === 0)
   .map((p) => [p.date, Math.round(p.market_value_krw), Math.round(p.invested_krw)]);
 
-// 비교선 '내 투자': R2 미집계 → 총자산 누적 수익률(cum_total_pct)을 기간 시작 0%로 재기준한 뒤 R2 예시 끝값에 맞춰 늘림(예시)
+// 비교선 '내 투자': 투자 수익률 미집계 → 총자산 누적 수익률(cum_total_pct)을 기간 시작 0%로 재기준한 뒤 투자 수익률 예시 끝값에 맞춰 늘림(예시)
 const R2_EX = 0.23;
 const win = ret.filter((p) => p.date >= "2026-09-23");
 const base = 1 + win[0].cum_total_pct / 100;
@@ -47,6 +47,11 @@ for (const sc of ["BROKERAGE", "CRYPTO", "ISA", "PENSION_SAVINGS", "RETIREMENT"]
     checks.push({ g: "warn", t: `${d.scope_name} ${c.category_name}`, m: `${c.current_ratio_pct.toFixed(1)}% / 목표 ${c.target_ratio_pct}±${c.band_pp}`, go: "리밸런싱 계산" });
   }
 }
+// 쏠림 경고(◆): /risk/xray 판정 warn — 이름 · `현재 / 경고 기준` 은 concRules.js RULE · ruleLine 과 같은 글자
+const RULE_NM = { UNMANAGED_ASSETS: "목표 밖 자산", TOP5_CONCENTRATION: "상위 5종목", SINGLE_POSITION: "최대 종목", EFFECTIVE_N: "실질 종목 수", SINGLE_ACCOUNT: "최대 계좌", FX_EXPOSURE: "외화 비중" };
+const fv = (r, v) => (v == null ? "—" : r.unit === "%" ? `${+(+v).toFixed(1)}%` : (+v).toFixed(1));
+for (const r of get("/risk/xray").rules.filter((x) => x.verdict === "warn"))
+  checks.push({ g: "warn", risk: true, t: RULE_NM[r.id] || r.label, m: `${fv(r, r.value)} / 경고 기준 ${r.id === "EFFECTIVE_N" ? "≤" : "≥"}${fv(r, r.threshold?.warn)}`, go: "쏠림" });
 const gl = goals.goals.find((g) => g.remaining_krw > 0);
 if (gl) checks.push({ g: "part", t: gl.label, m: `남은 ${Math.round(gl.remaining_krw / 1e4).toLocaleString("ko-KR")}만 · 월 ${Math.round(gl.remaining_krw / 2 / 1e4).toLocaleString("ko-KR")}만 × 2개월`, go: "납입 계획" });
 
@@ -70,7 +75,7 @@ const DATA = {
 
 // self-check: 식 줄 합이 맞는지, 분해 합이 시장 몫과 같은지
 const eq = (a, b) => Math.abs(a - b) < 1;
-if (!eq(DATA.dec.start + DATA.dec.flow + DATA.dec.market, DATA.dec.end)) throw new Error("증감 = 입금 + 시장 불일치");
+if (!eq(DATA.dec.start + DATA.dec.flow + DATA.dec.market, DATA.dec.end)) throw new Error("증감과 입금 + 시장 불일치");
 if (!eq(DATA.dec.price + DATA.dec.fx + DATA.dec.div + DATA.dec.other, DATA.dec.market)) throw new Error("분해 합 불일치");
 
 const tpl = homeTpl();

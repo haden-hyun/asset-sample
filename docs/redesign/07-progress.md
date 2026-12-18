@@ -1,4 +1,4 @@
-# 07 · 진행 상황과 인수인계 (2026-12-17 기준, IA v2 마무리 반영)
+# 07 · 진행 상황과 인수인계 (2026-12-18 기준, IA v2 마무리 · 사용자 수정보완 6건 · 2차 3건 반영)
 
 다른 세션이 이 폴더만 읽고 이어서 작업하기 위한 문서다. 규칙의 정본은 01~06이다. 이 문서는 상태 · 남은 일 · 시작 절차만 적고 규칙을 다시 쓰지 않는다.
 
@@ -33,6 +33,8 @@
 | `d637006` · `b3c36e5` | IA v2 경로 · 셸 · docs | 4그룹 12메뉴 · 리다이렉트 #14~#16 · 찾기 · 색상 화면, 02 §4.4 · §4.8 · §4.14 · 결정 기록, 00 · 01 · 07, colors 아이콘(아래 §2.2a) |
 | `d9c9c5f` · `0fe6e81` | IA v2 거래내역 · docs | 입출금 · 매매를 한 표로(종류 필 · 달 머리 줄 · 누락 · 재산정 행) + 구분 열 M, 10 통합 규격 · 09 흡수 표시 |
 | (미커밋) | IA v2 마무리 A~E | 아래 §2.2b |
+| (미커밋) | 2026-12-18 사용자 수정보완 6건 | 아래 §2.2c |
+| (미커밋) | 2026-12-18 2차 — 쏠림 이름 · 배당 v4 · 데이터 흐름 B | 아래 §2.2d |
 
 ### 2.2a IA v2 구현 1: 경로 · 셸 · 찾기 · 리다이렉트 · 색상 화면 · 정본 02 (2026-12-17, 커밋 `d637006` · `b3c36e5`)
 
@@ -76,6 +78,33 @@
 | D 도구 | `tools/page.mjs` · `tools/README.md` | `--theme light\|dark`(새 문서 전 `hja.display` + `prefers-color-scheme`) · `--pre <js>` · `--console`(콘솔 오류 수), `BROWSER_ARGS`. 임시 프로필 `/tmp/cdp-*`를 정상 · 오류 · SIGINT · SIGTERM 모두 지움(브라우저 프로세스 그룹 종료 · TMPDIR 안), CDP 응답 30초 제한 · 이벤트 루프 유지(응답 대기 중 node가 끝나 정리를 건너뛰던 것). 남아 있던 `/tmp/cdp-*` 정리 |
 
 검증(2026-12-17, Chromium 1223 headless, `BROWSER_ARGS=--no-sandbox`): `npm run build && npm run build:sample && npm run test:redirects` 통과(`redirects ok · 28 cases · 12 routes + 1 alias`). `vite --mode sample` + `page.mjs --qa --console --theme` 13경로(12 + `/allocation/settings`) × 1280 · 1440 · 1920 × 라이트 · 다크 **78회 모두 `RESULT fail=0` · 콘솔 오류 0**, 그 렌더 DOM 78장 textcheck 위반 0. 소스 textcheck(바뀐 화면 파일 11개) 위반 0. 시안 14장 모두 빌드 ok, `page.mjs --qa --cards ".card, .sc-card, .cm-card"` 1440 × 라이트 · 다크 **28회 fail=0 · 콘솔 오류 0**, 시안 textcheck 14장 위반 0. 거래내역 시안 추가 변형(`?view=product` · `?kind=in,out&scope=ISA` · `?state=empty` · `?state=gaps&p=ytd` · `?open=-` · `?item=`) fail=0. 색상 시안 카드 6장 좌표 = 앱(1440), 대비 ink/canvas 16.26. 목표 편집 시안 r3 749×360 · 363×260(y 224). CDP 실제 마우스(`Input.dispatchMouseEvent`, 최소 저크 빠름 · 느긋): 홈 `measure-home.mjs` 합계 0 0 0 0, `/trades` · `/performance` · `/data/colors` · `/allocation/settings` · 거래내역 시안(`?state=gaps`) 패널 세로 · 본문 세로 · 가로 · 대각 · footer 가로 — **지나가기 상자 0 · 연동 0**. 390: 색상 화면 가로 넘침 0(헤더 컨트롤 줄은 스크롤 안, `.sh-hr` 16–374). 다른 화면 390 본문 넘침(표 · 카드)은 그대로(모바일 설계 전 임시, §5). `page.mjs` 정상 · 오류 · SIGINT · 브라우저 없음 종료 뒤 `/tmp/cdp-*` 0 · 프로세스 0. `color-audit` '정의 없음'은 로컬 변수뿐(변화 없음).
+
+### 2.2c 미커밋 — 2026-12-18 사용자 수정보완 6건 (다음 커밋 대상)
+
+사용자 수정보완 6건 → 제안 4건(concentration-place · dividend-v3 · warn-color · side-column-v2) + 구현 2건(납입 모두 펼치기 · 데이터 흐름 옛 디자인) → 권장안 일괄 반영(사용자 결정 "권장안대로 반영"). 화면 규격 · 앱 · 시안은 각 작업자가, 공용 정본(00 · 01 · 02 · 03 · 07)은 요청 모음(`.omc/handoffs/canon-requests-2026-12-18.md`)으로 한 번에 반영했다.
+
+| # | 수정보완 | 결정 · 제안 | 앱(`src`) | 정본 |
+|---|---|---|---|---|
+| ① | 납입 결과 종목 모두 펼치기 | 구현(기본 접힘 유지 + 머리 `종목 모두 펼치기`/`접기`, 납입만) | `AllocPlan.jsx` · `alloc.css` | 15 §3.4 · §8 #5, 02 §2.8, 03 §3-4 |
+| ② | 데이터 흐름 옛 디자인 + 로딩 틀(→ §2.2d ③ B 묶음 접기로 대체) | 구현(담당 시스템 · 번호 단계 탭 · 그룹색 타일 · 2줄 노드 40 · 카드 가변, 로딩 = 같은 식 `cl-lineage-h`) | `Lineage.jsx` · `lineage.css` | 18 §2 · §4 · §8 #4, 02 §4.13, 03 §2-1 · §4-8 |
+| ③ | 배당 v3(→ §2.2d ② v4로 일부 대체) | [proposals/dividend-v3](proposals/dividend-v3/README.md): D-03 계좌별 누적 15막대(예상 3개월) · 외곽선 `--body`, D-06 히트맵(금액 + 배당률, 무채 4단계, 카드 416), API ① ② 요청 | `DivTrend.jsx` · `DivHistory.jsx` · `div.css` · `glossary.js`, 샘플 `scripts/sample/div-upcoming.mjs` **[시안]** | 11 §3.2 · §3.5 · §8 #10–#16 · §9, 02 §4.6, 03 §1-6 · §2-1 · §3-3 · §3-4 · §4-8 · §5-4 · §5-5 · 결정 기록, 01 §4.1 A14 |
+| ④ | 쏠림 점검 C 보강(→ §2.2d ① 이름 `쏠림` · 카드 `비중 분포`) | [proposals/concentration-place](proposals/concentration-place/README.md) 안 C: 지수 칸 4 · 상위 10종목 · 어디에 몰렸나 · 조치 링크, 리밸런싱 결과 끝 '실행 뒤 쏠림' 줄 | `Concentration.jsx` · `conc.css` · `AllocPlan.jsx` | 12 §3 · §8, 16 §3.3 · §8 #4, 02 §4.7 · §4.11, 03 §3-3 |
+| ⑤ | 주의 ◆ 다크 색 · 목표 배지 외곽선 | [proposals/warn-color](proposals/warn-color/README.md) W2: `--st-warn` 다크 #EE8857 → #BF7946(색각 최소 ΔE 4.2 → 8.6), 배지 범위 밖 외곽선형 | `tokens.css` · `shell.css` | 04 · 06, 02 §2.9 배지, 03 §1-3 · §1-5 · §1-6 `--band-warn` · 결정 기록 |
+| ⑥ | 매매 구분 칩 | [proposals/side-column-v2](proposals/side-column-v2/README.md) T8: 두 테마 한 규칙(매수 옅은 면 + 잉크 글자, 매도 잉크 링), 별칭 `--trade-chip-fg` · `--trade-buy-chip-bg` · `--trade-sell-chip-line` | `tokens.css` · `Trades.jsx` · `trades.css` · `holdings.css` | 08 · 10 · 06 §5.1, 03 §1-4 · §1-6 · 결정 기록 |
+
+그 밖에 `Home.jsx`(홈 점검 쏠림 항목 = 쏠림 화면과 같은 ◆ `쏠림 경고`) · `Colors.jsx`(⑤ 배지 외곽선형 견본), 시안 원본(`tools/<screen>/` · `kit/hold.css` · `plan.css` · `plan.js` · `core.js` `?qa` `.grid` null 가드 · `build-colors.mjs` 토큰 원문 CRLF → LF — 윈도 작업 폴더에서 색상 시안이 `토큰 파일 형식이 바뀌어` 오류로 그려지지 않던 것)과 시안 14장 재빌드. 검증 기록은 이번 반영 보고(작업 보고)에 있다.
+
+### 2.2d 미커밋 — 2026-12-18 2차 3건 (사용자 결정 "권장안대로 한 번에 반영한 후 시안 보여줘")
+
+| # | 항목 | 결정 · 제안 | 앱(`src`) | 정본 |
+|---|---|---|---|---|
+| ① | 쏠림 이름 · 문구 | [terms](proposals/concentration-place/terms.md): 화면 이름 `쏠림 점검` → `쏠림`(경로 유지, 찾기 별칭), `어디에 몰렸나` → `비중 분포` 등 문구 규칙 위반 정리, 태그 `참고`, 홈 쏠림 항목 = 규칙 이름 + `현재 / 경고 기준`, 용어 `실질 종목 수` | `routes.js` · `Search.jsx` · `Concentration.jsx` · `conc.css` · `Home.jsx` · `AllocPlan.jsx` · `glossary.js` | 12 §8 U-7 · U-8, 04 · 13 · 16, 02 · 03 · 00 · 01 |
+| ② | 배당 v4 | [proposals/dividend-v4](proposals/dividend-v4/README.md): D-03 계좌 누적 배당 전용 색 `--div-acc-*` + 바탕 쪽 음영 · r3 · 틈 2px, D-06 받은 12개월만 · 메인 색 4단계 `--hm-acc-*` · 증감 칩(±1%) · 빈 칸 빗금 | `tokens.css` · `DivTrend.jsx` · `DivHistory.jsx` · `div.css` | 11 §8 #17 · #18, 02 §4.6, 03 §1-1 · §1-6 · §1-8 · §2-1 · §3-3 · §3-4 · §4-8, 01 A14 |
+| ③ | 데이터 흐름 B | [proposals/lineage-v3](proposals/lineage-v3/README.md): L-03 담당 × 단계 묶음 52, 실패 칸만 자동 펼침, 묶음선 굵기 = 묶인 연결 수, 카드 H + 206(샘플 542), 용어 `전체 흐름`에 lineage 병기 | `Lineage.jsx` · `lineage.css` · `glossary.js` | 18 §8 #5, 02 §2.8 · §4.13, 03 §1-6 · §2-1 · §4-8 · §5-5 |
+
+정본 반영: `.omc/handoffs/canon-req-w1.md` · `-w2.md` · `-w3.md` 요청 전부를 02 · 03 · 00 · 01 · 07에 옮겼다. 같은 날 앞서 넣은 문안 중 뒤집힌 것(배당 무채 4단계 · D-06 예상 3개월 열 · `--hm-1…4` 후보, L-03 옛 디자인 가변식 샘플 1022 · `cl-lineage-h`, `쏠림 점검` 이름)은 최신 결정으로 바꾸고 결정 기록에 '→ 대체'를 달았다. 시안 원본: 배당 `div.tpl.html` 건별 표 `.grp` 규칙을 `.lt .grp`로 좁혔다(셸 메뉴 그룹 라벨 `.grp`에 새어 들어가 배당 시안만 패널 들여쓰기가 틀어졌다). `kit/tip.js` · `src/cl/tip.js` 주석 4줄의 `=` 정의 표기를 문장으로(동작 변경 없음).
+
+검증(2026-12-18): `npm run build` · `npm run test:redirects`(28 cases) 통과. 시안 `build-*.mjs` 14개 자기 검사 통과, 14장 × 1440 라이트 · 다크 28회 시안 `?qa` · page.mjs 프로브 모두 `fail=0`, `--console` 오류 0. overlays `?ovqa` `OVQA fail=0`. textcheck: 렌더 DOM 13장 위반 0(성과 1건은 `?qa` 출력 줄), 원본 HTML의 kit 공통 주석 4건 → 0(화면별 tpl 주석 잔여 1–9건은 코드 주석 — 노출 문자열 아님). 최종 캡처(회색 AA `--disable-lcd-text`, 1440 full-page): `.omc/shots/final/r4-*.png` 8장.
 
 ### 2.2 공용 정리(A) · ⑦ 문구(B) (2026-12-17, 커밋 `399335d` · `7776c39`)
 
@@ -215,6 +244,7 @@ A(공용 정리)와 B(문구)를 다른 커밋으로 나눈다. 파일별 목록
 | 시안 O3 문구 · `--hair-strong` 캡처 | 시안 원본이 정본 문구와 다르고, 캡처는 옛 토큰 값이다 | 04 §7 #13 · #14 |
 | 흐름 그래프 QA | **종결**: `d3a95b5`에서 넘침 해소. 2026-12-17 qa-probe 13경로 × 1280 · 1440 · 1920 × 라이트 · 다크 78회 모두 fail=0 | — |
 | `title` 남은 곳 | 잘린 이름(K42) · 14일 칸(K46) · 유동성 설명(K47)은 아직 네이티브 `title`. 흐름 노드 이름은 말줄임될 때 `aria-label` · L-05에만 전체 이름 | proposals/hover/click-vs-delay §1.4 · §10 |
+| 2026-12-18 2차 후속 | ~~① 현금화 3단 이름 둘~~(→ 2026-12-18 noun-form으로 종결: 서버 `liquidity` · `유동 · 준유동 · 장기`) ① 현금화 3단 이름 둘(보유 `유동 · 준유동 · 장기` = 계좌 유형 · 쏠림 `수시 · 제한 · 잠김` = 서버 `liquidity`) — 서버 기준 확인 뒤 통일 ~~② aria-label 조작 안내 명사형은 전 화면 일괄 교체 뒤 적용~~(→ 2026-12-18 noun-form으로 종결: 03 §5-2 낭독 문구 구조, 전 화면 적용) ③ L-04 `영향 화면` 열 화면 이름 칩(lineage-v3 D6 ②) | 03 §5-5 미결 줄 · §5-2, 18 §8 #6 |
 
 종결: 760 이하 표시 설정 · 계정(D1), 적재 누락 칩 · '7일 안'(D2 · D3), 저장 중 401(D4), hover 방식(D안 → E 혼합), 면 채움, 입체감, 화면 시안 08~18 결정 · 제안 3건(2026-12-17), 높이 미정 카드.
 

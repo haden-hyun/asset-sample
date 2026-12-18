@@ -27,10 +27,10 @@
 .lnk2 svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
 .pills.sm button{display:inline-flex;align-items:center;gap:4px}
 .lg{font-size:11px;color:var(--q-part);font-variant-emoji:text}
-/* 종류 필 견본: 매매 = 알약(매수 채움 · 매도 잉크 칩), 입출금 = 네모 견본 */
+/* 종류 필 견본: 매매 = 알약(매수 옅은 면 · 매도 잉크 링, 칩과 같은 규칙), 입출금 = 네모 견본 */
 .sw{display:inline-block;flex:none;width:12px;height:8px;border-radius:4px;box-sizing:border-box}
-.sw.buy{background:var(--trade-buy)}:root[data-theme="dark"] .sw.buy{background:var(--accent-fill)}
-.sw.sell{background:var(--trade-sell-chip-bg);box-shadow:inset 0 0 0 1.5px var(--trade-sell-chip-line)}
+.sw.buy{background:var(--trade-buy-chip-bg)}
+.sw.sell{box-shadow:inset 0 0 0 1.5px var(--trade-sell-chip-line)}
 .sw.in,.sw.out{width:8px;border-radius:2px}.sw.in{background:var(--flow-in)}.sw.out{background:var(--flow-out)}
 /* r3 표 */
 .tx .c-kd{width:64px}
@@ -63,8 +63,8 @@ button.monb:hover{background:var(--ink-wash)}
 .tlk{display:inline-flex;align-items:center;gap:1px;font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}
 .tlk svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
 .tlk:hover{text-decoration:underline;text-underline-offset:3px}
-/* 종류 표식 — 매매 칩(side-column L, kit .sidec) · 입출금 네모 견본 + 글자 · 누락 · 재산정 ◐ + 글자 */
-.cash,.qe{display:inline-flex;align-items:center;gap:5px;height:18px;font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap}
+/* 종류 표식 — 매매 칩(side-column-v2 T8, kit .sidec) · 입출금 네모 견본 + 글자 · 누락 · 재산정 ◐ + 글자 */
+.cash,.qe{display:inline-flex;align-items:center;gap:5px;height:18px;font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap}
 .cash i{width:8px;height:8px;border-radius:2px;flex:none}
 .cash i.in{background:var(--flow-in)}.cash i.out{background:var(--flow-out)}
 .qe{font-weight:500;color:var(--body)}
@@ -199,7 +199,7 @@ function dayTable(D, rows) {
   const tot = totals(rows);
   const fold = shut ? `<tbody><tr class="foldr"><td colspan="${COLS}"><button type="button" class="foldb" id="openAll">접힌 달 ${shut}개 모두 펼치기</button></td></tr></tbody>` : "";
   const foot = tot.length ? `<tfoot>${tot.map((t, i) => { const [pc, pb] = plCell(t.k, t.r); return `<tr><td class="c-kd">${kindM(t.k)}</td><td class="c-dt">${i ? "" : "합계"}</td><td class="c-nm n">${t.n}${t.k === "in" || t.k === "out" ? "일" : "건"}</td><td></td><td></td><td class="r">${sWonN(t.a)}</td><td class="${pc}">${pb}</td></tr>`; }).join("")}</tfoot>` : "";
-  return { html: `<table class="tbl tx"><caption class="sr">날짜별 거래내역, 금액 단위 원, 들어온 쪽 +. 달 줄을 누르면 그 달을 접거나 펼친다. 종목 이름을 누르면 종목 드로어가 열린다</caption><thead><tr><th scope="col" class="c-kd">종류</th><th scope="col" class="c-dt">날짜</th><th scope="col" class="c-nm">대상</th><th scope="col">계좌</th><th scope="col" class="r">수량</th><th scope="col" class="r">금액</th><th scope="col" class="r">실현손익</th></tr></thead>${groups}${fold}${foot}</table>`,
+  return { html: `<table class="tbl tx" aria-description="달 줄 클릭 접기 · 펼치기, 종목 이름 클릭 종목 상세"><caption class="sr">날짜별 거래내역, 금액 단위 원, 들어온 쪽 +</caption><thead><tr><th scope="col" class="c-kd">종류</th><th scope="col" class="c-dt">날짜</th><th scope="col" class="c-nm">대상</th><th scope="col">계좌</th><th scope="col" class="r">수량</th><th scope="col" class="r">금액</th><th scope="col" class="r">실현손익</th></tr></thead>${groups}${fold}${foot}</table>`,
     defOpen, openSet, withReg };
 }
 function productTable(D, ev) {
@@ -210,7 +210,7 @@ function productTable(D, ev) {
   const fold = list.length > FOLD ? `<tr class="foldr"><td colspan="${COLS}"><button type="button" class="foldb" id="foldB" aria-expanded="${showAll}">${showAll ? `처음 ${FOLD}줄만 보기` : `나머지 ${list.length - FOLD}줄 펼치기`}</button></td></tr>` : "";
   const tot = ["buy", "sell"].map((k) => { const a = list.filter((r) => r.k === k); return a.length && { k, n: a.reduce((p, r) => p + r.n, 0), a: a.reduce((p, r) => p + (k === "sell" ? -r.a : r.a), 0), r: a.reduce((p, r) => p + r.real, 0) }; }).filter(Boolean);
   const foot = `<tfoot>${tot.map((t, i) => { const [pc, pb] = plCell(t.k, t.r); return `<tr><td class="c-nm n">${i ? "" : "합계 · "}${t.n}건</td><td class="c-sd">${sideC(t.k)}</td><td></td><td></td><td class="r">${sWonN(t.a)}</td><td class="${pc}">${pb}</td><td></td></tr>`; }).join("")}</tfoot>`;
-  return { html: `<table class="tbl tx"><caption class="sr">종목별 매매, 금액 단위 원, 들어온 쪽 +. 종목 이름을 누르면 종목 드로어가 열린다</caption><thead><tr><th scope="col" class="c-nm">종목</th><th scope="col" class="c-sd">구분</th><th scope="col" class="r">횟수</th><th scope="col" class="r">수량</th><th scope="col" class="r">금액</th><th scope="col" class="r">실현손익</th><th scope="col" class="r">마지막</th></tr></thead><tbody>${rows}${fold}</tbody>${foot}</table>`, list };
+  return { html: `<table class="tbl tx" aria-description="종목 이름 클릭 종목 상세"><caption class="sr">종목별 매매, 금액 단위 원, 들어온 쪽 +</caption><thead><tr><th scope="col" class="c-nm">종목</th><th scope="col" class="c-sd">구분</th><th scope="col" class="r">횟수</th><th scope="col" class="r">수량</th><th scope="col" class="r">금액</th><th scope="col" class="r">실현손익</th><th scope="col" class="r">마지막</th></tr></thead><tbody>${rows}${fold}</tbody>${foot}</table>`, list };
 }
 function drawTable(D) {
   const rows = D.rowsAll.filter((r) => kinds.includes(r.k));
@@ -283,7 +283,7 @@ $("#toManual").onclick = (e) => { e.preventDefault(); live.textContent = "포트
 pills($("#thP"), [["system", "기기"], ["light", "라이트"], ["dark", "다크"]], themePref, setTheme);
 pills($("#sgP"), [["kr", "▲ 빨강"], ["global", "▲ 초록"]], html.dataset.sign, setSign);
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { applyRail(); }, 120); });
-QA_SAMPLES = [["KPI 값", "#kB .kv b", "color", 4.5], ["KPI 꼬리", "#kB .kt", "color", 4.5], ["표 숫자", ".tx tbody td.r", "color", 4.5], ["표 머리", ".tx th", "color", 4.5], ["계좌", ".tx .c-ac", "color", 4.5], ["매도 칩 글자", ".sidec.s", "color", 4.5], ["달 줄", ".monb .ym", "color", 4.5], ["실현손익(상승)", ".tx td.up", "color", 4.5]];
+QA_SAMPLES = [["KPI 값", "#kB .kv b", "color", 4.5], ["KPI 꼬리", "#kB .kt", "color", 4.5], ["표 숫자", ".tx tbody td.r", "color", 4.5], ["표 머리", ".tx th", "color", 4.5], ["계좌", ".tx .c-ac", "color", 4.5], ["매수 칩 글자", ".sidec.b", "color", 4.5], ["매도 칩 글자", ".sidec.s", "color", 4.5], ["달 줄", ".monb .ym", "color", 4.5], ["실현손익(상승)", ".tx td.up", "color", 4.5]];
 var QA_SAMPLES;
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
   if (ST === "empty") { scope = "BROKERAGE"; per = "1m"; pills($("#scopeP"), SCOPES6, scope, onScope); pills($("#period"), PER, per, onPer); } // 샘플에서 매매 0건 조합(위탁 · 1개월) + [시안] 입출금 0

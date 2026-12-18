@@ -125,7 +125,7 @@
 <!--__BODY_BOT__-->
 <script>
 const DATA = /*__DATA__*/null;
-const SHELL_OK = true; // footer · 패널 배지 = 샘플 실제 상태(이상 없음)
+const SHELL_OK = true; // footer · 패널 배지는 샘플 실제 상태(이상 없음)
 /*__JS_SHELL__*/
 /*__JS_KIT__*/
 /* ══ 색상 본문 (구현 Colors.jsx 와 같은 표 정의 · 계산) ══ */
@@ -162,7 +162,7 @@ const PAL = [
 const COMP = [["--flow-in", "--accent", "입금 · 손익 아님"], ["--flow-out", "--faint", "출금"], ["--trade-buy", "--accent", "매수"], ["--trade-sell", "--faint", "매도"],
   ["--db-band", "accent 18%", "목표 허용 띠"], ["--db-out", "--st-warn", "범위 밖 점"], ["--line-mine", "--accent", "내 투자 선"], ["--line-index", "--faint", "지수 선"],
   ["--series-deposit", "값", "입금 · 원금 시리즈"], ["--databar", "accent 45%", "표 안 데이터 막대"], ["--side-item-active", "--accent-wash", "패널 활성 면"],
-  ["--side-badge-warn-bg", "--st-warn", "목표 배지 면"], ["--chip-part-bg", "--q-part-wash", "주의 칩 면"], ["--chip-bad-fg", "--q-bad", "실패 칩 글자 · 테두리"],
+  ["--side-badge-warn-line", "--st-warn", "목표 배지 글자 · 테두리"], ["--chip-part-bg", "--q-part-wash", "주의 칩 면"], ["--chip-bad-fg", "--q-bad", "실패 칩 글자 · 테두리"],
   ["--tooltip-bg", "--surface-2", "툴팁 · 팝오버 면"], ["--focus-ring", "--accent", "포커스 링"]];
 const RULES = ["글자 대비 4.5 이상", "선 · 표식 대비 3 이상", "색만으로 뜻을 전하지 않는다(글리프 · 부호 · 글자 함께)", "손익색은 손익에만",
   "유채색 화면당 약 3% 이하", "주의색은 채움 면 금지", "채운 강조 버튼은 화면당 1개"];
@@ -198,7 +198,7 @@ const states = (dark) => `<div class="${T(dark, "cm-panel")}"><h3>${dark ? "다�
   <tr><th scope="row">정상</th><td><span class="cm-g" style="color:var(--q-ok)">●</span> <span style="color:var(--q-ok)">이상 없음</span></td><td class="cm-r">${Cr("--q-ok", "--surface")}</td></tr>
   <tr><th scope="row">주의 · 지연</th><td><span class="cm-stc" style="background:var(--chip-part-bg);color:var(--chip-part-fg)"><span class="cm-g">◐</span>재산정 2</span></td><td class="cm-r">${Cr("--chip-part-fg", "--chip-part-bg")}</td></tr>
   <tr><th scope="row">실패</th><td><span class="cm-stc" style="color:var(--chip-bad-fg);box-shadow:inset 0 0 0 1px var(--chip-bad-line)"><span class="cm-g">${BAD}</span>실패 1</span></td><td class="cm-r">${Cr("--chip-bad-fg", "--surface")}</td></tr>
-  <tr><th scope="row">범위 밖</th><td><span class="cm-stc" style="background:var(--st-warn);color:var(--on-st-warn)"><span class="cm-g">◆</span>2</span></td><td class="cm-r">${Cr("--on-st-warn", "--st-warn")}</td></tr></tbody></table></div>`;
+  <tr><th scope="row">범위 밖</th><td><span class="cm-stc" style="color:var(--side-badge-warn-fg);box-shadow:inset 0 0 0 1px var(--side-badge-warn-line)"><span class="cm-g">◆</span>2</span></td><td class="cm-r">${Cr("--st-warn", "--surface")}</td></tr></tbody></table></div>`;
 function draw() {
   const root = $("#cmRoot");
   if (!SCOPED) { root.innerHTML = '<div class="err" role="alert">토큰 파일 형식이 바뀌어 견본을 그리지 못함 · src/styles/tokens.css 블록 머리 확인</div>'; return; }

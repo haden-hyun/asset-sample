@@ -188,7 +188,18 @@ function drawResult(host, p, sc, o) {
     return `<tbody data-c="${r.i}"><tr data-i="${r.i}"><td>${r.outNow ? '<span class="g warn" aria-label="범위 밖">◆</span> ' : ""}${esc(r.n)}</td><td>${p1(r.cur)}</td>${tr}<td>${r.outAfter ? '<span class="g warn" aria-label="범위 밖">◆</span> ' : ""}${p1(r.after)}</td><td class="mu">${fT(r.tgt)}</td><td>${btn}</td></tr></tbody><tbody class="subs" data-s="${r.i}"${o.hA ? " hidden" : ""}>${sub}</tbody>`;
   }).join("");
   T.innerHTML = `<colgroup><col><col style="width:13%"><col style="width:20%"><col style="width:15%"><col style="width:11%"><col style="width:14%"></colgroup><thead><tr><th>카테고리</th><th>현재</th><th>매매</th><th>이후</th><th>목표</th><th>종목</th></tr></thead>${body}`;
-  T.onclick = (e) => { const b = e.target.closest(".xb"); if (!b) return; const s = T.querySelector(`[data-s="${b.dataset.x}"]`), op = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", op); s.hidden = !op; host.closest(".card").classList.toggle("grown", !!T.querySelector('.xb[aria-expanded="true"]')); };
+  // 종목 펼침: 행 버튼 .xb + (카드 머리에 #rsAll 이 있으면) 모두 펼치기/접기. 납입만 #rsAll 을 둔다
+  const card = host.closest(".card"), all = card.querySelector("#rsAll"), xs = [...T.querySelectorAll(".xb")];
+  const setX = (b, op) => { b.setAttribute("aria-expanded", op); T.querySelector(`[data-s="${b.dataset.x}"]`).hidden = !op; };
+  const sync = () => {
+    card.classList.toggle("grown", xs.some((b) => b.getAttribute("aria-expanded") === "true"));
+    if (!all) return;
+    const on = xs.length > 0 && xs.every((b) => b.getAttribute("aria-expanded") === "true");
+    all.hidden = !xs.length; all.setAttribute("aria-expanded", on); all.textContent = on ? "종목 모두 접기" : "종목 모두 펼치기";
+  };
+  T.onclick = (e) => { const b = e.target.closest(".xb"); if (!b) return; setX(b, b.getAttribute("aria-expanded") !== "true"); sync(); };
+  if (all) all.onclick = () => { const op = all.getAttribute("aria-expanded") !== "true"; xs.forEach((b) => setX(b, op)); sync(); };
+  sync();
   host.querySelector("#rsMsg").innerHTML = o.saveMsg;
   host.querySelector("#rsSave").onclick = o.onSave;
   return { M2 };
@@ -223,9 +234,9 @@ const HA = Q.get("h") !== "b";   // [시안] 높이 식 A(종목 접힘 · 카�
 const FITA = Q.get("fit") !== "b"; // [시안] 입력 카드 높이 A(결과 카드 행 높이에 맞춤, 기본) · B(내용 높이)
 const HIST = JSON.parse(JSON.stringify(DATA.hist)); // 저장 성공 시 맨 위에 새 행(02 §3.4)
 let PSAVE = "idle", PCUR = null;  // idle · saving · saved · fail
-/** 결과 카드 높이 식 A(01 §4.2 #29 제안): 위 16 + 머리 24 + 8 + 그래프 26(n+1) + 합계 줄 30 + 표 12 + 28(n+1) + 표 선 3 [+ 세금 줄 30] + 저장 줄 44 + 아래 16
- *  = 153 + 54(n+1) [+ 30]. n = 카테고리 수(2 → 315 · 4 → 423 · 6 → 531 · 8 → 639, 리밸런싱 +30) */
-const planH = (n, mode) => 153 + 54 * (n + 1) + (mode === "R" ? 30 : 0);
+/** 결과 카드 높이 식 A(01 §4.2 #29 제안): 위 16 + 머리 24 + 8 + 그래프 26(n+1) + 합계 줄 30 + 표 12 + 28(n+1) + 표 선 3 [+ 세금 줄 30 + 실행 뒤 쏠림 줄 44] + 저장 줄 44 + 아래 16
+ *  = 153 + 54(n+1) [+ 74]. n = 카테고리 수(2 → 315 · 4 → 423 · 6 → 531 · 8 → 639, 리밸런싱 +74 — 16 §3.3) */
+const planH = (n, mode) => 153 + 54 * (n + 1) + (mode === "R" ? 30 + 44 : 0);
 function saveMsg(o) {
   return PSAVE === "saving" ? "<b>저장 중</b>"
     : PSAVE === "saved" ? `${CK}<b>저장됨</b> · ${md(DATA.asOf)} ${NOW_T} · 지난 계획 맨 위`
@@ -243,7 +254,7 @@ function drawPlan(o) {
   PCUR = o;
   const card = $("#resCard"), host = $("#rs"), p = DATA.plans[SCOPE][o.key], n = S().cats.length;
   $("#resSub").textContent = o.sub;
-  card.classList.remove("grown");
+  card.classList.remove("grown"); $("#rsAll")?.setAttribute("hidden", "");
   card.style.height = HA ? planH(n, o.mode) + "px" : "";
   if (!p) { host.innerHTML = `<div class="rs-empty" style="height:${planH(n, o.mode) - 64}px"><b>배분 결과 없음</b><span>금액을 넣고 계산하면 카테고리별 매매 금액이 나온다.</span></div>`; return; }
   const aria = `${S().n} ${o.mode === "C" ? "납입 배분" : "리밸런싱"} 결과, 카테고리 ${n}개, 매수 합계 ${won(p.buy)}원, 매도 합계 ${won(p.sell)}원. 화살표로 카테고리를 읽는다`;

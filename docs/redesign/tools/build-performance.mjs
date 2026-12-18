@@ -33,7 +33,7 @@ const cashShare = 1 - scopes.filter((r) => r.c !== "all").reduce((a, r) => a + r
 const held = [...new Set(get("/positions?view=account_product").positions.map((p) => p.product_code))];
 const mk = get("/market/overview?date_from=2025-09-01&date_to=2026-10-23").indices.map((m) => ({ k: m.key, p: m.change_pct }));
 const health = get("/data-health");
-let outScopes = 0; // 패널 '목표 대비' 배지 = 홈과 같은 원천
+let outScopes = 0; // 패널 '목표 대비' 배지는 홈과 같은 원천
 for (const sc of ["BROKERAGE", "CRYPTO", "ISA", "PENSION_SAVINGS", "RETIREMENT"]) if ((get(`/allocation/${sc}`).categories || []).some((c) => c.in_band === false)) outScopes++;
 
 const DATA = {
@@ -43,7 +43,7 @@ const DATA = {
   avgValue, scopes, cashShare, held, mk,
 };
 
-// 자기 검사: ① 요인 합 = 시장(락일 배당) ② R1 = 누적선 끝값 ③ 현재 하락 폭 = 하락 폭 시계열 끝값 ④ 묶음 6행
+// 자기 검사: ① 요인 합과 시장(락일 배당) 일치 ② 총자산 수익률과 누적선 끝값 일치 ③ 현재 하락 폭과 하락 폭 시계열 끝값 일치 ④ 묶음 6행
 const s = DATA.all.sum, eq = (a, b, t) => Math.abs(a - b) <= t;
 const other = s.gain - s.priceK - s.fxK - s.divK;
 if (!eq(s.priceK + s.fxK + s.divK + other, s.gain, 1)) throw new Error("요인 합 불일치");

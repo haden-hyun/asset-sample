@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>제안 · 데이터 흐름 v3 — 전체 흐름 4안 비교</title>
+<style>
+/* 디자인 토큰 — 값의 유일한 출처. 의미·대비 근거는 docs/redesign/03-visual-text.md §1. 다크는 OS 다크 · [data-theme="dark"] 두 블록에 같은 값. */
+:root{
+  --canvas:#F2F6F6; --surface:#FFFFFF; --sunk:#E8EFEF; --hair:#DCE5E4; --hair-strong:#7D9A96;
+  --ink:#0F2328; --body:#2F4449; --muted:#56696E; --faint:#7A8D90;            /* 2.69 → 3.48 */
+  --accent:#0F766E; --accent-hover:#0B5F58; --accent-wash:#E3F3F0; --accent-soft:#9FD3CB; --on-accent:#FFFFFF;
+  --hero:#FFFFFF; --hero-line:#DCE5E4;
+  --red:#C8213A; --blue:#1F5FCC; --green:#2A7330;
+  --red-wash:rgba(200,33,58,.14); --blue-wash:rgba(31,95,204,.14); --green-wash:rgba(42,115,48,.14);
+  --q-ok:#2A7330; --q-part:#8C5A00; --q-bad:#B8243F;
+  --q-part-wash:rgba(140,90,0,.09); --q-bad-wash:rgba(184,36,63,.09);
+  /* 상태(범위 밖·주의·경고) — 품질·손익과 별개 레이어. 모양·글자와 함께만 쓴다. DESIGN §2-4 */
+  --st-warn:#8A3208; --st-warn-wash:rgba(138,50,8,.08); --on-st-warn:#FFFFFF; /* CVD 최소 ΔE 1.70 → 7.4, sunk 7.10, on 8.27 */
+  --ink-wash:rgba(15,35,40,.06);
+  --c1:#5E4DB2; --c2:#96620F; --c3:#5A6B78; --c4:#94457F; --c5:#5F7020; --c6:#7A6A58; --on-cat:#FFFFFF;
+  /* 계좌 묶음 6색 — 같은 채도, 밝기 두 단을 번갈아(색각 이상에서도 이웃 구분). DESIGN §2-6 */
+  --a-invest:#3A9EC8; --a-crypto:#944E21; --a-cash:#A79139; --a-isa:#0B764D; --a-pension:#7B5FB5; --a-retire:#924666; /* 녹색맹 0.48 → 9.6 */
+  /* 세부 유형 — 같은 계열 밝기 차이 */
+  --a-pension-credit:var(--a-pension); --a-pension-non:#3B4D8F; --a-irp:var(--a-retire); --a-dc:#B879B2;
+  --on-a-invest:#0F2328; --on-a-crypto:#FFFFFF; --on-a-isa:#FFFFFF; --on-a-cash:#0F2328; --on-a-pension:#FFFFFF; --on-a-retire:#FFFFFF;
+  --on-a-pension-credit:var(--on-a-pension); --on-a-pension-non:#FFFFFF; --on-a-irp:var(--on-a-retire); --on-a-dc:#0F2328;
+  /* 유동성 3단계 — 한 색상의 밝기 단계(유동이 가장 진하다) */
+  --l-free:#003540; --l-cond:#376C79; --l-lock:#649AA8; --on-l-free:#FFFFFF; --on-l-cond:#FFFFFF; --on-l-lock:#0F2328; /* 2.63 → 3.12 */
+  /* 흐름 그룹 — 키 색(띠 윗선·그룹 이름) + 회색빛 띠 면, 연결선. DESIGN §2-8 */
+  --g-market:#33607E; --g-account:#503E64; --g-dividend:#71543A;
+  --g-market-bg:#EAF4FB; --g-account-bg:#F4F0FA; --g-dividend-bg:#FAF1E9; --edge:#7F9291;
+  /* 깊이: 광택 · 막대 테두리 · 홈(트로프) 그림자 · 카드 그림자 */
+  --gloss:rgba(255,255,255,.26); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.2);
+  --trough:inset 0 1px 2px rgba(15,35,40,.10); --shadow-card:0 1px 2px rgba(15,35,40,.04),0 8px 18px -10px rgba(15,35,40,.14);
+  --elev-ground:0 1px 0 rgba(15,35,40,.05),0 1px 3px rgba(15,35,40,.05);   /* 카드 접지 그림자(depth R). 대 canvas 1.04. --shadow-card 는 기존 호환용(새 카드 금지) */
+  --shadow-lift:0 2px 4px rgba(15,35,40,.06),0 14px 28px -12px rgba(15,35,40,.22);
+  --shadow-pop:0 10px 28px rgba(15,35,40,.12),0 2px 6px rgba(15,35,40,.06);
+  --f-num:"IBM Plex Sans","Pretendard CL","Pretendard Variable",Pretendard,system-ui,sans-serif;
+  --f-ui:"Pretendard CL","Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --r-control:8px; --r-panel:14px;
+  --dur:160ms; --ease:cubic-bezier(.16,1,.3,1);
+  --on-q-bad:#FFFFFF;                                                          /* 6.25 */
+  /* 표면층 · 시리즈 · 오버레이 (신규) */
+  --surface-0:var(--canvas); --surface-1:var(--surface); --surface-2:var(--surface); --surface-sunk:var(--sunk);
+  --series-deposit:#4C9E91;
+  /* 트리맵 등락 발산 스케일 — 손익색(kr/global)을 따라 바뀐다. 단계 = |등락률|/기간 범위 P 의 1/4씩, P 초과는 4단계 포화 */
+  --div-zero:var(--sunk);
+  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 40%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 70%,var(--div-zero));
+  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 40%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 70%,var(--div-zero));
+  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:var(--ink); --on-div-4:#FFFFFF;   /* 라벨 최저 4.82 */
+  --scrim:rgba(0,0,0,.36);
+  --drop-sm:drop-shadow(0 1px 1.5px rgba(15,35,40,.22)); --drop-md:drop-shadow(0 2px 4px rgba(15,35,40,.2));
+  --row-alt:color-mix(in srgb,var(--ink) 3.5%,var(--surface));
+  --accent-area:color-mix(in srgb,var(--accent) 14%,transparent);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]):not([data-theme="dark"]){
+    --canvas:#060B0D; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70. canvas #0A1214 → #060B0D(depth DK5: 대 surface 1.08 → 1.13) */
+    --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */
+    --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;
+    --hero:#111B1E; --hero-line:#1F2E31;
+    --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;
+    --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
+    --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
+    --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
+    --st-warn:#BF7946; --st-warn-wash:rgba(191,121,70,.12); --on-st-warn:#0A1214;   /* warn-color W2: #EE8857 → #BF7946, 실패 · 상승 빨강과 CVD 최소 ΔE 4.2 → 8.6, 대 surface 5.03 */
+    --ink-wash:rgba(230,240,239,.07);
+    --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;
+    --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */
+    --a-pension-non:#7288CF; --a-dc:#DF9ED9;
+    --on-a-invest:#0A1214; --on-a-crypto:#0A1214; --on-a-isa:#0A1214; --on-a-cash:#0A1214; --on-a-pension:#0A1214; --on-a-retire:#0A1214;
+    --on-a-pension-non:#0A1214; --on-a-dc:#0A1214;
+    --l-free:#9ED5E3; --l-cond:#72A8B6; --l-lock:#3F7582; --on-l-free:#0A1214; --on-l-cond:#0A1214; --on-l-lock:#FFFFFF;
+    --g-market:#9BC4E1; --g-account:#A18FB7; --g-dividend:#DFBDA0;
+    --g-market-bg:#171F25; --g-account-bg:#201C24; --g-dividend-bg:#241C16; --edge:#5F7779;
+    --gloss:rgba(255,255,255,.14); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);
+    --trough:inset 0 1px 3px rgba(0,0,0,.5); --shadow-card:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px -12px rgba(0,0,0,.7);
+    --elev-ground:inset 0 1px 0 rgba(255,255,255,.05);                          /* depth DK5: 다크는 그림자 대신 윗변 빛. 윗변 대 면 1.14 */
+    --shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 32px -12px rgba(0,0,0,.8);
+    --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px #2E4245;
+    color-scheme:dark;
+    --on-q-bad:#0A1214;                                                         /* 7.62 */
+    --accent-fill:#1FB5A3;                                                      /* 큰 채움 면 전용(07 B1): 대 surface 6.83, on-accent 6.67 */
+    --surface-2:#18262A;
+    --series-deposit:#2A7A70;
+    --tooltip-line:var(--hair-strong);
+    --div-zero:#2E4245;                                                       /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
+    --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
+    --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
+    --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */
+    --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); --drop-md:drop-shadow(0 2px 4px rgba(0,0,0,.5));
+    --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
+    --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
+    --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+  }
+}
+:root[data-theme="dark"]{
+  --canvas:#060B0D; --surface:#111B1E; --sunk:#081012; --hair:#1F2E31; --hair-strong:#4B6B70; /* sunk ΔE 1.80 → 3.70. canvas #0A1214 → #060B0D(depth DK5: 대 surface 1.08 → 1.13) */
+  --ink:#E6F0EF; --body:#BFD0CE; --muted:#8EA3A3; --faint:#64787B;           /* 3.03 → 3.76 */
+  --accent:#2DD4BF; --accent-hover:#5EEAD4; --accent-wash:#0F2A28; --accent-soft:#1F5A53; --on-accent:#04201D;
+  --hero:#111B1E; --hero-line:#1F2E31;
+  --red:#FF6B79; --blue:#6CA5FF; --green:#6CD27A;
+  --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
+  --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
+  --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
+  --st-warn:#BF7946; --st-warn-wash:rgba(191,121,70,.12); --on-st-warn:#0A1214;   /* warn-color W2: #EE8857 → #BF7946, 실패 · 상승 빨강과 CVD 최소 ΔE 4.2 → 8.6, 대 surface 5.03 */
+  --ink-wash:rgba(230,240,239,.07);
+  --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;
+  --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */
+  --a-pension-non:#7288CF; --a-dc:#DF9ED9;
+  --on-a-invest:#0A1214; --on-a-crypto:#0A1214; --on-a-isa:#0A1214; --on-a-cash:#0A1214; --on-a-pension:#0A1214; --on-a-retire:#0A1214;
+  --on-a-pension-non:#0A1214; --on-a-dc:#0A1214;
+  --l-free:#9ED5E3; --l-cond:#72A8B6; --l-lock:#3F7582; --on-l-free:#0A1214; --on-l-cond:#0A1214; --on-l-lock:#FFFFFF;
+  --g-market:#9BC4E1; --g-account:#A18FB7; --g-dividend:#DFBDA0;
+  --g-market-bg:#171F25; --g-account-bg:#201C24; --g-dividend-bg:#241C16; --edge:#5F7779;
+  --gloss:rgba(255,255,255,.14); --seg-edge:inset 0 -1px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);
+  --trough:inset 0 1px 3px rgba(0,0,0,.5); --shadow-card:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px -12px rgba(0,0,0,.7);
+  --elev-ground:inset 0 1px 0 rgba(255,255,255,.05);                          /* depth DK5: 다크는 그림자 대신 윗변 빛. 윗변 대 면 1.14 */
+  --shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 32px -12px rgba(0,0,0,.8);
+  --shadow-pop:0 12px 32px rgba(0,0,0,.5),0 0 0 1px #2E4245;
+  color-scheme:dark;
+  --on-q-bad:#0A1214;                                                         /* 7.62 */
+  --accent-fill:#1FB5A3;                                                      /* 큰 채움 면 전용(07 B1): 대 surface 6.83, on-accent 6.67 */
+  --surface-2:#18262A;
+  --series-deposit:#2A7A70;
+  --tooltip-line:var(--hair-strong);
+  --div-zero:#2E4245;                                                       /* 옛 hair-strong 값 고정. 0색 vs surface ΔE 12.4 (sunk 는 3.7로 묻힘) */
+  --div-rise-1:color-mix(in oklab,var(--rise) 20%,var(--div-zero)); --div-rise-2:color-mix(in oklab,var(--rise) 38%,var(--div-zero)); --div-rise-3:color-mix(in oklab,var(--rise) 72%,var(--div-zero));
+  --div-fall-1:color-mix(in oklab,var(--fall) 20%,var(--div-zero)); --div-fall-2:color-mix(in oklab,var(--fall) 38%,var(--div-zero)); --div-fall-3:color-mix(in oklab,var(--fall) 72%,var(--div-zero));
+  --on-div-1:var(--ink); --on-div-2:var(--ink); --on-div-3:#0A1214; --on-div-4:#0A1214;     /* 라벨 최저 4.54 */
+  --drop-sm:drop-shadow(0 1px 1.5px rgba(0,0,0,.5)); --drop-md:drop-shadow(0 2px 4px rgba(0,0,0,.5));
+  --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
+  --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
+  --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
+}
+
+/* 호환 이름 — base·controls·standalone 과 일부 화면 CSS 가 쓴다. 값은 위 토큰에서 */
+:root {
+  color-scheme: light;
+  --paper:var(--canvas); --paper-sunk:var(--sunk); --surface-hover:var(--sunk);
+  --rule-strong:var(--hair-strong); --rule-ink:var(--body);
+  --ink-body:var(--body); --ink-muted:var(--muted); --ink-faint:var(--faint);
+  --font-display:var(--f-ui); --font-body:var(--f-ui);
+  --radius-xs:4px; --radius-sm:var(--r-control); --radius-full:999px;
+  --dur-fast:var(--dur);
+  --fs-xs:12px;  --fs-sm:13px;   --lh-sm:1.55;
+  --fs-md:15px;  --lh-md:1.6;
+  --fs-lg:16px;  --lh-lg:1.6;
+  --fs-xl:20px;  --lh-xl:1.4;
+  --fs-2xl:24px; --lh-2xl:1.3;
+  --tracking-tight:-0.02em; --tracking-normal:0; --tracking-label:0;
+  --fw-medium:500; --fw-bold:700;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px;
+}
+
+/* 손익 색 — 컴포넌트는 --rise/--fall(+-wash)만 쓴다. kr = 상승 적·하락 청(기본), global = 상승 녹·하락 적 */
+:root,
+:root[data-sign="kr"] {
+  --rise: var(--red); --rise-wash: var(--red-wash);
+  --fall: var(--blue); --fall-wash: var(--blue-wash);
+}
+:root[data-sign="global"] {
+  --rise: var(--green); --rise-wash: var(--green-wash);
+  --fall: var(--red); --fall-wash: var(--red-wash);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; }
+}
+
+/* 셸·카드·차트 component 토큰 — 값은 위 semantic 별칭뿐. 근거 .omc/design/03-color.md §5-3, §6 */
+:root{
+  --side-bg:var(--surface-1); --side-line:var(--hair); --side-brand-fg:var(--ink);
+  --side-find-bg:var(--sunk); --side-find-fg:var(--muted); --side-find-line:var(--hair-strong);
+  --side-group-label:var(--muted);
+  --side-fg:var(--muted); --side-fg-hover:var(--ink); --side-item-hover:var(--ink-wash);
+  --side-fg-active:var(--accent); --side-item-active:var(--accent-wash); --side-indicator:var(--accent);
+  --side-badge-warn-bg:transparent; --side-badge-warn-fg:var(--st-warn); --side-badge-warn-line:var(--st-warn);   /* warn-color W2 외곽선형: 실패 배지와 같은 형(1px 링 + ◆), 글자 8.27/5.03 */
+  --side-badge-bad-bg:transparent; --side-badge-bad-fg:var(--q-bad); --side-badge-bad-line:var(--q-bad);   /* §12-7 외곽선형: 빨강 면 대신 ✖ + 1px 테두리. 글자 6.25/7.05 */
+  --side-badge-dot-warn:var(--st-warn); --side-badge-dot-bad:var(--q-bad); --side-badge-dot-ring:var(--side-bg);
+  --rail-icon:var(--muted); --rail-icon-active:var(--accent);
+  --head-bg:var(--surface-1); --head-line:var(--hair);
+  --head-crumb:var(--muted); --head-title:var(--ink); --head-asof:var(--body); --head-sub:var(--muted);
+  --skeleton:var(--sunk);
+  --foot-bg:var(--surface-1); --foot-line:var(--hair); --foot-fg-strong:var(--ink); --foot-fg:var(--muted);
+  --foot-dot-ok:var(--q-ok); --foot-dot-part:var(--q-part); --foot-dot-bad:var(--q-bad);
+  --chip-neutral-bg:var(--sunk); --chip-neutral-fg:var(--body);
+  --chip-part-bg:var(--q-part-wash); --chip-part-fg:var(--q-part);
+  --chip-bad-bg:transparent; --chip-bad-fg:var(--q-bad); --chip-bad-line:var(--q-bad);   /* §12-7 외곽선형 */
+  --tag-sample-bg:var(--sunk); --tag-sample-fg:var(--body);   /* [샘플] 조건부 — 운영 빌드는 슬롯 미렌더 */
+  --card-bg:var(--surface-1); --card-line:var(--hair); --card-shadow:var(--elev-ground); --card-row-alt:var(--row-alt);   /* depth R + DK5: 라이트 접지 그림자 · 다크 윗변 빛. --shadow-card 는 기존 화면 호환용으로만 남김(새 카드 금지) */
+  --card-hero-bg:var(--hero); --card-hero-line:var(--hero-line);
+  --series-primary:var(--accent); --series-area:var(--accent-area); --series-gloss:var(--gloss);   /* 이름만 남는다. 데이터 마크에 쓰지 않는다(depth) */
+  --focus-ring:var(--accent); --focus-halo:var(--accent-soft);
+  /* 호버 카드(11-hover.md, §11-8) — 별칭만 */
+  --tooltip-hero:var(--tooltip-fg); --link-ring:var(--accent); --on-link-ring:var(--on-accent);
+  --scrub-pill-bg:var(--ink); --scrub-pill-fg:var(--surface);
+  --accent-fill:var(--accent);   /* 큰 채움 면(약 24×24 초과) 전용. 다크는 위 다크 블록에서 #1FB5A3. 글자·선·링은 --accent */
+  /* 툴팁 한 벌 — 레일 이름 툴팁 + 차트 데이터 툴팁(.cl-tip). 다크 line 만 위 다크 블록에서 hair-strong */
+  --tooltip-bg:var(--surface-2); --tooltip-fg:var(--ink); --tooltip-label:var(--muted); --tooltip-note:var(--body);
+  --tooltip-line:var(--hair); --tooltip-shadow:var(--shadow-pop);
+}
+/* 차트(06-viz) component 토큰 — 근거 03-color.md §11. 손익 의미가 아닌 값(입금·출금·매수·매도·배당)에는 rise/fall 금지 */
+:root{
+  --div-rise-4:var(--rise); --div-fall-4:var(--fall); --div-gap:var(--surface); --div-other-line:var(--hair-strong);
+  --div-top-ring:var(--ink); --div-top-ring-inner:var(--surface);   /* H-05 상위 5 칸: inset 0 0 0 2px ring, inset 0 0 0 3px inner. ink 단독은 4단계 면 위 1.62~2.89 미달 → 이중 테두리로 16.26/15.07 */
+  --bar-rise:var(--rise); --bar-fall:var(--fall); --ref-line:var(--muted);
+  --band-ok:var(--sunk); --band-part:color-mix(in srgb,var(--q-part) 18%,var(--surface)); --band-warn:color-mix(in srgb,var(--st-warn) 40%,var(--surface)); --bullet-value:var(--ink);   /* 이름만 남음: A-02 경고 기준 대비 % 막대의 현재 값(불릿 폐기) */
+  --db-track:var(--sunk); --db-band:color-mix(in srgb,var(--accent) 18%,var(--surface)); --db-now:var(--ink); --db-after:var(--accent); --db-link:var(--muted); --db-target:var(--ink); --db-out:var(--st-warn);
+  --flow-in:var(--accent); --flow-out:var(--faint); --flow-net:var(--ink); --flow-net-ring:var(--surface);
+  --line-mine:var(--accent); --line-index:var(--faint);
+  --line-index-rest:color-mix(in oklab,var(--line-index) 55%,var(--surface)); --line-index-hover:var(--ink);   /* H-07 v3: 기본 연하게(보조선 1.88), 호버·포커스 ink 2px */
+  --spark-grid:var(--faint);               /* H-07 스파크 가로 격자선, 1px 점선. y값 가늠용 읽기 보조 → 1.4.11 대상, 3.48/3.76. 데이터 선(ink 1.25 실선)과 대비 4.68/4.00 */
+  --spark-grid-label:var(--muted);         /* 격자선 값 라벨 9px, 5.77/6.60 */
+  --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
+  --trade-buy:var(--accent); --trade-sell:var(--faint);
+  --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */
+  --trade-chip-fg:var(--ink); --trade-buy-chip-bg:var(--accent-area); --trade-sell-chip-line:var(--ink);   /* 구분 열 칩(side-column-v2 T8, 두 테마 한 규칙): 매수 = 옅은 accent 면 + ink 글자(면 합성 계산 13.38/9.83), 매도 = 면 없음 + 1.5px ink 링 + ink 글자. 03 §1-6 · 06 §5.1 · 10 §3.3 */
+  --series-expected:color-mix(in srgb,var(--accent) 12%,var(--surface)); --series-expected-line:var(--accent);   /* 배당 예상 옅은 면 + 외곽선(03 §1-6, 옛 40% 빗금 2026-12-17 교체) */
+  --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
+  --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */
+  --dd-line:var(--ink);                    /* P-04f 하락 폭 선 1.25px. 16.26/15.07 */
+  --dd-area:color-mix(in srgb,var(--ink) 8%,transparent);   /* P-04f 단색 폴백(지금 그리는 면은 --dd-area-op 그라데이션) */
+  /* 꺾은선 면 세로 그라데이션 진한 끝 불투명도(숫자, stop-opacity:var()). 기준 쪽 끝은 0. 03 §3-6 · 다크 값은 위 다크 블록 */
+  --series-area-op:.18;   /* H-06 평가금 면 B: --accent, 평가금 최댓값 → 플롯 바닥 0 */
+  --pl-area-op:.18;       /* P-02f 누적선 면 D: --rise/--fall, 극값 → 0선 0 */
+  --dd-area-op:.12;       /* P-04f 하락 폭 면 D: --ink, 0선 0 → 최대 저점 */
+  --price-area-op:.16;    /* O2a 가격 드로어 면 D: --rise/--fall, 극값 → 평단 0 */
+  --dd-mark:var(--ink);                    /* P-04f 고점 ○ · 최대 저점 ● */
+}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--body);font:13px/1.45 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--hair);font-size:12px}
+.bar b{color:var(--ink);font-weight:600;margin-right:4px}
+.bar .grp{display:inline-flex;gap:2px;align-items:center}
+.bar button{font:inherit;font-size:12px;border:1px solid var(--hair);background:var(--surface);color:var(--muted);border-radius:999px;padding:2px 9px;cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--accent-fill);color:var(--on-accent);border-color:transparent}
+main{width:1136px;margin:16px auto 40px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card-bg);border:1px solid var(--card-line);border-radius:12px;padding:16px 20px;position:relative;box-shadow:var(--card-shadow)}
+.ch{display:flex;align-items:baseline;gap:10px;min-height:24px;margin-bottom:12px}
+.ch h2{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
+.sub{font-size:12px;color:var(--muted)}
+.g{font-family:var(--f-ui);font-size:11px}
+.g.ok{color:var(--q-ok)}.g.part{color:var(--q-part)}.g.bad{color:var(--q-bad)}.g.man{color:var(--muted)}.g.na{color:var(--faint)}
+/* 머리: 담당 시스템 · 단계 탭(0 · A · B) */
+.own{position:relative;height:24px;margin-bottom:8px}
+.own div{position:absolute;top:0;text-align:center;font-size:12px;font-weight:600;color:var(--muted)}
+.own i{display:block;height:4px;margin-top:2px;border:1px solid var(--hair-strong);border-bottom:0}
+.stg{position:relative;height:48px;margin-bottom:8px}
+.stg .s{position:absolute;top:0;height:48px;padding:4px 8px;border-bottom:2px solid var(--hair);display:flex;flex-direction:column;justify-content:center}
+.stg .s1{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.stg .sn{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--hair-strong);font-size:11px}
+.stg .sc{color:var(--muted);font-weight:400}
+.stg .s2{font-size:12px;color:var(--muted)}
+.stg .pb{margin-left:auto;font-size:12px;font-weight:600}
+.stg .chev{position:absolute;top:14px;text-align:center;color:var(--faint)}
+/* 그래프 */
+.gw{position:relative}
+.gw svg{position:absolute;left:0;top:0;overflow:visible}
+.lane{position:absolute;border-radius:12px;background:var(--gb);border-top:2px solid var(--gk)}
+.ll{position:absolute;left:0;display:flex;flex-direction:column;justify-content:center;font-size:13px;font-weight:650}
+.ll span+span{font-size:12px;font-weight:400;color:var(--muted)}
+.e{fill:none;stroke:var(--edge);stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round}
+.e.ref{stroke-dasharray:2 3}
+.dot{fill:var(--card-bg);stroke:var(--edge);stroke-width:1}
+.eg.same{display:none}
+.gw.path .eg{opacity:.18}
+.gw.path .eg.on{opacity:1;display:inline}
+.eg.on .e,.hl{stroke:var(--accent);stroke-width:2}
+.eg.on .e.ref,.hl.ref{stroke-dasharray:3 3}
+.eg.on .dot{stroke:var(--accent);stroke-width:1.5}
+.hl{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.nd{position:absolute;height:40px;display:flex;align-items:flex-start;gap:6px;padding:3px 8px 0;border-radius:8px;background:var(--card-bg);border:1px solid var(--hair);box-shadow:var(--shadow-card);color:var(--ink);overflow:hidden;cursor:pointer;transition:opacity .12s}
+.nd .g{line-height:18px;width:12px;flex:none;text-align:center}
+.nd .tx{display:flex;flex-direction:column;min-width:0;flex-grow:1}
+.nd .t{font-size:13px;line-height:18px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nd .t2{font-size:12px;line-height:16px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nd[data-q="bad"]{border:1.5px solid var(--q-bad)}
+.nd[data-q="unknown"]{border:1px dashed var(--hair-strong)}
+.nd[data-q="unknown"] .t{color:var(--muted)}
+/* B 묶음 상자 */
+.gb{position:absolute;border-radius:10px;background:var(--card-bg);border:1px solid var(--hair);border-left:3px solid var(--gk);box-shadow:var(--shadow-card);padding:6px 10px 0;cursor:pointer;transition:opacity .12s}
+.gb .h1{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+.gb .h1 .cnt{color:var(--muted);font-weight:400}
+.gb .h1 .sm{margin-left:auto;display:inline-flex;gap:6px;font-size:12px;font-weight:600}
+.gb .h2{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.gb[data-q="bad"]{border-color:var(--q-bad);border-left-color:var(--gk)}
+.gb.open{background:transparent;box-shadow:none;border-style:dashed;padding:4px 8px}
+.gb.open .h1{font-size:12px}
+.gw.path .nd,.gw.path .gb:not(.open){opacity:.35;box-shadow:none}
+.gw.path .nd.on,.gw.path .gb.on{opacity:1}
+.gw.path .me{border:1.5px solid var(--accent)!important;background:var(--accent-wash)}
+/* 범례 */
+.lg{display:flex;flex-wrap:wrap;gap:6px 20px;border-top:1px solid var(--hair);margin-top:4px;padding-top:12px;font-size:12px;color:var(--muted)}
+.lg>div{display:flex;gap:10px;align-items:center}
+.lg .h{color:var(--ink);font-weight:600}
+.lg .sw{display:inline-block;width:14px;height:10px;border-radius:2px;background:var(--gb);border-top:2px solid var(--gk);vertical-align:-1px;margin-right:3px}
+/* C 단계 띠 · 행렬 · 경로 요약 */
+.strip{display:flex;align-items:stretch;gap:0;margin-bottom:12px}
+.strip .s{flex:1;border:1px solid var(--hair);border-radius:8px;padding:8px 10px;min-height:56px}
+.strip .s .s1{font-size:13px;font-weight:600;color:var(--ink);display:flex;gap:6px;align-items:center}
+.strip .s .s2{font-size:12px;color:var(--muted);display:flex;gap:8px;margin-top:2px}
+.strip .s[data-q="bad"]{border-color:var(--q-bad)}
+.strip .chev{width:20px;display:grid;place-items:center;color:var(--faint)}
+table.mx{border-collapse:collapse;width:100%;font-size:13px}
+.mx th{font-weight:600;color:var(--muted);font-size:12px;text-align:center;height:30px;border-bottom:1px solid var(--hair-strong);padding:0 4px;white-space:nowrap}
+.mx th.rh{text-align:left}
+.mx td{height:36px;border-bottom:1px solid var(--hair);text-align:center;padding:0 4px}
+.mx td.rh{text-align:left;white-space:nowrap}
+.mx td.rh .nm{color:var(--ink);font-weight:500}
+.mx td.rh .gn{font-size:11px;margin-left:6px;color:var(--gk)}
+.mx td.rh .in{font-size:12px;color:var(--muted);margin-left:6px}
+.mx tr.grp td{height:22px;font-size:12px;color:var(--muted);font-weight:600;text-align:left;border-bottom:0;padding-top:6px}
+.mx tr.row{cursor:pointer}
+.mx tr.row:hover td{background:var(--ink-wash)}
+.mx tr.row.sel td{background:var(--accent-wash)}
+.mx tr.row[data-q="bad"] td.rh{box-shadow:inset 2px 0 0 var(--q-bad)}
+.mx .cell{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--hair-strong);vertical-align:middle}
+.mx .cell.g{background:none;width:auto;height:auto;font-size:12px}
+.mx th .g{margin-left:3px}
+.ps{margin-top:16px;border-top:1px solid var(--hair);padding-top:12px}
+.ps .ph{font-size:13px;color:var(--ink);font-weight:600;margin-bottom:8px}
+.ps .ph span{font-weight:400;color:var(--muted);margin-left:8px;font-size:12px}
+.ps .cols{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.ps .col .k{font-size:12px;color:var(--muted);margin-bottom:6px}
+.ps .chips{display:flex;flex-wrap:wrap;gap:6px}
+.ps .chip{display:inline-flex;gap:4px;align-items:center;font-size:12px;padding:2px 8px;border:1px solid var(--hair);border-radius:999px;color:var(--ink);white-space:nowrap}
+.ps .chip.me{border-color:var(--accent);background:var(--accent-wash)}
+/* 지표 표 */
+table.mt{border-collapse:collapse;width:100%;font-size:12.5px}
+.mt th,.mt td{padding:6px 8px;border-bottom:1px solid var(--hair);text-align:right;white-space:nowrap}
+.mt th{color:var(--muted);font-weight:600}
+.mt th:first-child,.mt td:first-child{text-align:left}
+.mt tr.cur td{background:var(--accent-wash);color:var(--ink);font-weight:600}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.tip{position:fixed;z-index:20;pointer-events:none;min-width:180px;max-width:300px;background:var(--tooltip-bg,var(--surface));color:var(--tooltip-fg,var(--ink));border:1px solid var(--hair);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:var(--shadow-card)}
+.tip .th{font-weight:600;margin-bottom:2px}
+.tip .r{display:flex;justify-content:space-between;gap:12px}
+.tip .r span:first-child{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<main>
+  <section class="card" id="card"></section>
+  <section class="card"><div class="ch"><h2>지표</h2><span class="sub" id="mSub"></span></div><table class="mt" id="mt"></table><p class="note">같은 픽스처 · 같은 폭(카드 안 1096) · 같은 상태 합성으로 계산. 교차(기본으로 보이는 선끼리 진짜 교차 점, 끝점 닿음 · 합류 제외) · 꺾임(직교선 모서리) · S곡선(높이가 다른 두 점을 잇는 3차 곡선) · 잉크(보이는 선 총 길이).</p></section>
+</main>
+<div class="tip" id="tip" hidden></div>
+<script>
+const DATA = {"base":{"stages":["출처","수집","저장","계산","화면"],"groups":[{"id":"market","label":"시장"},{"id":"account","label":"계좌"},{"id":"dividend","label":"배당"}],"days":["2026-10-10","2026-10-11","2026-10-12","2026-10-13","2026-10-14","2026-10-15","2026-10-16","2026-10-17","2026-10-18","2026-10-19","2026-10-20","2026-10-21","2026-10-22","2026-10-23"],"gen":"2026-10-23T08:10:00+09:00","asOf":"2026-10-23","nodes":[{"id":"source:broker","kind":"source","st":0,"gr":null,"role":"잔고·시세·배당","nm":"증권사 API","pre":"","info":"API","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"source:exchange","kind":"source","st":0,"gr":null,"role":"가상자산 잔고·시세","nm":"가상자산 거래소 API","pre":"","info":"API","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"source:kasi","kind":"source","st":0,"gr":null,"role":"특일정보","nm":"KASI","pre":"","info":"API","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"source:kofia","kind":"source","st":0,"gr":null,"role":"금융투자협회","nm":"KOFIA","pre":"","info":"API","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"source:manual","kind":"source","st":0,"gr":null,"role":"대시보드 입력 화면","nm":"수기 입력","pre":"","info":"입력","state":"man","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"dag:account_ingest_asset_daily","kind":"dag","st":1,"gr":"account","role":"잔고 수집","nm":"account_ingest_asset_daily","pre":"","info":"07:00","state":"ok","reason":null,"path":null,"h":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"id":"dag:account_ingest_dividend","kind":"dag","st":1,"gr":"dividend","role":"배당 수집","nm":"account_ingest_dividend","pre":"","info":"07:20","state":"ok","reason":null,"path":null,"h":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"id":"dag:account_rebuild_ledger_assets","kind":"dag","st":1,"gr":"account","role":"잔고 재계산","nm":"account_rebuild_ledger_assets","pre":"","info":"수동 · 10/20 13:20","state":"man","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,"man",null,null,null]},{"id":"dag:account_upsert_manual_position_ledger","kind":"dag","st":1,"gr":"account","role":"수기 원장 입력","nm":"account_upsert_manual_position_ledger","pre":"","info":"수동 · 10/20 13:20","state":"man","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,"man",null,null,null]},{"id":"dag:market_ingest_product_price_daily","kind":"dag","st":1,"gr":"market","role":"시세 수집","nm":"market_ingest_product_price_daily","pre":"","info":"07:10","state":"ok","reason":null,"path":null,"h":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"id":"dag:market_ingest_reference_daily","kind":"dag","st":1,"gr":"market","role":"기준 데이터 수집","nm":"market_ingest_reference_daily","pre":"","info":"06:55","state":"ok","reason":null,"path":null,"h":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"id":"dag:market_ingest_trading_holiday","kind":"dag","st":1,"gr":"market","role":"휴장일 수집","nm":"market_ingest_trading_holiday","pre":"","info":"06:00","state":"ok","reason":null,"path":null,"h":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"id":"table:account.asset_daily","kind":"table","st":2,"gr":"account","role":"일별 잔고","nm":"asset_daily","pre":"account.","info":"10/23","state":"ok","reason":null,"path":null,"h":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"id":"table:account.dividend_receipt","kind":"table","st":2,"gr":"dividend","role":"배당 입금","nm":"dividend_receipt","pre":"account.","info":"10/23","state":"ok","reason":null,"path":null,"h":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"id":"table:account.manual_position_ledger","kind":"table","st":2,"gr":"account","role":"수기 원장","nm":"manual_position_ledger","pre":"account.","info":"10/20","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,"ok",null,null,null]},{"id":"table:market.dividend_event","kind":"table","st":2,"gr":"dividend","role":"배당 일정","nm":"dividend_event","pre":"market.","info":"10/23","state":"ok","reason":null,"path":null,"h":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"id":"table:market.exchange_rate_daily","kind":"table","st":2,"gr":"market","role":"환율","nm":"exchange_rate_daily","pre":"market.","info":"10/23","state":"ok","reason":null,"path":null,"h":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"id":"table:market.fund_price_daily","kind":"table","st":2,"gr":"market","role":"펀드 기준가","nm":"fund_price_daily","pre":"market.","info":"10/23","state":"ok","reason":null,"path":null,"h":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"id":"table:market.index_daily","kind":"table","st":2,"gr":"market","role":"지수","nm":"index_daily","pre":"market.","info":"10/23","state":"ok","reason":null,"path":null,"h":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"id":"table:market.product","kind":"table","st":2,"gr":"market","role":"종목 목록","nm":"product","pre":"market.","info":"28행","state":"ok","reason":null,"path":null,"h":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"id":"table:market.product_price_daily","kind":"table","st":2,"gr":"market","role":"종목 시세","nm":"product_price_daily","pre":"market.","info":"10/23","state":"ok","reason":null,"path":null,"h":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"id":"table:market.trading_holiday","kind":"table","st":2,"gr":"market","role":"휴장일","nm":"trading_holiday","pre":"market.","info":"~2027-12-31","state":"ok","reason":null,"path":null,"h":["ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok","ok"]},{"id":"fn:dashboard.flow_adjust","kind":"fn","st":3,"gr":"account","role":"입출금 보정","nm":"flow_adjust()","pre":"","info":"함수","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"mv:dashboard.mv_cost_basis_krw","kind":"mv","st":3,"gr":"account","role":"매입 원가","nm":"mv_cost_basis_krw","pre":"","info":"MV 07:05","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"mv:dashboard.mv_position_daily","kind":"mv","st":3,"gr":"account","role":"일별 포지션","nm":"mv_position_daily","pre":"","info":"MV 07:05","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"view:dashboard.v_asset_daily_krw","kind":"view","st":3,"gr":"account","role":"원화 환산 잔고","nm":"v_asset_daily_krw","pre":"","info":"뷰","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"view:dashboard.v_cost_basis_krw","kind":"view","st":3,"gr":"account","role":"매입 원가 원본","nm":"v_cost_basis_krw","pre":"","info":"뷰","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"view:dashboard.v_dividend_event","kind":"view","st":3,"gr":"dividend","role":"배당 예정","nm":"v_dividend_event","pre":"","info":"뷰","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"view:dashboard.v_dividend_month_product","kind":"view","st":3,"gr":"dividend","role":"월별 배당","nm":"v_dividend_month_product","pre":"","info":"뷰","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"view:dashboard.v_dividend_receipt","kind":"view","st":3,"gr":"dividend","role":"받은 배당","nm":"v_dividend_receipt","pre":"","info":"뷰","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"view:dashboard.v_dividend_ttm_product","kind":"view","st":3,"gr":"dividend","role":"최근 1년 배당","nm":"v_dividend_ttm_product","pre":"","info":"뷰","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"view:dashboard.v_position_daily","kind":"view","st":3,"gr":"account","role":"일별 포지션 원본","nm":"v_position_daily","pre":"","info":"뷰","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"view:dashboard.v_product_price_daily","kind":"view","st":3,"gr":"market","role":"일별 시세","nm":"v_product_price_daily","pre":"","info":"뷰","state":"ok","reason":null,"path":null,"h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"screen:/","kind":"screen","st":4,"gr":null,"role":"","nm":"홈","pre":"","info":"입력 6","state":"ok","reason":null,"path":"/","h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"screen:/allocation","kind":"screen","st":4,"gr":null,"role":"","nm":"목표","pre":"","info":"입력 3","state":"ok","reason":null,"path":"/allocation","h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"screen:/data-health","kind":"screen","st":4,"gr":null,"role":"","nm":"데이터 상태","pre":"","info":"입력 3","state":"ok","reason":null,"path":"/data-health","h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"screen:/dividend","kind":"screen","st":4,"gr":null,"role":"","nm":"배당","pre":"","info":"입력 4","state":"ok","reason":null,"path":"/dividend","h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"screen:/performance","kind":"screen","st":4,"gr":null,"role":"","nm":"성과","pre":"","info":"입력 5","state":"ok","reason":null,"path":"/performance","h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"screen:/portfolio","kind":"screen","st":4,"gr":null,"role":"","nm":"보유","pre":"","info":"입력 3","state":"ok","reason":null,"path":"/portfolio","h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]},{"id":"screen:/trades","kind":"screen","st":4,"gr":null,"role":"","nm":"매매","pre":"","info":"입력 2","state":"ok","reason":null,"path":"/trades","h":[null,null,null,null,null,null,null,null,null,null,null,null,null,null]}],"edges":[["source:broker","dag:account_ingest_asset_daily",0],["source:exchange","dag:account_ingest_asset_daily",0],["dag:account_ingest_asset_daily","table:account.asset_daily",0],["source:broker","dag:account_ingest_dividend",0],["dag:account_ingest_dividend","table:market.dividend_event",0],["dag:account_ingest_dividend","table:account.dividend_receipt",0],["dag:account_rebuild_ledger_assets","table:account.asset_daily",0],["source:manual","dag:account_upsert_manual_position_ledger",0],["dag:account_upsert_manual_position_ledger","table:account.manual_position_ledger",0],["dag:account_upsert_manual_position_ledger","table:account.asset_daily",0],["source:broker","dag:market_ingest_product_price_daily",0],["source:exchange","dag:market_ingest_product_price_daily",0],["source:kofia","dag:market_ingest_product_price_daily",0],["dag:market_ingest_product_price_daily","table:market.product",0],["dag:market_ingest_product_price_daily","table:market.product_price_daily",0],["dag:market_ingest_product_price_daily","table:market.fund_price_daily",0],["source:broker","dag:market_ingest_reference_daily",0],["source:kofia","dag:market_ingest_reference_daily",0],["dag:market_ingest_reference_daily","table:market.exchange_rate_daily",0],["dag:market_ingest_reference_daily","table:market.fund_price_daily",0],["dag:market_ingest_reference_daily","table:market.index_daily",0],["source:kasi","dag:market_ingest_trading_holiday",0],["dag:market_ingest_trading_holiday","table:market.trading_holiday",0],["table:account.asset_daily","fn:dashboard.flow_adjust",1],["table:account.dividend_receipt","fn:dashboard.flow_adjust",1],["table:account.asset_daily","mv:dashboard.mv_cost_basis_krw",1],["table:account.asset_daily","mv:dashboard.mv_position_daily",1],["table:account.asset_daily","view:dashboard.v_asset_daily_krw",1],["table:account.asset_daily","view:dashboard.v_cost_basis_krw",1],["table:account.asset_daily","view:dashboard.v_dividend_month_product",1],["table:account.asset_daily","view:dashboard.v_dividend_ttm_product",1],["table:account.asset_daily","view:dashboard.v_position_daily",1],["table:account.asset_daily","view:dashboard.v_product_price_daily",1],["table:account.dividend_receipt","view:dashboard.v_dividend_receipt",1],["view:dashboard.v_asset_daily_krw","view:dashboard.v_dividend_ttm_product",1],["view:dashboard.v_cost_basis_krw","view:dashboard.v_dividend_ttm_product",1],["view:dashboard.v_dividend_event","view:dashboard.v_dividend_month_product",1],["view:dashboard.v_dividend_receipt","view:dashboard.v_dividend_month_product",1],["view:dashboard.v_dividend_receipt","view:dashboard.v_dividend_ttm_product",1],["view:dashboard.v_product_price_daily","view:dashboard.v_dividend_month_product",1],["table:market.dividend_event","view:dashboard.v_dividend_event",1],["table:market.exchange_rate_daily","mv:dashboard.mv_cost_basis_krw",1],["table:market.exchange_rate_daily","mv:dashboard.mv_position_daily",1],["table:market.exchange_rate_daily","view:dashboard.v_asset_daily_krw",1],["table:market.exchange_rate_daily","view:dashboard.v_cost_basis_krw",1],["table:market.exchange_rate_daily","view:dashboard.v_dividend_receipt",1],["table:market.exchange_rate_daily","view:dashboard.v_dividend_ttm_product",1],["table:market.exchange_rate_daily","view:dashboard.v_position_daily",1],["table:market.fund_price_daily","view:dashboard.v_product_price_daily",1],["table:market.product_price_daily","view:dashboard.v_product_price_daily",1],["table:market.trading_holiday","view:dashboard.v_product_price_daily",1],["mv:dashboard.mv_position_daily","screen:/",1],["view:dashboard.v_asset_daily_krw","screen:/",1],["view:dashboard.v_product_price_daily","screen:/",1],["fn:dashboard.flow_adjust","screen:/",1],["view:dashboard.v_dividend_ttm_product","screen:/",1],["table:market.index_daily","screen:/",1],["mv:dashboard.mv_position_daily","screen:/performance",1],["mv:dashboard.mv_cost_basis_krw","screen:/performance",1],["fn:dashboard.flow_adjust","screen:/performance",1],["view:dashboard.v_product_price_daily","screen:/performance",1],["view:dashboard.v_dividend_ttm_product","screen:/performance",1],["view:dashboard.v_asset_daily_krw","screen:/portfolio",1],["mv:dashboard.mv_cost_basis_krw","screen:/portfolio",1],["view:dashboard.v_product_price_daily","screen:/portfolio",1],["mv:dashboard.mv_position_daily","screen:/trades",1],["view:dashboard.v_asset_daily_krw","screen:/trades",1],["view:dashboard.v_asset_daily_krw","screen:/allocation",1],["mv:dashboard.mv_position_daily","screen:/allocation",1],["fn:dashboard.flow_adjust","screen:/allocation",1],["view:dashboard.v_dividend_event","screen:/dividend",1],["view:dashboard.v_dividend_receipt","screen:/dividend",1],["view:dashboard.v_dividend_month_product","screen:/dividend",1],["view:dashboard.v_dividend_ttm_product","screen:/dividend",1],["mv:dashboard.mv_position_daily","screen:/data-health",1],["view:dashboard.v_asset_daily_krw","screen:/data-health",1],["table:market.trading_holiday","screen:/data-health",1]]},"M":{"0.base":{"H":816,"boxes":40,"lines":71,"hidden":6,"cross":96,"bends":0,"sCurves":66,"ink":9140},"A.base":{"H":816,"boxes":40,"lines":31,"hidden":6,"cross":52,"bends":94,"sCurves":0,"ink":8734},"B.base":{"H":336,"boxes":21,"lines":33,"hidden":2,"cross":23,"bends":0,"sCurves":29,"ink":3372},"C.base":{"H":658,"boxes":9,"lines":0,"hidden":0,"cross":0,"bends":0,"sCurves":0,"ink":0},"0.fail":{"H":816,"boxes":40,"lines":71,"hidden":6,"cross":96,"bends":0,"sCurves":66,"ink":9140,"badY":672},"A.fail":{"H":816,"boxes":40,"lines":31,"hidden":6,"cross":52,"bends":94,"sCurves":0,"ink":8734,"badY":672},"B.fail":{"H":336,"boxes":21,"lines":33,"hidden":2,"cross":23,"bends":0,"sCurves":29,"ink":3362,"badY":32},"C.fail":{"H":598,"boxes":9,"lines":0,"hidden":0,"cross":0,"bends":0,"sCurves":0,"ink":0,"badY":52},"0.unknown":{"H":816,"boxes":40,"lines":71,"hidden":6,"cross":96,"bends":0,"sCurves":66,"ink":9140},"A.unknown":{"H":816,"boxes":40,"lines":31,"hidden":6,"cross":52,"bends":94,"sCurves":0,"ink":8734},"B.unknown":{"H":336,"boxes":21,"lines":33,"hidden":2,"cross":23,"bends":0,"sCurves":29,"ink":3372},"C.unknown":{"H":658,"boxes":9,"lines":0,"hidden":0,"cross":0,"bends":0,"sCurves":0,"ink":0},"B전부펼침.base":{"H":918,"boxes":40,"lines":71,"hidden":6,"cross":112,"bends":0,"sCurves":69,"ink":12900}},"VAR":{"base":{},"fail":{"dag:account_ingest_dividend":["bad","증권사 API 응답 시간 초과"],"table:account.dividend_receipt":["up",null],"table:market.dividend_event":["up",null],"fn:dashboard.flow_adjust":["up",null],"view:dashboard.v_dividend_event":["up",null],"view:dashboard.v_dividend_month_product":["up",null],"view:dashboard.v_dividend_receipt":["up",null],"view:dashboard.v_dividend_ttm_product":["up",null],"screen:/":["up",null],"screen:/allocation":["up",null],"screen:/dividend":["up",null],"screen:/performance":["up",null]},"unknown":{"dag:account_ingest_asset_daily":["unknown",null],"dag:account_ingest_dividend":["unknown",null],"dag:account_rebuild_ledger_assets":["unknown",null],"dag:account_upsert_manual_position_ledger":["unknown",null],"dag:market_ingest_product_price_daily":["unknown",null],"dag:market_ingest_reference_daily":["unknown",null],"dag:market_ingest_trading_holiday":["unknown",null]}}};
+// 제안 · 데이터 흐름 v3 — 4안 배치(순수 함수). build.mjs 가 지표 계산에 쓰고, 같은 코드가 시안 HTML 에 그대로 들어간다(export 만 뺀다).
+// 입력 G = { stages, groups, nodes:[{id,kind,st,gr,role,nm,info,state,path}], edges:[[from,to,ref]] }. 출력 = 상자 · 선(그릴 것) · 경로 강조용 선 · 지표.
+// 안: "0" 현행(옛 짜임 복원) · "A" 같은 자리 + 직교 묶음선 + 띠 · "B" 담당 묶음 접기 + 상태 우선 · "C" 상태 행렬 + 경로 요약
+
+const W = 1096; // 1440 펼침 카드 안 폭(1136 − 좌우 20)
+const RH = 48, NH = 40, BGAP = 12, PAD = 4, FR = [0.22, 0.19, 0.19, 0.22, 0.18];
+const COMMON = "_";
+
+// ── 공통: 이웃 · 경로 ──
+function adj(G) {
+  const fwd = {}, back = {};
+  G.nodes.forEach((n) => { fwd[n.id] = []; back[n.id] = []; });
+  G.edges.forEach(([a, b], i) => { fwd[a].push([b, i]); back[b].push([a, i]); });
+  return { fwd, back };
+}
+function pathOf(G, id) { // 앞 · 뒤 단계 전부: 노드 집합 + 연결 번호 집합
+  const { fwd, back } = adj(G), ns = new Set([id]), es = new Set();
+  for (const A of [fwd, back]) { const st = [id], seen = new Set([id]); while (st.length) { const x = st.pop(); for (const [y, i] of A[x]) { es.add(i); ns.add(y); if (!seen.has(y)) { seen.add(y); st.push(y); } } } }
+  return { ns, es };
+}
+
+// ── 공통: 기하 ──
+const cubic = (x1, y1, x2, y2, dx, n = 14) => { const p = []; for (let k = 0; k <= n; k++) { const t = k / n, u = 1 - t; p.push([u * u * u * x1 + 3 * u * u * t * (x1 + dx) + 3 * u * t * t * (x2 - dx) + t * t * t * x2, u * u * u * y1 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y2]); } return p; };
+const segX = (p, q, r, s) => { // 진짜 교차만(끝점 닿음 · 평행 겹침 제외)
+  const d = (q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0]);
+  if (Math.abs(d) < 1e-9) return false;
+  const t = ((r[0] - p[0]) * (s[1] - r[1]) - (r[1] - p[1]) * (s[0] - r[0])) / d, u = ((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) / d;
+  const e = 1e-3; return t > e && t < 1 - e && u > e && u < 1 - e;
+};
+function crossings(paths) { // paths[k].pl = 폴리라인 묶음. 서로 다른 선 사이 교차 점 수(가까운 점 2px 안은 한 번)
+  const segs = [];
+  paths.forEach((p, k) => p.pl.forEach((pl) => { for (let i = 0; i < pl.length - 1; i++) segs.push([k, pl[i], pl[i + 1]]); }));
+  const box = segs.map(([, a, b]) => [Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])]);
+  const hits = [];
+  for (let i = 0; i < segs.length; i++) for (let j = i + 1; j < segs.length; j++) {
+    if (segs[i][0] === segs[j][0]) continue;
+    const A = box[i], B = box[j]; if (A[1] < B[0] || B[1] < A[0] || A[3] < B[2] || B[3] < A[2]) continue;
+    if (segX(segs[i][1], segs[i][2], segs[j][1], segs[j][2])) {
+      const [p, q] = [segs[i][1], segs[i][2]], [r, s] = [segs[j][1], segs[j][2]];
+      const d = (q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0]), t = ((r[0] - p[0]) * (s[1] - r[1]) - (r[1] - p[1]) * (s[0] - r[0])) / d;
+      const pt = [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])], key = `${Math.min(segs[i][0], segs[j][0])}|${Math.max(segs[i][0], segs[j][0])}`;
+      if (!hits.some((h) => h.key === key && Math.hypot(h.pt[0] - pt[0], h.pt[1] - pt[1]) < 2)) hits.push({ key, pt });
+    }
+  }
+  return hits.length;
+}
+const plLen = (pl) => pl.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - pl[i - 1][0], p[1] - pl[i - 1][1]) : 0), 0);
+const corners = (pl) => { let k = 0; for (let i = 1; i < pl.length - 1; i++) { const a = [pl[i][0] - pl[i - 1][0], pl[i][1] - pl[i - 1][1]], b = [pl[i + 1][0] - pl[i][0], pl[i + 1][1] - pl[i][1]]; if (Math.abs(a[0] * b[1] - a[1] * b[0]) > 1e-6) k++; } return k; };
+const dPl = (pl) => pl.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("");
+const dOrth = (pl, r = 5) => { // 직교 폴리라인을 모서리 둥근 d 로
+  let d = `M${pl[0][0]} ${pl[0][1]}`;
+  for (let i = 1; i < pl.length - 1; i++) {
+    const [p, q, s] = [pl[i - 1], pl[i], pl[i + 1]], l1 = Math.hypot(q[0] - p[0], q[1] - p[1]), l2 = Math.hypot(s[0] - q[0], s[1] - q[1]), k = Math.min(r, l1 / 2, l2 / 2);
+    if (!k) { d += `L${q[0]} ${q[1]}`; continue; }
+    const a = [q[0] - ((q[0] - p[0]) / l1) * k, q[1] - ((q[1] - p[1]) / l1) * k], b = [q[0] + ((s[0] - q[0]) / l2) * k, q[1] + ((s[1] - q[1]) / l2) * k];
+    d += `L${a[0].toFixed(1)} ${a[1].toFixed(1)}Q${q[0]} ${q[1]} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
+  }
+  const z = pl.at(-1); return d + `L${z[0]} ${z[1]}`;
+};
+
+// ── 열 x ──
+function cols(gut, gap) {
+  const usable = W - gut - gap * 4 - PAD * 10, CW = FR.map((f) => Math.floor(usable * f)), TX = [];
+  CW.reduce((x, cw, i) => { TX[i] = x; return x + cw + PAD * 2 + gap; }, gut);
+  return { CW, TX, L: (c) => TX[c] + PAD, R: (c) => TX[c] + PAD + CW[c], TW: (c) => CW[c] + PAD * 2 };
+}
+
+// ── 0 · A 공통 자리(현행 lineage.tpl.html yLayout 그대로 옮김: 띠 격자 + 경유점 + 무게중심 4회 + 다듬기 6회) ──
+function yLayout(G) {
+  const gOf = (n) => (n.st > 0 && n.st < 4 ? n.gr || COMMON : null);
+  const V = {};
+  G.nodes.forEach((n) => { V[n.id] = { id: n.id, c: n.st, g: gOf(n), via: false }; });
+  const E = [], SEG = [];
+  G.edges.forEach(([from, to, ref], i) => {
+    if (!V[from] || !V[to] || from === to) return;
+    const fw = V[from].c <= V[to].c, e = { i, from, to, a: fw ? from : to, b: fw ? to : from, dash: !!ref, segs: [] };
+    E.push(e);
+    if (V[e.a].c === V[e.b].c) { e.same = true; return; }
+    const chain = [e.a];
+    for (let c = V[e.a].c + 1; c < V[e.b].c; c++) { const id = `via${i}_${c}`; V[id] = { id, c, g: V[e.a].g || V[e.b].g || COMMON, via: true }; chain.push(id); }
+    chain.push(e.b);
+    for (let k = 0; k < chain.length - 1; k++) { const s = { a: chain[k], b: chain[k + 1], e }; SEG.push(s); e.segs.push(s); }
+  });
+  const all = Object.values(V), COL = [0, 1, 2, 3, 4].map((c) => all.filter((v) => v.c === c));
+  const used = new Set(all.map((v) => v.g).filter(Boolean));
+  const GO = [...new Set([...G.groups.map((g) => g.id), ...used, COMMON])].filter((k) => used.has(k)).sort((p, q) => (p === COMMON) - (q === COMMON));
+  const GR = {}; let top = 0;
+  GO.forEach((k) => { const rows = Math.max(1, ...[1, 2, 3].map((c) => COL[c].filter((v) => v.g === k).length)); GR[k] = { rows, top, h: rows * RH + 8 }; top += GR[k].h + BGAP; });
+  const H = Math.max(top - BGAP, COL[0].length * RH, COL[4].length * RH, NH), mid = (v) => v.y + NH / 2;
+  COL.forEach((col, c) => {
+    if (c === 0 || c === 4) { const slot = Math.max(RH, H / Math.max(1, col.length)); col.forEach((v, i) => { v.y = Math.round(slot * i + (slot - NH) / 2); }); }
+    else GO.forEach((k) => { const g = GR[k], part = col.filter((v) => v.g === k); part.forEach((v, i) => { v.y = g.top + 8 + Math.floor((g.rows - part.length) / 2) * RH + i * RH; }); });
+  });
+  const ins = {}, outs = {};
+  all.forEach((v) => { ins[v.id] = []; outs[v.id] = []; });
+  SEG.forEach((s) => { outs[s.a].push(s.b); ins[s.b].push(s.a); });
+  const bary = (v, fromLeft) => { const nb = fromLeft ? ins[v.id] : outs[v.id], use = nb.length ? nb : (fromLeft ? outs[v.id] : ins[v.id]); return use.length ? use.reduce((s, id) => s + mid(V[id]), 0) / use.length : mid(v); };
+  const place = (c, fromLeft) => {
+    const col = COL[c]; col.forEach((v) => { v.b = bary(v, fromLeft); });
+    if (c === 0 || c === 4) {
+      const list = col.slice().sort((p, q) => p.b - q.b);
+      list.forEach((v, i) => { v.y = Math.max(v.b - NH / 2, 0, i ? list[i - 1].y + RH : 0); });
+      for (let i = list.length - 1; i >= 0; i--) list[i].y = Math.round(Math.min(list[i].y, H - NH, i < list.length - 1 ? list[i + 1].y - RH : H));
+      return;
+    }
+    GO.forEach((k) => {
+      const g = GR[k], list = col.filter((v) => v.g === k).sort((p, q) => p.b - q.b);
+      const r = list.map((v) => Math.min(g.rows - 1, Math.max(0, Math.round((v.b - NH / 2 - g.top - 8) / RH))));
+      for (let i = 1; i < r.length; i++) r[i] = Math.max(r[i], r[i - 1] + 1);
+      for (let i = r.length - 1; i >= 0; i--) r[i] = Math.min(r[i], i < r.length - 1 ? r[i + 1] - 1 : g.rows - 1);
+      list.forEach((v, i) => { v.y = g.top + 8 + r[i] * RH; });
+    });
+  };
+  const cost = () => {
+    let x = 0, len = 0;
+    for (let i = 0; i < SEG.length; i++) {
+      const s = SEG[i], a = mid(V[s.a]), b = mid(V[s.b]); len += Math.abs(a - b);
+      for (let j = i + 1; j < SEG.length; j++) { const t = SEG[j]; if (V[t.a].c === V[s.a].c && s.a !== t.a && s.b !== t.b && (a - mid(V[t.a])) * (b - mid(V[t.b])) < 0) x++; }
+    }
+    return x + len / 100000;
+  };
+  const snap = () => all.map((v) => v.y);
+  let best = cost(), keep = snap();
+  for (let it = 0; it < 4; it++) { for (let c = 1; c <= 4; c++) place(c, true); for (let c = 3; c >= 0; c--) place(c, false); const k = cost(); if (k < best) { best = k; keep = snap(); } }
+  all.forEach((v, i) => { v.y = keep[i]; });
+  for (let pass = 0; pass < 6; pass++) {
+    let moved = false;
+    all.forEach((v) => {
+      const c = v.c, mates = COL[c].filter((u) => u !== v && (c === 0 || c === 4 || u.g === v.g)), cand = mates.map((u) => ({ u, y: u.y }));
+      if (c > 0 && c < 4) { const g = GR[v.g]; for (let r = 0; r < g.rows; r++) { const y = g.top + 8 + r * RH; if (!mates.some((u) => u.y === y) && y !== v.y) cand.push({ u: null, y }); } }
+      else for (let y = 0; y <= H - NH; y += RH / 4) if (!mates.some((u) => Math.abs(u.y - y) < RH) && y !== v.y) cand.push({ u: null, y });
+      cand.forEach((m) => { const y0 = v.y; v.y = m.y; if (m.u) m.u.y = y0; const k = cost(); if (k < best - 1e-9) { best = k; moved = true; } else { v.y = y0; if (m.u) m.u.y = m.y; } });
+    });
+    if (!moved) break;
+  }
+  return { V, E, SEG, GO, GR, H, mid };
+}
+
+function lanesOf(Y, X, mode) { // 0 = 열마다 타일(9장), A = 띠 하나(가로 전체 1장)
+  const out = [];
+  Y.GO.forEach((k) => {
+    const g = Y.GR[k];
+    if (mode === "tiles") [1, 2, 3].forEach((c) => out.push({ g: k, x: X.TX[c], y: g.top, w: X.TW(c), h: g.h, c }));
+    else out.push({ g: k, x: X.TX[1], y: g.top, w: X.TX[3] + X.TW(3) - X.TX[1], h: g.h });
+  });
+  return out;
+}
+
+// ── 안 0: 현행 ──
+function lay0(G) {
+  const Y = yLayout(G), X = cols(40, 40), { V, mid } = Y;
+  const port = (v, i, k) => (k === 1 || v.via ? mid(v) : v.y + 8 + ((i + 0.5) * (NH - 16)) / k);
+  const outY = new Map(), inY = new Map();
+  Object.values(V).forEach((v) => {
+    Y.SEG.filter((s) => s.a === v.id).sort((p, q) => mid(V[p.b]) - mid(V[q.b])).forEach((s, i, o) => outY.set(s, port(v, i, o.length)));
+    Y.SEG.filter((s) => s.b === v.id).sort((p, q) => mid(V[p.a]) - mid(V[q.a])).forEach((s, i, o) => inY.set(s, port(v, i, o.length)));
+  });
+  const paths = Y.E.map((e) => {
+    if (e.same) { const a = V[e.a], b = V[e.b], x = X.R(a.c), y1 = mid(a), y2 = mid(b); return { e: [e.i], ref: e.dash, same: true, d: `M${x} ${y1}C${x + 20} ${y1} ${x + 20} ${y2} ${x} ${y2}`, pl: [], dots: [[x + 2, y1], [x + 2, y2]] }; }
+    let d = "", pl = [], end;
+    e.segs.forEach((sg, k) => {
+      const a = V[sg.a], b = V[sg.b], x1 = X.R(a.c), y1 = outY.get(sg), x2 = X.L(b.c), y2 = inY.get(sg), dx = Math.max(12, (x2 - x1) * 0.5);
+      if (k === 0) d += `M${x1} ${y1}`;
+      d += `C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`; pl.push(...cubic(x1, y1, x2, y2, dx));
+      if (b.via) { d += `L${x2 + X.CW[b.c]} ${y2}`; pl.push([x2 + X.CW[b.c], y2]); } else end = [x2, y2];
+    });
+    return { e: [e.i], ref: e.dash, d, pl: [pl], dots: [[X.R(V[e.a].c) + 2, outY.get(e.segs[0])], [end[0] - 2, end[1]]] };
+  });
+  const boxes = G.nodes.map((n) => ({ k: "n", id: n.id, ids: [n.id], x: X.L(n.st), y: V[n.id].y, w: X.CW[n.st], h: NH, c: n.st }));
+  return { opt: "0", H: Y.H, X, boxes, paths, hl: null, lanes: lanesOf(Y, X, "tiles"), laneLabels: Y.GO.map((k) => ({ g: k, y: Y.GR[k].top, h: Y.GR[k].h })), curve: true };
+}
+
+// ── 안 A: 같은 자리 + 직교 묶음선(출발 노드마다 줄기 1개, ELK orthogonal · 합류 그림) + 띠 1장 ──
+function layA(G) {
+  const Y = yLayout(G), X = cols(40, 64), { V, mid } = Y;
+  const tracks = new Map(); // 출발 꼭짓점 id → 줄기 x
+  for (let c = 0; c < 4; c++) {
+    const srcs = [...new Set(Y.SEG.filter((s) => V[s.a].c === c).map((s) => s.a))], x0 = X.R(c), x1 = X.L(c + 1);
+    const tg = (a) => Y.SEG.filter((s) => s.a === a).map((s) => mid(V[s.b]));
+    const avg = (a) => { const t = tg(a); return t.reduce((p, q) => p + q, 0) / t.length; };
+    const orders = [(p, q) => mid(V[p]) - mid(V[q]), (p, q) => mid(V[q]) - mid(V[p]), (p, q) => avg(p) - mid(V[p]) - (avg(q) - mid(V[q])), (p, q) => avg(q) - mid(V[q]) - (avg(p) - mid(V[p]))];
+    let best = null;
+    for (const o of orders) {
+      const list = srcs.slice().sort(o), tx = new Map(list.map((a, i) => [a, Math.round(x0 + ((x1 - x0) * (i + 1)) / (list.length + 1))]));
+      const ps = list.map((a) => ({ pl: trunk(a, tx.get(a)) }));
+      const k = crossings(ps); if (!best || k < best.k) best = { k, tx };
+    }
+    best.tx.forEach((x, a) => tracks.set(a, x));
+  }
+  function trunk(a, xt) { // 줄기 = 출발 가로 + 세로 + 도착 가로들
+    const v = V[a], ys = mid(v), outs = Y.SEG.filter((s) => s.a === a), x0 = v.via ? X.L(v.c) + X.CW[v.c] : X.R(v.c);
+    const ty = outs.map((s) => mid(V[s.b])), lo = Math.min(ys, ...ty), hi = Math.max(ys, ...ty);
+    const pls = [[[x0, ys], [xt, ys]]];
+    if (hi > lo) pls.push([[xt, lo], [xt, hi]]);
+    outs.forEach((s) => { const b = V[s.b], y = mid(b); pls.push([[xt, y], [b.via ? X.L(b.c) + X.CW[b.c] : X.L(b.c), y]]); });
+    return pls;
+  }
+  const paths = [];
+  [...tracks.keys()].forEach((a) => {
+    const outs = Y.SEG.filter((s) => s.a === a), pl = trunk(a, tracks.get(a)), ref = outs.every((s) => s.e.dash);
+    paths.push({ e: [...new Set(outs.map((s) => s.e.i))], ref, trunk: true, d: pl.map((p) => dPl(p)).join(""), pl, dots: outs.filter((s) => !V[s.b].via).map((s) => [X.L(V[s.b].c) - 2, mid(V[s.b])]), bends: (pl.length > 1 ? 1 : 0) + outs.filter((s) => mid(V[s.b]) !== mid(V[a])).length });
+  });
+  const hl = {}; // 경로 강조 = 연결 하나씩의 직교선
+  Y.E.forEach((e) => {
+    if (e.same) { const a = V[e.a], b = V[e.b], x = X.R(a.c); hl[e.i] = `M${x} ${mid(a)}H${x + 14}V${mid(b)}H${x}`; return; }
+    const pl = [];
+    e.segs.forEach((sg) => { const a = V[sg.a], b = V[sg.b], xt = tracks.get(sg.a), x0 = a.via ? X.L(a.c) + X.CW[a.c] : X.R(a.c); pl.push([x0, mid(a)], [xt, mid(a)], [xt, mid(b)], [X.L(b.c), mid(b)]); if (b.via) pl.push([X.L(b.c) + X.CW[b.c], mid(b)]); });
+    hl[e.i] = dOrth(pl.filter((p, i) => !i || p[0] !== pl[i - 1][0] || p[1] !== pl[i - 1][1]));
+  });
+  Y.E.filter((e) => e.same).forEach((e) => paths.push({ e: [e.i], ref: e.dash, same: true, d: hl[e.i], pl: [], dots: [] }));
+  const boxes = G.nodes.map((n) => ({ k: "n", id: n.id, ids: [n.id], x: X.L(n.st), y: V[n.id].y, w: X.CW[n.st], h: NH, c: n.st }));
+  return { opt: "A", H: Y.H, X, boxes, paths, hl, lanes: lanesOf(Y, X, "band"), laneLabels: Y.GO.map((k) => ({ g: k, y: Y.GR[k].top, h: Y.GR[k].h })), curve: false };
+}
+
+// ── 안 B: 담당 × 단계 묶음 상자(접힘) + 실패 칸만 펼침 + 묶음선 굵기 = 연결 수 ──
+const SEV = { bad: 0, late: 1, up: 2, unknown: 3, man: 4, ok: 5 };
+function layB(G, open = []) { // 띠 순서 6가지 중: 실패가 있는 띠가 위 → 교차가 적은 것
+  const ids = G.groups.map((g) => g.id), perms = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+  let best = null;
+  const badG = G.nodes.find((n) => n.state === "bad" && n.gr)?.gr;
+  for (const p of perms) { const GO = p.map((i) => ids[i]), L = layB1(G, open, GO), k = (badG ? GO.indexOf(badG) * 1000 : 0) + crossings(L.paths.filter((q) => !q.same)); if (!best || k < best.k) best = { k, L }; }
+  return best.L;
+}
+function layB1(G, open, GO) {
+  const X = cols(64, 48), BH = 52, LP = 8;
+  const byId = Object.fromEntries(G.nodes.map((n) => [n.id, n]));
+  const cells = {};
+  G.nodes.filter((n) => n.st > 0 && n.st < 4).forEach((n) => { const k = `${n.st}:${n.gr || COMMON}`; (cells[k] = cells[k] || { k, c: n.st, g: n.gr || COMMON, ids: [] }).ids.push(n.id); });
+  Object.values(cells).forEach((cl) => { cl.open = open.includes(cl.k) || cl.ids.some((id) => byId[id].state === "bad"); cl.h = cl.open ? 26 + cl.ids.length * RH : BH; });
+  const lanes = {}; let top = 0;
+  GO.forEach((g) => { const h = Math.max(BH, ...[1, 2, 3].map((c) => cells[`${c}:${g}`]?.h || 0)) + LP * 2; lanes[g] = { top, h }; top += h + BGAP; });
+  const H0 = top - BGAP;
+  const boxOf = {}, boxes = [];
+  Object.values(cells).forEach((cl) => {
+    const L = lanes[cl.g], y = L.top + LP + (cl.open ? 0 : Math.round((L.h - LP * 2 - BH) / 2));
+    const b = { k: cl.open ? "gopen" : "g", id: `cell:${cl.k}`, ids: cl.ids, x: X.L(cl.c), y, w: X.CW[cl.c], h: cl.h, c: cl.c, g: cl.g };
+    boxes.push(b);
+    if (!cl.open) cl.ids.forEach((id) => { boxOf[id] = b; });
+  });
+  const midB = (b) => b.y + b.h / 2;
+  // 펼친 칸 안 노드: 이웃 상자 y 평균 순
+  const nbY = (id) => { const ys = G.edges.filter(([a, b]) => a === id || b === id).map(([a, b]) => (a === id ? b : a)).map((o) => boxOf[o]).filter(Boolean).map(midB); return ys.length ? ys.reduce((p, q) => p + q, 0) / ys.length : 0; };
+  boxes.filter((b) => b.k === "gopen").forEach((b) => { b.ids.slice().sort((p, q) => nbY(p) - nbY(q)).forEach((id, i) => { const nb = { k: "n", id, ids: [id], x: b.x + 6, y: b.y + 24 + i * RH, w: b.w - 12, h: NH, c: b.c, in: b.id }; boxes.push(nb); boxOf[id] = nb; }); });
+  // 출처 · 화면: 이웃 상자 무게중심 순, 행 48
+  for (const c of [0, 4]) {
+    const col = G.nodes.filter((n) => n.st === c), H = Math.max(H0, col.length * RH);
+    const items = col.map((n) => ({ n, b: nbY(n.id) })).sort((p, q) => p.b - q.b);
+    items.forEach((it, i) => { it.y = Math.max(it.b - NH / 2, 0, i ? items[i - 1].y + RH : 0); });
+    for (let i = items.length - 1; i >= 0; i--) items[i].y = Math.round(Math.min(items[i].y, H - NH, i < items.length - 1 ? items[i + 1].y - RH : H));
+    items.forEach((it) => { const b = { k: "n", id: it.n.id, ids: [it.n.id], x: X.L(c), y: it.y, w: X.CW[c], h: NH, c }; boxes.push(b); boxOf[it.n.id] = b; });
+  }
+  const H = Math.max(H0, ...boxes.map((b) => b.y + b.h));
+  // 묶음선
+  const agg = new Map(), internal = [];
+  G.edges.forEach(([a, b, ref], i) => {
+    const A = boxOf[a], B = boxOf[b]; if (A === B) { internal.push(i); return; }
+    const k = `${A.id}>${B.id}`; const o = agg.get(k) || { A, B, e: [], ref: true }; o.e.push(i); o.ref = o.ref && !!ref; agg.set(k, o);
+  });
+  const list = [...agg.values()];
+  const outs = new Map(), ins = new Map();
+  list.forEach((o) => { if (o.A.c === o.B.c) return; (outs.get(o.A) || outs.set(o.A, []).get(o.A)).push(o); (ins.get(o.B) || ins.set(o.B, []).get(o.B)).push(o); });
+  const port = (b, i, k) => (k === 1 ? midB(b) : b.y + 8 + ((i + 0.5) * (b.h - 16)) / k);
+  outs.forEach((os, b) => os.sort((p, q) => midB(p.B) - midB(q.B)).forEach((o, i) => { o.y1 = port(b, i, os.length); }));
+  ins.forEach((os, b) => os.sort((p, q) => midB(p.A) - midB(q.A)).forEach((o, i) => { o.y2 = port(b, i, os.length); }));
+  const gapY = (g) => lanes[g] ? lanes[g].top + lanes[g].h + BGAP / 2 : H0 + 6;
+  const paths = list.map((o) => {
+    const n = o.e.length, w = Math.min(3.5, 1.25 + 0.75 * Math.log2(n));
+    if (o.A.c === o.B.c) { const x = o.A.x + o.A.w, y1 = midB(o.A), y2 = midB(o.B); return { e: o.e, ref: o.ref, same: true, w, d: `M${x} ${y1}C${x + 20} ${y1} ${x + 20} ${y2} ${x} ${y2}`, pl: [], dots: [], from: o.A.id, to: o.B.id }; }
+    const x1 = o.A.x + o.A.w, x2 = o.B.x;
+    if (o.B.c - o.A.c > 1) { // 단계를 건너뛰는 선 = 띠 사이 틈으로
+      const gy = gapY(o.A.g || byId[G.edges[o.e[0]][0]].gr),xa = X.L(o.A.c + 1), xb = X.R(o.B.c - 1), dx = (xa - x1) * 0.5;
+      const pl = [...cubic(x1, o.y1, xa, gy, dx), [xb, gy], ...cubic(xb, gy, x2, o.y2, (x2 - xb) * 0.5)];
+      return { e: o.e, ref: o.ref, w, d: `M${x1} ${o.y1}C${x1 + dx} ${o.y1} ${xa - dx} ${gy} ${xa} ${gy}L${xb} ${gy}C${xb + (x2 - xb) / 2} ${gy} ${x2 - (x2 - xb) / 2} ${o.y2} ${x2} ${o.y2}`, pl: [pl], dots: [[x1 + 2, o.y1], [x2 - 2, o.y2]], from: o.A.id, to: o.B.id };
+    }
+    const dx = Math.max(12, (x2 - x1) * 0.5);
+    return { e: o.e, ref: o.ref, w, d: `M${x1} ${o.y1}C${x1 + dx} ${o.y1} ${x2 - dx} ${o.y2} ${x2} ${o.y2}`, pl: [cubic(x1, o.y1, x2, o.y2, dx)], dots: [[x1 + 2, o.y1], [x2 - 2, o.y2]], from: o.A.id, to: o.B.id };
+  });
+  return { opt: "B", H, X, boxes, paths, hl: null, internal, boxOf: Object.fromEntries(Object.entries(boxOf).map(([k, b]) => [k, b.id])), lanes: GO.map((g) => ({ g, x: X.TX[1], y: lanes[g].top, w: X.TX[3] + X.TW(3) - X.TX[1], h: lanes[g].h })), laneLabels: GO.map((g) => ({ g, y: lanes[g].top, h: lanes[g].h })), cells, curve: true };
+}
+
+// ── 안 C: 상태 행렬(상태를 가진 노드 × 화면) + 고른 행의 경로 요약(선 없음) ──
+function layC(G, sel) {
+  const { fwd, back } = adj(G), byId = Object.fromEntries(G.nodes.map((n) => [n.id, n]));
+  const reach = (id, A) => { const s = new Set(), st = [id]; while (st.length) { const x = st.pop(); for (const [y] of A[x]) if (!s.has(y)) { s.add(y); st.push(y); } } return s; };
+  const GO = G.groups.map((g) => g.id);
+  const rows = G.nodes.filter((n) => n.kind === "dag" || n.kind === "mv").sort((p, q) => (p.st - q.st) || (SEV[p.state] - SEV[q.state]) || (GO.indexOf(p.gr) - GO.indexOf(q.gr)) || p.role.localeCompare(q.role, "ko"));
+  const scr = G.nodes.filter((n) => n.kind === "screen");
+  const dn = Object.fromEntries(rows.map((r) => [r.id, reach(r.id, fwd)]));
+  const colsS = scr.slice().sort((p, q) => rows.filter((r) => dn[r.id].has(q.id)).length - rows.filter((r) => dn[r.id].has(p.id)).length || p.nm.localeCompare(q.nm, "ko"));
+  const cells = rows.map((r) => colsS.map((s) => (dn[r.id].has(s.id) ? 1 : 0)));
+  const pick = sel && rows.some((r) => r.id === sel) ? sel : (rows.find((r) => r.state === "bad") || rows.find((r) => r.state !== "ok" && r.state !== "man") || rows[0]).id;
+  const up = reach(pick, back), down = dn[pick];
+  const path = [0, 1, 2, 3, 4].map((c) => G.nodes.filter((n) => n.st === c && (n.id === pick || up.has(n.id) || down.has(n.id))).map((n) => n.id));
+  const RHc = 36, HEAD = 30, GROWH = 22, groupsN = new Set(rows.map((r) => r.st)).size;
+  const mH = HEAD + rows.length * RHc + groupsN * GROWH;
+  const chipsPerRow = 2, pH = 30 + Math.max(...path.map((p) => Math.ceil(p.length / chipsPerRow))) * 30;
+  return { opt: "C", rows: rows.map((r) => r.id), cols: colsS.map((s) => s.id), cells, pick, path, H: 64 + mH + 16 + pH, mH, pH, paths: [], boxes: [] };
+}
+
+function layout(G, opt, o = {}) {
+  return opt === "0" ? lay0(G) : opt === "A" ? layA(G) : opt === "B" ? layB(G, o.open || []) : layC(G, o.sel);
+}
+
+function metrics(G, L) {
+  const vis = L.paths.filter((p) => !p.same);
+  const len = vis.reduce((s, p) => s + p.pl.reduce((a, pl) => a + plLen(pl), 0), 0);
+  const bends = L.curve === false ? vis.reduce((s, p) => s + (p.bends ?? p.pl.reduce((a, pl) => a + corners(pl), 0)), 0) : 0;
+  const sCurves = L.curve ? vis.filter((p) => p.pl[0] && Math.abs(p.pl[0][0][1] - p.pl[0].at(-1)[1]) > 1).length : 0;
+  const boxes = L.opt === "C" ? L.rows.length : L.boxes.filter((b) => b.k !== "gopen").length;
+  return { H: Math.round(L.H), boxes, lines: vis.length, hidden: L.paths.length - vis.length, cross: crossings(vis), bends, sCurves, ink: Math.round(len) };
+}
+
+// 제안 · 데이터 흐름 v3 — 그리기 · 경로 강조 · 안 토글. 배치는 layout.mjs(같은 파일이 위에 들어온다).
+const $ = (s) => document.querySelector(s);
+const Q = new URLSearchParams(location.search);
+let OPT = ["0", "A", "B", "C"].includes(Q.get("opt")) ? Q.get("opt") : "B";
+let ST = ["fail", "unknown"].includes(Q.get("state")) ? Q.get("state") : "base";
+let OPEN = (Q.get("open") || "").split(",").filter(Boolean);
+let SEL = Q.get("sel") || null;
+const BAD = "✖︎";
+const Q8 = { ok: ["●", "ok", "정상"], late: ["◐", "part", "지연"], up: ["◐", "part", "이전 단계 영향"], bad: [BAD, "bad", "실패"], man: ["○", "man", "수동"], unknown: ["—", "na", "확인 불가"] };
+const SO = { bad: 0, late: 1, up: 2, unknown: 3, man: 4, ok: 5 };
+const OWNER = [["외부", [0]], ["Airflow", [1]], ["PostgreSQL", [2, 3]], ["대시보드", [4]]];
+const SUBS = ["API · 입력", "Airflow 작업", "테이블", "MV · 뷰 · 함수", "대시보드 화면"];
+const NAMES = { "0": "0 현행(옛 짜임)", A: "A 직교 묶음선", B: "B 묶음 접기", C: "C 상태 행렬" };
+const GL = Object.fromEntries(DATA.base.groups.map((g) => [g.id, g.label]));
+const gk = (g) => (GL[g] ? `var(--g-${g})` : "var(--muted)"), gb = (g) => (GL[g] ? `var(--g-${g}-bg)` : "transparent");
+let G;
+const nameOf = (n) => (n.kind === "screen" || n.kind === "source" ? n.nm : n.role || n.nm);
+const glyph = (s) => { const [g, k] = Q8[s] || Q8.unknown; return `<span class="g ${k}" aria-hidden="true">${g}</span>`; };
+const summary = (ids) => { // 묶음 상태: 심한 것 둘까지, 다 정상이면 ● n
+  const c = {}; ids.forEach((id) => { const s = byId(id).state; c[s] = (c[s] || 0) + 1; });
+  const ks = Object.keys(c).sort((a, b) => SO[a] - SO[b]), bad = ks.filter((k) => k !== "ok" && k !== "man");
+  return (bad.length ? bad.slice(0, 2) : ks.slice(0, 2)).map((k) => `<span>${glyph(k)} ${c[k]}</span>`).join("");
+};
+const worst = (ids) => ids.map((id) => byId(id).state).sort((a, b) => SO[a] - SO[b])[0];
+let BY = {};
+const byId = (id) => BY[id];
+
+function makeG() {
+  const v = DATA.VAR[ST] || {};
+  G = { ...DATA.base, nodes: DATA.base.nodes.map((n) => (v[n.id] ? { ...n, state: v[n.id][0], reason: v[n.id][1] } : n)) };
+  BY = Object.fromEntries(G.nodes.map((n) => [n.id, n]));
+}
+
+function bar() {
+  const grp = (label, key, items, cur) => `<span class="grp"><b>${label}</b>${items.map(([v, t]) => `<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${v === cur}">${t}</button>`).join("")}</span>`;
+  $("#bar").innerHTML = grp("안", "opt", Object.entries(NAMES), OPT) + grp("상태", "state", [["base", "샘플(정상)"], ["fail", "수집 실패"], ["unknown", "Airflow 확인 불가"]], ST)
+    + grp("테마", "theme", [["light", "라이트"], ["dark", "다크"]], document.documentElement.dataset.theme || "light");
+  $("#bar").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.k === "opt") OPT = b.dataset.v; if (b.dataset.k === "state") { ST = b.dataset.v; SEL = null; } if (b.dataset.k === "theme") document.documentElement.dataset.theme = b.dataset.v;
+    render();
+  };
+}
+
+function stageHead(L) {
+  const X = L.X, xr = (cs) => [X.TX[cs[0]], X.TX[cs.at(-1)] + X.TW(cs.at(-1)) - X.TX[cs[0]]];
+  const own = OWNER.map(([t, cs]) => { const [x, w] = xr(cs); return `<div style="left:${x}px;width:${w}px">${t}<i></i></div>`; }).join("");
+  const stg = G.stages.map((s, c) => {
+    const col = G.nodes.filter((n) => n.st === c), prob = col.filter((n) => SO[n.state] <= 3 && n.state !== "man"), w = worst(col.map((n) => n.id));
+    return `<div class="s" style="left:${X.TX[c]}px;width:${X.TW(c)}px"><span class="s1"><span class="sn">${c + 1}</span>${s}<span class="sc">${col.length}</span>${prob.length ? `<span class="pb">${glyph(w)} ${prob.length}</span>` : ""}</span><span class="s2">${SUBS[c]}</span></div>`
+      + (c < 4 ? `<span class="chev" style="left:${X.TX[c] + X.TW(c)}px;width:${X.TX[c + 1] - X.TX[c] - X.TW(c)}px">›</span>` : "");
+  }).join("");
+  return `<div class="own">${own}</div><div class="stg">${stg}</div>`;
+}
+
+function nodeHtml(b) {
+  const n = byId(b.id), l2 = n.state === "unknown" ? "확인 불가" : n.kind === "source" ? [n.role, n.info].filter(Boolean).join(" · ") : n.info;
+  return `<div class="nd" data-id="${n.id}" data-q="${n.state}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px"><span class="g ${Q8[n.state][1]}">${Q8[n.state][0]}</span><span class="tx"><span class="t">${nameOf(n)}</span><span class="t2">${l2}</span></span></div>`;
+}
+function groupHtml(b) {
+  const st = G.stages[b.c], w = worst(b.ids);
+  if (b.k === "gopen") return `<div class="gb open" data-cell="${b.id.slice(5)}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;--gk:${gk(b.g)}"><span class="h1">${GL[b.g] || "공통"} ${st}<span class="cnt">${b.ids.length}</span><span class="sm">${summary(b.ids)}</span></span></div>`;
+  return `<div class="gb" data-cell="${b.id.slice(5)}" data-q="${w}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;--gk:${gk(b.g)}"><span class="h1">${GL[b.g] || "공통"} ${st}<span class="cnt">${b.ids.length}</span><span class="sm">${summary(b.ids)}</span></span><div class="h2">${b.ids.map((id) => nameOf(byId(id))).join(" · ")}</div></div>`;
+}
+
+function graph(L) {
+  let s = L.laneLabels.map((l) => `<div class="ll" style="top:${l.y}px;height:${l.h}px;color:${gk(l.g)}"><span>${GL[l.g] || "공통"}</span><span>${G.nodes.filter((n) => n.st > 0 && n.st < 4 && n.gr === l.g).length}개</span></div>`).join("");
+  s += L.lanes.map((l) => `<div class="lane" style="left:${l.x}px;top:${l.y}px;width:${l.w}px;height:${l.h}px;--gk:${gk(l.g)};--gb:${gb(l.g)}"></div>`).join("");
+  const dot = ([x, y]) => `M${x - 2} ${y}a2 2 0 1 0 4 0a2 2 0 1 0 -4 0`;
+  s += `<svg width="${1096}" height="${L.H}" aria-hidden="true">` + L.paths.map((p, i) => `<g class="eg${p.same ? " same" : ""}" data-p="${i}"><path class="e${p.ref ? " ref" : ""}" d="${p.d}"${p.w ? ` style="stroke-width:${p.w}"` : ""}/>${p.dots.length ? `<path class="dot" d="${p.dots.map(dot).join("")}"/>` : ""}</g>`).join("") + `<g id="hlg"></g></svg>`;
+  s += L.boxes.map((b) => (b.k === "n" ? nodeHtml(b) : groupHtml(b))).join("");
+  return `<div class="gw" id="gw" style="height:${L.H}px">${s}</div>`;
+}
+
+function legend(L) {
+  const lanes = `<div><span class="h">담당</span>${G.groups.map((g) => `<span><i class="sw" style="--gk:${gk(g.id)};--gb:${gb(g.id)}"></i>${g.label}</span>`).join("")}</div>`;
+  const st = `<div><span class="h">상태</span><span>${glyph("ok")} 정상</span><span>${glyph("up")} 지연 · 이전 단계 영향</span><span>${glyph("bad")} 실패</span><span>${glyph("man")} 수동</span><span>${glyph("unknown")} 확인 불가</span></div>`;
+  const ln = OPT === "C" ? "" : `<div><span class="h">선</span><span>── 수집 · 저장</span><span>┄┄ 참조</span>${OPT === "B" ? "<span>선 굵기 · 묶인 연결 수</span>" : ""}${OPT === "A" ? "<span>줄기 · 한 출발에서 갈라짐</span>" : ""}<span style="color:var(--accent)">── 선택 경로</span></div>`;
+  const tip = OPT === "B" ? `<div><span>묶음을 누르면 펼침 · 실패 칸은 자동 펼침</span></div>` : OPT === "C" ? `<div><span>행을 누르면 그 노드의 앞 · 뒤 경로</span></div>` : "";
+  return `<div class="lg">${OPT === "C" ? "" : lanes}${st}${ln}${tip}</div>`;
+}
+
+function matrix(L) {
+  const strip = G.stages.map((s, c) => {
+    const col = G.nodes.filter((n) => n.st === c), w = worst(col.map((n) => n.id));
+    return `<div class="s" data-q="${w}"><div class="s1">${s}<span class="sub">${col.length}</span></div><div class="s2">${summary(col.map((n) => n.id))}<span>${SUBS[c]}</span></div></div>` + (c < 4 ? `<span class="chev">›</span>` : "");
+  }).join("");
+  const cols = L.cols.map((id) => byId(id));
+  let rows = "", lastSt = -1;
+  L.rows.forEach((id, r) => {
+    const n = byId(id);
+    if (n.st !== lastSt) { lastSt = n.st; const k = L.rows.filter((x) => byId(x).st === n.st).length; rows += `<tr class="grp"><td colspan="${cols.length + 1}">${G.stages[n.st]} ${k}</td></tr>`; }
+    rows += `<tr class="row${id === L.pick ? " sel" : ""}" data-id="${id}" data-q="${n.state}"><td class="rh">${glyph(n.state)} <span class="nm">${nameOf(n)}</span><span class="gn" style="--gk:${gk(n.gr)}">${GL[n.gr] || ""}</span><span class="in">${n.state === "unknown" ? "확인 불가" : n.info}</span></td>`
+      + L.cells[r].map((v) => `<td>${v ? (n.state === "ok" ? `<span class="cell" title=""></span>` : `<span class="cell g">${glyph(n.state)}</span>`) : ""}</td>`).join("") + "</tr>";
+  });
+  const head = `<tr><th class="rh">상태 · 이름</th>${cols.map((s) => `<th>${s.nm}${s.state !== "ok" ? glyph(s.state) : ""}</th>`).join("")}</tr>`;
+  const me = byId(L.pick), chips = (ids) => ids.map((id) => `<span class="chip${id === L.pick ? " me" : ""}">${glyph(byId(id).state)}${nameOf(byId(id))}</span>`).join("");
+  const ps = `<div class="ps"><div class="ph">${nameOf(me)} 경로<span>앞 단계 ${L.path.slice(0, me.st).flat().length} · 뒤 단계 ${L.path.slice(me.st + 1).flat().length} · 영향 화면 ${L.path[4].length}</span></div><div class="cols">${L.path.map((ids, c) => `<div class="col"><div class="k">${G.stages[c]} ${ids.length}</div><div class="chips">${chips(ids)}</div></div>`).join("")}</div></div>`;
+  return `<div class="strip">${strip}</div><table class="mx"><thead>${head}</thead><tbody>${rows}</tbody></table>${ps}`;
+}
+
+function render() {
+  makeG(); bar();
+  const L = layout(G, OPT, { open: OPEN, sel: SEL });
+  const sub = OPT === "C" ? `수집 · 계산 ${L.rows.length} × 화면 ${L.cols.length} · 칸 표식 · 그 화면 숫자에 들어가는 노드` : `단계 5 · 담당 3 · 노드 ${G.nodes.length} · 연결 ${G.edges.length}${OPT === "B" ? ` · 상자 ${L.boxes.filter((b) => b.k !== "gopen").length}` : ""}`;
+  $("#card").innerHTML = `<div class="ch"><h2>전체 흐름</h2><span class="sub">${sub}</span></div>` + (OPT === "C" ? matrix(L) : stageHead(L) + graph(L)) + legend(L);
+  $("#card").dataset.opt = OPT;
+  bind(L); metricsTable();
+  const h = Q.get("hover"); if (h && OPT !== "C") showPath(L, h);
+  document.body.dataset.ready = "1";
+}
+
+function metricsTable() {
+  const hd = ["안", "그림 높이", "보이는 상자", "보이는 선", "경로 때만", "교차", "꺾임", "S곡선", "잉크 px", ST === "fail" ? "실패 표식 y" : ""].filter(Boolean);
+  $("#mSub").textContent = `상태: ${{ base: "샘플(정상)", fail: "수집 실패", unknown: "Airflow 확인 불가" }[ST]}`;
+  $("#mt").innerHTML = `<tr>${hd.map((h) => `<th>${h}</th>`).join("")}</tr>` + ["0", "A", "B", "C"].map((o) => { const m = DATA.M[`${o}.${ST}`]; return `<tr class="${o === OPT ? "cur" : ""}"><td>${NAMES[o]}</td><td>${m.H}</td><td>${m.boxes}</td><td>${m.lines}</td><td>${m.hidden}</td><td>${m.cross}</td><td>${m.bends}</td><td>${m.sCurves}</td><td>${m.ink}</td>${ST === "fail" ? `<td>${m.badY}</td>` : ""}</tr>`; }).join("");
+}
+
+function showPath(L, id) {
+  const gw = $("#gw"); if (!gw) return;
+  const ids = id.startsWith("cell:") ? L.boxes.find((b) => b.id === id).ids : [id];
+  const ns = new Set(), es = new Set();
+  ids.forEach((x) => { const p = pathOf(G, x); p.ns.forEach((n) => ns.add(n)); p.es.forEach((e) => es.add(e)); });
+  gw.classList.add("path");
+  gw.querySelectorAll(".nd").forEach((d) => { d.classList.toggle("on", ns.has(d.dataset.id)); d.classList.toggle("me", ids.includes(d.dataset.id)); });
+  gw.querySelectorAll(".gb:not(.open)").forEach((d) => { const b = L.boxes.find((x) => x.id === `cell:${d.dataset.cell}`); d.classList.toggle("on", b.ids.some((x) => ns.has(x))); d.classList.toggle("me", `cell:${d.dataset.cell}` === id); });
+  if (L.hl) { // A: 줄기는 흐리고 연결 하나씩 직교선으로
+    $("#hlg").innerHTML = [...es].map((e) => `<path class="hl${G.edges[e][2] ? " ref" : ""}" d="${L.hl[e]}"/>`).join("");
+  } else gw.querySelectorAll(".eg").forEach((g) => g.classList.toggle("on", L.paths[+g.dataset.p].e.some((e) => es.has(e))));
+}
+function clearPath() { const gw = $("#gw"); if (!gw) return; gw.classList.remove("path"); gw.querySelectorAll(".on,.me").forEach((e) => e.classList.remove("on", "me")); const h = $("#hlg"); if (h) h.innerHTML = ""; }
+
+function tip(e, html) { const t = $("#tip"); if (!html) { t.hidden = true; return; } t.innerHTML = html; t.hidden = false; t.style.left = `${Math.min(innerWidth - 310, e.clientX + 14)}px`; t.style.top = `${e.clientY + 14}px`; }
+function nodeTip(id) {
+  const n = byId(id), p = pathOf(G, id), scr = [...p.ns].filter((x) => byId(x).kind === "screen" && x !== id);
+  return `<div class="th">${nameOf(n)} · ${G.stages[n.st]}</div><div>${glyph(n.state)} ${Q8[n.state][2]}${n.reason ? ` · ${n.reason}` : ""}</div><div class="r"><span>영향 화면</span><span>${n.kind === "screen" ? "—" : scr.length}</span></div><div class="r"><span>기술 이름</span><span>${n.pre}${DATA.base.nodes.find((x) => x.id === id).nm}</span></div>`;
+}
+
+function bind(L) {
+  if (OPT === "C") {
+    $("#card").querySelectorAll("tr.row").forEach((tr) => { tr.onclick = () => { SEL = tr.dataset.id; render(); }; tr.onmousemove = (e) => tip(e, nodeTip(tr.dataset.id)); tr.onmouseleave = (e) => tip(e); });
+    return;
+  }
+  const gw = $("#gw");
+  gw.onmouseover = (e) => { const d = e.target.closest(".nd,.gb:not(.open)"); if (!d) return; showPath(L, d.dataset.id || `cell:${d.dataset.cell}`); };
+  gw.onmousemove = (e) => { const d = e.target.closest(".nd,.gb:not(.open)"); tip(e, d ? (d.dataset.id ? nodeTip(d.dataset.id) : `<div class="th">${d.querySelector(".h1").firstChild.textContent.trim()} ${L.boxes.find((b) => b.id === `cell:${d.dataset.cell}`).ids.length}</div><div>누르면 펼침</div>`) : null); };
+  gw.onmouseleave = (e) => { clearPath(); tip(e); };
+  gw.onmouseout = (e) => { if (!e.relatedTarget || !e.relatedTarget.closest || !e.relatedTarget.closest(".nd,.gb")) clearPath(); };
+  gw.onclick = (e) => { const d = e.target.closest(".gb"); if (!d || OPT !== "B") return; const k = d.dataset.cell; OPEN = OPEN.includes(k) ? OPEN.filter((x) => x !== k) : [...OPEN, k]; render(); };
+}
+
+if (Q.get("theme")) document.documentElement.dataset.theme = Q.get("theme");
+render();
+
+</script>
+</body>
+</html>

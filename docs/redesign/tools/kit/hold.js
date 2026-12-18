@@ -125,7 +125,7 @@ function drawChart(ip) {
     return `<defs>${gu}${gd}</defs>${gu ? `<path class="ov-area" d="${dA}" fill="url(#${id}gu)" clip-path="url(#${id}u)"/>` : ""}${gd ? `<path class="ov-area" d="${dA}" fill="url(#${id}gd)" clip-path="url(#${id}d)"/>` : ""}`;
   })();
   const evs = (it.ev || []).filter((e) => Date.parse(e.d) >= t0).map((e) => { const q = pts.find((x) => x[0] >= e.d) || pts.at(-1); return { ...e, x: X(q[0]), y: Y(q[1]), amt: Math.abs(e.qty || 0) * (e.px || 0) }; });
-  // 매매 띠(trade-marks C): 같은 날 · 같은 방향은 막대 하나(금액 합), 막대 높이 = 금액 ÷ 최대 × 16, 폭 ≥ 3
+  // 매매 띠(trade-marks C): 같은 날 · 같은 방향은 막대 하나(금액 합), 막대 높이는 금액 ÷ 최대 × 16, 폭 ≥ 3
   const gs = []; evs.forEach((e) => { const g = gs.find((x) => x.side === e.side && Math.abs(x.x - e.x) < 3); if (g) { g.amt += e.amt; g.ds.push(e.d); } else gs.push({ side: e.side, x: e.x, amt: e.amt, ds: [e.d] }); });
   const mxA = Math.max(1, ...gs.map((g) => g.amt));
   const lane = `<g class="lane"><line x1="${m.l}" x2="${W - m.r}" y1="${MID}" y2="${MID}" stroke="var(--trade-lane-base)"/><text x="${m.l - 8}" y="${MID - 4}" text-anchor="end" class="ui">매수</text><text x="${m.l - 8}" y="${MID + 12}" text-anchor="end" class="ui">매도</text>${gs.map((g, k) => { const bh = Math.max(3, (g.amt / mxA) * HALF); return `<rect class="tb ${g.side === "sell" ? "s" : "b"}" data-g="${k}" x="${(g.x - 1.5).toFixed(1)}" y="${(g.side === "sell" ? MID + 1 : MID - 1 - bh).toFixed(1)}" width="3" height="${bh.toFixed(1)}" rx="1"/>`; }).join("")}<g class="tguide" visibility="hidden"><line y1="${MID - HALF - 2}" stroke="var(--trade-guide)" stroke-dasharray="2 2"/><circle r="4" fill="none" stroke="var(--trade-guide)" stroke-width="1.5"/></g></g>`;
@@ -164,7 +164,7 @@ function drawChart(ip) {
     hv.querySelector("circle").setAttribute("cx", X(x[0])); hv.querySelector("circle").setAttribute("cy", Y(x[1]));
   };
   const idxAt = (cx) => { const r = svgEl.getBoundingClientRect(), x = ((cx - r.left) / r.width) * W; let b = 0, bd = 1e9; pts.forEach((p, i) => { const d = Math.abs(X(p[0]) - x); if (d < bd) { bd = d; b = i; } }); return b; };
-  scrubHost(svgEl, pts.length, idxAt, (i, how) => say(i, how), () => say(null)); // 클릭 = 그 날짜 고정(읽기 줄 '고정' 칩, hover E)
+  scrubHost(svgEl, pts.length, idxAt, (i, how) => say(i, how), () => say(null)); // 클릭하면 그 날짜 고정(읽기 줄 '고정' 칩, hover E)
   say(null);
 }
 

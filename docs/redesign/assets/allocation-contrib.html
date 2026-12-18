@@ -73,7 +73,7 @@
     --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
     --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
     --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
-    --st-warn:#EE8857; --st-warn-wash:rgba(238,136,87,.12); --on-st-warn:#0A1214;
+    --st-warn:#BF7946; --st-warn-wash:rgba(191,121,70,.12); --on-st-warn:#0A1214;   /* warn-color W2: #EE8857 → #BF7946, 실패 · 상승 빨강과 CVD 최소 ΔE 4.2 → 8.6, 대 surface 5.03 */
     --ink-wash:rgba(230,240,239,.07);
     --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;
     --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */
@@ -102,7 +102,9 @@
     --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
     --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
     --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
-    --trade-sell-chip-bg:var(--ink); --trade-sell-chip-line:transparent; --trade-sell-chip-fg:var(--surface);   /* 매도 잉크 칩 다크: ink 면(13.39) + surface 글자 */
+    --div-acc-1:#8DCFAB; --div-acc-2:#6DA9D1; --div-acc-3:#8A7CB4; --div-acc-4:#C992AB;   /* 배당 추이 계좌 누적(dividend-v4 P1): 다크는 아래가 가장 밝다. 대 surface 9.71 · 6.90 · 4.68 · 6.81 */
+    --hm-acc-base:color-mix(in oklab,var(--accent-fill) 50%,var(--muted)); --hm-acc-3:color-mix(in oklab,var(--hm-acc-base) 40%,var(--surface)); --hm-acc-4:color-mix(in oklab,var(--hm-acc-base) 56%,var(--surface));   /* 다크 회청록(순 accent-fill 은 유채색 17.9%). ink 최저 5.38 */
+    --div-shade-top:.12; --div-shade-bot:0;   /* 다크: 윗면이 빛을 받음(윗변 대비 오름) */
   }
 }
 :root[data-theme="dark"]{
@@ -114,7 +116,7 @@
   --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
   --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
   --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
-  --st-warn:#EE8857; --st-warn-wash:rgba(238,136,87,.12); --on-st-warn:#0A1214;
+  --st-warn:#BF7946; --st-warn-wash:rgba(191,121,70,.12); --on-st-warn:#0A1214;   /* warn-color W2: #EE8857 → #BF7946, 실패 · 상승 빨강과 CVD 최소 ΔE 4.2 → 8.6, 대 surface 5.03 */
   --ink-wash:rgba(230,240,239,.07);
   --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;
   --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */
@@ -143,7 +145,9 @@
   --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
   --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
   --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
-  --trade-sell-chip-bg:var(--ink); --trade-sell-chip-line:transparent; --trade-sell-chip-fg:var(--surface);   /* 매도 잉크 칩 다크: ink 면(13.39) + surface 글자 */
+  --div-acc-1:#8DCFAB; --div-acc-2:#6DA9D1; --div-acc-3:#8A7CB4; --div-acc-4:#C992AB;   /* 배당 추이 계좌 누적(dividend-v4 P1): 다크는 아래가 가장 밝다. 대 surface 9.71 · 6.90 · 4.68 · 6.81 */
+  --hm-acc-base:color-mix(in oklab,var(--accent-fill) 50%,var(--muted)); --hm-acc-3:color-mix(in oklab,var(--hm-acc-base) 40%,var(--surface)); --hm-acc-4:color-mix(in oklab,var(--hm-acc-base) 56%,var(--surface));   /* 다크 회청록(순 accent-fill 은 유채색 17.9%). ink 최저 5.38 */
+  --div-shade-top:.12; --div-shade-bot:0;   /* 다크: 윗면이 빛을 받음(윗변 대비 오름) */
 }
 
 /* 호환 이름 — base·controls·standalone 과 일부 화면 CSS 가 쓴다. 값은 위 토큰에서 */
@@ -187,7 +191,7 @@
   --side-group-label:var(--muted);
   --side-fg:var(--muted); --side-fg-hover:var(--ink); --side-item-hover:var(--ink-wash);
   --side-fg-active:var(--accent); --side-item-active:var(--accent-wash); --side-indicator:var(--accent);
-  --side-badge-warn-bg:var(--st-warn); --side-badge-warn-fg:var(--on-st-warn);
+  --side-badge-warn-bg:transparent; --side-badge-warn-fg:var(--st-warn); --side-badge-warn-line:var(--st-warn);   /* warn-color W2 외곽선형: 실패 배지와 같은 형(1px 링 + ◆), 글자 8.27/5.03 */
   --side-badge-bad-bg:transparent; --side-badge-bad-fg:var(--q-bad); --side-badge-bad-line:var(--q-bad);   /* §12-7 외곽선형: 빨강 면 대신 ✖ + 1px 테두리. 글자 6.25/7.05 */
   --side-badge-dot-warn:var(--st-warn); --side-badge-dot-bad:var(--q-bad); --side-badge-dot-ring:var(--side-bg);
   --rail-icon:var(--muted); --rail-icon-active:var(--accent);
@@ -227,8 +231,16 @@
   --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
   --trade-buy:var(--accent); --trade-sell:var(--faint);
   --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */
-  --trade-sell-chip-bg:transparent; --trade-sell-chip-line:var(--ink); --trade-sell-chip-fg:var(--ink);   /* 매도 칩 = 매수 칩과 명도가 반대인 잉크 칩. 라이트 빈 칩 + 1.5px 링(16.26), 다크는 다크 블록(ink 면 + surface 글자). 03 §1-6 · proposals/trade-marks/side-column */
+  --trade-chip-fg:var(--ink); --trade-buy-chip-bg:var(--accent-area); --trade-sell-chip-line:var(--ink);   /* 구분 열 칩(side-column-v2 T8, 두 테마 한 규칙): 매수 = 옅은 accent 면 + ink 글자(면 합성 계산 13.38/9.83), 매도 = 면 없음 + 1.5px ink 링 + ink 글자. 03 §1-6 · 06 §5.1 · 10 §3.3 */
   --series-expected:color-mix(in srgb,var(--accent) 12%,var(--surface)); --series-expected-line:var(--accent);   /* 배당 예상 옅은 면 + 외곽선(03 §1-6, 옛 40% 빗금 2026-12-17 교체) */
+  /* 배당 v4(2026-12-18 채택, proposals/dividend-v4): 추이 계좌 누적 전용 색 — 계좌 토큰 --a-* 는 그대로. 쌓기 순서 ISA · 위탁 · 연금저축 · 퇴직연금, 라이트는 아래가 가장 진하다(oklch 같은 채도 · 명도 사다리). 대 surface 7.76 · 5.20 · 3.74 · 6.26 */
+  --div-acc-1:#195E3F; --div-acc-2:#367397; --div-acc-3:#8A7CB4; --div-acc-4:#845169;
+  --div-shade-top:0; --div-shade-bot:.14;   /* 받은 막대 바탕 쪽 음영(--ink 불투명도, 위 → 아래). 라이트: 바닥이 어두워짐 — 값 가장자리(윗변) 대비 그대로 */
+  /* 지급 내역 칸 메인 색 4단계: 바탕색을 surface 에 oklab 12 · 26 · 42 · 60%(다크 12 · 26 · 40 · 56%, 다크 블록). 글자는 늘 --ink(최저 6.39 L · 5.38 D) */
+  --hm-acc-base:var(--accent);
+  --hm-acc-1:color-mix(in oklab,var(--hm-acc-base) 12%,var(--surface)); --hm-acc-2:color-mix(in oklab,var(--hm-acc-base) 26%,var(--surface));
+  --hm-acc-3:color-mix(in oklab,var(--hm-acc-base) 42%,var(--surface)); --hm-acc-4:color-mix(in oklab,var(--hm-acc-base) 60%,var(--surface));
+  --hm-void:var(--faint); --hm-void-op:.25;   /* 보유 중 지급 없음 칸: 135° 1px/5px 빗금, 불투명도 25%(가장 옅은 칸의 약 ¼) */
   --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
   --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */
   --dd-line:var(--ink);                    /* P-04f 하락 폭 선 1.25px. 16.26/15.07 */
@@ -289,7 +301,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .nav[aria-current="page"]::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 2px 2px 0;background:var(--side-indicator)}
 .nav svg.i{width:18px;height:18px}
 .badge{margin-left:auto;height:18px;padding:0 6px;border-radius:9px;font:600 11px/18px var(--f-ui);display:inline-flex;gap:3px;align-items:center}
-.badge.warn{background:var(--side-badge-warn-bg);color:var(--side-badge-warn-fg)}
+.badge.warn{background:var(--side-badge-warn-bg);color:var(--side-badge-warn-fg);box-shadow:inset 0 0 0 1px var(--side-badge-warn-line)}
 .badge.bad{background:var(--side-badge-bad-bg);color:var(--side-badge-bad-fg);box-shadow:inset 0 0 0 1px var(--side-badge-bad-line)}
 .badge .n{font-weight:600}
 .dot{display:none;position:absolute;top:1px;left:26px;width:14px;height:14px;border-radius:50%;background:var(--side-badge-dot-ring);font-size:10px;line-height:14px;text-align:center}
@@ -549,6 +561,9 @@ svg.ch-svg{display:block;overflow:visible}
 .tbl .xb:hover{background:var(--accent-wash)}
 .tbl .xb svg.i{width:14px;height:14px;transition:transform var(--dur) var(--ease)}
 .tbl .xb[aria-expanded="true"] svg.i{transform:rotate(180deg)}
+.ch .lnk-x{margin-left:auto;flex:none;padding:0 2px;font:600 12px var(--f-ui);color:var(--accent);white-space:nowrap}
+.ch .lnk-x:hover{text-decoration:underline;text-underline-offset:3px}
+.ch .lnk-x[hidden]{display:none}
 
 /* ── 목표 대비 트랙 행(A-01 목표 대비 · A-03 목표 설정 공용) ── */
 .tk{position:relative;height:100%}
@@ -740,7 +755,7 @@ svg.ch-svg{display:block;overflow:visible}
       </section>
       <!-- 2.2 배분 결과 · A-05 (금액 발산 │ 편차 덤벨 · 표 · 저장) -->
       <section class="card c5-12" id="resCard" aria-labelledby="resH">
-        <div class="ch"><h2 id="resH">배분 결과</h2><span class="sub" id="resSub"></span></div>
+        <div class="ch"><h2 id="resH">배분 결과</h2><span class="sub" id="resSub"></span><button type="button" class="lnk-x" id="rsAll" aria-expanded="false" hidden>종목 모두 펼치기</button></div>
         <div id="rs"></div>
       </section>
 
@@ -954,7 +969,7 @@ function evaluate(tg) {
     if (ST.overTip && cur.kind === "ui") { clearTimeout(ST.closeT); ST.closeT = 0; return; }
     if (tg && tg.reg.kind === cur.kind && groupOf(tg) === cur.reg.group && cur.kind !== "scrub") {
       if (cur.kind === "mark" && v > HOVER.fast) { close("fast"); ST.cand = { tg, since: null }; tick(); return; }
-      open(tg); // 같은 무리 이웃 = 즉시
+      open(tg); // 같은 무리 이웃은 즉시 연다
       return;
     }
     if (!ST.closeT) {
@@ -1006,13 +1021,13 @@ function wire() {
     else if (c.how === "pin" && c.kind === "scrub") return; // 시계열 고정은 화면 상태 — 스크롤로 풀지 않는다
     else { ST.pinned = null; close("scroll"); }
   }, { capture: true, passive: true });
-  // 탭(터치) = 고정 토글, 바깥 누름 = 해제. 툴팁 안 누름은 그대로 둔다
+  // 탭(터치)은 고정 토글, 바깥 누름은 해제. 툴팁 안 누름은 그대로 둔다
   document.addEventListener("pointerdown", (e) => {
     ST.downType = e.pointerType;
     if (e.target?.closest?.("[data-hv-tip]")) return;
     const tg = e.pointerType === "touch" ? resolve(e.target, e.clientX, e.clientY) : null;
-    // 마크: 첫 탭 = 고정(그 탭의 click 은 삼킨다 — 칸 · 행의 드로어가 바로 열리지 않게),
-    // 같은 마크를 다시 탭 = 해제하고 click 을 그대로 보낸다(행동은 두 번째 탭, 03 §4-7)
+    // 마크: 첫 탭은 고정(그 탭의 click 은 삼킨다 — 칸 · 행의 드로어가 바로 열리지 않게),
+    // 같은 마크를 다시 탭하면 해제하고 click 을 그대로 보낸다(행동은 두 번째 탭, 03 §4-7)
     if (tg && tg.reg.kind === "mark") {
       ST.x = e.clientX; ST.y = e.clientY;
       if (ST.pinned && same(ST.cur, tg)) { ST.pinned = null; close("unpin"); return; }
@@ -1210,7 +1225,7 @@ const HV = (() => {
 const pinChip = (how) => (how === "pin" ? '<span class="pin-chip">고정</span>' : "");
 
 /* ── 용어 토글팁(06 P-tip, X-03) — 정보 전용 아이콘 ? 는 hover · 포커스로 열지 않는다(hover E, 03 §4-5 · §4-7).
-   클릭 · 탭 · Enter · Space 로 열고(0ms), 다시 누름 · Esc · 바깥 누름 · Tab 으로 버튼을 떠남 = 닫기. 스크롤 · 크기 바뀜은 자리만 다시 잰다.
+   클릭 · 탭 · Enter · Space 로 열고(0ms), 다시 누름 · Esc · 바깥 누름 · Tab 으로 버튼을 떠나면 닫는다. 스크롤 · 크기 바뀜은 자리만 다시 잰다.
    초점은 옮기지 않는다(조작 없음). 내용은 role="status" 로 낭독. P 하나 — 표시 설정(O3) · 데이터 상태(O4)를 닫는다. hover 는 아이콘 색만 ── */
 const PTIP = (() => {
   const box = document.createElement("div"), sr = document.createElement("span");
@@ -1266,7 +1281,7 @@ const ICON = {
   perf: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   trades: '<path d="M7 20V4M3 8l4-4 4 4"/><path d="M17 4v16M13 16l4 4 4-4"/>',
   div: '<path d="M12 2.5v8M8.5 7 12 10.5 15.5 7"/><circle cx="12" cy="16.5" r="5"/><path d="M12 14.5v4"/>',
-  conc: '<path d="M11 4.05A8 8 0 1 0 19.95 13H11z"/><path d="M14 2.6A7 7 0 0 1 21.4 10H14z"/>', // 신규: 쏠림 점검(한 조각이 튀어나온 원)
+  conc: '<path d="M11 4.05A8 8 0 1 0 19.95 13H11z"/><path d="M14 2.6A7 7 0 0 1 21.4 10H14z"/>', // 신규: 쏠림(한 조각이 튀어나온 원)
   target: '<circle cx="11" cy="13" r="7.5"/><circle cx="11" cy="13" r="3.5"/><path d="M11 13 19 5M16 5h3v3"/>', // 목표(과녁+화살, IA v2에서 옛 목표 설정 아이콘 승계)
   contrib: '<ellipse cx="9" cy="6" rx="6" ry="2.5"/><path d="M3 6v4.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6"/><path d="M3 10.5V15c0 1.4 2.7 2.5 6 2.5"/><path d="M18 13.5v7M14.5 17h7"/>', // 신규: 납입(동전 더미 + 더하기)
   rebal: '<path d="M12 4v16M8 20h8"/><path d="M5 7.5h14"/><path d="M5 7.5 2.5 13a2.5 2.5 0 0 0 5 0z"/><path d="M19 7.5 16.5 13a2.5 2.5 0 0 0 5 0z"/>', // 신규: 리밸런싱(저울)
@@ -1276,7 +1291,7 @@ const ICON = {
 };
 const NAV = [ // IA v2 안 B(02 §1.1 · src/cl/routes.js ROUTES): 4그룹 12화면
   ["개요", [["home", "홈"]]],
-  ["포트폴리오", [["hold", "보유"], ["perf", "성과"], ["trades", "거래내역"], ["div", "배당"], ["conc", "쏠림 점검"], ["manual", "수기 입력"]]],
+  ["포트폴리오", [["hold", "보유"], ["perf", "성과"], ["trades", "거래내역"], ["div", "배당"], ["conc", "쏠림"], ["manual", "수기 입력"]]],
   ["계획", [["target", "목표", 0, "warn"], ["contrib", "납입", 1], ["rebal", "리밸런싱"]]],
   ["관리", [["lineage", "데이터 흐름", 0, "bad"], ["colors", "색상"]]],
 ];
@@ -1499,7 +1514,7 @@ function demoTip() { const t = Q.get("tip"); if (!t) return; const [id, k] = t.s
 
 /**
  * 시계열 스크럽(틀 D, 상자 없음): HVK.intent(host, "scrub") — 0.5px/ms 이하 80ms 에 시작, 이탈 즉시.
- * 클릭 = 그 날짜 고정(show(i, "pin") → 읽기 줄에 pinChip("pin")), 고정 중 포인터 이동 무시, 다시 클릭 · Esc · 바깥 누름 · ←/→ 해제(03 §4-5 '시계열 고정').
+ * 클릭하면 그 날짜 고정(show(i, "pin") → 읽기 줄에 pinChip("pin")), 고정 중 포인터 이동 무시, 다시 클릭 · Esc · 바깥 누름 · ←/→ 해제(03 §4-5 '시계열 고정').
  * idxAt(x) = 포인터 x → 항목 번호, show(i, how) · clear(). 키보드 ←/→ · Home/End · Esc
  */
 function scrubHost(host, n, idxAt, show, clear) {
@@ -1568,7 +1583,8 @@ function qaCore(o = {}) {
   const out = []; let bad = 0;
   const fail = (s) => { bad++; out.push("FAIL " + s.trim()); };
   out.push(`viewport ${innerWidth}x${innerHeight} rail=${app.classList.contains("rail")} theme=${html.dataset.theme} sign=${html.dataset.sign} state=${ST || "-"}${o.head ? " " + o.head : ""} docW=${document.documentElement.scrollWidth} docH=${document.documentElement.scrollHeight}`);
-  out.push(`main inner=${Math.round($(".grid").clientWidth)} gap=${getComputedStyle($(".grid")).columnGap}`);
+  const grid = $(".grid");   // 색상 시안은 .grid 가 없다
+  if (grid) out.push(`main inner=${Math.round(grid.clientWidth)} gap=${getComputedStyle(grid).columnGap}`);
   if (document.documentElement.scrollWidth > innerWidth) fail("가로 넘침");
   document.querySelectorAll(o.cards || ".card").forEach((c) => {
     if (c.hidden || c.closest("[hidden]")) return;
@@ -1787,7 +1803,18 @@ function drawResult(host, p, sc, o) {
     return `<tbody data-c="${r.i}"><tr data-i="${r.i}"><td>${r.outNow ? '<span class="g warn" aria-label="범위 밖">◆</span> ' : ""}${esc(r.n)}</td><td>${p1(r.cur)}</td>${tr}<td>${r.outAfter ? '<span class="g warn" aria-label="범위 밖">◆</span> ' : ""}${p1(r.after)}</td><td class="mu">${fT(r.tgt)}</td><td>${btn}</td></tr></tbody><tbody class="subs" data-s="${r.i}"${o.hA ? " hidden" : ""}>${sub}</tbody>`;
   }).join("");
   T.innerHTML = `<colgroup><col><col style="width:13%"><col style="width:20%"><col style="width:15%"><col style="width:11%"><col style="width:14%"></colgroup><thead><tr><th>카테고리</th><th>현재</th><th>매매</th><th>이후</th><th>목표</th><th>종목</th></tr></thead>${body}`;
-  T.onclick = (e) => { const b = e.target.closest(".xb"); if (!b) return; const s = T.querySelector(`[data-s="${b.dataset.x}"]`), op = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", op); s.hidden = !op; host.closest(".card").classList.toggle("grown", !!T.querySelector('.xb[aria-expanded="true"]')); };
+  // 종목 펼침: 행 버튼 .xb + (카드 머리에 #rsAll 이 있으면) 모두 펼치기/접기. 납입만 #rsAll 을 둔다
+  const card = host.closest(".card"), all = card.querySelector("#rsAll"), xs = [...T.querySelectorAll(".xb")];
+  const setX = (b, op) => { b.setAttribute("aria-expanded", op); T.querySelector(`[data-s="${b.dataset.x}"]`).hidden = !op; };
+  const sync = () => {
+    card.classList.toggle("grown", xs.some((b) => b.getAttribute("aria-expanded") === "true"));
+    if (!all) return;
+    const on = xs.length > 0 && xs.every((b) => b.getAttribute("aria-expanded") === "true");
+    all.hidden = !xs.length; all.setAttribute("aria-expanded", on); all.textContent = on ? "종목 모두 접기" : "종목 모두 펼치기";
+  };
+  T.onclick = (e) => { const b = e.target.closest(".xb"); if (!b) return; setX(b, b.getAttribute("aria-expanded") !== "true"); sync(); };
+  if (all) all.onclick = () => { const op = all.getAttribute("aria-expanded") !== "true"; xs.forEach((b) => setX(b, op)); sync(); };
+  sync();
   host.querySelector("#rsMsg").innerHTML = o.saveMsg;
   host.querySelector("#rsSave").onclick = o.onSave;
   return { M2 };
@@ -1822,9 +1849,9 @@ const HA = Q.get("h") !== "b";   // [시안] 높이 식 A(종목 접힘 · 카�
 const FITA = Q.get("fit") !== "b"; // [시안] 입력 카드 높이 A(결과 카드 행 높이에 맞춤, 기본) · B(내용 높이)
 const HIST = JSON.parse(JSON.stringify(DATA.hist)); // 저장 성공 시 맨 위에 새 행(02 §3.4)
 let PSAVE = "idle", PCUR = null;  // idle · saving · saved · fail
-/** 결과 카드 높이 식 A(01 §4.2 #29 제안): 위 16 + 머리 24 + 8 + 그래프 26(n+1) + 합계 줄 30 + 표 12 + 28(n+1) + 표 선 3 [+ 세금 줄 30] + 저장 줄 44 + 아래 16
- *  = 153 + 54(n+1) [+ 30]. n = 카테고리 수(2 → 315 · 4 → 423 · 6 → 531 · 8 → 639, 리밸런싱 +30) */
-const planH = (n, mode) => 153 + 54 * (n + 1) + (mode === "R" ? 30 : 0);
+/** 결과 카드 높이 식 A(01 §4.2 #29 제안): 위 16 + 머리 24 + 8 + 그래프 26(n+1) + 합계 줄 30 + 표 12 + 28(n+1) + 표 선 3 [+ 세금 줄 30 + 실행 뒤 쏠림 줄 44] + 저장 줄 44 + 아래 16
+ *  = 153 + 54(n+1) [+ 74]. n = 카테고리 수(2 → 315 · 4 → 423 · 6 → 531 · 8 → 639, 리밸런싱 +74 — 16 §3.3) */
+const planH = (n, mode) => 153 + 54 * (n + 1) + (mode === "R" ? 30 + 44 : 0);
 function saveMsg(o) {
   return PSAVE === "saving" ? "<b>저장 중</b>"
     : PSAVE === "saved" ? `${CK}<b>저장됨</b> · ${md(DATA.asOf)} ${NOW_T} · 지난 계획 맨 위`
@@ -1842,7 +1869,7 @@ function drawPlan(o) {
   PCUR = o;
   const card = $("#resCard"), host = $("#rs"), p = DATA.plans[SCOPE][o.key], n = S().cats.length;
   $("#resSub").textContent = o.sub;
-  card.classList.remove("grown");
+  card.classList.remove("grown"); $("#rsAll")?.setAttribute("hidden", "");
   card.style.height = HA ? planH(n, o.mode) + "px" : "";
   if (!p) { host.innerHTML = `<div class="rs-empty" style="height:${planH(n, o.mode) - 64}px"><b>배분 결과 없음</b><span>금액을 넣고 계산하면 카테고리별 매매 금액이 나온다.</span></div>`; return; }
   const aria = `${S().n} ${o.mode === "C" ? "납입 배분" : "리밸런싱"} 결과, 카테고리 ${n}개, 매수 합계 ${won(p.buy)}원, 매도 합계 ${won(p.sell)}원. 화살표로 카테고리를 읽는다`;
@@ -1958,7 +1985,7 @@ function drawChart() {
   geo = { x, y, m, pb, W };
   $("#ctSub").textContent = `${Y}년 · ${CH.l}`;
   $("#ctFig").innerHTML = `<b>${manU(CH.a)}</b> / ${manU(CH.t)}${CH.t > CH.a ? ` · 남은 ${manU(CH.t - CH.a)}` : " · 한도 채움"}`;
-  host.setAttribute("aria-label", `${Y}년 ${CH.l} 누적 납입 ${won(CH.a)}원, 한도 ${won(CH.t)}원, 균등 페이스 대비 ${man1(CH.a - paceAt(aMs))}. 화살표로 달마다 읽는다`);
+  host.setAttribute("aria-label", `${Y}년 ${CH.l} 누적 납입 ${won(CH.a)}원, 한도 ${won(CH.t)}원, 균등 페이스 대비 ${man1(CH.a - paceAt(aMs))}`); host.setAttribute("aria-description", "←/→ 달 이동");
   ctLegend(null);
 }
 function ctShow(k, how) {

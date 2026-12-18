@@ -388,11 +388,11 @@ function drawRet() {
   const lk = () => { unlink(); link(allRow(), `같은 ${SC ? "운용" : "총자산"} 수익률`); };
   const showK = (i) => { show(i); lk(); }; // 키보드: 연동까지 지연 없이
   const clear = () => { cross.setAttribute("visibility", "hidden"); dots.forEach((d) => d.setAttribute("visibility", "hidden")); pills.forEach((p) => p.remove()); pills = []; retLegend(n - 1, false); unlink(); };
-  // 틀 D 스크럽(상자 없음): 0.5px/ms 이하 80ms 뒤 시작, 열린 뒤 끊김 없이, 떠나면 최근 값. P-03f 행 연동은 250ms 뒤. 클릭 = 그 날짜 고정(범례 '고정' 칩)
+  // 틀 D 스크럽(상자 없음): 0.5px/ms 이하 80ms 뒤 시작, 열린 뒤 끊김 없이, 떠나면 최근 값. 묶음별 수익률 행 연동은 250ms 뒤. 클릭하면 그 날짜 고정(범례 '고정' 칩)
   HV.reg(s, "scrub", { group: host, clickPin: true, at: (x) => Math.max(0, Math.min(n - 1, Math.round(((x - host.getBoundingClientRect().left - L) / (W - L - Rr)) * (n - 1)))), open: (i, how) => show(i, how), close: clear, link: lk, unlink });
   ends.filter((e) => e.dataset.k === "ex").forEach((e) => { e.style.pointerEvents = "auto"; HV.reg(e, "mark", { open: () => tipBeside(tH("재산정 제외", "가격 기준") + tN("재산정 날을 뺀 가격 기준 누적이다."), e.getBoundingClientRect()), close: tipHide }); });
   keyNav2(host, n, showK, clear);
-  host.setAttribute("aria-label", `수익률 ${period} · 일 단위 ${n}점 · ${sers.map((x) => `${x.nm} ${pct(x.v[n - 1])}`).join(" · ")} · ←/→ 날짜 이동`);
+  host.setAttribute("aria-label", `수익률, ${period}, 일 단위 ${n}점, ${sers.map((x) => `${x.nm} ${pct(x.v[n - 1])}`).join(", ")}`); host.setAttribute("aria-description", "←/→ 날짜 이동");
 }
 
 /* ── P-03f 묶음별 8행 ── */
@@ -437,7 +437,7 @@ function drawScopes() {
   HV.reg(host, "mark", { at: liAt(lis), open: (i) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); tipBeside(html(i), lis[i].getBoundingClientRect(), true); },
     close: clear, link: (i) => { unlink(); if (rows[i].c === cur) link($("#ret").closest(".card"), `같은 ${SC ? "운용" : "총자산"} 수익률`); }, unlink });
   keyNav2(host, lis.length, (i) => { on(i); tipBeside(html(i), lis[i].getBoundingClientRect(), true); const r = rows[i]; live.textContent = `${r.l} ${r.r == null ? "집계 준비 중" : pct(r.r)} · 평가금 ${won(r.ev)}원`; }, clear);
-  host.setAttribute("aria-label", `묶음별 수익률 ${period} · 8행 · ↑/↓ 행 이동 · Enter 묶음 선택`);
+  host.setAttribute("aria-label", `묶음별 수익률, ${period}, 8행`); host.setAttribute("aria-description", "↑/↓ 행 이동, Enter 묶음 선택");
   $("#scSr").innerHTML = `<table><caption>묶음별 수익률</caption><tr><th>묶음</th><th>평가금</th><th>수익률</th></tr>${rows.map((r) => `<tr><td>${r.l}</td><td>${won(r.ev)}원</td><td>${r.r == null ? "집계 준비 중" : pct(r.r)}</td></tr>`).join("")}</table>`;
   // 표로 보기: 현행 표 열 유지(G1). 매입금·손익률은 지금 보유(현금성 제외) 기준
   const t = $("#scT"), btn = $("#scBtn");
@@ -473,7 +473,7 @@ function drawFactors() {
   const on = (i) => { lis.forEach((l, k) => { l.classList.toggle("hl", k === i); l.classList.toggle("veil", k !== i); }); unlink(); if (i === 0) link($("#ctCard"), "가격 요인의 종목별 내역"); };
   const clear = () => { lis.forEach((l) => l.classList.remove("hl", "veil")); unlink(); tipHide(); };
   host.onmouseleave = null;
-  // 넓은 행 = 커서 추종 상자(틀 C). 머무름 200ms · 이웃 행 즉시 · 다른 행 베일 · 종목 기여 연동은 250ms 뒤
+  // 넓은 행은 커서 추종 상자(틀 C). 머무름 200ms · 이웃 행 즉시 · 다른 행 베일 · 종목 기여 연동은 250ms 뒤
   HV.reg(host, "mark", { at: liAt(lis), open: (i, how, pt) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); tipCur(html(i), pt.x, pt.y); }, move: (i, pt) => tipCur(html(i), pt.x, pt.y),
     close: clear, link: (i) => { lis.forEach((l, k) => l.classList.toggle("veil", k !== i)); unlink(); if (i === 0) link($("#ctCard"), "가격 요인의 종목별 내역"); }, unlink: () => { lis.forEach((l) => l.classList.remove("veil")); unlink(); } });
   keyNav2(host, 4, (i) => { on(i); const r = lis[i].getBoundingClientRect(); const t = showTip(html(i)); place(r.left + 60, r.bottom + 6, t); live.textContent = `${rows[i][0]} ${wonS(rows[i][1])}`; }, clear);
@@ -513,7 +513,7 @@ function drawContrib() {
   HV.reg(host, "mark", { at: liAt(lis), open: (i) => { lis.forEach((l, k) => l.classList.toggle("hl", k === i)); tipBeside(html(i), lis[i].getBoundingClientRect()); },
     close: clear });
   keyNav2(host, lis.length, (i) => { on(i); tipBeside(html(i), lis[i].getBoundingClientRect()); live.textContent = `${real[i].n} ${wonS(real[i].v)}`; }, clear);
-  host.setAttribute("aria-label", `종목 기여 ${period} · 상위 3 · 하위 3 · 그 외 ${rest.length}종목 · ↑/↓ 행 이동`);
+  host.setAttribute("aria-label", `종목 기여, ${period}, 상위 3, 하위 3, 그 외 ${rest.length}종목`); host.setAttribute("aria-description", "↑/↓ 행 이동");
 }
 
 /* ── P-04f 하락 폭 ── */
@@ -578,10 +578,10 @@ function drawDD() {
     live.textContent = `${fd(d[i][0])} 고점 대비 ${v ? ddP(v) : "0%"}, 고점 ${fd(peakOf(i))}`;
   };
   const clear = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); pl && pl.remove(); pl = null; $("#ddNote").textContent = ddNoteDef; $("#ddNote").classList.remove("ro"); };
-  // 틀 D 스크럽(상자 없음): 0.5px/ms 이하 80ms 뒤, 떠나면 현재 값. 클릭 = 그 날짜 고정(주석 끝 '고정' 칩)
+  // 틀 D 스크럽(상자 없음): 0.5px/ms 이하 80ms 뒤, 떠나면 현재 값. 클릭하면 그 날짜 고정(주석 끝 '고정' 칩)
   HV.reg(s, "scrub", { group: host, clickPin: true, at: (x) => Math.max(0, Math.min(n - 1, Math.round(((x - host.getBoundingClientRect().left - L) / (W - L - Rr)) * (n - 1)))), open: (i, how) => show(i, how), close: clear });
   keyNav2(host, n, show, clear);
-  host.setAttribute("aria-label", `하락 폭 ${period} · 현재 ${ddP(S.ddNow)} · ${mk ? `최대 ${ddP(lo)} ${fd(mk.low)} · ${mk.rec ? `회복 ${fd(mk.rec)}` : "회복 전"} · 낙폭 기간 ${days(mk.peak, mk.rec || d.at(-1)[0])}일` : "하락 없음"} · ←/→ 날짜 이동`);
+  host.setAttribute("aria-label", `하락 폭, ${period}, 현재 ${ddP(S.ddNow)}, ${mk ? `최대 ${ddP(lo)} ${fd(mk.low)}, ${mk.rec ? `회복 ${fd(mk.rec)}` : "회복 전"}, 낙폭 기간 ${days(mk.peak, mk.rec || d.at(-1)[0])}일` : "하락 없음"}`); host.setAttribute("aria-description", "←/→ 날짜 이동");
 }
 
 /* ── footer: 재산정 칩(맥락, 상태 아님) ── */

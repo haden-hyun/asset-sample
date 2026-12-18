@@ -1,6 +1,6 @@
 // 13 §8 점검: home.html 의 화면 노출 문자열(문자열 리터럴·마크업 텍스트)에서 금지 패턴을 찾는다. ?qa 출력·코드 주석 제외
 import { readFileSync } from "node:fs";
-const src = readFileSync(process.argv[2] || new URL("../assets/home.html", import.meta.url), "utf8")
+const src = readFileSync(process.argv[2] || new URL("../assets/home.html", import.meta.url), "utf8").replace(/\r\n/g, "\n") // CRLF 면 // 주석 제거 정규식이 줄 끝에 닿지 못한다
   .replace(/<!--[\s\S]*?-->/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/<style>[\s\S]*?<\/style>/g, "")
   .replace(/const DATA = .*$/m, "") // 픽스처 데이터 제외
   .split("\n").map((l) => l.replace(/(^|[^:"`'\\])\/\/.*$/, "$1")).join("\n");

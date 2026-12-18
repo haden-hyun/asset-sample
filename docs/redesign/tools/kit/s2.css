@@ -1,4 +1,4 @@
-/* ══ 화면 묶음 s2 — 배당 11 · 쏠림 점검 12 · 수기 입력 17 · 흐름 18 (구 kit-s2/kit.css) — 색은 토큰 이름만. 02 §2.8 · §2.9 수치 ══ */
+/* ══ 화면 묶음 s2 — 배당 11 · 쏠림 12 · 수기 입력 17 · 흐름 18 (구 kit-s2/kit.css) — 색은 토큰 이름만. 02 §2.8 · §2.9 수치 ══ */
 .hsub{font-size:13px;color:var(--head-sub);white-space:nowrap}
 .hsub:not(:empty)::before{content:"·";margin:0 6px 0 2px;color:var(--faint)}
 .c1-3{grid-column:1/4}.c4-6{grid-column:4/7}.c7-9{grid-column:7/10}.c10-12{grid-column:10/13}.c1-8{grid-column:1/9}

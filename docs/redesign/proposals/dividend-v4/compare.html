@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>배당 v4 — 나란히 보기</title>
+<style>body{margin:0;padding:8px;font:12px system-ui,sans-serif;background:#888}h3{margin:6px 4px;font-size:13px;color:#fff}iframe{display:block;width:1200px;border:0;margin:0 0 6px}</style></head>
+<body><script>
+// 나란히 보기: ?set=pal|depth|hm|void · 나머지 쿼리(theme · sign · ramp …)는 각 칸에 그대로 넘긴다. 손으로만 쓰는 보기 파일(빌드 없음)
+const Q = new URLSearchParams(location.search), set = Q.get("set") || "pal"; Q.delete("set");
+const SETS = {
+  pal: [["cur", "현행"], ["p1", "P1 계좌색 톤 맞춤"], ["p2", "P2 청록 한 계열"], ["p3", "P3 차분한 범주색"]].map(([v, t]) => [t, `pal=${v}&only=trend`, 280]),
+  depth: [["flat", "평면"], ["grad", "바탕 쪽 음영"], ["round", "둥근 윗변 · 틈 2px"], ["both", "음영 + 둥근"], ["gloss", "광택(기각 참고)"]].map(([v, t]) => [t, `depth=${v}&only=trend`, 280]),
+  hm: [["n", "", "현행 무채"], ["a", "acc", "(a) 메인 색 4단계"], ["c", "acc", "(c) 메인 색 + 증감 칩"], ["c", "s", "(c) 상승 차분 + 증감 칩(비교)"], ["b", "s", "(b) 증감 색(비교)"]].map(([v, r, t]) => [t, `hm=${v}${r ? `&ramp=${r}` : ""}&only=hist`, 440]),
+  void: [["0", "점(현행)"], ["25", "빗금 25%"], ["35", "빗금 35%"], ["50", "빗금 50%"]].map(([v, t]) => [t, `void=${v}&only=hist`, 440]),
+};
+for (const [t, q, h] of SETS[set]) document.write(`<h3>${t}</h3><iframe height="${h}" src="dividend-v4.html?shot&w=1160&${q}&${Q}"></iframe>`);
+</script></body></html>

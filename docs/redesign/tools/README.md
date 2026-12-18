@@ -32,7 +32,7 @@
 | `tip.js` | `src/cl/tip.js` 사본(import 한 줄 · `export`만 뺌). 셸 스크립트의 `/*__HVK__*/` 자리에 IIFE `HVK`({ HOVER, intent, place, placeIn, floatTip })로 들어간다. **다르면 빌드 실패** → `node docs/redesign/tools/kit/kit.mjs --sync-tip` 뒤 14장 다시 빌드 |
 | `core.js` · `core.css` | 화면 시안 공용: 툴팁 4단(`tH` · `tV` · `tR` · `tM` · `tN` · `tBA`), `tipShow`(위치 = `HVK.place` 하나), 연동(`link` · `unlinkAll` · `unlink`), UI 툴팁(`uiTip`, ui 300/150 · 링크 없음), 용어 버튼(`termBtn` · `bindTerm` · `termEl` = 셸 `toggleTip`), 데이터 마크 호스트(`markHost`, mark 200ms · 키보드 G2), 시계열 스크럽(`scrubHost`, 80ms + 클릭 고정), 카드 상태(`cardErr` · `shellLoading`), A/B 비교 패널(`abToggle` · `abPanel`), `?qa` 공통(`qaCore` · `qaContrast`) |
 | `hold.js` · `hold.css` | 보유 · 거래내역: KPI 칸 118(`kpiCell` · `GL` · `infoBtn`), 한 줄 막대 · 표 · 구분 칩(`sidec`, 매도 = 잉크 칩 side-column L), O2a 종목 드로어(면 D, 시세 스크럽 + 클릭 고정, 매매 띠 C + 표 2 구분 열 맨 왼쪽 — 구현 `PriceDrawer.jsx`와 같은 칸), `qaCommon` |
-| `s2.js` · `s2.css` | 배당 · 쏠림 점검 · 수기 입력 · 데이터 흐름 · 색상: KPI 118 · 띠 40 · 한 줄 막대 48 · 표 · 모달, `infoBtn(이름, 뜻)`, `qaRun`(글리프 검사 포함) |
+| `s2.js` · `s2.css` | 배당 · 쏠림 · 수기 입력 · 데이터 흐름 · 색상: KPI 118 · 띠 40 · 한 줄 막대 48 · 표 · 모달, `infoBtn(이름, 뜻)`, `qaRun`(글리프 검사 포함) |
 | `plan.mjs` · `plan.js` · `plan.css` | 계획 4화면: 데이터 적재 · 자기 검사 · `buildPlan`, 목표 보기 · 편집 공용(`goalCards` 카드 5장 · `drawFree` 목표 없음 줄 · `goalHead` 부제 + 전환 버튼), 묶음 칸 · 행 마크(`markRows`) · 목표 트랙 · 계산 결과 부품 · 지난 계획 · 이탈 확인 O7, `runQA` |
 
 셸(홈 원본)에 있어 모든 시안이 같이 쓰는 것: 패널 · 레일 · 헤더 · footer · O3 · O4, 툴팁 한 벌(`#tip`), `HV`(시안 코드의 `reg(el, kind, h)` 등록을 `HVK.intent`로 옮기는 얇은 어댑터 — `?demo=` · `?measure=` 합성 이벤트는 판정 없이 바로 연다), `toggleTip`(용어 `?` 클릭 토글팁, 06 P-tip), `pinChip(how)`(시계열 `고정` 칩).

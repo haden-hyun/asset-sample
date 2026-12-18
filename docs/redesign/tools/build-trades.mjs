@@ -20,8 +20,8 @@ for (const [sc] of SCOPES6) for (const p of PRESETS) {
 const flow = {};
 for (const [sc] of SCOPES6) for (const p of PRESETS) flow[`${sc}|${p}`] = get(`/performance/series?metric=flow&preset=${p}${sq(sc)}`).points
   .filter((x) => Math.abs(x.flow_krw) >= 1000).map((x) => [String(x.date).slice(0, 10), +x.flow_krw.toFixed(2)]);
-// 누락 · 재산정(전체 기준, /data-health). 샘플은 둘 다 비어 있다 → [시안] ?state=gaps 예시(옛 입출금 시안과 같은 규칙:
-// 재산정 = 2026년 일간 변동 상위 2일, 누락 = 기준일 4일 전(7일 안 → footer 칩) + 8월 하루)
+// 누락 · 재산정(전체 기준, /data-health). 샘플은 둘 다 비어 있다 → [시안] 상태 gaps 예시(옛 입출금 시안과 같은 규칙:
+// 재산정은 2026년 일간 변동 상위 2일, 누락은 기준일 4일 전(7일 안 → footer 칩) + 8월 하루)
 const gaps = (health.recent_gaps || []).map((g) => [String(g.date).slice(0, 10), g.stale_pairs]);
 const evs = (health.price_events || []).map((e) => [String(e.date).slice(0, 10), e.magnitude_pct ?? null]);
 const ret = get("/performance/series?metric=returns&preset=all").points.filter((p) => p.date >= "2026-01-01" && p.daily_return_pct != null);
@@ -30,7 +30,7 @@ const gapDemo = [["2026-10-19", 3], ["2026-08-11", 2]];
 const codes = [...new Set(ev.all.map((e) => e[2]))];
 const DATA = { asOf: health.as_of, loadedAt: health.loaded_at, outScopes: outScopes(), ev, head, flow, gaps, evs, gapDemo, evDemo, dr: drawerData(codes) };
 
-// 자기 검사: 36조합 — 전체 기간 내역을 (date_from, date_to] 로 자른 건수 = 기간 픽스처 건수, 매수 · 매도 · 실현 합 = 서버 합계(반올림 차 5원 이내)
+// 자기 검사: 36조합 — 전체 기간 내역을 (date_from, date_to] 로 자른 건수와 기간 픽스처 건수 일치, 매수 · 매도 · 실현 합과 서버 합계 일치(반올림 차 5원 이내)
 for (const [k, h] of Object.entries(head)) {
   const [sc] = k.split("|"), e = ev[sc].filter((x) => x[0] > h.from && x[0] <= h.to);
   const s = (side) => e.filter((x) => x[5] === side).reduce((a, x) => a + x[7], 0), r = e.reduce((a, x) => a + (x[8] || 0), 0);

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko" data-theme="light" data-sign="kr">
+<head>
+<meta charset="utf-8">
+<title>제안 · 범위 밖 · 경고 ◆ 색</title>
+<!-- 빌드 원본. build.mjs 가 아래 자리에 src/styles/tokens.css 원문을 넣어 compare.html 을 만든다 -->
+<style>
+/*@TOKENS@*/
+</style>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--canvas)}
+body{font:14px/1.5 var(--f-ui);color:var(--ink)}
+.page{max-width:1440px;margin:0 auto;padding:20px 32px 48px}
+h1{font-size:20px;margin:0 0 4px}
+.lead{color:var(--body);font-size:13px;margin:0 0 12px;max-width:1100px}
+.ctl{display:flex;gap:20px;font-size:12px;color:var(--muted);align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--sunk);border-radius:999px;padding:2px;margin-left:8px}
+.seg button{font:inherit;border:0;background:none;padding:3px 10px;border-radius:999px;color:var(--body);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--hair-strong)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.card{background:var(--surface);border:1px solid var(--hair);border-radius:12px;padding:14px 16px;min-width:0}
+.card h2{font-size:14px;margin:0 0 2px;display:flex;gap:8px;align-items:baseline}
+.card h2 .k{font:600 12px/1 var(--f-num);color:var(--muted)} .card .rec{font-size:11px;font-weight:600;color:var(--accent)}
+.card .ds{margin:0 0 10px;font-size:12px;color:var(--body)}
+.row{display:flex;gap:16px;align-items:flex-start}
+/* 패널 모형(02 §2 · 03 §1-5) */
+.pn{width:220px;flex:none;background:var(--side-bg);border:1px solid var(--side-line);border-radius:10px;padding:8px}
+.pn .gl{font-size:11px;color:var(--side-group-label);margin:6px 8px 2px}
+.pn a{display:flex;align-items:center;height:32px;padding:0 10px;border-radius:8px;font-size:13px;color:var(--side-fg);text-decoration:none}
+.pn a.on{background:var(--side-item-active);color:var(--side-fg-active);font-weight:600;box-shadow:inset 3px 0 0 var(--side-indicator)}
+.bd{margin-left:auto;display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px;border-radius:9px;font:600 11px/18px var(--f-num)}
+.bd .g{font-family:var(--f-ui);font-variant-emoji:text}
+.bd.warn{background:var(--wb);color:var(--wf);box-shadow:inset 0 0 0 1px var(--wl)}
+.bd.bad{color:var(--q-bad);box-shadow:inset 0 0 0 1px var(--q-bad)}
+/* 본문 모형 */
+.bx{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.chk{border:1px solid var(--hair);border-radius:10px;padding:8px 12px;font-size:13px;color:var(--body)}
+.chk b{color:var(--ink)}
+.chk ul{list-style:none;margin:6px 0 0;padding:0}
+.chk li{display:grid;grid-template-columns:16px 1fr auto;gap:8px;height:30px;align-items:center;border-top:1px solid var(--hair)}
+.chk li .go{color:var(--accent);font-weight:600;font-size:12px}
+.w{color:var(--w);font-family:var(--f-ui)} .p{color:var(--q-part);font-family:var(--f-ui)} .ok{color:var(--q-ok)} .x{color:var(--q-bad);font-variant-emoji:text}
+.wx{color:var(--wx);font-family:var(--f-ui)}
+.n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.tm{display:flex;gap:6px}
+.tm span{flex:1;height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;font:600 12px var(--f-num);color:var(--on-div-4)}
+.tm .u{background:var(--rise)} .tm .u2{background:var(--div-rise-2);color:var(--ink)} .tm .d{background:var(--fall)}
+.up{color:var(--rise)} .dn{color:var(--fall)}
+.sum{font-size:12px;color:var(--body);display:flex;gap:12px}
+.v-gray .flt{filter:grayscale(1)} .v-protan .flt{filter:url(#f-protan)} .v-deutan .flt{filter:url(#f-deutan)} .v-tritan .flt{filter:url(#f-tritan)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="f-protan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+  <filter id="f-deutan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.01182 0.04294 0.968881 0 0  0 0 0 1 0"/></filter>
+  <filter id="f-tritan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.3039 0 0  0 0 0 1 0"/></filter>
+</svg>
+<div class="page">
+  <h1>제안 · 범위 밖 · 경고 ◆ 색</h1>
+  <p class="lead">패널 배지(목표 ◆ · 데이터 흐름 ✖), 홈 점검 띠(손익 트리맵 옆), 쏠림 점검 요약, 목표 행을 후보마다 같은 모형으로. 근거 · 실측은 README.md.</p>
+  <div class="ctl" id="ctl"></div>
+  <div class="grid flt" id="grid"></div>
+</div>
+<script>
+const Q = new URLSearchParams(location.search);
+const st = { theme: Q.get("theme") || "light", sign: Q.get("sign") || "kr", v: Q.get("v") || "normal" };
+// w = 범위 밖 ◆ 색, wx = 쏠림 경고 ◆ 색, 배지: fill(면) | line(외곽선). 다크 값 d 가 있으면 다크에서 그 값
+const OPTS = [
+  { k: "W0", name: "현행", ds: "◆ --st-warn(라이트 #8A3208 · 다크 #EE8857), 패널 배지 채움.", w: "var(--st-warn)", badge: "fill" },
+  { k: "W1", name: "색만 조정 · 다크 구리색", ds: "라이트 그대로, 다크 --st-warn #EE8857 → #BF7946(밝기를 낮춰 빨강 · 실패에서 뗌). 배지 채움.", w: "var(--st-warn)", d: "#BF7946", badge: "fill" },
+  { k: "W2", name: "W1 + 배지 외곽선", ds: "W1 색 + 목표 배지를 실패 배지와 같은 외곽선형으로(면 없음, 1px 링 + 글자). 패널 강조가 실패 ≥ 범위 밖 순서로 바로 선다.", w: "var(--st-warn)", d: "#BF7946", badge: "line", rec: true },
+  { k: "W3", name: "의미 분리 · 범위 밖은 잉크", ds: "목표 범위 밖(리밸런싱 할 일)은 --ink ◆ + 잉크 외곽선 배지, 쏠림 경고만 --st-warn ◆. 색은 '위험'에만.", w: "var(--ink)", wx: "var(--st-warn)", badge: "line" },
+];
+const dark = () => st.theme === "dark";
+function card(o) {
+  const w = dark() && o.d ? o.d : o.w, wx = o.wx || w;
+  const fill = o.badge === "fill";
+  const vars = `--w:${w};--wx:${wx};--wb:${fill ? w : "transparent"};--wf:${fill ? "var(--on-st-warn)" : w};--wl:${fill ? "transparent" : w}`;
+  return `<article class="card" data-o="${o.k}" style="${vars}"><h2><span class="k">${o.k}</span>${o.name}${o.rec ? `<span class="rec">권장</span>` : ""}</h2><p class="ds">${o.ds}</p>
+  <div class="row"><nav class="pn"><div class="gl">보기</div><a class="on">홈</a><a>성과</a><div class="gl">계획</div><a>목표<span class="bd warn"><span class="g">◆</span>2</span></a><a>납입</a><div class="gl">관리</div><a>데이터 흐름<span class="bd bad"><span class="g">✖&#xFE0E;</span>1</span></a></nav>
+  <div class="bx">
+    <div class="chk"><b>점검</b> <span class="w">◆</span> 범위 밖 <b class="n">2</b> · <span class="wx">◆</span> 쏠림 경고 <b class="n">1</b> · <span class="p">◐</span> 재산정 <b class="n">1</b>
+      <ul><li><span class="w">◆</span><span>연금 미국주식 <span class="n">41.5% / 목표 35±5</span></span><span class="go">리밸런싱 계산 ›</span></li>
+      <li><span class="wx">◆</span><span>최대 종목 <span class="n">32% / 기준 30%</span></span><span class="go">쏠림 점검 ›</span></li></ul></div>
+    <div class="tm"><span class="u">▲ +4.1%</span><span class="u2">+1.2%</span><span class="d">▼ −2.3%</span></div>
+    <div class="sum"><span><span class="ok">●</span> 정상 <b class="n">4</b></span><span><span class="p">◐</span> 주의 <b class="n">1</b></span><span><span class="wx">◆</span> 경고 <b class="n">1</b></span><span>· 손익 <span class="up n">+42.2만</span> <span class="dn n">−8.1만</span></span></div>
+  </div></div></article>`;
+}
+function render() {
+  document.documentElement.dataset.theme = st.theme; document.documentElement.dataset.sign = st.sign; document.body.className = `v-${st.v}`;
+  const g = (l, k, items) => `<span>${l}<span class="seg">${items.map(([v, t]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${st[k] === v}">${t}</button>`).join("")}</span></span>`;
+  document.getElementById("ctl").innerHTML = g("테마", "theme", [["light", "라이트"], ["dark", "다크"]]) + g("상승색", "sign", [["kr", "kr"], ["global", "global"]]) + g("보기", "v", [["normal", "정상"], ["gray", "회색조"], ["protan", "제1색각"], ["deutan", "제2색각"], ["tritan", "제3색각"]]);
+  document.getElementById("grid").innerHTML = OPTS.map(card).join("");
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; st[b.dataset.k] = b.dataset.v; history.replaceState(null, "", `?${new URLSearchParams(st)}`); render(); });
+render();
+</script>
+</body>
+</html>

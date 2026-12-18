@@ -38,10 +38,9 @@
 .ov-tbl td{height:30px;border-bottom:1px solid var(--hair);color:var(--ink);white-space:nowrap}
 .ov-tbl .r{text-align:right}
 .ov-tbl .n{font-family:var(--f-num)}
-.ov-side{display:inline-block;height:18px;padding:0 7px;border-radius:9px;font-size:11px;line-height:18px;font-weight:600;white-space:nowrap}
-.ov-side.b{background:var(--trade-buy);color:var(--on-accent)}
-:root[data-theme="dark"] .ov-side.b{background:var(--accent-fill)}
-.ov-side.s{background:var(--trade-sell-chip-bg);box-shadow:inset 0 0 0 1.5px var(--trade-sell-chip-line);color:var(--trade-sell-chip-fg)} /* 매도 = 매수와 명도가 반대인 잉크 칩(side-column L) */
+.ov-side{display:inline-block;height:18px;padding:0 7px;border-radius:9px;font-size:12px;line-height:18px;font-weight:600;white-space:nowrap;color:var(--trade-chip-fg)} /* side-column-v2 T8: 글자 둘 다 ink */
+.ov-side.b{background:var(--trade-buy-chip-bg)} /* 매수 = 옅은 accent 면 */
+.ov-side.s{box-shadow:inset 0 0 0 1.5px var(--trade-sell-chip-line)} /* 매도 = 면 없음 + 1.5px ink 링 */
 /* O2a 매매 띠(trade-marks C, 06 §5.1) · 표 2 선택 행 */
 .ov-plot .tb.b,.ov-lg .tb.b{fill:var(--trade-buy)}.ov-plot .tb.s,.ov-lg .tb.s{fill:var(--trade-sell)}
 .ov-plot .tb{transition:opacity .12s}.ov-plot .tb.dim{opacity:.38}
@@ -408,7 +407,7 @@ function drawItemChart(ip) {
     hv.querySelector("circle").setAttribute("cx", X(x[0])); hv.querySelector("circle").setAttribute("cy", Y(x[1]));
   };
   let hi2 = null; const pick = (cx) => { const r = svgEl.getBoundingClientRect(), x = ((cx - r.left) / r.width) * W; let b = 0, bd = 1e9; pts.forEach((p, i) => { const d = Math.abs(X(p[0]) - x); if (d < bd) { bd = d; b = i; } }); hi2 = b; say(b); };
-  // 틀 D 스크럽(HV scrub: 0.5px/ms 이하 80ms 뒤, 떠나면 기간 끝 값). 클릭 = 그 날짜 고정(읽기 줄 '고정' 칩, hover E U-4 A). 터치는 누른 채 끌기
+  // 틀 D 스크럽(HV scrub: 0.5px/ms 이하 80ms 뒤, 떠나면 기간 끝 값). 클릭하면 그 날짜 고정(읽기 줄 '고정' 칩, hover E 결정 A). 터치는 누른 채 끌기
   const idxAt = (cx) => { const r = svgEl.getBoundingClientRect(), x = ((cx - r.left) / r.width) * W; let b = 0, bd = 1e9; pts.forEach((p, i) => { const d = Math.abs(X(p[0]) - x); if (d < bd) { bd = d; b = i; } }); return b; };
   const api = HV.reg(svgEl, "scrub", { clickPin: true, at: (x) => idxAt(x), open: (i, how) => { hi2 = i; say(i, how); }, close: () => { hi2 = null; say(null); } });
   svgEl.onpointermove = (e) => { if (e.pointerType !== "mouse" && e.buttons) pick(e.clientX); }; svgEl.onpointerleave = (e) => { if (e.pointerType !== "mouse") { hi2 = null; say(null); } };
@@ -457,14 +456,14 @@ function renderNode(id) {
 }
 
 /* ── O1 찾기(중앙 모달 640, 위 15%) ── */
-const SCREENS = [["홈", "개요", "/"], ["보유", "포트폴리오", "/portfolio"], ["성과", "포트폴리오", "/performance"], ["거래내역", "포트폴리오", "/trades"], ["배당", "포트폴리오", "/dividend"], ["쏠림 점검", "포트폴리오", "/concentration"], ["수기 입력", "포트폴리오", "/manual"], ["목표", "계획", "/allocation"], ["납입", "계획", "/allocation/contrib"], ["리밸런싱", "계획", "/allocation/rebal"], ["데이터 흐름", "관리", "/data/lineage"], ["색상", "관리", "/data/colors"], ["원인", "성과", "/performance#causes"], ["하락 폭", "성과", "/performance#drawdown"]];
+const SCREENS = [["홈", "개요", "/"], ["보유", "포트폴리오", "/portfolio"], ["성과", "포트폴리오", "/performance"], ["거래내역", "포트폴리오", "/trades"], ["배당", "포트폴리오", "/dividend"], ["쏠림", "포트폴리오", "/concentration", ["쏠림 점검", "집중", "집중도", "분산"]], ["수기 입력", "포트폴리오", "/manual"], ["목표", "계획", "/allocation"], ["납입", "계획", "/allocation/contrib"], ["리밸런싱", "계획", "/allocation/rebal"], ["데이터 흐름", "관리", "/data/lineage"], ["색상", "관리", "/data/colors"], ["원인", "성과", "/performance#causes"], ["하락 폭", "성과", "/performance#drawdown"]];
 const TERMS = [["총자산 수익률", "현금·예적금까지 포함한 전체 자산의 기간 수익률(시간가중). 입출금의 시점과 금액 영향을 뺀다. 청약·적금 이자는 0%로 집계된다."], ["투자 수익률", "현금성 묶음(CMA·금현물·청약·적금)을 뺀 투자 계좌의 운용 수익률. 지수는 배당·환율을 뺀 가격지수라 직접 비교하면 내 쪽이 약간 유리하다."], ["내 돈 수익률", "입금 시점과 금액까지 반영한 수익률(금액가중). 돈을 넣은 뒤 오르면 총자산 수익률보다 높다."], ["운용 수익률", "고른 묶음 하나의 기간 수익률(시간가중). 총자산 수익률과 같은 방식이다."], ["하락 폭", "기간 중 가장 높았던 평가 지수 대비 떨어진 비율. 입출금 영향은 빼고, 가격 기준이다."]];
 const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
 const nz = (s) => String(s).toLowerCase().replace(/[\s()[\]&._\-/·]/g, "");
 const cho = (s) => [...s].map((c) => (c >= "가" && c <= "힣" ? CHO[Math.floor((c.charCodeAt(0) - 0xac00) / 588)] : c)).join("");
 const INDEX = [
   ...Object.entries(OVD.pos).filter(([, p]) => p.at !== "CASH").sort((a, b) => b[1].ev - a[1].ev).map(([c, p]) => ({ g: "보유 종목", id: "h:" + c, nm: p.n, sub: `${c} · ${manU(p.ev)}`, code: c, keys: [c] })),
-  ...SCREENS.map(([nm, grp, url]) => ({ g: "화면", id: "s:" + url, nm, sub: `${grp} › ${nm}`, url })),
+  ...SCREENS.map(([nm, grp, url, keys]) => ({ g: "화면", id: "s:" + url, nm, sub: `${grp} › ${nm}`, url, keys })), // keys = 옛 이름 · 별칭(앱 Search.jsx SCREEN_KEYS)
   ...TERMS.map(([nm, df]) => ({ g: "용어", id: "t:" + nm, nm, sub: "용어", df })),
   ...OVD.closed.map(([c, nm, a, z, n]) => ({ g: "매도한 종목", id: "c:" + c, nm, sub: `${c} · 보유 종료`, df: `${ymd(a)}–${ymd(z)} 보유(${n}일). 지금은 보유하지 않아 시세 드로어가 없다.`, keys: [c] })),
 ];

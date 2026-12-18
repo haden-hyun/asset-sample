@@ -11,7 +11,8 @@
 <!-- 빌드: node docs/redesign/tools/build-dividend.mjs (tools/kit 조립: 셸 = home 원본 표식 구간, 토큰 = src/styles/tokens.css, hover = kit/tip.js(src/cl/tip.js 사본), 공용 = kit/core + kit/s2, 본문 = 이 파일 → docs/redesign/assets/dividend.html).
      규격: docs/redesign/11-dividend.md
      URL 옵션: ?scope=all|ISA|BROKERAGE|PENSION_SAVINGS · ?tax=post · ?mx=ytd · ?hv=bar|case(지급 내역 보조 보기) · ?all(지급 내역 전 종목) · ?theme= · ?sign=global · ?rail · ?qa · ?tip=<호스트>:<키>(tr:<달> · hm:<행*100+달> · mo:<달>)
-     2026-12-17: 배당 추이 = 안 A(proposals/dividend-trend), 지급 내역 = 종목 × 월 금액 표(사용자 의견) + 막대로 보기 · 건별로 보기. 구현 src/cl/DivTrend.jsx · DivHistory.jsx 와 같다
+     2026-12-17: 배당 추이 = 안 A(proposals/dividend-trend), 지급 내역 = 종목 × 월 금액 표(사용자 의견) + 막대로 보기 · 건별로 보기.
+     2026-12-18: proposals/dividend-v3 권장안 — 배당 추이 막대 15(받음 12 + 예상 3) · 전체면 계좌별 누적(안 1), 지급 내역 본문 = 히트맵 정비 고도화((b), 금액 + 배당률, 무채 4단계). 구현 src/cl/DivTrend.jsx · DivHistory.jsx 와 같다
      ?state= loading · error(배당 요청 실패) · error-mx(지급 내역만 실패) · empty(원천 없음) · scope-empty(퇴직연금 배당 없음) · stale(배당 지연) -->
 <style>
 /*__CSS_SHELL__*/
@@ -20,7 +21,8 @@
 .pr-note{margin:8px 0 0;font-size:12px;line-height:18px;color:var(--muted)}
 /* ── 배당 본문 (11-dividend.md §2·§3) ── */
 .h300{height:300px}
-/* D-03 배당 추이 안 A(proposals/dividend-trend, 구현 DivTrend.jsx): 머리 24(+ 오른쪽 범례) + 8 + 요약 줄 40 + 10 + 플롯 184 */
+.h416{height:416px}
+/* D-03 배당 추이 안 A(proposals/dividend-trend) + dividend-v3 안 1 계좌별 누적(구현 DivTrend.jsx): 머리 24(+ 오른쪽 범례) + 8 + 요약 줄 40 + 10 + 플롯 184 */
 .lgd2{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:11.5px;color:var(--muted);white-space:nowrap}
 .qm + .lgd2{margin-left:12px}
 .lgd2 span{display:inline-flex;align-items:center;gap:5px}
@@ -28,6 +30,14 @@
 .k-rv{background:var(--accent-fill)}
 .k-pj{background:var(--series-expected);box-shadow:inset 0 0 0 1.25px var(--accent)}
 .lgd2 i.k-gh{width:12px;height:2px;border-radius:0;background:var(--ink)}
+.lgd2 i.k-pn{background:var(--surface);box-shadow:inset 0 0 0 1.25px var(--body)}
+.sk-p{fill:color-mix(in srgb,var(--k) 28%,var(--surface))}
+.sk-o{fill:none;stroke:var(--body);stroke-width:1.25}
+/* dividend-v4 D3: 받은 조각 바탕 쪽 음영(--ink, 라이트 위 0 → 아래 .14 · 다크 위 .12 → 0) */
+.shd0{stop-color:var(--ink);stop-opacity:var(--div-shade-top)}
+.shd1{stop-color:var(--ink);stop-opacity:var(--div-shade-bot)}
+.shade{fill:url(#dvShade);pointer-events:none}
+.tsw{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:2px;vertical-align:0}
 .sum{height:40px;margin-top:8px;display:flex;align-items:stretch;white-space:nowrap;min-width:0}
 .sum .f{display:flex;flex-direction:column;justify-content:space-between;padding:0 20px;border-left:1px solid var(--hair);min-width:0}
 .sum .f:first-child{padding-left:0;border-left:0}
@@ -66,35 +76,47 @@
 .dbar .tr{flex:1;max-width:120px;display:flex}
 .c-exp{width:220px}
 .tb .mut{color:var(--muted)}
-/* D-06 지급 내역(구현 DivHistory.jsx): 본문 = 종목 × 월 금액 표(2026-12-17 사용자 의견), 보조 = 막대로 보기(종목 스트립) · 건별로 보기(월별 건 표).
-   머리 24 + 8 + (열 머리 20 + 8행 × 24) + 6 + 범례 16 = 카드 300. 금액이 주인공: 칸 바탕색 없음, 받음 ink 500 / 예상 body 400 + 예상 면 · 외곽선(공시 실선 · 추정 점선) */
+/* D-06 지급 내역(구현 DivHistory.jsx): 본문 = 종목 × 월 히트맵 표(proposals/dividend-v3 (b), 2026-12-18), 보조 = 막대로 보기(종목 스트립) · 건별로 보기(월별 건 표).
+   머리 24 + 8 + (간격 2 + 열 머리 20 + 8행 × (36 + 2)) + 6 + 범례 16 = 카드 416. 칸 = 금액 + 배당률, 면 = 무채 4단계(ink 6 · 12 · 22 · 36% on surface, 4분위 경계), 달 열 = 받은 12개월만(예상 열 없음, 2026-12-18 사용자 결정) */
 .mtw{margin-top:8px;position:relative}
-.mt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
-.mt th,.mt td{padding:0 4px;white-space:nowrap;overflow:hidden;text-align:right;border:0}
-.mt thead th{height:20px;font:500 11px/20px var(--f-num);font-variant-numeric:tabular-nums;color:var(--muted);border-bottom:1px solid var(--hair-strong)}
-.mt td{height:23px;font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink);border-bottom:1px solid var(--hair)}
-.mt tbody th{height:23px;border-bottom:1px solid var(--hair)}
-.mt tbody tr:last-child > *{border-bottom:0;height:24px}
-.mt .nm{text-align:left;padding-left:0;font-family:var(--f-ui);font-weight:500}
-.mt .tot{padding-right:0;font-weight:600;color:var(--ink)}
+.mt{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed;font-size:12px}
+.mt th,.mt td{padding:0;white-space:nowrap;overflow:hidden;text-align:center;border:0}
+.mt thead th{height:20px;font:500 11px/20px var(--f-num);font-variant-numeric:tabular-nums;color:var(--muted)}
+.mt td{height:36px;font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink);border-radius:4px}
+.mt tbody th{height:36px}
+.mt .nm{text-align:left;padding-right:6px;font-family:var(--f-ui);font-weight:500}
+.mt .tot{text-align:right;padding-left:6px}
 .mt thead .tot{font:500 11px/20px var(--f-ui);color:var(--muted)}
-.mt td.rv{font-weight:500}
-.mt td.xc{color:var(--body);font-weight:400}
 .mt thead th.xc{color:var(--body)}
-.mt .b0{border-left:1px dashed var(--hair-strong)}
-.xv{display:inline-block;padding:0 3px;border-radius:3px;line-height:16px;background:var(--series-expected);box-shadow:inset 0 0 0 1px var(--series-expected-line)}
-.xv.e{box-shadow:none;outline:1px dashed var(--series-expected-line);outline-offset:-1px}
-.dot{color:var(--faint)}
+.hc{display:flex;flex-direction:column;justify-content:center;align-items:center;height:36px;border-radius:4px;line-height:1.15;color:var(--ink)}
+.hc .ca{font-size:12px;font-weight:600}
+.hc .cr{display:inline-flex;align-items:center;gap:2px;font-size:10.5px;font-weight:400}
+/* dividend-v4 D6: 메인 색 4단계(--hm-acc-1…4), D5 · D7 증감 칩, D9 빈 칸 빗금 25% */
+.s1{background:var(--hm-acc-1)}
+.s2{background:var(--hm-acc-2)}
+.s3{background:var(--hm-acc-3)}
+.s4{background:var(--hm-acc-4)}
+.dir{display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:3px;background:var(--surface);font:700 10px/1 var(--f-ui);font-style:normal}
+.dir.up{color:var(--rise)}
+.dir.dn{color:var(--fall)}
+.void,.sw-void{position:relative;overflow:hidden}
+.void::before,.sw-void::before{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(135deg,var(--hm-void) 0 1px,transparent 1px 5px);opacity:var(--hm-void-op)}
+.tt{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:1px;height:36px}
+.ttb{display:flex;align-items:center;gap:6px}
+.ttb i{display:block;height:6px;border-radius:0 2px 2px 0;background:var(--databar)}
+.ttb b{min-width:38px;font-weight:600;color:var(--ink);text-align:right}
+.ttr{font-size:10.5px;color:var(--muted)}
+.ramp{display:inline-flex;gap:2px}
+.ramp i{display:inline-block;width:14px;height:10px;border-radius:2px}
 .upg{font:600 .85em var(--f-ui);color:var(--ink)}
-.mt .upg{margin-right:1px}
 .nmb{display:flex;align-items:center;max-width:100%;min-width:0;border:0;background:none;padding:0;font:500 12px var(--f-ui);color:var(--ink);cursor:pointer;text-align:left}
 .nmb:hover .nmt{text-decoration:underline;text-underline-offset:2px}
 .nmt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.mt tr.rest > *{color:var(--muted);font-weight:400}
-.mt td.hv-me{box-shadow:inset 0 0 0 2px var(--ink);border-radius:3px}
+.mt tr.rest > th,.mt tr.rest .ttb b{color:var(--muted);font-weight:400}
+.mt td.hv-me{outline:2px solid var(--ink);outline-offset:-2px}
 .mt tr.xr > th .nmt,.mt th.xh{color:var(--ink)!important;font-weight:700}
-.mt tr.xr{background:var(--ink-wash)}
-.mt .mo-link{background:var(--accent-wash)}
+.mt tr.xr > th{background:var(--ink-wash)}
+.mt td.mo-link{outline:1px solid var(--ink);outline-offset:-1px} /* D10: 칸 면이 메인 색이라 바탕 대신 테두리 */
 .mt thead th.mo-link{color:var(--accent)!important;font-weight:700}
 .sbtn{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;white-space:nowrap}
 .sbtn:hover,.sbtn[aria-pressed="true"]{color:var(--ink)}
@@ -103,8 +125,6 @@
 .hlg > span{display:inline-flex;align-items:center;gap:5px}
 .hlg .r{margin-left:auto;gap:14px}
 .sw{display:inline-block;width:12px;height:10px;border-radius:2px}
-.xk{background:var(--series-expected);box-shadow:inset 0 0 0 1px var(--series-expected-line)}
-.xk.e{box-shadow:none;outline:1px dashed var(--series-expected-line);outline-offset:-1px}
 @container (width < 1240px){.lg-n{display:none}}
 /* 보조 · 막대로 보기(종목 스트립, 안 B) */
 .st-h,.st-r{display:grid;grid-template-columns:var(--st-cols);column-gap:10px;align-items:center}
@@ -120,8 +140,6 @@
 .st-r svg{display:block;overflow:visible}
 .trk{stroke:var(--hair-strong);stroke-width:1}
 .sbar{fill:var(--series-primary)}
-.sfut{fill:var(--series-expected);stroke:var(--series-expected-line);stroke-width:1}
-.sfut.e{stroke-dasharray:2 2}
 .supt{fill:var(--ink);font:600 10px var(--f-ui)}
 .st-r rect[data-i]{fill:transparent}
 .st-r rect[data-i].hv-me{fill:none;stroke:var(--ink);stroke-width:2}
@@ -140,13 +158,13 @@
 .lt tr.x td{color:var(--body)}
 .lt tr.sec td{height:22px;font-size:11px;font-weight:600;color:var(--muted);border-bottom:0;padding-top:6px}
 .lt tr.gh td{padding:0;border-bottom:1px solid var(--hair)}
-.grp{display:grid;grid-template-columns:18px 132px 1fr auto;gap:8px;align-items:center;width:100%;height:28px;border:0;background:none;padding:0 6px;text-align:left;cursor:pointer;font-size:12px;color:var(--ink)}
-.grp:hover{background:var(--ink-wash)}
-.grp:disabled{cursor:default;color:var(--muted)}
-.grp svg{width:10px;height:10px;transition:transform .12s}
-.grp[aria-expanded="true"] svg{transform:rotate(90deg)}
-.grp .mo{font-weight:600}.grp .sm{color:var(--muted);overflow:hidden;text-overflow:ellipsis}.grp .v{font-weight:600;font-family:var(--f-num)}
-.grp.mo-link{box-shadow:inset 0 0 0 9999px var(--accent-wash)}
+.lt .grp{display:grid;grid-template-columns:18px 132px 1fr auto;gap:8px;align-items:center;width:100%;height:28px;border:0;background:none;padding:0 6px;text-align:left;cursor:pointer;font-size:12px;color:var(--ink)}
+.lt .grp:hover{background:var(--ink-wash)}
+.lt .grp:disabled{cursor:default;color:var(--muted)}
+.lt .grp svg{width:10px;height:10px;transition:transform .12s}
+.lt .grp[aria-expanded="true"] svg{transform:rotate(90deg)}
+.lt .grp .mo{font-weight:600}.lt .grp .sm{color:var(--muted);overflow:hidden;text-overflow:ellipsis}.lt .grp .v{font-weight:600;font-family:var(--f-num)}
+.lt .grp.mo-link{box-shadow:inset 0 0 0 9999px var(--accent-wash)}
 .card.grow{height:auto}
 .st-r rect[data-i].mo-link{fill:var(--accent-wash)}
 .st-h .mo span.mo-link{color:var(--accent);font-weight:700}
@@ -201,7 +219,7 @@ let scope = ["all", "ISA", "BROKERAGE", "PENSION_SAVINGS"].includes(Q.get("scope
 let tax = Q.get("tax") === "post" ? "post" : "pre";
 let mx = Q.get("mx") === "ytd" ? "ytd" : "ttm";
 const SCOPES = [["all", "전체"], ["ISA", "ISA"], ["BROKERAGE", "위탁"], ["PENSION_SAVINGS", "연금저축"]];
-const STACK = [["ISA", "ISA", "a-isa"], ["BROKERAGE", "위탁", "a-invest"], ["PENSION_SAVINGS", "연금저축", "a-pension"], ["RETIREMENT", "퇴직연금", "a-retire"]];
+const STACK = [["ISA", "ISA", "div-acc-1"], ["BROKERAGE", "위탁", "div-acc-2"], ["PENSION_SAVINGS", "연금저축", "div-acc-3"], ["RETIREMENT", "퇴직연금", "div-acc-4"]]; // 배당 전용 계좌 색(dividend-v4 P1)
 const FREQ = { 12: "월", 4: "분기", 2: "반기", 1: "연" };
 const STATUS = { confirmed: null, announced: "공시", announced_amount_pending: "금액 추정", projected: "추정" };
 const NAMEOF = Object.fromEntries(SCOPES);
@@ -264,45 +282,61 @@ const valOf = (x) => (x ? x.t + (x.pend || 0) : 0);
 const isProj = (x) => x.k === "projected";
 const addM = (m, n) => { const t = +m.slice(0, 4) * 12 + +m.slice(5, 7) - 1 + n; return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}`; };
 const pctS = (a, b) => (b ? `${a - b > 0 ? "+" : a - b < 0 ? M : ""}${Math.abs(((a - b) / b) * 100).toFixed(1)}%` : "—");
-const NEXT12 = "배당 추이 막대의 예상 12달을 더한 값이다. 달마다 지금 보유 수량 × 작년 같은 달 주당 배당이다. 다음 12개월 예상(달마다 작년 같은 달 주당 배당)과 예상 연배당(최근 12개월 주당 배당 합)은 기준이 달라 숫자가 다르다.";
+const NEXT3 = "배당 추이 막대의 예상 3달(다음 달부터)을 더한 값이다. 작년 같은 3개월에 실제로 받은 금액과 견준다. 달마다 지금 보유 수량 × 작년 같은 달 주당 배당이다. 다음 3개월 예상(달마다 작년 같은 달 주당 배당)과 예상 연배당(최근 12개월 주당 배당 합)은 기준이 달라 숫자가 다르다.";
+const TR_AHEAD = 3;
+/** 막대 15 = 받음 12 + 예상 3(monthly 의 projected 앞 3개) */
+const trMs = () => { const all = V().monthly, k = all.findIndex(isProj); return k < 0 ? all : all.slice(0, k + TR_AHEAD); };
 function niceTop(max, n = 3) { const raw = Math.max(1, max) / n, p = 10 ** Math.floor(Math.log10(raw)); const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw); return { step, top: Math.ceil(max / step) * step || step }; }
-function barPath(x, y, w, h) { const r = Math.min(2, h / 2, w / 2), b = y + h; return `M${x},${b}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${b}Z`; }
+function barPath(x, y, w, h, rad = 3) { const r = Math.min(rad, h / 2, w / 2), b = y + h; return `M${x},${b}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${b}Z`; }
 const xLab = (m, every) => { const mo = +m.slice(5, 7); return mo === 1 ? `${m.slice(2, 4)}년 1월` : mo % every === 1 % every ? `${mo}월` : ""; };
 function trSummary(ms) {
   const yr = DATA.asOf.slice(0, 4);
   const rcv = ms.filter((x) => x.m.startsWith(yr) && !isProj(x)), prj = ms.filter((x) => x.m.startsWith(yr) && isProj(x));
+  const proj = ms.filter(isProj).slice(0, TR_AHEAD), lys = proj.map((x) => ms.find((y) => y.m === addM(x.m, -12)));
   return { rY: rcv.reduce((a, x) => a + x.t, 0), pY: prj.reduce((a, x) => a + valOf(x), 0) + rcv.reduce((a, x) => a + (x.pend || 0), 0), last: rcv.at(-1)?.m,
-    ttm: ms.filter((x) => !isProj(x)).reduce((a, x) => a + x.t, 0), ntm: ms.filter(isProj).reduce((a, x) => a + x.t, 0) };
+    ntm: proj.reduce((a, x) => a + x.t, 0), ly: lys.every((x) => x && !isProj(x)) ? lys.reduce((a, x) => a + x.t, 0) : null };
 }
 const ghostOf = (ms, x) => { const p = ms.find((y) => y.m === addM(x.m, -12)); return p && !isProj(p) ? valOf(p) : null; };
 function drawTrend() {
-  const d = V(), ms = d.monthly, host = $("#tr"), W = host.clientWidth, H = 184, L = 44, T = 18, B = 20, PH = H - T - B, n = ms.length;
-  const s = trSummary(ms), lm = s.last ? +s.last.slice(5, 7) : 0;
+  const ms = trMs(), host = $("#tr"), W = host.clientWidth, H = 184, L = 44, T = 18, B = 20, PH = H - T - B, n = ms.length;
+  // 범위 전체면 계좌별 누적(아래 → 위 ISA · 위탁 · 연금저축 · 퇴직연금) — 15개월 안에 값이 있는 계좌만
+  const st = scope === "all" ? STACK.filter(([k]) => ms.some((x) => (x.by[k] || 0) + (x.pby?.[k] || 0) > 0)) : [], stack = st.length ? st : null; // 값 있는 계좌가 없으면 단색
+  const s = trSummary(V().monthly), lm = s.last ? +s.last.slice(5, 7) : 0;
   $("#trSub").textContent = `${mspan(ms[0].m, ms.at(-1).m)} · ${taxL()}`;
   $("#trQ").innerHTML = STALE ? '<span class="g" aria-label="주의">◐</span> 지연 2일' : "";
   const gv = ms.map((x) => ghostOf(ms, x)), vals = ms.map(valOf);
-  $("#trLg").innerHTML = `<span><i class="k-rv"></i>받음</span><span><i class="k-pj"></i>예상</span>${gv.some((v) => v != null) ? '<span><i class="k-gh"></i>1년 전 같은 달</span>' : ""}`;
+  $("#trLg").innerHTML = (stack ? stack.map(([, l, c]) => `<span><i style="background:var(--${c})"></i>${l}</span>`).join("") + '<span><i class="k-pn"></i>예상(옅은 면)</span>'
+    : '<span><i class="k-rv"></i>받음</span><span><i class="k-pj"></i>예상</span>') + (gv.some((v) => v != null) ? '<span><i class="k-gh"></i>1년 전 같은 달</span>' : "");
   $("#trSum").innerHTML = `<div class="f"><span class="k">올해 받음</span><span class="v"><b>${manK(s.rY)}</b>${lm ? `<span>1–${lm}월</span>` : ""}</span></div>`
     + `<div class="f"><span class="k">올해 예상</span><span class="v"><b>${manK(s.rY + s.pY)}</b>${lm && lm < 12 ? `<span>${lm + 1}–12월 예상 ${manK(s.pY)} 포함</span>` : ""}</span></div>`
-    + `<div class="f"><span class="k">다음 12개월 예상<span class="glw"></span></span><span class="v"><b>${manK(s.ntm)}</b><span>지난 12개월 ${manK(s.ttm)} 대비 <em>${pctS(s.ntm, s.ttm)}</em></span></span></div>`;
-  $("#trSum .glw").replaceWith(infoBtn("다음 12개월 예상", NEXT12));
+    + `<div class="f"><span class="k">다음 3개월 예상<span class="glw"></span></span><span class="v"><b>${manK(s.ntm)}</b>${s.ly != null ? `<span>작년 같은 3개월 ${manK(s.ly)} 대비 <em>${pctS(s.ntm, s.ly)}</em></span>` : ""}</span></div>`;
+  $("#trSum .glw").replaceWith(infoBtn("다음 3개월 예상", NEXT3));
   const max = Math.max(1, ...vals, ...gv.map((v) => v || 0));
   let { step, top } = niceTop(max, 3);
   if (max > top * (1 - 16 / PH)) top = max / (1 - 16 / PH); // 최댓값 라벨 자리
-  const y = (v) => T + PH - (v / top) * PH, band = (W - L) / n, bw = Math.min(22, band * 0.64), cx = (i) => L + band * i + band / 2;
+  const y = (v) => T + PH - (v / top) * PH, band = (W - L) / n, bw = Math.min(28, band * 0.56), cx = (i) => L + band * i + band / 2;
   const ci = ms.findIndex((x) => x.k === "current");
   const iR = vals.reduce((a, v, i) => (!isProj(ms[i]) && v > vals[a] ? i : a), 0);
   const iP = vals.reduce((a, v, i) => (isProj(ms[i]) && (a < 0 || v > vals[a]) ? i : a), -1);
   trG = { y, band, bw, cx, vals, gv, L, T, PH };
-  let h = `<svg width="${W}" height="${H}" aria-hidden="true">`;
+  let h = `<svg width="${W}" height="${H}" aria-hidden="true"><defs><linearGradient id="dvShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="shd0"/><stop offset="1" class="shd1"/></linearGradient></defs>`;
   for (let v = 0; v <= top + 0.5; v += step) h += `<line class="${v ? "gl" : "g0"}" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v ? manK(v) : "0"}</text>`;
   if (ci >= 0 && ci < n - 1) { const dx = L + band * (ci + 1); h += `<line class="sep" x1="${dx}" x2="${dx}" y1="${T - 14}" y2="${T + PH}"/><text class="axu" x="${dx - 6}" y="${T - 6}" text-anchor="end">받음</text><text class="axu" x="${dx + 6}" y="${T - 6}">예상</text>`; }
   ms.forEach((x, i) => {
     const bx = cx(i) - bw / 2, v = vals[i], t0 = x.t || 0, pend = isProj(x) ? 0 : x.pend || 0, g = gv[i], lb = xLab(x.m, band < 22 ? 3 : 2);
     h += `<g data-i="${i}" data-col="${x.m}"><rect class="hit" x="${L + band * i}" y="${T - 2}" width="${band}" height="${PH + 2}"/>`;
-    if (isProj(x)) { if (t0 > 0) h += `<path class="pj" d="${barPath(bx + 0.625, y(t0) + 0.625, bw - 1.25, Math.max(2, y(0) - y(t0)) - 0.625)}"/>`; }
+    if (stack) { // 위 조각 밑 2px 틈(맨 위 윗변 = 값), 맨 위 조각 윗모서리 r3, 받은 조각 위 바탕 쪽 음영. 예상 몫 = 같은 색 28% 면 + 그 몫 외곽선 --body
+      const segs = [];
+      stack.forEach(([k, , c]) => { const v = x.by[k] || 0; if (v > 0) segs.push({ c, v, exp: isProj(x) }); });
+      if (!isProj(x)) stack.forEach(([k, , c]) => { const v = x.pby?.[k] || 0; if (v > 0) segs.push({ c, v, exp: true }); });
+      let base = y(0), rTop = null;
+      segs.forEach((sg, j) => { const hh = y(0) - y(sg.v), tp = base - hh; h += `<path${sg.exp ? ' class="sk-p"' : ""} d="${barPath(bx, tp, bw, Math.max(1, hh - (j ? 2 : 0)), j === segs.length - 1 ? 3 : 0)}" style="--k:var(--${sg.c})${sg.exp ? "" : `;fill:var(--${sg.c})`}"/>`; base = tp; if (!sg.exp) rTop = tp; });
+      if (rTop != null) h += `<path class="shade" d="${barPath(bx, rTop, bw, y(0) - rTop, segs.every((z) => !z.exp) ? 3 : 0)}"/>`;
+      const ev = isProj(x) ? t0 : pend;
+      if (ev > 0) h += `<path class="sk-o" d="${barPath(bx + 0.625, y(isProj(x) ? t0 : t0 + pend) + 0.625, bw - 1.25, Math.max(0.5, y(0) - y(ev) - 1.25), 2.5)}"/>`;
+    } else if (isProj(x)) { if (t0 > 0) h += `<path class="pj" d="${barPath(bx + 0.625, y(t0) + 0.625, bw - 1.25, Math.max(2, y(0) - y(t0)) - 0.625)}"/>`; }
     else {
-      if (t0 > 0) h += `<path class="rv" d="${pend ? `M${bx},${y(0)}V${y(t0)}H${bx + bw}V${y(0)}Z` : barPath(bx, y(0) - Math.max(2, y(0) - y(t0)), bw, Math.max(2, y(0) - y(t0)))}"/>`;
+      if (t0 > 0) { const hh = Math.max(2, y(0) - y(t0)), dd = barPath(bx, y(0) - hh, bw, hh, pend ? 0 : 3); h += `<path class="rv" d="${dd}"/><path class="shade" d="${dd}"/>`; }
       if (pend > 0) h += `<path class="pj" d="${barPath(bx + 0.625, y(t0 + pend) + 0.625, bw - 1.25, y(t0) - y(t0 + pend))}"/>`;
     }
     if (g != null && g > 0) h += `<line class="gh" x1="${bx - 3}" x2="${bx + bw + 3}" y1="${y(g)}" y2="${y(g)}"/>`;
@@ -312,7 +346,7 @@ function drawTrend() {
   });
   host.innerHTML = h + "</svg>";
   host.setAttribute("role", "group");
-  host.setAttribute("aria-label", `배당 추이 ${taxL()}. 올해 받음 ${wonU(s.rY)}, 올해 예상 ${wonU(s.rY + s.pY)}, 다음 12개월 예상 ${wonU(s.ntm)}, 지난 12개월 받음 ${wonU(s.ttm)}. 화살표로 달마다 읽는다.`);
+  host.setAttribute("aria-label", `배당 추이, ${taxL()}${stack ? ", 계좌별 쌓기" : ""}, 올해 받음 ${wonU(s.rY)}, 올해 예상 ${wonU(s.rY + s.pY)}, 다음 3개월 예상 ${wonU(s.ntm)}${s.ly != null ? `, 작년 같은 3개월 받음 ${wonU(s.ly)}` : ""}`); host.setAttribute("aria-description", "화살표 달 이동");
   trHost = markHost(host, { id: "tr", html: trendTip, say: trendSay, mode: "above", anchor: trAnchor, link: trendLink });
 }
 /** 툴팁 자리: 그 달 막대(또는 1년 전 눈금) 위 */
@@ -322,26 +356,26 @@ function trAnchor(i) {
   return { getBoundingClientRect: () => ({ left: x, right: x + g.band, top: r.top + tp, bottom: r.top + tp + 10, width: g.band, height: 10 }) };
 }
 function trendTip(i) {
-  const ms = V().monthly, x = ms[+i], v = valOf(x), pv = ghostOf(ms, x), kind = isProj(x) ? "예상" : x.k === "current" ? "이번 달" : "받음";
+  const ms = trMs(), x = ms[+i], v = valOf(x), pv = ghostOf(ms, x), kind = isProj(x) ? "예상" : x.k === "current" ? "이번 달" : "받음";
   const mxk = DATA.MX[`${scope}.${tax}.ttm`], k = mxk.months.indexOf(x.m);
   const list = k < 0 ? [] : mxk.rows.map((r) => [short(r.n), r.cells[k][0] || 0]).filter((y) => y[1]).sort((a, b) => b[1] - a[1]);
   let h = tH(mlab(x.m), taxL()) + tV(v ? `${man1u(v)}원` : "0원", kind);
   h += tR("1년 전", "", pv != null ? `${manK(pv)} → ${manK(v)} · ${pctS(v, pv)}` : "기록 없음");
-  if (scope === "all") h += tR("묶음", "", STACK.filter(([key]) => x.by[key]).map(([key, l]) => `${l} ${manK(x.by[key])}`).join(" · ") || "—");
+  if (scope === "all") STACK.forEach(([key, l, c]) => { const a = (x.by[key] || 0) + (x.pby?.[key] || 0); if (a > 0) h += tR(`<i class="tsw" style="background:var(--${c})"></i>${l}`, "", `${manK(a)} · ${Math.round((a / v) * 100)}%`); });
   if (!isProj(x) && k >= 0) h += tR("종목", "", list.length ? `${list[0][0].length > 12 ? `${list[0][0].slice(0, 11)}…` : list[0][0]} ${manK(list[0][1])}${list.length > 1 ? ` 외 ${list.length - 1}` : ""}` : "—");
-  return h + tN(isProj(x) ? "예상은 지금 보유 수량 × 작년 같은 달 주당 배당이다. 1년 전과의 차이는 보유 수량 변화다."
-    : x.k === "current" ? `이번 달은 받은 몫${x.pend ? `과 남은 예정 ${manK(x.pend)}` : ""}을 함께 그린다.` : "받은 날 기준이다. 1년 전 받음은 API 확장(받음 24개월) 뒤 나온다.");
+  return h + tN(isProj(x) ? `예상은 지금 보유 수량 × 작년 같은 달 주당 배당이다${scope === "all" ? "(계좌별 같은 식)" : ""}. 1년 전과의 차이는 보유 수량 변화다.`
+    : x.k === "current" ? `이번 달은 받은 몫${x.pend ? `과 남은 예정 ${manK(x.pend)}` : ""}을 함께 그린다.` : "받은 날 기준이다.");
 }
-const trendSay = (i) => { const x = V().monthly[+i]; return `${mlab(x.m)} ${isProj(x) ? "예상" : x.k === "current" ? "이번 달" : "받음"} ${wonU(valOf(x))}`; };
+const trendSay = (i) => { const x = trMs()[+i]; return `${mlab(x.m)} ${isProj(x) ? "예상" : x.k === "current" ? "이번 달" : "받음"} ${wonU(valOf(x))}`; };
 function trendLink(i) { // 연동: D-06 그 달 열(데이터 계보가 같다, 03 §4-6) — 내역 기간 안의 달만
-  const k = HM ? HM.months.indexOf(V().monthly[+i].m) : -1;
+  const k = HM ? HM.months.indexOf(trMs()[+i].m) : -1;
   if (k < 0) return;
   document.querySelectorAll(`#hmW [data-col="${k}"]`).forEach((e) => e.classList.add("mo-link"));
   linkEl($("#hmCard"), "같은 달 지급 내역");
 }
 /** 역연동: 내역 달 머리 → 추이 그 달 막대 링 + 카드 링 */
 function trendRing(ym) {
-  const i = V().monthly.findIndex((x) => x.m === ym), g = trG;
+  const i = trMs().findIndex((x) => x.m === ym), g = trG;
   if (i < 0 || !g) return;
   const v = Math.max(g.vals[i], g.gv[i] || 0), bx = g.cx(i) - g.bw / 2;
   $("#tr svg").insertAdjacentHTML("beforeend", `<rect class="lk" data-lk="" x="${bx - 3}" y="${g.y(v) - 3}" width="${g.bw + 6}" height="${g.y(0) - g.y(v) + 3}" rx="3"/>`);
@@ -394,44 +428,47 @@ function drawProducts() {
 }
 
 /* ── r4 D-06 지급 내역(구현 DivHistory.jsx · 11 §3.5): 본문 = 종목 × 월 금액 표, 보조 = 막대로 보기 · 건별로 보기 ── */
-const AHEAD = 3;
+const AHEAD = 3; // `다음 지급`(막대로 보기)을 찾는 범위. 달 열에는 쓰지 않는다
 let hv = ["bar", "case"].includes(Q.get("hv")) ? Q.get("hv") : "amt", hmCur = "all", hmSort = "tot", hmAll = Q.has("all"), hmOpen = null, HM = null, hmShown = [];
 const upcKind = (s) => (s === "announced" || s === "confirmed" ? "a" : "e");
-/** 칸 값 — 한 단위(만, 소수 1자리), 1천 미만만 원(03 §5-4 X2 · 11 §3.5) */
-const cellK = (v) => (v >= 1e3 ? `${(v / 1e4).toFixed(1)}만` : `${Math.round(v)}원`);
+/** 칸 값 — 한 단위(만, 소수 1자리), 1천 미만만 원, 100만 이상 정수 만(03 §5-4 X2 · 11 §3.5) */
+const cellK = (v) => (v < 1e3 ? `${Math.round(v)}원` : v >= 1e6 ? `${Math.round(v / 1e4)}만` : `${(v / 1e4).toFixed(1)}만`);
+/** 히트맵 4분위 경계(받은 칸, 0 제외) · 단계 1–4 · 좁은 칸(52 미만 = 금액만) */
+function quartiles(rows) { const v = rows.flatMap((r) => r.cells.map((c) => c.amt)).filter(Boolean).sort((a, b) => a - b), at = (p) => v[Math.min(v.length - 1, Math.floor(p * (v.length - 1)))] || 0; return [at(0.25), at(0.5), at(0.75)]; }
+const stepOf = (v, q) => (v <= q[0] ? 1 : v <= q[1] ? 2 : v <= q[2] ? 3 : 4);
+const hmNarrow = () => { const w = $("#hmW").clientWidth, n = HM ? HM.months.length : 12; return (w - 150 - 104 - (n + 3) * 2) / n < 52; };
 const tipW = (v) => `${man1u(v)}원`;
 const mhead = (ym, i) => (i === 0 || ym.endsWith("-01") ? `${ym.slice(2, 4)}.${ym.slice(5, 7)}` : `${+ym.slice(5, 7)}월`);
 const dpsF = (v, cu) => (v == null ? "—" : cu && cu !== "KRW" ? `$${(+v).toFixed(2)}` : `${nf.format(v)}원`);
 const freqL = (p) => FREQ[p] || "불규칙";
 const shortNm = (n) => short(n).replace(/^VANGUARD /, ""); // 구현 divFmt.js shortNm 과 같다
 const scNames = (code) => SCOPES.slice(1).filter(([k]) => DATA.MX[`${k}.${tax}.ttm`].rows.some((r) => r.c === code)).map(([, l]) => l);
-/** matrix + /dividends → 행 모형(받음 n달 + 예상 3달). 예상 = upcoming(가까운 8건)만 */
+/** matrix + /dividends → 행 모형(받음 n달). upcoming(가까운 8건)은 `다음 지급`에만 */
 function hmModel(tx = tax) {
   const m = DATA.MX[`${scope}.${tx}.${mx}`], d = DATA.D[`${scope}.${tx}`], months = m.months;
   const fm = Array.from({ length: AHEAD }, (_, i) => addM(months.at(-1), i + 1));
   const prod = new Map(d.products.map((p) => [p.c, p])), up = new Map();
   d.upcoming.forEach((u) => { const k = `${u.c}|${u.d.slice(0, 7)}`; const o = up.get(k) || { amt: 0, pay: u.d, st: u.s, name: u.n, sc: u.sc }; o.amt += u.a || 0; up.set(k, o); });
-  const make = (code, name, cin) => {
+  const make = (code, name, cin, trp) => {
     const p = prod.get(code), cu = p?.cur || (/^[A-Z]+$/.test(code) ? "USD" : "KRW");
     let prev = null;
     const cells = months.map((_, k) => {
       const c = cin?.[k] || [0, null, 0, 1, null], amt = c[0] || 0;
-      let isUp = !!c[2];
-      if (cu !== "KRW" && amt) isUp = prev != null && c[4] != null && c[4] > prev + 1e-9; // 외화는 주당(외화) 기준(03 §2-1)
+      // 직전 지급 대비 주당 배당(외화는 주당 외화), ±1% 미만은 같음(dividend-v4 D7 — 구현 divFmt.js dpsDir 와 같다)
+      const dir = amt ? (c[4] != null ? (prev == null || !prev ? null : c[4] >= prev * 1.01 ? 1 : c[4] <= prev * 0.99 ? -1 : 0) : c[2] ? 1 : null) : null;
       if (amt && c[4] != null) prev = c[4];
-      return { amt, up: amt ? isUp : false, held: c[3] !== 0, dps: c[4] ?? null, rate: c[1] ?? null };
+      return { amt, up: dir === 1, dir, held: c[3] !== 0, dps: c[4] ?? null, rate: c[1] ?? null };
     });
     const fut = fm.map((f) => { const o = up.get(`${code}|${f}`); return o ? { amt: o.amt, kind: upcKind(o.st), pay: o.pay, sc: o.sc } : null; });
     const tot = cells.reduce((a, c) => a + c.amt, 0), ni = fut.findIndex(Boolean);
-    return { code, name, cur: cu, ppy: p?.ppy, yc: p?.yc ?? null, held: p ? (p.q || 0) > 0 : cells.length ? cells.at(-1).held : true, tot, cells, fut, ni, nx: ni < 0 ? null : fut[ni] };
+    return { code, name, cur: cu, ppy: p?.ppy, yc: trp ?? null, held: p ? (p.q || 0) > 0 : cells.length ? cells.at(-1).held : true, tot, cells, fut, ni, nx: ni < 0 ? null : fut[ni] };
   };
-  const rows = m.rows.map((r) => make(r.c, r.n, r.cells)), have = new Set(rows.map((r) => r.code));
-  up.forEach((o, k) => { const [code, ym] = k.split("|"); if (!have.has(code) && fm.includes(ym)) { have.add(code); rows.push(make(code, o.name, null)); } });
-  return { months: [...months, ...fm], pm: months, fm, nP: months.length, rows: rows.filter((r) => r.tot > 0 || r.fut.some(Boolean)) };
+  const out = m.rows.map((r) => make(r.c, r.n, r.cells, r.trp)).filter((r) => r.tot > 0);
+  return { months, pm: months, fm, nP: months.length, rows: out, q: quartiles(out) };
 }
-const cellAt = (r, k, nP) => (k < nP ? r.cells[k] : r.fut[k - nP]);
-const amtAt = (r, k, nP) => { const c = cellAt(r, k, nP); return c ? c.amt || 0 : 0; };
-const rowAmt = (r, k, nP) => (r.rest ? r.members.reduce((a, x) => a + amtAt(x, k, nP), 0) : amtAt(r, k, nP));
+const cellAt = (r, k) => r.cells[k];
+const amtAt = (r, k) => r.cells[k]?.amt || 0;
+const rowAmt = (r, k) => (r.rest ? r.members.reduce((a, x) => a + amtAt(x, k), 0) : amtAt(r, k));
 function topRest(rows) {
   if (hmAll || rows.length <= 8) return rows;
   const rest = rows.slice(7);
@@ -441,22 +478,14 @@ function topRest(rows) {
 function cellTip(key) {
   const M = HM, ri = Math.floor(+key / 100), k = +key % 100, r = hmShown[ri], ym = M.months[k], nP = M.nP, usd = r.cur && r.cur !== "KRW";
   if (r.rest) {
-    const list = r.members.map((x) => [x, amtAt(x, k, nP)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]), v = list.reduce((a, x) => a + x[1], 0);
-    return tH(r.name, mlab(ym)) + tV(v ? tipW(v) : "지급 없음", v ? (k < nP ? taxL() : "예상") : "") + list.slice(0, 3).map(([x, a]) => tR(shortNm(x.name), "", tipW(a))).join("") + (list.length > 3 ? tN(`외 ${list.length - 3}종목`) : "");
+    const list = r.members.map((x) => [x, amtAt(x, k)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]), v = list.reduce((a, x) => a + x[1], 0);
+    return tH(r.name, mlab(ym)) + tV(v ? tipW(v) : "지급 없음", v ? taxL() : "") + list.slice(0, 3).map(([x, a]) => tR(shortNm(x.name), "", tipW(a))).join("") + (list.length > 3 ? tN(`외 ${list.length - 3}종목`) : "");
   }
-  const c = cellAt(r, k, nP);
-  if (k >= nP) {
-    if (!c) return tH(shortNm(r.name), mlab(ym)) + tV(r.held ? "예상 없음" : "보유 안 함") + tN(r.held ? "가까운 지급 예정만 받는다. 종목별 앞 3개월 예상은 집계 준비 중이다." : "지금 보유하지 않는 종목이다.");
-    const ly = mx === "ttm" ? r.cells[k - nP]?.amt : 0;
-    return tH(shortNm(r.name), `${mlab(ym)} · ${c.kind === "a" ? "공시" : "추정"}`) + tV(tipW(c.amt), `${taxL()} · 예상`)
-      + tR("지급일", "", c.pay ? md(c.pay) : `${+ym.slice(5, 7)}월 중`) + (ly > 0 ? tR("작년 같은 달", "", tipW(ly)) : "")
-      + tR("계좌", "", (c.sc || []).map((s) => NAMEOF[s] || s).join(" · ") || "—")
-      + tN(`${c.kind === "a" ? "공시된 주당 배당 × 지금 보유 수량이다." : "작년 같은 달 주당 배당 × 지금 보유 수량이다."}${usd ? " 원화 환산은 오늘 환율이다." : ""} <kbd>Enter</kbd> 종목 상세`);
-  }
+  const c = cellAt(r, k);
   if (!c.amt) return tH(shortNm(r.name), mlab(ym)) + tV(c.held ? "지급 없음" : "보유 안 함") + (c.held && r.ppy ? tN(`${freqL(r.ppy)} 지급 종목이다.`) : "");
-  let prev = 0, pd = null;
-  for (let j = k - 1; j >= 0; j--) if (r.cells[j].amt) { prev = r.cells[j].amt; pd = r.cells[j].dps; break; }
-  const how = c.up ? "↑ 인상" : pd != null && c.dps != null ? (c.dps < pd ? "주당 감소" : "주당 같음") : "";
+  let prev = 0;
+  for (let j = k - 1; j >= 0; j--) if (r.cells[j].amt) { prev = r.cells[j].amt; break; }
+  const how = c.dir === 1 ? "↑ 인상" : c.dir === -1 ? "↓ 인하" : c.dir === 0 ? "주당 같음" : "";
   return tH(shortNm(r.name), mlab(ym)) + tV(tipW(c.amt), taxL())
     + tR("직전 지급", "", prev ? `${tipW(prev)}${how ? ` · ${how}` : ""}` : "기간 안 첫 지급")
     + tR("배당률 · 주당", "", `${c.rate != null ? `${c.rate.toFixed(2)}%` : "—"} · ${dpsF(c.dps, r.cur)}`)
@@ -464,40 +493,38 @@ function cellTip(key) {
 }
 function cellSay(key) {
   const M = HM, ri = Math.floor(+key / 100), k = +key % 100, r = hmShown[ri], nP = M.nP, nm = r.rest ? r.name : shortNm(r.name), ml = mlab(M.months[k]);
-  if (r.rest) { const v = rowAmt(r, k, nP); return `${nm} ${ml} ${v ? wonU(v) : "지급 없음"}`; }
-  const c = cellAt(r, k, nP);
-  if (k >= nP) return c ? `${nm} ${ml} 예상 ${wonU(c.amt)}, ${c.kind === "a" ? "공시" : "추정"}${c.pay ? `, 지급일 ${md(c.pay)}` : ""}` : `${nm} ${ml} 예상 없음`;
-  return c.amt ? `${nm} ${ml} ${wonU(c.amt)}${c.up ? ", 분배금 인상" : ""}` : `${nm} ${ml} ${c.held ? "지급 없음" : "보유 안 함"}`;
+  if (r.rest) { const v = rowAmt(r, k); return `${nm} ${ml} ${v ? wonU(v) : "지급 없음"}`; }
+  const c = cellAt(r, k);
+  return c.amt ? `${nm} ${ml} ${wonU(c.amt)}${c.dir === 1 ? ", 주당 배당 인상" : c.dir === -1 ? ", 주당 배당 인하" : ""}` : `${nm} ${ml} ${c.held ? "지급 없음" : "보유 안 함"}`;
 }
 function headTip(k) {
-  const M = HM, ym = M.months[+k], fut = +k >= M.nP;
-  const list = HM.rows.map((r) => [r, amtAt(r, +k, M.nP)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]), v = list.reduce((a, x) => a + x[1], 0);
-  return tH(mlab(ym), fut ? "예상" : taxL()) + tV(v ? tipW(v) : "지급 없음", hmCur === "all" ? (fut ? "예상 합계" : "월 합계") : hmCur === "KRW" ? "원화 종목 합" : "외화 종목 합")
-    + tR("지급 종목", "", `${list.length}`) + (list[0] ? tR("가장 큰 지급", "", `${shortNm(list[0][0].name)} ${manK(list[0][1])}`) : "")
-    + (fut ? tN("예상 합계는 가까운 지급 예정의 합이라 추이 카드의 예상과 다를 수 있다.") : "");
+  const M = HM, ym = M.months[+k];
+  const list = HM.rows.map((r) => [r, amtAt(r, +k)]).filter((x) => x[1]).sort((a, b) => b[1] - a[1]), v = list.reduce((a, x) => a + x[1], 0);
+  return tH(mlab(ym), taxL()) + tV(v ? tipW(v) : "지급 없음", hmCur === "all" ? "월 합계" : hmCur === "KRW" ? "원화 종목 합" : "외화 종목 합")
+    + tR("지급 종목", "", `${list.length}`) + (list[0] ? tR("가장 큰 지급", "", `${shortNm(list[0][0].name)} ${manK(list[0][1])}`) : "");
 }
 const headLink = (k) => trendRing(HM.months[+k]);
 const cellLink = (key) => { const ri = Math.floor(+key / 100), k = +key % 100; document.querySelectorAll(`#hmW [data-row="${ri}"]`).forEach((e) => e.classList.add("xr")); document.querySelectorAll(`#hmW thead [data-col="${k}"]`).forEach((e) => e.classList.add("xh")); };
 const sortBtn = (k, l) => `<button type="button" class="sbtn" data-sort="${k}" aria-pressed="${hmSort === k}">${l}${hmSort === k ? '<span aria-hidden="true"> ↓</span>' : ""}</button>`;
 
-/** 본문 · 금액 표 */
+/** 본문 · 히트맵 표(proposals/dividend-v3 (b)): 칸 = 금액 + 배당률(↑ 인상), 면 = 무채 4단계, 받은 12개월만(예상 열 없음), 행 합계 = 데이터 막대 + 금액 + 기간 배당률 */
 function drawAmt(M, shown) {
-  const { months, nP } = M, cc = (k) => `${k >= nP ? " xc" : ""}${k === nP ? " b0" : ""}`;
-  let h = `<table class="mt" id="mt" aria-label="종목별 월 지급 금액 표, ${taxL()}. 마지막 ${AHEAD}개월은 예상. 화살표로 칸마다 읽는다."><caption class="sr">종목별 월별 배당금, ${taxL()}, 마지막 ${AHEAD}개월은 예상</caption>
-    <colgroup><col style="width:160px">${months.map(() => "<col>").join("")}<col style="width:76px"></colgroup>
-    <thead><tr><th scope="col" class="nm">${sortBtn("name", "종목")}</th>${months.map((m, k) => `<th scope="col" data-i="${k}" data-mo="${k}" data-col="${k}" class="${cc(k)}"><span aria-hidden="true">${mhead(m, k)}</span><span class="sr">${mlab(m)}${k >= nP ? " 예상" : ""}</span></th>`).join("")}<th scope="col" class="tot">${sortBtn("tot", mx === "ytd" ? "올해 합계" : "12개월 합계")}</th></tr></thead><tbody>`;
+  const { months, nP } = M, nw = hmNarrow(), totMax = Math.max(1, ...shown.filter((r) => !r.rest).map((r) => r.tot));
+  let h = `<table class="mt" id="mt" aria-label="종목별 월 지급 금액, ${taxL()}" aria-description="화살표 칸 이동, Enter 종목 상세"><caption class="sr">종목별 월별 배당금과 배당률(매입가 대비 연환산), ${taxL()}</caption>
+    <colgroup><col style="width:152px">${months.map(() => "<col>").join("")}<col style="width:106px"></colgroup>
+    <thead><tr><th scope="col" class="nm">${sortBtn("name", "종목")}</th>${months.map((m, k) => `<th scope="col" data-i="${k}" data-mo="${k}" data-col="${k}"><span aria-hidden="true">${mhead(m, k)}</span><span class="sr">${mlab(m)}</span></th>`).join("")}<th scope="col" class="tot">${sortBtn("tot", mx === "ytd" ? "올해 합계" : "12개월 합계")}</th></tr></thead><tbody>`;
   shown.forEach((r, ri) => {
     h += `<tr data-row="${ri}" class="${r.rest ? "rest" : ""}"><th scope="row" class="nm">${r.rest ? `<span class="nmt">${r.name}</span>` : `<button type="button" class="nmb" aria-haspopup="dialog"><span class="nmt">${shortNm(r.name)}</span>${r.cur !== "KRW" ? `<span class="tg">${r.cur}</span>` : ""}</button>`}</th>`;
     months.forEach((m, k) => {
-      const a = rowAmt(r, k, nP), c = r.rest ? null : cellAt(r, k, nP), fut = k >= nP, held = r.rest || (fut ? r.held : c.held);
+      const a = rowAmt(r, k), c = r.rest ? null : cellAt(r, k), held = r.rest || c.held;
       let inner;
       if (a > 0) {
-        const up = !fut && c && c.up, kind = fut ? (r.rest ? "e" : c.kind) : "";
-        inner = `<span aria-hidden="true"${fut ? ` class="xv ${kind}"` : ""}>${up ? '<span class="upg">↑</span>' : ""}${cellK(a)}</span><span class="sr">${wonU(a)}${up ? ", 분배금 인상" : ""}${fut ? `, 예상${r.rest ? "" : kind === "a" ? " 공시" : " 추정"}` : ""}</span>`;
-      } else inner = fut ? '<span class="sr">예상 없음</span>' : held ? '<span aria-hidden="true" class="dot">·</span><span class="sr">지급 없음</span>' : '<span class="sr">보유 안 함</span>';
-      h += `<td data-i="${ri * 100 + k}" data-col="${k}" class="${a > 0 && !fut ? "rv" : ""}${cc(k)}">${inner}</td>`;
+        const dir = c ? c.dir : null, rt = c && c.rate != null ? `${c.rate.toFixed(1)}%` : "", chip = dir === 1 ? '<i class="dir up">↑</i>' : dir === -1 ? '<i class="dir dn">↓</i>' : "";
+        inner = `<span aria-hidden="true" class="hc s${stepOf(a, M.q)}"><span class="ca">${cellK(a)}</span>${!nw && rt ? `<span class="cr">${chip}${rt}</span>` : ""}</span><span class="sr">${wonU(a)}${c && c.rate != null ? `, 배당률 ${c.rate.toFixed(2)}%` : ""}${dir === 1 ? ", 주당 배당 인상" : dir === -1 ? ", 주당 배당 인하" : ""}</span>`;
+      } else inner = held ? `<span aria-hidden="true" class="hc void"></span><span class="sr">지급 없음</span>` : '<span class="sr">보유 안 함</span>';
+      h += `<td data-i="${ri * 100 + k}" data-col="${k}">${inner}</td>`;
     });
-    h += `<td class="tot">${manK(r.tot)}</td></tr>`;
+    h += `<td class="tot"><span class="tt"><span class="ttb">${r.rest ? "" : `<i style="width:${Math.max(2, (r.tot / totMax) * 40)}px"></i>`}<b>${manK(r.tot)}</b></span>${!nw && !r.rest && r.yc != null ? `<span class="ttr">${r.yc.toFixed(2)}%</span>` : ""}</span></td></tr>`;
   });
   $("#hmW").innerHTML = h + "</tbody></table>";
   const tb = $("#mt tbody"), th = $("#mt thead");
@@ -510,45 +537,43 @@ function drawBar(M, shown) {
   const { months, nP } = M, nC = months.length, W = $("#hmW").clientWidth, C = { nm: 168, fq: 40, tot: 150, yc: 52, nx: 140 };
   const sw0 = Math.max(120, W - C.nm - C.fq - C.tot - C.yc - C.nx - 50), sw = sw0 / nC, bw = Math.min(8, Math.max(5, sw * 0.24)), RH = 24, BASE = 21, BMAX = 11;
   const totMax = Math.max(1, ...shown.filter((r) => !r.rest).map((r) => r.tot)), every = sw < 30 ? 2 : 1;
-  let h = `<div style="--st-cols:${C.nm}px ${C.fq}px ${sw0}px ${C.tot}px ${C.yc}px ${C.nx}px;margin-top:8px;position:relative"><div class="st-h"><span>${sortBtn("name", "종목")}</span><span>주기</span><span class="mo" id="stMo">${months.map((m, k) => ((k % every === 0 || k === nP) ? `<span data-col="${k}" style="left:${k * sw + sw / 2}px">${mhead(m, k)}</span>` : "")).join("")}${months.map((m, k) => `<i data-i="${k}" style="position:absolute;top:0;height:20px;left:${k * sw}px;width:${sw}px"></i>`).join("")}</span><span class="rt">${sortBtn("tot", mx === "ytd" ? "올해 합계" : "12개월 합계")}</span><span class="rt">배당률</span><span class="rt">다음 지급</span></div><div id="stB">`;
+  let h = `<div style="--st-cols:${C.nm}px ${C.fq}px ${sw0}px ${C.tot}px ${C.yc}px ${C.nx}px;margin-top:8px;position:relative"><div class="st-h"><span>${sortBtn("name", "종목")}</span><span>주기</span><span class="mo" id="stMo">${months.map((m, k) => ((k % every === 0 || k === nP - 1) ? `<span data-col="${k}" style="left:${k * sw + sw / 2}px">${mhead(m, k)}</span>` : "")).join("")}${months.map((m, k) => `<i data-i="${k}" style="position:absolute;top:0;height:20px;left:${k * sw}px;width:${sw}px"></i>`).join("")}</span><span class="rt">${sortBtn("tot", mx === "ytd" ? "올해 합계" : "12개월 합계")}</span><span class="rt">배당률</span><span class="rt">다음 지급</span></div><div id="stB">`;
   shown.forEach((r, ri) => {
-    const amts = months.map((_, k) => rowAmt(r, k, nP)), rmax = Math.max(1, ...amts);
+    const amts = months.map((_, k) => rowAmt(r, k)), rmax = Math.max(1, ...amts);
     const segs = []; let seg = null;
-    months.forEach((_, k) => { const held = r.rest ? true : k < nP ? r.cells[k].held : r.held; if (held) { if (!seg) seg = [k, k]; else seg[1] = k; } else if (seg) { segs.push(seg); seg = null; } });
+    months.forEach((_, k) => { const held = r.rest ? true : r.cells[k].held; if (held) { if (!seg) seg = [k, k]; else seg[1] = k; } else if (seg) { segs.push(seg); seg = null; } });
     if (seg) segs.push(seg);
     let sv = `<svg width="${sw0}" height="${RH}" aria-hidden="true">${segs.map(([a, b]) => `<line class="trk" x1="${a * sw + 2}" x2="${(b + 1) * sw - 2}" y1="${BASE + 0.5}" y2="${BASE + 0.5}"/>`).join("")}`;
     months.forEach((_, k) => {
-      const a = amts[k], c = r.rest ? null : cellAt(r, k, nP), x = k * sw + (sw - bw) / 2, hg = Math.max(2, (a / rmax) * BMAX);
-      if (a > 0) sv += k >= nP ? `<rect class="sfut ${r.rest ? "e" : c.kind}" x="${x + 0.5}" y="${BASE - hg + 0.5}" width="${bw - 1}" height="${Math.max(1, hg - 1)}"/>` : `<rect class="sbar" x="${x}" y="${BASE - hg}" width="${bw}" height="${hg}"/>`;
-      if (a > 0 && c && k < nP && c.up) sv += `<text class="supt" x="${x + bw / 2}" y="${BASE - hg - 2}" text-anchor="middle">↑</text>`;
+      const a = amts[k], c = r.rest ? null : cellAt(r, k), x = k * sw + (sw - bw) / 2, hg = Math.max(2, (a / rmax) * BMAX);
+      if (a > 0) sv += `<rect class="sbar" x="${x}" y="${BASE - hg}" width="${bw}" height="${hg}"/>`;
+      if (a > 0 && c && c.up) sv += `<text class="supt" x="${x + bw / 2}" y="${BASE - hg - 2}" text-anchor="middle">↑</text>`;
       sv += `<rect data-i="${ri * 100 + k}" data-col="${k}" x="${k * sw + 1}" y="1" width="${sw - 2}" height="${RH - 2}" rx="3"/>`;
     });
     const nx = r.rest || !r.nx ? null : r.nx;
     h += `<div class="st-r${r.rest ? " rest" : ""}" data-row="${ri}"><span class="nm2"><span class="nmt">${r.rest ? r.name : shortNm(r.name)}</span>${!r.rest && r.cur !== "KRW" ? `<span class="tg">${r.cur}</span>` : ""}</span><span class="fq">${r.rest ? "" : freqL(r.ppy)}</span><span>${sv}</svg></span>`
       + `<span class="sdb"><span class="tr">${r.rest ? "" : `<i style="width:${Math.max(2, (r.tot / totMax) * 100)}%"></i>`}</span><b>${manK(r.tot)}</b></span><span class="rt">${r.rest || r.yc == null ? "—" : `${r.yc.toFixed(2)}%`}</span><span class="rt">${nx ? `${+M.fm[r.ni].slice(5, 7)}월 · ${manK(nx.amt)}${nx.kind === "e" ? '<span class="tg">추정</span>' : ""}` : r.rest ? "" : "—"}</span></div>`;
   });
-  $("#hmW").innerHTML = h + `</div><div style="position:absolute;top:20px;bottom:0;left:${C.nm + C.fq + 20 + nP * sw}px;border-left:1px dashed var(--hair-strong);pointer-events:none" aria-hidden="true"></div></div>`;
-  const b = $("#stB"); b.setAttribute("aria-label", `종목별 월 지급 스트립, ${taxL()}. 마지막 ${AHEAD}개월은 예상. 화살표로 칸마다 읽는다.`); b.setAttribute("role", "group");
+  $("#hmW").innerHTML = h + "</div></div>";
+  const b = $("#stB"); b.setAttribute("aria-label", `종목별 월 지급 막대, ${taxL()}`); b.setAttribute("aria-description", "화살표 칸 이동, Enter 종목 상세"); b.setAttribute("role", "group");
   markHost(b, { id: "hm", html: cellTip, say: cellSay, mode: "beside", grid: nC });
   const mo = $("#stMo"); markHost(mo, { id: "mo", html: headTip, mode: "below", link: headLink }); mo.tabIndex = -1;
 }
 /** 보조 · 건별로 보기(월별 건 표, 세전 · 세후 함께) */
 function drawCase(M) {
   const O = hmModel(tax === "pre" ? "post" : "pre"), oRow = new Map(O.rows.map((r) => [r.code, r])), { months, nP } = M;
-  const os = hmOpen || new Set([months[nP], months[nP - 1]]);
+  const os = hmOpen || new Set([months[nP - 1]]);
   const chev = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5 6.5 5 3 8.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
   const group = (k) => {
     const ym = months[k], on = os.has(ym);
-    const list = M.rows.map((r) => { const c = cellAt(r, k, nP); if (!c || !c.amt) return null; const o = oRow.get(r.code), oc = o ? cellAt(o, k, nP) : null, ov = oc ? oc.amt || 0 : c.amt; return { r, c, pre: tax === "pre" ? c.amt : ov, post: tax === "pre" ? ov : c.amt, fut: k >= nP }; }).filter(Boolean).sort((a, b) => b.pre - a.pre);
+    const list = M.rows.map((r) => { const c = cellAt(r, k); if (!c || !c.amt) return null; const o = oRow.get(r.code), oc = o ? cellAt(o, k) : null, ov = oc ? oc.amt || 0 : c.amt; return { r, c, pre: tax === "pre" ? c.amt : ov, post: tax === "pre" ? ov : c.amt }; }).filter(Boolean).sort((a, b) => b.pre - a.pre);
     const v = list.reduce((a, x) => a + (tax === "pre" ? x.pre : x.post), 0);
     let g = `<tr class="gh"><td colspan="6"><button type="button" class="grp" data-ym="${ym}" data-col="${k}" aria-expanded="${on}"${list.length ? "" : " disabled"}>${chev}<span class="mo">${mlab(ym)}${k === nP - 1 ? " · 이번 달" : ""}</span><span class="sm">${list.length ? `${list.length}건 · 최대 ${shortNm(list[0].r.name)}` : "지급 없음"}</span><span class="v">${v ? `${manK(v)} ${taxL()}` : ""}</span></button></td></tr>`;
-    if (on) list.forEach((x) => { g += `<tr class="${x.fut ? "x" : ""}"><td>${shortNm(x.r.name)}${x.r.cur !== "KRW" ? `<span class="tg">${x.r.cur}</span>` : ""}</td><td class="mu">${(x.fut ? (x.c.sc || []).map((s) => NAMEOF[s] || s) : scope === "all" ? scNames(x.r.code) : [NAMEOF[scope]]).join(" · ") || "—"}</td><td class="n">${x.fut ? "—" : dpsF(x.c.dps, x.r.cur)}</td><td class="n">${nf.format(Math.round(x.pre))}</td><td class="n">${nf.format(Math.round(x.post))}</td><td>${x.fut ? `<span style="display:inline-flex;align-items:center;gap:4px"><i class="sw xk ${x.c.kind}"></i>${x.c.kind === "a" ? "공시" : "추정"}</span>` : x.c.up ? '<span class="upg">↑</span> 받음 · 인상' : "받음"}</td></tr>`; });
+    if (on) list.forEach((x) => { g += `<tr><td>${shortNm(x.r.name)}${x.r.cur !== "KRW" ? `<span class="tg">${x.r.cur}</span>` : ""}</td><td class="mu">${(scope === "all" ? scNames(x.r.code) : [NAMEOF[scope]]).join(" · ") || "—"}</td><td class="n">${dpsF(x.c.dps, x.r.cur)}</td><td class="n">${nf.format(Math.round(x.pre))}</td><td class="n">${nf.format(Math.round(x.post))}</td><td>${x.c.up ? '<span class="upg">↑</span> 받음 · 인상' : "받음"}</td></tr>`; });
     return g;
   };
   let h = `<table class="lt"><caption class="sr">월별 배당 지급 건(원), 세전과 세후</caption><colgroup><col><col style="width:140px"><col style="width:84px"><col style="width:92px"><col style="width:92px"><col style="width:100px"></colgroup>
     <thead><tr><th scope="col">종목</th><th scope="col">계좌</th><th scope="col" class="n">주당</th><th scope="col" class="n">세전</th><th scope="col" class="n">세후</th><th scope="col">상태</th></tr></thead><tbody>`;
-  h += `<tr class="sec"><td colspan="6">예정 · 앞으로 ${AHEAD}개월 · 가까운 지급 예정만</td></tr>`;
-  for (let k = nP; k < months.length; k++) h += group(k);
   h += `<tr class="sec"><td colspan="6">받음 · ${mspan(M.pm[0], M.pm.at(-1))}</td></tr>`;
   for (let k = nP - 1; k >= 0; k--) h += group(k);
   $("#hmW").innerHTML = h + "</tbody></table>";
@@ -563,8 +588,8 @@ function drawHist() {
   if (hmCur === "USD") rows = rows.filter((r) => r.cur !== "KRW");
   rows = rows.slice().sort({ tot: (a, b) => b.tot - a.tot, name: (a, b) => a.name.localeCompare(b.name, "ko") }[hmSort]);
   HM.rows = rows; hmShown = topRest(rows);
-  const { pm, fm } = HM;
-  $("#hmSub").textContent = hv === "case" ? `${mspan(pm[0], fm.at(-1))} · 건 단위 · 날짜 없음, 금액 순` : `${mspan(pm[0], pm.at(-1))} 받음 · ${mspan(fm[0], fm.at(-1))} 예상 · ${taxL()}`;
+  const { pm } = HM;
+  $("#hmSub").textContent = hv === "case" ? `${mspan(pm[0], pm.at(-1))} · 건 단위 · 날짜 없음, 금액 순` : `${mspan(pm[0], pm.at(-1))} 받음 · ${taxL()}`;
   pills($("#curP"), [["all", "전체"], ["KRW", "원화"], ["USD", "외화"]], hmCur, (k) => { hmCur = k; drawHist(); });
   pills($("#mxP"), [["ttm", "12개월"], ["ytd", "올해"]], mx, (k) => { mx = k; setQ({ mx: k === "ttm" ? null : k }); drawHist(); });
   const card = $("#hmCard");
@@ -572,13 +597,14 @@ function drawHist() {
   let os = null;
   if (hv === "case") os = drawCase(HM); else if (hv === "bar") drawBar(HM, hmShown); else drawAmt(HM, hmShown);
   card.classList.toggle("grow", hv === "case" || (hmAll && rows.length > 8));
+  card.classList.toggle("h300", hv === "bar"); card.classList.toggle("h416", hv === "amt"); // 히트맵 행 36 → 416, 막대 보기 300
   const allB = rows.length > 8 ? `<button type="button" class="lnk-t" data-act="all" aria-expanded="${hmAll}">${hmAll ? "상위 7종목만" : `전 종목 ${rows.length}`}</button>` : "";
   const go = (v, l) => `<button type="button" class="lnk-t" data-view="${v}">${l}</button>`;
   $("#hmLg").innerHTML = hv === "case"
-    ? `<span><i class="sw xk a"></i>공시</span><span><i class="sw xk e"></i>추정</span><span><span class="upg">↑</span>분배금 인상</span><span>세전 · 세후 함께</span><span>금액 순</span><span class="r"><button type="button" class="lnk-t" data-act="open">${os.size >= HM.months.length ? "모두 접기" : "모두 펼치기"}</button>${go("amt", "금액으로 보기")}</span>`
+    ? `<span><span class="upg">↑</span>분배금 인상</span><span>세전 · 세후 함께</span><span>금액 순</span><span class="r"><button type="button" class="lnk-t" data-act="open">${os.size >= HM.months.length ? "모두 접기" : "모두 펼치기"}</button>${go("amt", "금액으로 보기")}</span>`
     : hv === "bar"
-      ? `<span aria-hidden="true"><i class="sw" style="background:var(--series-primary);width:7px"></i>받음</span><span aria-hidden="true"><svg width="16" height="10"><line x1="0" x2="16" y1="9.5" y2="9.5" class="trk"/></svg>보유 기간</span><span aria-hidden="true"><i class="sw xk a" style="width:7px"></i>공시 예상</span><span aria-hidden="true"><i class="sw xk e" style="width:7px"></i>추정 예상</span><span aria-hidden="true"><span class="upg">↑</span>분배금 인상</span><span class="lg-n" aria-hidden="true">막대 높이는 행마다 최대 지급 기준</span><span class="r">${allB}${go("amt", "금액으로 보기")}${go("case", "건별로 보기")}</span>`
-      : `<span aria-hidden="true"><i class="sw xk a"></i>예상 · 공시</span><span aria-hidden="true"><i class="sw xk e"></i>예상 · 추정</span><span aria-hidden="true"><span class="upg">↑</span>분배금 인상</span><span aria-hidden="true"><span class="dot">·</span>지급 없음</span><span class="lg-n" aria-hidden="true">원 단위 · 배당률은 툴팁</span><span class="r">${allB}${go("bar", "막대로 보기")}${go("case", "건별로 보기")}</span>`;
+      ? `<span aria-hidden="true"><i class="sw" style="background:var(--series-primary);width:7px"></i>받음</span><span aria-hidden="true"><svg width="16" height="10"><line x1="0" x2="16" y1="9.5" y2="9.5" class="trk"/></svg>보유 기간</span><span aria-hidden="true"><span class="upg">↑</span>분배금 인상</span><span class="lg-n" aria-hidden="true">막대 높이는 행마다 최대 지급 기준</span><span class="r">${allB}${go("amt", "금액으로 보기")}${go("case", "건별로 보기")}</span>`
+      : `<span aria-hidden="true">지급 금액<span class="ramp">${[1, 2, 3, 4].map((i) => `<i class="s${i}"></i>`).join("")}</span><span>~${cellK(HM.q[0])} · ~${cellK(HM.q[1])} · ~${cellK(HM.q[2])} · ${cellK(HM.q[2])} 넘음</span></span><span aria-hidden="true"><i class="dir up">↑</i><i class="dir dn">↓</i>주당 배당 직전 대비</span><span aria-hidden="true"><i class="sw sw-void"></i>지급 없음</span>${hmNarrow() ? '<span aria-hidden="true">배당률은 툴팁</span>' : ""}<span class="r">${allB}${go("bar", "막대로 보기")}${go("case", "건별로 보기")}</span>`;
   $("#hmLg").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.view) { hv = b.dataset.view; setQ({ hv: hv === "amt" ? null : hv }); }
@@ -591,7 +617,7 @@ function drawHist() {
 const _unlink = unlinkAll; unlinkAll = function () { _unlink(); document.querySelectorAll("#hmW .mo-link, #hmW .xh, #hmW .xr").forEach((e) => e.classList.remove("mo-link", "xh", "xr")); document.querySelectorAll("#tr [data-lk]").forEach((e) => e.remove()); };
 
 function redraw() { tipOff(); drawKpis(); drawHist(); drawTrend(); upHost = null; drawUpcoming(); drawProducts(); }
-function drawAll() { if (ST !== "empty" && ST !== "scope-empty") { drawTrend(); if (hv === "bar") drawHist(); } }
+function drawAll() { if (ST !== "empty" && ST !== "scope-empty") { drawTrend(); drawHist(); } }
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { applyRail(); drawAll(); }, 120); });
 
 function applyState() {
@@ -621,9 +647,9 @@ function runQA() {
   qaRun((out) => {
     let bad = 0;
     if (ST === "empty" || ST === "scope-empty") return 0;
-    // 고정 높이(G9): KPI 118 · r2 300 · r4 300(지급 내역은 펼친 상태 · 건별 보기만 가변, 11 §3.5)
+    // 고정 높이(G9): KPI 118 · r2 300 · r4 히트맵 416 · 막대 보기 300(지급 내역은 펼친 상태 · 건별 보기만 가변, 11 §3.5)
     const hmFixed = hv !== "case" && !(hmAll && HM && HM.rows.length > 8);
-    [["k1", 118], ["k2", 118], ["k3", 118], ["k4", 118], ["trCard", 300], ["upCard", 300], ...(hmFixed ? [["hmCard", 300]] : [])].forEach(([id, h]) => { const v = Math.round(qaRect($("#" + id)).height); if (v !== h) { bad++; out.push(`FAIL 높이 ${id} ${v} ≠ ${h}`); } });
+    [["k1", 118], ["k2", 118], ["k3", 118], ["k4", 118], ["trCard", 300], ["upCard", 300], ...(hmFixed ? [["hmCard", hv === "bar" ? 300 : 416]] : [])].forEach(([id, h]) => { const v = Math.round(qaRect($("#" + id)).height); if (v !== h) { bad++; out.push(`FAIL 높이 ${id} ${v} ≠ ${h}`); } });
     // 추이 축 글자가 플롯 안, x 라벨끼리 안 겹침, 요약 줄 넘침
     const hr = qaRect($("#tr")), xs = [...document.querySelectorAll("#tr text")].filter((t) => t.textContent);
     xs.forEach((t) => { if (!qaInside(qaRect(t), { left: hr.left - 1, right: hr.right + 1, top: hr.top - 2, bottom: hr.bottom }, 1)) { bad++; out.push(`FAIL 추이 글자 플롯 밖 '${t.textContent}'`); } });
@@ -638,11 +664,10 @@ function runQA() {
     out.push(`history view=${hv} rows=${hmShown.length} cellW=${c0 ? Math.round(qaRect(c0).width) : "-"} months=${HM ? HM.months.length : 0}`);
     // 지급 예정 7행 금액
     out.push("upcoming: " + [...document.querySelectorAll("#up li[data-i]")].map((li) => li.querySelector(".am").textContent).join(" "));
-    const c = qaContrast([["KPI 값", ".kv b", "color", 4.5], ["KPI 꼬리", ".kt", "color", 4.5], ["요약 값", "#trSum b", "color", 4.5], ["축 글자", "#tr .ax", "fill", 4.5], ["범례", "#trLg", "color", 4.5], ["예정 날짜", ".upc .dt", "color", 4.5], ["표 머리", ".tb th", "color", 4.5], ["금액 표 달", "#mt thead th[data-i]", "color", 4.5], ["금액 표 받음", "#mt td.rv", "color", 4.5], ["금액 표 지급 없음", "#mt .dot", "color", 3], ["예상 막대 테두리", "#tr .pj", "stroke", 3], ["데이터 막대", ".dbar i", "backgroundColor", 1]]);
+    const c = qaContrast([["KPI 값", ".kv b", "color", 4.5], ["KPI 꼬리", ".kt", "color", 4.5], ["요약 값", "#trSum b", "color", 4.5], ["축 글자", "#tr .ax", "fill", 4.5], ["범례", "#trLg", "color", 4.5], ["예정 날짜", ".upc .dt", "color", 4.5], ["표 머리", ".tb th", "color", 4.5], ["금액 표 달", "#mt thead th[data-i]", "color", 4.5], ["히트맵 칸 글자", "#mt .hc.s4 .ca", "color", 4.5], ["증감 칩", "#mt .dir", "color", 4.5], ["예상 막대 테두리", "#tr .pj, #tr .sk-o", "stroke", 3], ["데이터 막대", ".dbar i", "backgroundColor", 1]]);
     out.push(c.line); c.notes.forEach((n) => out.push(n));
-    const xv = document.querySelector("#mt .xv"); // 예상 칸 글자 / 예상 면
-    const rgb255 = (c) => (c.startsWith("color(srgb") ? `rgb(${c.match(/[\d.]+/g).slice(0, 3).map((v) => Math.round(+v * 255)).join(",")})` : c); // color-mix 계산값은 color(srgb 0–1)
-    if (xv) { const v = qaCr(rgb255(getComputedStyle(xv).color), rgb255(getComputedStyle(xv).backgroundColor)); out.push(`contrast 예상 칸 글자/면 ${v.toFixed(2)}`); if (v < 4.5) { bad++; out.push("FAIL 예상 칸 대비 미달"); } }
+    // 지급 내역 달 열 = 받은 달만(예상 열 없음, 2026-12-18 사용자 결정)
+    if (HM && HM.months.length !== HM.nP) { bad++; out.push("FAIL 지급 내역에 예상 열"); }
     return bad;
   });
 }

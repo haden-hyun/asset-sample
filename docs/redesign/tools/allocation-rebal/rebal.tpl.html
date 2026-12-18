@@ -33,6 +33,15 @@
 .inc .go{margin-top:16px}
 .inc:not(.fitb) .go{margin-top:auto}
 .inc .go .btn{width:100%;height:36px}
+/* 결과 끝 '실행 뒤 쏠림' 한 줄(16 §3.3) — 12 + 32 = 44. 판정 글리프는 판정이 바뀐 규칙만 */
+.rs-cc{margin-top:12px;height:32px;padding:0 12px;border-radius:8px;background:var(--sunk);display:flex;align-items:center;gap:16px;font-size:12px;color:var(--body);white-space:nowrap;overflow:hidden}
+.rs-cc .k{font-weight:600;color:var(--ink)}
+.rs-cc .n{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.rs-cc .n b{font-weight:600;color:var(--ink)}
+.rs-cc .vd{display:inline-flex;gap:10px}
+.rs-cc .g.ok{color:var(--q-ok)}.rs-cc .g.part{color:var(--q-part)}.rs-cc .g.warn{color:var(--st-warn)}
+.rs-cc a{margin-left:auto;flex:none;padding:0 2px;color:var(--accent);font-weight:600;text-decoration:none}
+.rs-cc a:hover{text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -104,7 +113,20 @@ $("#opF").onsubmit = (e) => {
   AMT = v; PSAVE = "idle"; helpOk(); drawRes(); sync();
 };
 function sync() { const u = new URL(location.href); u.searchParams.set("sell", SELL); u.searchParams.set("amt", AMT); history.replaceState(null, "", u); }
-function drawRes() { drawPlan({ mode: "R", key: `R${SELL}_${AMT}`, sub: `${S().n} · ${SELL ? "매도 포함" : "매수만"}${AMT ? ` · 추가 ${manU(AMT).replace(".0만", "만")}` : ""}`, tax: TAX[SCOPE], inp: AMT }); }
+function drawRes() { drawPlan({ mode: "R", key: `R${SELL}_${AMT}`, sub: `${S().n} · ${SELL ? "매도 포함" : "매수만"}${AMT ? ` · 추가 ${manU(AMT).replace(".0만", "만")}` : ""}`, tax: TAX[SCOPE], inp: AMT }); drawConc(); }
+/** 결과 끝 '실행 뒤 쏠림' 줄(16 §3.3) — 외화 비중 · 상위 5종목 · 최대 종목 지금 → 실행 뒤, 판정이 바뀐 규칙만 글리프 */
+const CC_N = { FX_EXPOSURE: "외화 비중", TOP5_CONCENTRATION: "상위 5종목", SINGLE_POSITION: "최대 종목" };
+const CC_VD = { pass: ["●", "ok", "정상"], caution: ["◐", "part", "주의"], warn: ["◆", "warn", "경고"] };
+function drawConc() {
+  const sv = $("#rs .rs-save"), a = DATA.conc.after[SCOPE]?.[`R${SELL}_${AMT}`];
+  if (!sv || !a) return;
+  const C = DATA.conc, vd = (v, t) => (v >= t.warn ? "warn" : v >= t.caution ? "caution" : "pass");
+  const rows = C.ids.map((id, i) => ({ n: CC_N[id], b: C.b[i], a: a[i], vb: vd(C.b[i], C.th[i]), va: vd(a[i], C.th[i]) }));
+  const moved = rows.filter((r) => r.va !== r.vb);
+  sv.insertAdjacentHTML("beforebegin", `<div class="rs-cc"><b class="k">실행 뒤 쏠림</b>${rows.map((r) => `<span>${r.n} <span class="n">${p1(r.b)} → <b>${p1(r.a)}</b></span></span>`).join("")}`
+    + `<span class="vd">${moved.length ? moved.map((r) => `<span><span class="g ${CC_VD[r.va][1]}" aria-hidden="true">${CC_VD[r.va][0]}</span> ${r.n} → ${CC_VD[r.va][2]}</span>`).join("") : '<span><span class="g ok" aria-hidden="true">●</span> 판정 그대로</span>'}</span>`
+    + `<a href="concentration.html">쏠림 ›</a></div>`);
+}
 
 /* ── 시작 ── */
 function drawAll() { if (ST === "loading") return; if (ST !== "precalc" && ST !== "error") drawRes(); }

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>제안 · 배당 v3 — 계좌별 누적 막대 · 히트맵 고도화</title>
+<style>
+/*__TOKENS__*/
+/*__STEPS__*/
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--body);font:13px/1.45 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--hair);font-size:12px}
+.bar b{color:var(--ink);font-weight:600;margin-right:4px}
+.bar .g{display:inline-flex;gap:2px;align-items:center}
+.bar button{font:inherit;font-size:12px;border:1px solid var(--hair);background:var(--surface);color:var(--muted);border-radius:999px;padding:2px 9px;cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--accent-fill);color:var(--on-accent);border-color:transparent}
+main{max-width:var(--cw,1136px);margin:16px auto 40px;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card-bg);border:1px solid var(--card-line);border-radius:12px;padding:16px;position:relative;box-shadow:var(--card-shadow)}
+.ch{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;min-height:24px}
+.ch h2{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
+.sub{font-size:12px;color:var(--muted)}
+.lgd{margin-left:auto;display:flex;gap:12px;font-size:11.5px;color:var(--muted);align-items:center;flex-wrap:wrap}
+.lgd>span{display:inline-flex;gap:5px;align-items:center}
+.sw{display:inline-block;width:12px;height:10px;border-radius:2px}
+.sw-exp{background:var(--series-expected);border:1.25px solid var(--series-expected-line)}
+.sw-expn{background:var(--surface);border:1.25px solid var(--body)}
+.sw-gh{width:14px;height:2px;background:var(--ink);border-radius:0}
+.sum{display:flex;gap:28px;margin:8px 0 10px}
+.sum .k{display:block;font-size:12px;color:var(--muted)}
+.sum .v b{font-size:18px;font-weight:600;color:var(--ink);margin-right:6px}
+.sum .v span{font-size:12px;color:var(--muted)}
+svg text{font-family:inherit}
+.ax{font-size:11px;fill:var(--muted)}
+.axu{font-size:11px;fill:var(--muted)}
+.gl{stroke:var(--hair);stroke-width:1}
+.g0{stroke:var(--hair-strong);stroke-width:1}
+.sep{stroke:var(--hair-strong);stroke-dasharray:3 3}
+.vl{font-size:11px;fill:var(--ink);font-weight:600}
+.vlm{font-size:11px;fill:var(--body)}
+.col.on .hit{fill:var(--ink);opacity:.05}
+.hit{fill:transparent}
+.gh{stroke:var(--ink);stroke-width:2}
+/* 툴팁(틀 C 축약 — 시안용) */
+.tip{position:fixed;z-index:20;pointer-events:none;min-width:190px;max-width:300px;background:var(--tooltip-bg,var(--surface));color:var(--tooltip-fg,var(--ink));border:1px solid var(--hair);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+.tip .th{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.tip .chip{font-weight:400;font-size:11px;padding:0 6px;border-radius:999px;background:var(--sunk);color:var(--body)}
+.tip .hero{font-size:16px;font-weight:600;margin:2px 0 4px}
+.tip .hero small{font-size:11px;font-weight:400;color:var(--muted);margin-left:6px}
+.tip .r{display:flex;justify-content:space-between;gap:12px}
+.tip .r>span:first-child{color:var(--muted);display:inline-flex;gap:5px;align-items:center}
+.tip .note{margin-top:4px;color:var(--muted);font-size:11px}
+/* ── 지급 내역 공통 ── */
+.hm-wrap{overflow-x:auto}
+table.hm{border-collapse:separate;border-spacing:2px;table-layout:fixed;width:100%;font-size:12px}
+.hm th,.hm td{padding:0;font-weight:400;text-align:center;white-space:nowrap}
+.hm thead th{font-size:11px;color:var(--muted);height:20px}
+.hm thead th.fut{color:var(--body)}
+.hm .nm{text-align:left;color:var(--ink);overflow:hidden;text-overflow:ellipsis;padding-right:6px}
+.hm .nm .tag{font-size:10px;color:var(--body);background:var(--sunk);border-radius:4px;padding:0 4px;margin-left:4px}
+.hm tr.rest .nm{color:var(--muted)}
+.hm .tot{text-align:right;padding-left:6px}
+.c{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:4px;overflow:hidden;line-height:1.15;height:var(--rh,36px)}
+.c .a{font-size:12px;font-weight:600}
+.c .r{font-size:10.5px;font-weight:400}
+.c.dot::after{content:"·";color:var(--faint);font-size:14px}
+.c.exp{background:var(--series-expected);border:1px solid var(--series-expected-line);color:var(--body)}
+.c.exp.e{border-style:dashed}
+.c.exp .a{font-weight:400}
+.c.exp .r{color:var(--muted)}
+.c:hover,.c.kb{box-shadow:inset 0 0 0 2px var(--ink)}
+.narrow .c .r{display:none}
+.bnd{box-shadow:inset 1px 0 0 var(--hair-strong)}
+.hm tfoot td,.hm tfoot th{border-top:1px solid var(--hair-strong);padding-top:4px;font-size:11.5px;color:var(--body)}
+.db{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.db .bx{display:flex;align-items:center;gap:6px;width:100%;justify-content:flex-end}
+.db i{display:block;height:6px;background:var(--databar);border-radius:1px}
+.db .a{font-weight:600;color:var(--ink);font-size:12px;min-width:38px;text-align:right}
+.db .r{font-size:10.5px;color:var(--muted)}
+.hlg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:11.5px;color:var(--muted);align-items:center}
+.hlg>span{display:inline-flex;gap:5px;align-items:center}
+.ramp{display:inline-flex;gap:2px}
+.ramp i{display:inline-block;width:22px;height:12px;border-radius:2px}
+.ramp-lab{display:inline-flex;gap:2px}
+.fold{font-size:12px;color:var(--accent);background:none;border:0;padding:4px 0;cursor:pointer}
+/* (a) 옛 구조 */
+.old .c{height:42px;color:var(--ink)}
+.old .c .a{font-weight:400;font-size:12.5px}
+.old .c .r{color:var(--muted)}
+.old .c.oexp{border:1.5px dashed var(--muted);color:var(--muted)}
+.old thead tr.yr th{text-align:left;font-size:11px}
+/* (c1) 칸 막대 */
+.c.cb{align-items:stretch;padding:0 6px;color:var(--ink)}
+.c.cb .a,.c.cb .r{text-align:right}
+.c.cb .r{color:var(--muted)}
+.c.cb .bb{position:absolute;left:5px;bottom:3px;height:3px;background:var(--series-primary);border-radius:1px}
+/* (c2) 버블 */
+.c.bu{color:var(--ink);gap:1px}
+.c.bu .o{border-radius:50%;background:var(--series-primary)}
+.c.bu .a{font-size:11px;font-weight:500}
+.note-box{font-size:12px;color:var(--muted);margin:6px 0 0}
+.qa{font-size:11px;color:var(--muted);text-align:right}
+</style>
+</head>
+<body>
+<div class="bar" id="ctl"></div>
+<main>
+  <section class="card" id="trend"></section>
+  <section class="card" id="hist"></section>
+  <p class="qa" id="qa"></p>
+</main>
+<div class="tip" id="tip" hidden></div>
+<script>
+const DATA = /*__DATA__*/null;
+/*__JS__*/
+</script>
+</body>
+</html>

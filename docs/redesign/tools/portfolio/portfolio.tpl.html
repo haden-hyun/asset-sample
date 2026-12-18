@@ -152,7 +152,11 @@ const GROUPS = [
   { id: "pension", scope: "PENSION_SAVINGS", liq: "lock", name: "연금저축", types: ["PENSION_CREDIT", "PENSION_NON_CREDIT"], tax: "과세이연", liqT: "55세 이후 수령" },
   { id: "retire", scope: "RETIREMENT", liq: "lock", name: "퇴직연금", types: ["IRP", "DC"], tax: "과세이연", liqT: "중도인출 제한" },
 ];
-const LIQ = [["free", "유동", "매도 후 2영업일 안에 현금화한다."], ["cond", "준유동", "해지하면 세제 혜택이나 약정 이율을 잃는다."], ["lock", "장기", "연금 수령이나 퇴직 전까지 인출이 제한된다."]];
+// 유동성 3단 = 서버 계좌 liquidity 1:1(앱 Holdings.jsx 와 같은 식, 03 §5-5). 묶음 liq 는 값이 없을 때만 쓴다
+const LIQ = [["free", "유동", "매도 · 인출 뒤 2영업일 안에 현금화한다."], ["cond", "준유동", "해지 · 중도 인출하면 세제 혜택이나 약정 이율을 잃는다."], ["lock", "장기", "연금 수령 · 퇴직 · 당첨 전까지 인출이 막힌다."]];
+const LQK = { HIGH: "free", RESTRICTED: "cond", LOCKED: "lock" };
+const lk = (r) => LQK[DATA.lqT[r[4]]] || GROUPS.find((g) => g.types.includes(r[4]))?.liq || "free";
+const gk = (g) => { const s = {}; DATA.ap.filter((r) => g.types.includes(r[4])).forEach((r) => { s[lk(r)] = (s[lk(r)] || 0) + r[5]; }); return Object.entries(s).sort((a, b) => b[1] - a[1])[0]?.[0] || g.liq; };
 const TL = { PENSION_CREDIT: "연금저축(세공)", PENSION_NON_CREDIT: "연금저축(안세공)", IRP: "IRP", DC: "DC", ISA: "ISA", REGULAR: "위탁", CRYPTO: "가상자산", GOLD: "금현물", HOUSING_SUBSCRIPTION: "주택청약", INSTALLMENT_SAVINGS: "적금", CMA: "CMA" };
 const AT = { STOCK: ["주식·ETF", "c1"], FUND: ["펀드", "c4"], CASH: ["현금성", "c6"], GOLD: ["현금성", "c6"], CRYPTO: ["가상자산", "c5"] };
 const CURN = { KRW: ["원화", "c3"], USD: ["달러", "c2"] };
@@ -162,7 +166,7 @@ const AP = DATA.ap;
 const T = DATA.total;
 let scope = SCN[Q.get("scope")] ? Q.get("scope") : "all";
 const O1B = Q.get("o1") === "b";
-GL.sum = ["전체 요약", "총평가는 현금성(예수금 · CMA · 청약 · 적금 · 금현물)까지 포함한 평가금 합계다. 유동 자산은 매도 후 2영업일 안에 현금화할 수 있는 위탁 · 가상자산 계좌의 평가금이다."];
+GL.sum = ["전체 요약", "총평가는 현금성(예수금 · CMA · 청약 · 적금 · 금현물)까지 포함한 평가금 합계다. 유동 자산은 유동성이 유동인 계좌의 평가금이다. 매도 · 인출 뒤 2영업일 안에 현금화한다."];
 if (ST === "empty") { scope = "CRYPTO"; DATA.prod.CRYPTO = DATA.prod.CRYPTO.filter((r) => r[2] === "CASH"); } // [시안] 묶음에 종목 0
 const gv = (g) => AP.filter((r) => g.types.includes(r[4])).reduce((a, r) => a + r[5], 0);
 const gc = (g) => AP.filter((r) => g.types.includes(r[4])).reduce((a, r) => a + r[6], 0);
@@ -179,7 +183,7 @@ function drawSummary() {
   const el = $("#summary");
   const cost = AP.reduce((a, r) => a + r[6], 0), pl = T - cost, r = (pl / cost) * 100;
   const n = new Set(AP.filter((x) => x[2] !== "CASH").map((x) => x[0])).size;
-  const free = GROUPS.filter((g) => g.liq === "free").reduce((a, g) => a + gv(g), 0);
+  const free = AP.filter((r) => lk(r) === "free").reduce((a, r) => a + r[5], 0);
   const nAcct = new Set(AP.map((x) => x[4])).size;
   const plTxt = `<span class="g ${dir(pl)}" aria-hidden="true">${tri(pl)}</span><span class="${dir(pl)}">${man1(pl)}</span> <span class="m">· </span><span class="${dir(r)}">${pct(r)}</span>`;
   const head = `<div class="ch"><h2 id="sumH">전체 요약</h2><span class="sub">현금성 포함</span>${infoBtn("sum")}</div>`;
@@ -197,13 +201,13 @@ function drawMix() {
   $("#vbSub").textContent = "평가금 기준";
   const A = GROUPS.map((g) => ({ g, v: gv(g) })).filter((x) => x.v > 0);
   $("#vbAT").innerHTML = A.map((x, i) => `<button type="button" data-i="${i}" tabindex="-1" style="flex:${x.v} 1 0;--c:var(--a-${x.g.id});--oc:var(--on-a-${x.g.id})" aria-pressed="${!!x.g.scope && x.g.scope === scope}" aria-label="${x.g.name} ${wonU(x.v)} ${share(x.v, T)}"><span class="vl">${x.g.name} <span class="n">${share(x.v, T).replace(".0%", "%")}</span></span></button>`).join("");
-  const L = LIQ.map(([k, nm, sub]) => ({ k, nm, sub, gs: GROUPS.filter((g) => g.liq === k), v: GROUPS.filter((g) => g.liq === k).reduce((a, g) => a + gv(g), 0) }));
+  const L = LIQ.map(([k, nm, sub]) => { const gs = GROUPS.map((g) => ({ g, v: AP.filter((r) => g.types.includes(r[4]) && lk(r) === k).reduce((a, r) => a + r[5], 0) })).filter((x) => x.v > 0); return { k, nm, sub, gs, v: gs.reduce((a, x) => a + x.v, 0) }; }).filter((x) => x.v > 0);
   $("#vbLT").innerHTML = L.map((x, i) => `<span data-i="${i}" style="flex:${x.v} 1 0;--c:var(--l-${x.k});--oc:var(--on-l-${x.k})"><span class="vl">${x.nm} <span class="n">${share(x.v, T).replace(".0%", "%")}</span></span></span>`).join("");
   $("#vbSr").innerHTML = `<caption>계좌 · 유동성 비중</caption><tbody>${A.map((x) => `<tr><th>${x.g.name}</th><td>${wonU(x.v)}</td><td>${share(x.v, T)}</td></tr>`).join("")}${L.map((x) => `<tr><th>${x.nm}</th><td>${wonU(x.v)}</td><td>${share(x.v, T)}</td></tr>`).join("")}</tbody>`;
   fitLabels($("#vbAT")); fitLabels($("#vbLT"));
   markHost($("#vbA"), {
     anchor: (i) => $(`#vbAT [data-i="${i}"]`), mode: "below", dim: true,
-    html: (i) => { const { g, v } = A[i], n = new Set(AP.filter((r) => g.types.includes(r[4]) && r[2] !== "CASH").map((r) => r[0])).size, lq = LIQ.find((l) => l[0] === g.liq);
+    html: (i) => { const { g, v } = A[i], n = new Set(AP.filter((r) => g.types.includes(r[4]) && r[2] !== "CASH").map((r) => r[0])).size, lq = LIQ.find((l) => l[0] === gk(g));
       return tH(g.name, lq[1]) + tV(`${manU(v)}원`, share(v, T)) + tR("전체 중", tM(v / T, "var(--series-deposit)"), share(v, T)) + tR("종목", "", `${n}`) + tR("세제", "", g.tax) + tN(g.scope ? `<kbd>Enter</kbd> 이 묶음 보기` : `<kbd>Enter</kbd> 표의 현금성 줄`); },
     say: (i) => `${A[i].g.name} ${wonU(A[i].v)}, ${share(A[i].v, T)}`,
     link: (i) => { const row = $(`#acct tr[data-g="${A[i].g.id}"]`); if (row) { row.classList.add("hl"); link($("#acct"), "같은 계좌 묶음"); } },
@@ -211,7 +215,7 @@ function drawMix() {
   });
   markHost($("#vbL"), {
     anchor: (i) => $(`#vbLT [data-i="${i}"]`), mode: "below", dim: true,
-    html: (i) => { const x = L[i]; return tH(x.nm, "유동성") + tV(`${manU(x.v)}원`, share(x.v, T)) + x.gs.map((g) => tR(g.name, tM(gv(g) / (x.v || 1), "var(--series-deposit)"), manU(gv(g)))).join("") + tN(x.sub); },
+    html: (i) => { const x = L[i]; return tH(x.nm, "유동성") + tV(`${manU(x.v)}원`, share(x.v, T)) + x.gs.map(({ g, v }) => tR(g.name, tM(v / (x.v || 1), "var(--series-deposit)"), manU(v))).join("") + tN(x.sub); },
     say: (i) => `${L[i].nm} ${wonU(L[i].v)}, ${share(L[i].v, T)}`,
   });
 }
@@ -261,7 +265,7 @@ function drawHoldings() {
     return main + subs;
   }).join("");
   const rT = TC ? (TPL / TC) * 100 : 0;
-  body.innerHTML = `<table class="tbl hd"><caption class="sr">${SCN[scope]} 보유 종목, 금액 단위 원. 종목 이름을 누르면 종목 드로어가 열린다</caption>
+  body.innerHTML = `<table class="tbl hd" aria-description="종목 이름 클릭 · Enter 종목 상세"><caption class="sr">${SCN[scope]} 보유 종목, 금액 단위 원</caption>
     <thead><tr><th scope="col" class="c-nm">종목</th><th scope="col" class="r c-avg">평단</th><th scope="col" class="r c-qty">수량</th>${th("cost", "매입금")}<th scope="col" class="r c-px">현재가</th>${th("ev", "평가금")}${th("r", "수익률")}${th("pl", "평가손익")}<th scope="col" class="r spk">3개월 추이</th></tr></thead>
     <tbody>${tr}</tbody>
     <tfoot><tr><td class="c-nm">합계 · ${rows.length}종목</td><td class="c-avg"></td><td class="c-qty"></td><td class="r">${won(TC)}</td><td class="c-px"></td><td class="r">${won(TV)}</td><td class="r ${dir(rT)}">${pct(rT)}</td><td class="r ${dir(TPL)}">${sgn(Math.round(TPL))}${won(TPL)}</td><td class="spk"></td></tr></tfoot></table>${cashLine(cash)}`;
@@ -277,14 +281,14 @@ function drawAcct() {
     const v = gv(g), c = gc(g), pl = v - c, n = new Set(AP.filter((r) => g.types.includes(r[4]) && r[2] !== "CASH").map((r) => r[0])).size;
     const by = Object.entries(AP.filter((r) => g.types.includes(r[4])).reduce((o, r) => { const l = g.id === "cash" && r[2] === "CASH" ? r[1] : TL[r[4]]; o[l] = (o[l] || 0) + r[5]; return o; }, {})).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
     const sub = by.length > 1 ? by.slice(0, 2).map(([t, x]) => `${t} ${manE(x)}`).join(" · ") + (by.length > 2 ? ` 외 ${by.length - 2}` : "") : g.liqT;
-    const flat = Math.abs(pl) < 1, lq = LIQ.find((l) => l[0] === g.liq);
+    const flat = Math.abs(pl) < 1, lk1 = gk(g), lq = LIQ.find((l) => l[0] === lk1);
     return `<tr data-g="${g.id}" class="${g.scope && g.scope === scope ? "sel" : ""}"${g.scope && g.scope === scope ? ' aria-selected="true"' : ""}>
       <td><div class="an" style="--c:var(--a-${g.id})"><i aria-hidden="true"></i><span><button type="button" class="nmb" data-g="${g.id}"><b>${g.name}</b></button><small title="${by.map(([t, x]) => `${t} ${manE(x)}`).join(" · ")}">${sub}</small></span></div></td>
       <td class="r">${won(v)}</td><td class="r"><span class="shr"><span class="t" aria-hidden="true"><i style="width:${Math.min(100, (v / T) * 250).toFixed(1)}%"></i></span>${share(v, T)}</span></td>
       <td class="r ${flat ? "mut" : dir(pl)}">${flat ? "0" : sgn(Math.round(pl)) + won(pl)}</td><td class="r ${flat ? "mut" : dir(pl)}">${flat ? "원금형" : pct((pl / c) * 100)}</td>
-      <td class="r">${n}</td><td><span class="lq" style="--c:var(--l-${g.liq});--oc:var(--on-l-${g.liq})">${lq[1]}</span><small>${g.tax}</small></td></tr>`;
+      <td class="r">${n}</td><td><span class="lq" style="--c:var(--l-${lk1});--oc:var(--on-l-${lk1})">${lq[1]}</span><small>${g.tax}</small></td></tr>`;
   }).join("");
-  $("#acBody").innerHTML = `<table class="tbl ac"><caption class="sr">계좌 묶음별 평가금과 손익, 금액 단위 원. 행을 누르면 그 묶음으로 바뀐다</caption>
+  $("#acBody").innerHTML = `<table class="tbl ac" aria-description="행 클릭 묶음 선택"><caption class="sr">계좌 묶음별 평가금과 손익, 금액 단위 원</caption>
     <thead><tr><th scope="col">계좌</th><th scope="col" class="r">평가금</th><th scope="col" class="r">비중</th><th scope="col" class="r">평가손익</th><th scope="col" class="r">수익률</th><th scope="col" class="r">종목</th><th scope="col">유동성 · 세제</th></tr></thead><tbody>${rows}</tbody></table>`;
   $("#acBody").querySelectorAll("tbody tr").forEach((tr) => { tr.onclick = (e) => { if (e.target.closest("button")) return; pickGroup(GROUPS.find((g) => g.id === tr.dataset.g)); }; });
   $("#acBody").querySelectorAll("button.nmb").forEach((b) => (b.onclick = () => pickGroup(GROUPS.find((g) => g.id === b.dataset.g))));

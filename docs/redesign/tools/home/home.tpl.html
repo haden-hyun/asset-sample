@@ -63,7 +63,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .nav[aria-current="page"]::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 2px 2px 0;background:var(--side-indicator)}
 .nav svg.i{width:18px;height:18px}
 .badge{margin-left:auto;height:18px;padding:0 6px;border-radius:9px;font:600 11px/18px var(--f-ui);display:inline-flex;gap:3px;align-items:center}
-.badge.warn{background:var(--side-badge-warn-bg);color:var(--side-badge-warn-fg)}
+.badge.warn{background:var(--side-badge-warn-bg);color:var(--side-badge-warn-fg);box-shadow:inset 0 0 0 1px var(--side-badge-warn-line)}
 .badge.bad{background:var(--side-badge-bad-bg);color:var(--side-badge-bad-fg);box-shadow:inset 0 0 0 1px var(--side-badge-bad-line)}
 .badge .n{font-weight:600}
 .dot{display:none;position:absolute;top:1px;left:26px;width:14px;height:14px;border-radius:50%;background:var(--side-badge-dot-ring);font-size:10px;line-height:14px;text-align:center}
@@ -494,7 +494,7 @@ const HV = (() => {
 const pinChip = (how) => (how === "pin" ? '<span class="pin-chip">고정</span>' : "");
 
 /* ── 용어 토글팁(06 P-tip, X-03) — 정보 전용 아이콘 ? 는 hover · 포커스로 열지 않는다(hover E, 03 §4-5 · §4-7).
-   클릭 · 탭 · Enter · Space 로 열고(0ms), 다시 누름 · Esc · 바깥 누름 · Tab 으로 버튼을 떠남 = 닫기. 스크롤 · 크기 바뀜은 자리만 다시 잰다.
+   클릭 · 탭 · Enter · Space 로 열고(0ms), 다시 누름 · Esc · 바깥 누름 · Tab 으로 버튼을 떠나면 닫는다. 스크롤 · 크기 바뀜은 자리만 다시 잰다.
    초점은 옮기지 않는다(조작 없음). 내용은 role="status" 로 낭독. P 하나 — 표시 설정(O3) · 데이터 상태(O4)를 닫는다. hover 는 아이콘 색만 ── */
 const PTIP = (() => {
   const box = document.createElement("div"), sr = document.createElement("span");
@@ -550,7 +550,7 @@ const ICON = {
   perf: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   trades: '<path d="M7 20V4M3 8l4-4 4 4"/><path d="M17 4v16M13 16l4 4 4-4"/>',
   div: '<path d="M12 2.5v8M8.5 7 12 10.5 15.5 7"/><circle cx="12" cy="16.5" r="5"/><path d="M12 14.5v4"/>',
-  conc: '<path d="M11 4.05A8 8 0 1 0 19.95 13H11z"/><path d="M14 2.6A7 7 0 0 1 21.4 10H14z"/>', // 신규: 쏠림 점검(한 조각이 튀어나온 원)
+  conc: '<path d="M11 4.05A8 8 0 1 0 19.95 13H11z"/><path d="M14 2.6A7 7 0 0 1 21.4 10H14z"/>', // 신규: 쏠림(한 조각이 튀어나온 원)
   target: '<circle cx="11" cy="13" r="7.5"/><circle cx="11" cy="13" r="3.5"/><path d="M11 13 19 5M16 5h3v3"/>', // 목표(과녁+화살, IA v2에서 옛 목표 설정 아이콘 승계)
   contrib: '<ellipse cx="9" cy="6" rx="6" ry="2.5"/><path d="M3 6v4.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6"/><path d="M3 10.5V15c0 1.4 2.7 2.5 6 2.5"/><path d="M18 13.5v7M14.5 17h7"/>', // 신규: 납입(동전 더미 + 더하기)
   rebal: '<path d="M12 4v16M8 20h8"/><path d="M5 7.5h14"/><path d="M5 7.5 2.5 13a2.5 2.5 0 0 0 5 0z"/><path d="M19 7.5 16.5 13a2.5 2.5 0 0 0 5 0z"/>', // 신규: 리밸런싱(저울)
@@ -560,7 +560,7 @@ const ICON = {
 };
 const NAV = [ // IA v2 안 B(02 §1.1 · src/cl/routes.js ROUTES): 4그룹 12화면
   ["개요", [["home", "홈", 1]]],
-  ["포트폴리오", [["hold", "보유"], ["perf", "성과"], ["trades", "거래내역"], ["div", "배당"], ["conc", "쏠림 점검"], ["manual", "수기 입력"]]],
+  ["포트폴리오", [["hold", "보유"], ["perf", "성과"], ["trades", "거래내역"], ["div", "배당"], ["conc", "쏠림"], ["manual", "수기 입력"]]],
   ["계획", [["target", "목표", 0, "warn"], ["contrib", "납입"], ["rebal", "리밸런싱"]]],
   ["관리", [["lineage", "데이터 흐름", 0, "bad"], ["colors", "색상"]]],
 ];
@@ -660,10 +660,11 @@ document.addEventListener("click", (e) => { if (!e.target.closest("#o3,#setBtn")
 
 /* ── H-02 점검 띠 ── */
 function drawChecks() {
-  const c = DATA.checks, warn = c.filter((x) => x.g === "warn"), part = c.filter((x) => x.g === "part");
+  // 범주 순서 범위 밖 → 쏠림 경고 → 남은 납입(Home.jsx CATS 와 같은 글자 · 순서)
+  const c = DATA.checks, grp = [["◆", "warn", "범위 밖", c.filter((x) => x.g === "warn" && !x.risk)], ["◆", "warn", "쏠림 경고", c.filter((x) => x.risk)], ["◐", "part", "남은 납입", c.filter((x) => x.g === "part")]].filter((g) => g[3].length);
   $("#chkT").innerHTML = `<span class="chk-h">점검<span class="n">${c.length}</span></span>
-    <span class="chk-sum"><span class="g warn" aria-hidden="true">◆</span> 범위 밖 ${warn.length} · ${warn.slice(0, 2).map((x) => x.t).join(", ")} 외 ${warn.length - 2}<span class="sep" aria-hidden="true">|</span><span class="g part" aria-hidden="true">◐</span> 남은 납입 ${part.length} · ${part.map((x) => x.t).join(", ")}</span>${chevD}`;
-  $("#chkL").innerHTML = c.map((x) => `<li><span class="g ${x.g}" aria-label="${x.g === "warn" ? "범위 밖" : "주의"}">${x.g === "warn" ? "◆" : "◐"}</span><b>${x.t}</b><span class="n">${x.m}</span><button class="btn-g" type="button">${x.go}</button></li>`).join("");
+    <span class="chk-sum">${grp.map(([gl, cls, lab, l]) => `<span class="g ${cls}" aria-hidden="true">${gl}</span> ${lab} ${l.length} · ${l.slice(0, 2).map((x) => x.t).join(", ")}${l.length > 2 ? ` 외 ${l.length - 2}` : ""}`).join('<span class="sep" aria-hidden="true">|</span>')}</span>${chevD}`;
+  $("#chkL").innerHTML = c.map((x) => `<li><span class="g ${x.g}" aria-label="${x.risk ? "경고" : x.g === "warn" ? "범위 밖" : "주의"}">${x.g === "warn" ? "◆" : "◐"}</span><b>${x.t}</b><span class="n">${x.m}</span><button class="btn-g" type="button">${x.go}</button></li>`).join("");
   $("#chkT").onclick = () => { const l = $("#chkL"); l.hidden = !l.hidden; $("#chkT").setAttribute("aria-expanded", !l.hidden); };
   if (Q.get("open") === "chk") $("#chkT").click();
 }
@@ -679,7 +680,7 @@ function drawTotal() {
   cum.innerHTML = `<div class="cum-bar" aria-hidden="true"><i style="width:${(inv / tot) * 100}%;background:var(--series-deposit)"></i><i style="flex:1;background:var(--bar-${pnl >= 0 ? "rise" : "fall"})"></i></div>
     <div class="cum-cap"><span>처음부터</span><span class="sw" style="background:var(--series-deposit)"></span>넣은 원금 <span class="n">${manU(inv)}</span><span class="sw" style="background:var(--bar-${pnl >= 0 ? "rise" : "fall"})"></span>손익 ${delta(pnl, man1(pnl))}</div>`;
   const cap = cum.querySelector(".cum-cap"); if (cap.scrollWidth > cap.clientWidth + 1) cap.firstElementChild.hidden = true; // 넘치면 '처음부터' 라벨부터 숨김(aria-label 은 유지)
-  cum.setAttribute("aria-label", `처음부터 · 넣은 원금 ${won(inv)}원 · 손익 ${wonS(pnl)}`);
+  cum.setAttribute("aria-label", `처음부터, 넣은 원금 ${won(inv)}원, 손익 ${wonS(pnl)}`);
   const cumTip = () => { const r = cum.getBoundingClientRect(); return { x: r.left + r.width * 0.6, y: r.top - 4, html: tipHTML("처음부터 · 25/09/01–", [["넣은 원금", won(inv) + "원"], ["손익", `<span class="${dir(pnl)}">${tri(pnl)} ${wonS(pnl)}</span>`], ["총자산 수익률 (전체)", pct(D.allR1)]]) }; };
   cum.onmouseenter = (e) => { const s = cumTip(); tipAt(s.html, e.clientX, e.clientY); };
   cum.onmousemove = (e) => { const s = cumTip(); tipAt(s.html, e.clientX, e.clientY); };
@@ -774,7 +775,7 @@ function drawTrend() {
   const clear = () => { cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); };
   s.onmousemove = (e) => { const rx = e.clientX - host.getBoundingClientRect().left; const i = Math.max(0, Math.min(pts.length - 1, Math.round(((rx - L) / (W - L - R)) * (pts.length - 1)))); const o = show(i); tipAt(o.html, e.clientX, e.clientY); };
   s.onmouseleave = () => { tipHide(); clear(); };
-  host.setAttribute("aria-label", `자산 추이 ${trendPeriod === "1y" ? "1년" : "전체"} · 주 단위 ${pts.length}점 · 처음 ${won(pts[0][1])}원 · 마지막 ${won(last[1])}원 · ←/→ 주별 값`);
+  host.setAttribute("aria-label", `자산 추이, ${trendPeriod === "1y" ? "1년" : "전체"}, 주 단위 ${pts.length}점, 처음 ${won(pts[0][1])}원, 마지막 ${won(last[1])}원`); host.setAttribute("aria-description", "←/→ 주별 값");
   keyNav(host, pts.length, show, clear);
 }
 
@@ -878,7 +879,7 @@ function drawTreemapAt(retry) {
   const clear = () => cells.forEach((x) => x.el.classList.remove("hl"));
   cells.forEach((x, i) => { x.el.onmousemove = (e) => { const o = show(i); tipAt(o.html, e.clientX, e.clientY); }; x.el.onmouseleave = () => { tipHide(); clear(); }; });
   keyNav(host, cells.length, show, clear);
-  host.setAttribute("aria-label", `등락 트리맵 · 상승 ${up.length} · 하락 ${dn.length} · 넓이 손익 금액 · 색 등락률 · ←/→ 상승 맵 큰 순, 하락 맵 큰 순`);
+  host.setAttribute("aria-label", `등락, 상승 ${up.length}, 하락 ${dn.length}, 넓이 손익 금액, 색 등락률`); host.setAttribute("aria-description", "←/→ 상승 맵 큰 순 · 하락 맵 큰 순 이동");
   const tbl = (list, cap) => `<table><caption>${cap}</caption><tr><th>종목</th><th>등락 금액</th><th>등락률</th></tr>${list.map((r) => `<tr><td>${r.n}</td><td>${wonS(r.k)}</td><td>${pct(r.p)}</td></tr>`).join("")}</table>`;
   $("#tmSr").innerHTML = tbl(up, "상승 종목") + tbl(dn, "하락 종목");
 }
@@ -973,7 +974,7 @@ function drawCmp() {
   const clear = () => cross.setAttribute("visibility", "hidden");
   s.onmousemove = (e) => { const rx = e.clientX - host.getBoundingClientRect().left - 16; const f = Math.max(0, Math.min(1, (rx - L) / (W - L - R))); let i = 0, best = 9; days.forEach((d, k) => { const g = Math.abs(fx01(d) - f); if (g < best) { best = g; i = k; } }); const o = show(i); tipAt(o.html, e.clientX, e.clientY); };
   s.onmouseleave = () => { tipHide(); clear(); };
-  host.setAttribute("aria-label", `기간 시작 0% 비교선 · 내 투자 ${pct(me[1])} · ${idx.map((m) => `${m.name.replace(" 종합", "")} ${pct(m.s.at(-1)[1], 2)}`).join(" · ")}`);
+  host.setAttribute("aria-label", `기간 시작 0% 비교선, 내 투자 ${pct(me[1])}, ${idx.map((m) => `${m.name.replace(" 종합", "")} ${pct(m.s.at(-1)[1], 2)}`).join(", ")}`);
   keyNav(host, days.length, show, clear);
 }
 
@@ -997,7 +998,7 @@ function drawSummary() {
 
   const g = DATA.goals;
   $("#gl").innerHTML = g.map((x) => `<div class="gl"><div class="gl-t"><span>${x.l}</span><span class="n">${manU(x.a)} / ${manU(x.t)}</span></div><div class="gbar" aria-hidden="true"><i style="width:${Math.min(100, x.pct)}%"></i><span class="pace" style="left:calc(${x.pace}% - 1px)"></span></div></div>`).join("");
-  $("#gl").setAttribute("aria-label", `납입 목표 ${g.length} · 연 진행 ${g[0].pace}%`);
+  $("#gl").setAttribute("aria-label", `납입 목표 ${g.length}, 연 진행 ${g[0].pace}%`);
   const gls = [...document.querySelectorAll("#gl .gl")];
   const showG = (i) => { const x = g[i], b = gls[i].getBoundingClientRect(); gls.forEach((l, k) => l.classList.toggle("hl", k === i)); return { x: b.left + b.width * 0.5, y: b.top, say: `${x.l} ${x.pct}%`, html: tipHTML(x.l, [["목표", won(x.t) + "원"], ["실적", `${won(x.a)}원 · ${x.pct}%`], ["남은 금액", won(Math.max(0, x.t - x.a)) + "원"], ["진행 눈금", x.pace + "%"]], x.ok ? "진행 눈금보다 앞선다." : "진행 눈금보다 뒤처진다.") }; };
   const clrG = () => gls.forEach((l) => l.classList.remove("hl"));

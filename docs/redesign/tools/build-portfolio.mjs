@@ -21,6 +21,7 @@ const spark = Object.fromEntries(Object.entries(sp.series).map(([c, s]) => [c, s
 const codes = prod.all.filter((r) => r[2] !== "CASH").map((r) => r[0]);
 
 const DATA = {
+  lqT: Object.fromEntries(accts.map((a) => [a.account_type, a.liquidity]).reverse()), // 유동성 3단은 계좌 liquidity(03 §5-5), 같은 유형이면 첫 계좌 값(앱과 같다)
   asOf: ap.as_of, loadedAt: health.loaded_at, outScopes: outScopes(), total: ap.total_krw,
   ap: AP, prod, spark, sparkFrom: sp.from, avgCost: sp.avg_cost,
   dr: drawerData(codes),
