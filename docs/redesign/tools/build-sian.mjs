@@ -1,11 +1,11 @@
 // 시안 전체를 단일 HTML 하나로 묶는다(색인 + 화면별 시안을 iframe srcdoc 로). claude.ai 아티팩트 · 공유용.
-// 사용: node docs/redesign/tools/build-sian.mjs [출력 경로]   (기본 .omc/out/sian.html — 결과물은 커밋하지 않는다)
+// 사용: node docs/redesign/tools/build-sian.mjs [출력 경로]   (기본 저장소 최상위 sian.html)
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const OUT = process.argv[2] || path.resolve(ROOT, "../../.omc/out/sian.html");
+const OUT = process.argv[2] || path.resolve(ROOT, "../../sian.html");
 
 /** [그룹, [[이름, 설명(명사구), 파일(docs/redesign 기준), 오른쪽 꼬리]]] */
 const GROUPS = [
