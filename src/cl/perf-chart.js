@@ -150,6 +150,7 @@ export function retChart(host, W, { dates, series, evIdx = [], fd, onScrub, live
   bindScrub(host, s, n, L, W - L - Rr, { show, clear });
   host.setAttribute("role", "img");
   host.setAttribute("aria-label", label);
+  host.setAttribute("aria-description", "←/→ 날짜 이동");
 }
 
 /** 하락 폭 계열의 표식 — 최대 하락 저점(lo), 그 직전 0 지점(pk = 고점), 저점 뒤 첫 0 지점(ri = 회복, 없으면 -1). 하락이 없으면 null */
@@ -219,4 +220,5 @@ export function ddChart(host, W, { dates, v, mk, fd, onScrub, live, label }) {
   bindScrub(host, s, n, L, W - L - Rr, { show, clear });
   host.setAttribute("role", "img");
   host.setAttribute("aria-label", label);
+  host.setAttribute("aria-description", "←/→ 날짜 이동");
 }

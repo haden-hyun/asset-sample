@@ -396,7 +396,7 @@ function History({ rows, names, kinds }) {
     <section className="me-card c1-12" aria-labelledby="me-hi-h">
       <div className="me-ch"><h2 id="me-hi-h">입력 내역</h2><span className="me-sub">최근 {rows.length || 10}</span></div>
       {!rows.length ? <EmptyState title="입력 내역 없음" body="저장한 입력이 여기에 최근 10건까지 남는다." /> : (
-        <div className="me-tscroll" {...mk.host} aria-label="입력 내역 — 화살표로 행을 읽는다">
+        <div className="me-tscroll" {...mk.host} aria-label="입력 내역" aria-description="화살표 행 이동">
           <table className="me-tb">
             <caption className="sr-only">입력 내역 최근 {rows.length}건</caption>
             <thead><tr><th scope="col">일시</th><th scope="col">계좌</th><th scope="col">기준일</th><th scope="col">내용</th><th scope="col">상태</th></tr></thead>

@@ -13,7 +13,7 @@ import { Editor, EditorPlaceholder } from "./AllocSettings.jsx";
 import { Contrib, Rebal } from "./AllocPlan.jsx";
 import "./alloc.css";
 
-/** 쏠림 점검 `/concentration` 은 Concentration.jsx(12-concentration.md). App 이 여기서 가져가므로 다시 내보낸다 */
+/** 쏠림 `/concentration` 은 Concentration.jsx(12-concentration.md). App 이 여기서 가져가므로 다시 내보낸다 */
 export { Concentration } from "./Concentration.jsx";
 
 /** 목표 없음 줄 이름(13 §3.3) */
@@ -76,7 +76,7 @@ function TrackPair({ d }) {
       <section className={`al-card al-h360 c1-8${n > 8 ? " al-grow" : ""}`} aria-labelledby="al-tk-h">
         <div className="al-ch"><h2 id="al-tk-h">목표 대비</h2><span className="al-sub">{nameOf(d)} {manU(d.total_krw)} · 허용 {rule}</span><InfoTip term="band" /></div>
         <div className="al-tkh" aria-hidden="true"><span>카테고리</span><TrackAxis mx={mx} /><span>현재 / 목표</span></div>
-        <div className="al-tkl al-host" {...tk.host} role="img" aria-label={`${nameOf(d)} 목표 대비 카테고리 ${n}, 범위 밖 ${outs.length}. 화살표로 카테고리를 읽는다`}>
+        <div className="al-tkl al-host" {...tk.host} role="img" aria-label={`${nameOf(d)} 목표 대비, 카테고리 ${n}, 범위 밖 ${outs.length}`} aria-description="화살표 카테고리 이동">
           {tk.tip}
           {cats.map((c, i) => {
             const o = c.in_band === false;

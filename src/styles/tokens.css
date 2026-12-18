@@ -57,7 +57,7 @@
     --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
     --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
     --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
-    --st-warn:#EE8857; --st-warn-wash:rgba(238,136,87,.12); --on-st-warn:#0A1214;
+    --st-warn:#BF7946; --st-warn-wash:rgba(191,121,70,.12); --on-st-warn:#0A1214;   /* warn-color W2: #EE8857 → #BF7946, 실패 · 상승 빨강과 CVD 최소 ΔE 4.2 → 8.6, 대 surface 5.03 */
     --ink-wash:rgba(230,240,239,.07);
     --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;
     --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */
@@ -86,7 +86,9 @@
     --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
     --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
     --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
-    --trade-sell-chip-bg:var(--ink); --trade-sell-chip-line:transparent; --trade-sell-chip-fg:var(--surface);   /* 매도 잉크 칩 다크: ink 면(13.39) + surface 글자 */
+    --div-acc-1:#8DCFAB; --div-acc-2:#6DA9D1; --div-acc-3:#8A7CB4; --div-acc-4:#C992AB;   /* 배당 추이 계좌 누적(dividend-v4 P1): 다크는 아래가 가장 밝다. 대 surface 9.71 · 6.90 · 4.68 · 6.81 */
+    --hm-acc-base:color-mix(in oklab,var(--accent-fill) 50%,var(--muted)); --hm-acc-3:color-mix(in oklab,var(--hm-acc-base) 40%,var(--surface)); --hm-acc-4:color-mix(in oklab,var(--hm-acc-base) 56%,var(--surface));   /* 다크 회청록(순 accent-fill 은 유채색 17.9%). ink 최저 5.38 */
+    --div-shade-top:.12; --div-shade-bot:0;   /* 다크: 윗면이 빛을 받음(윗변 대비 오름) */
   }
 }
 :root[data-theme="dark"]{
@@ -98,7 +100,7 @@
   --red-wash:rgba(255,107,121,.20); --blue-wash:rgba(108,165,255,.20); --green-wash:rgba(108,210,122,.20);
   --q-ok:#6CD27A; --q-part:#EBB04A; --q-bad:#FF7A92;
   --q-part-wash:rgba(235,176,74,.10); --q-bad-wash:rgba(255,122,146,.10);
-  --st-warn:#EE8857; --st-warn-wash:rgba(238,136,87,.12); --on-st-warn:#0A1214;
+  --st-warn:#BF7946; --st-warn-wash:rgba(191,121,70,.12); --on-st-warn:#0A1214;   /* warn-color W2: #EE8857 → #BF7946, 실패 · 상승 빨강과 CVD 최소 ΔE 4.2 → 8.6, 대 surface 5.03 */
   --ink-wash:rgba(230,240,239,.07);
   --c1:#A497F0; --c2:#E3A84A; --c3:#9AABB8; --c4:#D98BC4; --c5:#B5C66A; --c6:#C4B5A2; --on-cat:#0A1214;
   --a-invest:#6ECEFA; --a-crypto:#B46B40; --a-cash:#D7C06A; --a-isa:#389469; --a-pension:#A88AE6; --a-retire:#B36383; /* 0.40 → 9.4 */
@@ -127,7 +129,9 @@
   --row-alt:color-mix(in srgb,var(--ink) 6%,var(--surface));
   --accent-area:color-mix(in srgb,var(--accent) 20%,transparent);
   --series-area-op:.24; --pl-area-op:.22; --dd-area-op:.14; --price-area-op:.20;   /* 꺾은선 면 그라데이션 진한 끝(03 §3-6). 다크 */
-  --trade-sell-chip-bg:var(--ink); --trade-sell-chip-line:transparent; --trade-sell-chip-fg:var(--surface);   /* 매도 잉크 칩 다크: ink 면(13.39) + surface 글자 */
+  --div-acc-1:#8DCFAB; --div-acc-2:#6DA9D1; --div-acc-3:#8A7CB4; --div-acc-4:#C992AB;   /* 배당 추이 계좌 누적(dividend-v4 P1): 다크는 아래가 가장 밝다. 대 surface 9.71 · 6.90 · 4.68 · 6.81 */
+  --hm-acc-base:color-mix(in oklab,var(--accent-fill) 50%,var(--muted)); --hm-acc-3:color-mix(in oklab,var(--hm-acc-base) 40%,var(--surface)); --hm-acc-4:color-mix(in oklab,var(--hm-acc-base) 56%,var(--surface));   /* 다크 회청록(순 accent-fill 은 유채색 17.9%). ink 최저 5.38 */
+  --div-shade-top:.12; --div-shade-bot:0;   /* 다크: 윗면이 빛을 받음(윗변 대비 오름) */
 }
 
 /* 호환 이름 — base·controls·standalone 과 일부 화면 CSS 가 쓴다. 값은 위 토큰에서 */
@@ -171,7 +175,7 @@
   --side-group-label:var(--muted);
   --side-fg:var(--muted); --side-fg-hover:var(--ink); --side-item-hover:var(--ink-wash);
   --side-fg-active:var(--accent); --side-item-active:var(--accent-wash); --side-indicator:var(--accent);
-  --side-badge-warn-bg:var(--st-warn); --side-badge-warn-fg:var(--on-st-warn);
+  --side-badge-warn-bg:transparent; --side-badge-warn-fg:var(--st-warn); --side-badge-warn-line:var(--st-warn);   /* warn-color W2 외곽선형: 실패 배지와 같은 형(1px 링 + ◆), 글자 8.27/5.03 */
   --side-badge-bad-bg:transparent; --side-badge-bad-fg:var(--q-bad); --side-badge-bad-line:var(--q-bad);   /* §12-7 외곽선형: 빨강 면 대신 ✖ + 1px 테두리. 글자 6.25/7.05 */
   --side-badge-dot-warn:var(--st-warn); --side-badge-dot-bad:var(--q-bad); --side-badge-dot-ring:var(--side-bg);
   --rail-icon:var(--muted); --rail-icon-active:var(--accent);
@@ -211,8 +215,16 @@
   --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
   --trade-buy:var(--accent); --trade-sell:var(--faint);
   --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */
-  --trade-sell-chip-bg:transparent; --trade-sell-chip-line:var(--ink); --trade-sell-chip-fg:var(--ink);   /* 매도 칩 = 매수 칩과 명도가 반대인 잉크 칩. 라이트 빈 칩 + 1.5px 링(16.26), 다크는 다크 블록(ink 면 + surface 글자). 03 §1-6 · proposals/trade-marks/side-column */
+  --trade-chip-fg:var(--ink); --trade-buy-chip-bg:var(--accent-area); --trade-sell-chip-line:var(--ink);   /* 구분 열 칩(side-column-v2 T8, 두 테마 한 규칙): 매수 = 옅은 accent 면 + ink 글자(면 합성 계산 13.38/9.83), 매도 = 면 없음 + 1.5px ink 링 + ink 글자. 03 §1-6 · 06 §5.1 · 10 §3.3 */
   --series-expected:color-mix(in srgb,var(--accent) 12%,var(--surface)); --series-expected-line:var(--accent);   /* 배당 예상 옅은 면 + 외곽선(03 §1-6, 옛 40% 빗금 2026-12-17 교체) */
+  /* 배당 v4(2026-12-18 채택, proposals/dividend-v4): 추이 계좌 누적 전용 색 — 계좌 토큰 --a-* 는 그대로. 쌓기 순서 ISA · 위탁 · 연금저축 · 퇴직연금, 라이트는 아래가 가장 진하다(oklch 같은 채도 · 명도 사다리). 대 surface 7.76 · 5.20 · 3.74 · 6.26 */
+  --div-acc-1:#195E3F; --div-acc-2:#367397; --div-acc-3:#8A7CB4; --div-acc-4:#845169;
+  --div-shade-top:0; --div-shade-bot:.14;   /* 받은 막대 바탕 쪽 음영(--ink 불투명도, 위 → 아래). 라이트: 바닥이 어두워짐 — 값 가장자리(윗변) 대비 그대로 */
+  /* 지급 내역 칸 메인 색 4단계: 바탕색을 surface 에 oklab 12 · 26 · 42 · 60%(다크 12 · 26 · 40 · 56%, 다크 블록). 글자는 늘 --ink(최저 6.39 L · 5.38 D) */
+  --hm-acc-base:var(--accent);
+  --hm-acc-1:color-mix(in oklab,var(--hm-acc-base) 12%,var(--surface)); --hm-acc-2:color-mix(in oklab,var(--hm-acc-base) 26%,var(--surface));
+  --hm-acc-3:color-mix(in oklab,var(--hm-acc-base) 42%,var(--surface)); --hm-acc-4:color-mix(in oklab,var(--hm-acc-base) 60%,var(--surface));
+  --hm-void:var(--faint); --hm-void-op:.25;   /* 보유 중 지급 없음 칸: 135° 1px/5px 빗금, 불투명도 25%(가장 옅은 칸의 약 ¼) */
   --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
   --line-excl:var(--muted);                /* P-02f 재산정 제외 선, 1.25px 대시 6 3. 5.77/6.60 */
   --dd-line:var(--ink);                    /* P-04f 하락 폭 선 1.25px. 16.26/15.07 */

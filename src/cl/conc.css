@@ -1,4 +1,4 @@
-/* 쏠림 점검 `/concentration` — 12-concentration.md §2 · §3(시안 conc.tpl.html 값). 색은 토큰만. 접두사 cc- */
+/* 쏠림 `/concentration` — 12-concentration.md §2 · §3(시안 conc.tpl.html 값). 색은 토큰만. 접두사 cc- */
 
 /* 카드: --card-bg + 1px --card-line + --r-panel + --card-shadow(입체감 R + DK5), 여백 16 · 20 · 16. 높이 가변(16 + 24 + 8 + 28 + 규칙 수 × 44 + 16) */
 .cl-app .cc-card{position:relative;min-width:0;box-sizing:border-box;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;box-shadow:var(--card-shadow)}
@@ -66,3 +66,67 @@
 .cc-mb .cc-bd.cc-warn{background:var(--band-warn)}
 .cc-mb .cc-vb{position:absolute;left:0;top:3px;bottom:3px;background:var(--bullet-value);border-radius:0 2px 2px 0;min-width:2px}
 .cc-mb .cc-lim{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--bullet-limit)}
+
+/* ── 보강(12 §3.2–§3.4, 2026-12-18 권장안 C) ── */
+/* 12컬럼 그리드(02 §2.8): 행 간격 16, 거터 24. r1 규칙 c1–12 · r2 지수 칸 c3 × 4 · r3 상위 10 c1–6 · 분포 c7–12 */
+.cl-app .cc-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;row-gap:16px}
+@container (width < 1100px){.cl-app .cc-grid{column-gap:16px}}
+.cl-app .cc-grid .c1-12{grid-column:1/-1}
+.cl-app .cc-grid .c3{grid-column:span 3}
+.cl-app .cc-grid .c6{grid-column:span 6}
+@container (width < 900px){.cl-app .cc-grid > *{grid-column:1/-1!important}}
+
+/* 펼친 행 조치 링크 `목표 편집 ›` + 할 일(--muted) */
+.cl-app .cc-act{display:inline-flex;align-items:baseline;gap:6px;margin-left:10px;white-space:nowrap}
+.cl-app .cc-lnk{padding:0 2px;border-radius:4px;color:var(--accent);font-size:12px;font-weight:600;text-decoration:none}
+.cl-app .cc-lnk:hover{color:var(--accent-hover);text-decoration:underline;text-underline-offset:3px}
+.cl-app .cc-lnk:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+
+/* r2 지수 칸 118(02 §2.8 KPI: 16 + 머리 24 + 8 + 값 36 + 꼬리 18 + 16) */
+.cl-app .cc-kpi{height:118px}
+.cl-app .cc-kl{font-size:13px;font-weight:600;color:var(--ink)}
+.cl-app .cc-tag{height:18px;padding:0 6px;border-radius:5px;font:600 11px/18px var(--f-ui);background:var(--chip-neutral-bg);color:var(--chip-neutral-fg);white-space:nowrap}
+.cl-app .cc-kv{height:36px;margin-top:8px;display:flex;align-items:baseline;gap:2px;line-height:36px;white-space:nowrap;max-width:100%;overflow:hidden}
+.cl-app .cc-kv b{font:600 28px/36px var(--f-num);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.cl-app .cc-u{font-size:15px;font-weight:500;color:var(--body);margin-left:2px}
+.cl-app .cc-na{font:600 28px/36px var(--f-num);color:var(--muted)}
+.cl-app .cc-kt{height:18px;line-height:18px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl-app .cc-kerr{position:absolute;left:20px;right:20px;top:44px;bottom:12px;display:flex;align-items:center;padding:0 12px 0 16px;border:1px dashed var(--hair-strong);border-radius:10px;font-size:13px}
+.cl-app .cc-kerr b{font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* r3 상위 10종목: # 24 · 종목 42% · 막대(나머지) · 비중 · 누적 56, 행 28. 5위 아래 1px --ink(상위 5 경계) */
+.cl-app .cc-tp{width:100%;border-collapse:collapse;margin-top:8px;table-layout:fixed;font-size:13px}
+.cl-app .cc-tp col.cc-tr{width:24px}
+.cl-app .cc-tp col.cc-tn{width:42%}
+.cl-app .cc-tp col.cc-tw{width:56px}
+.cl-app .cc-tp th{height:28px;box-sizing:border-box;padding:0 6px 6px;font-size:12px;font-weight:500;color:var(--muted);text-align:left;white-space:nowrap;border-bottom:1px solid var(--hair-strong);vertical-align:bottom}
+.cl-app .cc-tp td{height:28px;box-sizing:border-box;padding:0 6px;border-bottom:1px solid var(--hair);white-space:nowrap;color:var(--body);overflow:hidden;text-overflow:ellipsis}
+.cl-app .cc-tp th:first-child,.cl-app .cc-tp td:first-child{padding-left:0;color:var(--muted)}
+.cl-app .cc-tp th:nth-child(n+4),.cl-app .cc-tp td:nth-child(n+4){text-align:right}
+.cl-app .cc-tp th:last-child,.cl-app .cc-tp td:last-child{padding-right:0}
+.cl-app .cc-tp tbody tr,.cl-app .cc-tp tbody tr:hover{background:none}
+.cl-app .cc-tp tr.cc-cut td{border-bottom-color:var(--ink)}
+.cl-app .cc-tp td.cc-mu{color:var(--muted)}
+/* 머리 견본(03 §3-5 견본 + 명사): 선 = 표의 5위 아래 ink 선, 농도 3단 = 분포 띠 SHADE 0 · 2 · 4 */
+.cl-app .cc-cutk{display:inline-block;width:12px;height:0;border-top:1px solid var(--ink);vertical-align:middle;margin:0 4px 2px 0}
+.cl-app .cc-shk{display:inline-flex;gap:1px;vertical-align:middle;margin:0 4px 2px 0}
+.cl-app .cc-shk i{width:6px;height:8px;background:color-mix(in srgb,var(--ink) 72%,var(--surface))}
+.cl-app .cc-shk i+i{background:color-mix(in srgb,var(--ink) 34%,var(--surface))}
+.cl-app .cc-shk i+i+i{background:color-mix(in srgb,var(--ink) 13%,var(--surface))}
+.cl-app .cc-pn{display:flex;align-items:center;gap:6px;min-width:0}
+.cl-app .cc-il{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-weight:500;text-decoration:none}
+.cl-app .cc-il:hover{text-decoration:underline;text-underline-offset:3px}
+.cl-app .cc-il:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px;border-radius:3px}
+.cl-app .cc-tag.cc-tag-n{flex:none}
+.cl-app .cc-hb{position:relative;display:block;height:8px;border-radius:2px;background:var(--sunk)}
+.cl-app .cc-hb i{position:absolute;left:0;top:0;bottom:0;border-radius:0 2px 2px 0;background:var(--bullet-value);min-width:2px}
+
+/* r3 비중 분포: 이름 72 · 100% 띠 14(조각 사이 1px, 무채색 농도 — 03 §1-8 유채색 규칙 밖) + 아래 상위 3 글자 */
+.cl-app .cc-ds{display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 12px;align-items:center;margin-top:12px;font-size:12px}
+.cl-app .cc-dk{grid-row:span 2;align-self:start;line-height:14px;color:var(--muted);white-space:nowrap}
+.cl-app .cc-sb{display:flex;height:14px;gap:1px;border-radius:3px;overflow:hidden;background:var(--card-bg)}
+.cl-app .cc-sb i{display:block;height:100%;min-width:1px}
+.cl-app .cc-sb.cc-sb0{background:var(--sunk)}
+.cl-app .cc-dl{margin-bottom:6px;line-height:18px;color:var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl-app .cc-dl b{font-weight:600;color:var(--ink)}
+.cl-app .cc-note{margin:4px 0 0;font-size:12px;line-height:18px;color:var(--muted)}

@@ -14,6 +14,7 @@
 .cl-app .al-ch h2{margin:0;font-size:15px;font-weight:650;line-height:24px;letter-spacing:-.01em;color:var(--ink)}
 .cl-app .al-sub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .cl-app .al-ch .cl-info{margin-left:-4px}
+.cl-app .al-ch .al-btn-text{margin-left:auto}
 .cl-app .al-mt8{margin-top:8px}
 .cl-app .al-host{outline-offset:3px}
 .cl-app .al-host:focus-visible{outline:2px solid var(--focus-ring);border-radius:6px}
@@ -315,3 +316,13 @@
 .cl-tip .t-db .ln{top:6.25px;height:1.5px;background:var(--tooltip-label)}
 .cl-tip .t-db .nw{top:3px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--tooltip-fg)}
 .cl-tip .t-db .af{top:3px;width:8px;height:8px;margin-left:-4px;border-radius:50%;box-sizing:border-box;border:2px solid var(--accent);background:var(--tooltip-bg)}
+/* 리밸런싱 결과 끝 '실행 뒤 쏠림' 한 줄(16 §3.3) — 12 + 32 = 44. 판정 글리프는 판정이 바뀐 규칙만 */
+.cl-app .al-rs-cc{margin-top:12px;height:32px;box-sizing:border-box;padding:0 12px;border-radius:8px;background:var(--sunk);display:flex;align-items:center;gap:16px;font-size:12px;color:var(--body);white-space:nowrap;overflow:hidden}
+.cl-app .al-rs-cc .k{font-weight:600;color:var(--ink)}
+.cl-app .al-rs-cc .cl-num b{font-weight:600;color:var(--ink)}
+.cl-app .al-rs-cc .mu{color:var(--muted)}
+.cl-app .al-rs-cc .vd{display:inline-flex;gap:10px}
+.cl-app .al-q-ok{color:var(--q-ok)}.cl-app .al-q-part{color:var(--q-part)}.cl-app .al-q-warn{color:var(--st-warn)}
+.cl-app .al-rs-cc .al-lnk{margin-left:auto;flex:none;padding:0 2px;border-radius:4px;color:var(--accent);font-weight:600;text-decoration:none}
+.cl-app .al-rs-cc .al-lnk:hover{color:var(--accent-hover);text-decoration:underline;text-underline-offset:3px}
+.cl-app .al-rs-cc .al-lnk:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}

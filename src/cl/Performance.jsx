@@ -181,7 +181,7 @@ function ReturnsCard({ rq, s, scope, period, span, fd }) {
   const ref = useChart((host, W) => {
     retChart(host, W, {
       dates, series, evIdx, fd, onScrub: (k, p) => { setAt(k); setPin(k != null && p); }, live: live.current,
-      label: `수익률 ${period} · 일 단위 ${n}점 · ${series.map((x) => `${x.nm} ${pc2(x.v[n - 1])}`).join(" · ")} · ←/→ 날짜 이동`,
+      label: `수익률, ${period}, 일 단위 ${n}점, ${series.map((x) => `${x.nm} ${pc2(x.v[n - 1])}`).join(", ")}`,
     });
   }, [series, fd, period]);
   const i = at ?? n - 1;
@@ -268,7 +268,7 @@ function ScopesCard({ preset, scope, setScope, period }) {
       ...OPS.filter((c) => by[c]).map((c) => row(by[c])),
     ];
   }, [api6, scope]);
-  const say = useCallback((r) => `${r.label} ${r.kind === "pending" ? "집계 준비 중" : r.text} · 평가금 ${won(r.ev)}원`, []);
+  const say = useCallback((r) => `${r.label} ${r.kind === "pending" ? "집계 준비 중" : r.text}, 평가금 ${won(r.ev)}원`, []);
   // 행 툴팁(05 §3.4 · 03 §4-8, 틀 B 300, 행 오른쪽): ① 묶음 + 기간 ② 수익률 + 보조 ③ 전체 대비 발산 미니 막대 · 평가금 ④ 주석 · 키 힌트
   const allV = rows[0]?.v;
   const dmax = Math.max(0.01, ...rows.filter((r) => r.kind !== "ref" && r.kind !== "pending" && r.v != null && allV != null).map((r) => Math.abs(r.v - allV)));
@@ -302,7 +302,7 @@ function ScopesCard({ preset, scope, setScope, period }) {
             <>
               {open ? <ScopeTable rows={api6} book={book} id="pf-sc-t" /> : (
                 <div className="pf-mt8">
-                  <ZeroRows rows={rows} layout="scope" say={say} label={`묶음별 수익률 ${period} · 8행 · ↑/↓ 행 이동 · Enter 묶음 선택`}
+                  <ZeroRows rows={rows} layout="scope" say={say} label={`묶음별 수익률, ${period}, 8행`} desc="↑/↓ 행 이동, Enter 묶음 선택"
                     onOpen={(r) => setScope(r.key)} tip={tip} tipPlace="beside" tipFrame="B" />
                   <table className="sr-only">
                     <caption>묶음별 수익률</caption>
@@ -346,7 +346,7 @@ function FactorsCard({ sq, period }) {
                 <ZeroRows layout="factor" role="img" onActive={onActive}
                   rows={f.rows.map(([k, v]) => ({ key: k, label: k, v: z1(v), text: m1z(v) }))}
                   say={(r) => `${r.label} ${sWon(f.rows.find(([k]) => k === r.key)[1])}원`}
-                  label={`시장 몫 분해: ${f.rows.map(([k, v]) => `${k} ${m1z(v)}`).join(", ")}`} />
+                  label={`시장 몫 분해, ${f.rows.map(([k, v]) => `${k} ${m1z(v)}`).join(", ")}`} />
               </div>
             </>
           )}
@@ -405,7 +405,7 @@ function ContribCard({ preset, scope, period }) {
                 <ZeroRows layout="contrib" rows={rows}
                   say={(r) => `${r.label} ${sWon(r.krw)}원`}
                   onOpen={(r, i, el) => openItem(r.key, el)} tip={tip} tipPlace="beside" tipFrame="A"
-                  label={`종목 기여 ${period} · 상위 3 · 하위 3${rest.length ? ` · 그 외 ${rest.length}종목` : ""} · ↑/↓ 행 이동`} />
+                  label={`종목 기여, ${period}, 상위 3, 하위 3${rest.length ? `, 그 외 ${rest.length}종목` : ""}`} desc="↑/↓ 행 이동" />
               </div>
             )}
     </section>
@@ -437,7 +437,7 @@ function DrawdownCard({ dq, sq, period, fd }) {
         setNote(`${fd(dates[i])} · 고점 대비 ${ddP(v[i])} · 고점 ${fd(peakOf(i))}${tag(i)}`);
         return `${fd(dates[i])} 고점 대비 ${ddP(v[i])}, 고점 ${fd(peakOf(i))}`;
       },
-      label: `하락 폭 ${period} · 현재 ${s ? ddP(s.current_drawdown_pct) : "—"} · ${mk ? sumTxt : "하락 없음"} · ←/→ 날짜 이동`,
+      label: `하락 폭, ${period}, 현재 ${s ? ddP(s.current_drawdown_pct) : "—"}, ${mk ? sumTxt : "하락 없음"}`,
     });
   }, [dates, v, mk, fd, period, s?.current_drawdown_pct]);
   return (

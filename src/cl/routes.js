@@ -5,7 +5,7 @@
 export const ROUTES = [
   ["overview", "개요", [["/", "홈", "home"]]],
   ["portfolio", "포트폴리오", [["/portfolio", "보유", "portfolio"], ["/performance", "성과", "performance"], ["/trades", "거래내역", "trades"],
-    ["/dividend", "배당", "dividend"], ["/concentration", "쏠림 점검", "concentration"], ["/manual", "수기 입력", "data"]]],
+    ["/dividend", "배당", "dividend"], ["/concentration", "쏠림", "concentration"], ["/manual", "수기 입력", "data"]]],
   ["plan", "계획", [["/allocation", "목표", "allocation-settings", "warn"], ["/allocation/contrib", "납입", "allocation-contrib"],
     ["/allocation/rebal", "리밸런싱", "allocation-rebal"]]],
   ["manage", "관리", [["/data/lineage", "데이터 흐름", "data-lineage", "bad"], ["/data/colors", "색상", "colors"]]],

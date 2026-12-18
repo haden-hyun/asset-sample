@@ -109,7 +109,7 @@ export function Editor({ d, confirmRef }) {
       <section className="al-card al-st c1-8" aria-labelledby="al-st-h">
         <div className="al-ch"><h2 id="al-st-h">목표 비중</h2><span className="al-sub">{name} · 허용 {d.band_rule || "5/25"}</span><InfoTip term="band" /><span className="al-sub">· 0.5%p 단위</span></div>
         <div className="al-sth" aria-hidden="true"><span>카테고리</span><TrackAxis mx={mx} /><span>목표</span><span>현재</span></div>
-        <div className="al-stl al-host" {...nav.host} role="group" aria-label="카테고리 목표 비중. 화살표로 카테고리를 읽는다">
+        <div className="al-stl al-host" {...nav.host} role="group" aria-label="카테고리 목표 비중" aria-description="화살표 카테고리 이동">
           {nav.tip}
           {cats.map((c, i) => {
             const id = c.category_id, t = draft[id], bd = bandOf(t), o = Math.abs(c.current_ratio_pct - t) > bd + 1e-9;

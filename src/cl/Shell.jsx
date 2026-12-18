@@ -567,7 +567,7 @@ function MoreSheet({ s, path, onClose }) {
       <div className="sh-sheet-scrim" aria-hidden="true" onMouseDown={onClose} />
       <div className="sh-sheet" role="dialog" aria-modal="true" aria-labelledby={tid} ref={ref} tabIndex={-1}>
         <div className="sh-sheet-h"><h2 id={tid}>더보기</h2><button type="button" className="sh-sheet-x" onClick={onClose}>닫기</button></div>
-        <button type="button" className="sh-sheet-find" onClick={find} aria-label="찾기 — 종목·계좌 유형·화면·용어">
+        <button type="button" className="sh-sheet-find" onClick={find} aria-label="찾기, 종목·계좌 유형·화면·용어">
           <svg className="cl-find-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>찾기
         </button>
         <nav className="sh-sheet-nav" aria-label="다른 화면">

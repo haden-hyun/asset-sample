@@ -122,7 +122,7 @@ export function TrendCard({ pts, quality }) {
     );
   }
   const shown = cur >= 0 ? wk[cur] : wk[N - 1];
-  const say = (i) => { const o = wk[i]; return `${ymdDot(o.d)} 주 · 평가금 ${wonU(o.v)} · 넣은 원금 ${wonU(o.p)} · 손익 ${wonS(o.v - o.p)}`; };
+  const say = (i) => { const o = wk[i]; return `${ymdDot(o.d)} 주, 평가금 ${wonU(o.v)}, 넣은 원금 ${wonU(o.p)}, 손익 ${wonS(o.v - o.p)}`; };
   const go = (i) => { if (i < 0) { scrub.api.current?.hide("esc"); setCur(-1); return; } scrub.api.current?.show(i, "key"); setCur(i); setLive(say(i)); };
   const onKeyDown = (e) => {
     if (N < 2) return;
@@ -153,7 +153,7 @@ export function TrendCard({ pts, quality }) {
         <div className="hm-plot" ref={ref} tabIndex={0} role="img" onKeyDown={onKeyDown}
           onFocus={(e) => { if (e.target === e.currentTarget && e.currentTarget.matches(":focus-visible")) go(N - 1); }}
           onBlur={() => { scrub.api.current?.hide(); setCur(-1); }}
-          aria-label={`자산 추이 · ${perName} · 주 단위 ${N}점 · 처음 ${wonU(wk[0].v)} · 마지막 ${wonU(wk[N - 1].v)} · ←/→ 주별 값`}>
+          aria-label={`자산 추이, ${perName}, 주 단위 ${N}점, 처음 ${wonU(wk[0].v)}, 마지막 ${wonU(wk[N - 1].v)}`} aria-description="←/→ 주별 값">
           <div className="hm-tr-lg">
             <span className="hm-tr-d cl-num">{cur >= 0 ? `${ymdDot(shown.d)} 주` : `최근 ${mmdd(shown.d)}`}{pin && cur >= 0 && <span className="cl-pin">고정</span>}</span>
             <span><i className="hm-lg-val" />평가금 <b className="cl-num">{mF(shown.v, false)}</b></span>

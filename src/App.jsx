@@ -62,7 +62,7 @@ const PAGES = [
 
 export default function App() {
   const { pathname, search, hash } = useLocation();
-  // 옛 주소(?tab= · #concentration · #ledger · /ledger · /timeseries · /flows · /data · ?side=) → 최종 주소 한 번에
+  // 옛 주소(tab 쿼리 · #concentration · #ledger · /ledger · /timeseries · /flows · /data · side 쿼리) → 최종 주소 한 번에
   const moved = legacyRedirect(pathname, search, hash);
   if (moved) return <Navigate to={moved} replace />;
   return (

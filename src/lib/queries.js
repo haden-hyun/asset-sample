@@ -12,7 +12,7 @@ export const usePositions = (view, scope = null, opts) => useQuery({
   ...opts,
 });
 
-/** /risk/xray → 쏠림 점검 규칙 */
+/** /risk/xray → 쏠림 규칙 */
 export const useXray = () => useQuery({ queryKey: ["xray"], queryFn: () => api.get("/risk/xray") });
 
 /** /goals → 연간 납입 목표 */

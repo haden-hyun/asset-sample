@@ -1,12 +1,12 @@
 /* 관리 › 데이터 흐름 `/data/lineage` — 18-data-lineage.md(시안 assets/data-lineage.html). /lineage/graph · /lineage/nodes/{id}
-   L-01 점검 띠(실패 · 확인 불가 때만, 40) · L-02 지표 4칸(118) · L-03 전체 흐름(480: 단계 머리 28 + 그래프 380) · L-04 단계별 상태(가변)
+   L-01 점검 띠(실패 · 확인 불가 때만, 40) · L-02 지표 4칸(118) · L-03 전체 흐름(가변: 담당 시스템 · 단계 탭 · 담당 띠 + 묶음 상자 그래프 · 범례 — B 묶음 접기, 18 §8 #5) · L-04 단계별 상태(가변)
    · O2b 노드 상세 창(?node=<id>, 06 §5). 노드 이름 = 역할(한글, 18 §8 #1 A). 실패 = ✖︎(▲ 는 손익 전용, 03 §2-2).
-   hover(03 §4, E): 노드 · 14일 칸 = 데이터 마크(머무름 200ms, 틀 A 옆), 경로 강조 = 툴팁 250ms 뒤 연동, 클릭 · Enter = 노드 상세 + 경로 고정. */
+   hover(03 §4, E): 노드 · 묶음 · 14일 칸 = 데이터 마크(머무름 200ms, 틀 A 옆), 경로 강조 = 툴팁 250ms 뒤 연동, 클릭 · Enter = 노드 상세 + 경로 고정, 묶음은 펼침 · 접힘(button aria-expanded). */
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useLineage, useLineageNode, useManualEntry } from "../lib/queries.js";
 import { Failed, Loading, useHeadSub } from "./Shell.jsx";
-import { CardError, EmptyState, Skeleton } from "./parts.jsx";
+import { CardError, EmptyState, InfoTip, Skeleton } from "./parts.jsx";
 import { won } from "./format.js";
 import { collectStats, dur, kst, refDay } from "./lineageFmt.js";
 import { routeOf } from "./routes.js";
@@ -68,40 +68,118 @@ function walk(start, adj) {
   return seen;
 }
 
-/* ── 배치(18 §3.3): 5열 폭 비율 15 · 21 · 22 · 25 · 17%, 열 간격 28. 수집 · 저장 · 계산은 담당 띠(응답 groups 순서), 노드 20 · 행 22 · 띠 사이 12.
-   출처 · 화면 열은 전체 높이에 고르게, 띠 안은 앞 단계 이웃 y 평균(무게중심)으로 2회 정렬 ── */
-const PITCH = 22, NH = 20, LGAP = 12, GUT = 28, FR = [0.15, 0.21, 0.22, 0.25, 0.17];
-function layout(N, back, groups, W) {
-  const usable = W - GUT * 4;
-  const CW = FR.map((f) => Math.floor(usable * f)), CX = [];
-  CW.reduce((x, w, i) => { CX[i] = x; return x + w + GUT; }, 0);
-  const banded = (n) => n.c > 0 && n.c < 4;
-  const order = [...(groups || []).map((g) => g.id), ...N.filter(banded).map((n) => n.gr)];
-  const lanes = [...new Set(order)].filter((k) => N.some((n) => banded(n) && n.gr === k));
-  const rows = Object.fromEntries(lanes.map((k) => [k, Math.max(...[1, 2, 3].map((c) => N.filter((n) => n.c === c && n.gr === k).length))]));
-  const LT = {};
-  let y = 0;
-  lanes.forEach((k) => { LT[k] = { top: y, h: rows[k] * PITCH }; y += rows[k] * PITCH + LGAP; });
-  const H = Math.max(NH, y - LGAP), pos = {};
-  [0, 4].forEach((c) => {
-    const col = N.filter((n) => n.c === c), slot = H / Math.max(1, col.length);
-    col.forEach((n, i) => { pos[n.id] = { c, y: Math.round(slot * i + (slot - NH) / 2) }; });
-  });
-  [1, 2, 3].forEach((c) => lanes.forEach((k) => N.filter((n) => n.c === c && n.gr === k).forEach((n, i) => { pos[n.id] = { c, y: LT[k].top + i * PITCH }; })));
-  for (let pass = 0; pass < 2; pass++) {
-    [1, 2, 3, 4].forEach((c) => {
-      (c === 4 ? [null] : lanes).forEach((k) => {
-        const col = N.filter((n) => n.c === c && (c === 4 || n.gr === k));
-        const bc = (n) => {
-          const nb = (back.get(n.id) || []).filter((x) => pos[x] && pos[x].c < c);
-          return nb.length ? nb.reduce((a, x) => a + pos[x].y, 0) / nb.length : pos[n.id].y;
-        };
-        const ys = col.map((n) => pos[n.id].y).sort((a, b) => a - b);
-        col.slice().sort((a, b) => bc(a) - bc(b)).forEach((n, i) => { pos[n.id].y = ys[i]; });
-      });
-    });
+/* ── 배치(18 §3.3 B 묶음 접기, 2026-12-18 proposals/lineage-v3 D2–D5):
+   출처 · 화면 = 노드 40, 수집 · 저장 · 계산 = 담당 × 단계 묶음 상자 52(접힘) — 실패(✖)가 든 묶음만 자동 펼침(D3), 누르면 펼침 · 접힘.
+   담당 띠 = 가로 한 장, 높이 = max(52, 펼친 칸 26 + n × 48) + 16, 띠 사이 12. 띠 순서 = 실패 띠 위 → 교차 적은 순(D4, 6가지 중).
+   같은 두 상자 사이 연결은 한 줄로 합치고 굵기 = 1.25 + 0.75 × log₂(묶인 수), 최대 3.5(D5). y 는 데이터로만, x 는 폭으로 ── */
+const COMMON = "_";
+const RH = 48, NH = 40, BH = 52, LP = 8, BGAP = 12, GUT = 64, PAD = 4, GAP = 48, MINW = 1000, FR = [0.22, 0.19, 0.19, 0.22, 0.18];
+/* 그래프 카드 높이 = 그래프 H + 206(18 §2 r3 식 + 테두리, 샘플 552 − 346 … 실측 표 18 §6).
+   로딩 틀은 마지막으로 그린 기본(자동 펼침만) H(localStorage, 없으면 샘플 336)로 같은 식을 써 높이가 뛰지 않게 한다(G9) */
+const GRAPH_CHROME = 206, GH_KEY = "cl-lineage-hb.v1", GH_DEF = 336;
+const readGH = () => { try { return +localStorage.getItem(GH_KEY) || GH_DEF; } catch { return GH_DEF; } };
+function xLayout(w) {
+  const W = Math.max(MINW, Math.floor(w));
+  const usable = W - GUT - GAP * 4 - PAD * 10;
+  const CW = FR.map((f) => Math.floor(usable * f)), TX = [];
+  CW.reduce((x, cw, i) => { TX[i] = x; return x + cw + PAD * 2 + GAP; }, GUT);
+  return { W, CW, TX, TW: (c) => CW[c] + PAD * 2, L: (c) => TX[c] + PAD, R: (c) => TX[c] + PAD + CW[c] };
+}
+const cubicPts = (x1, y1, x2, y2, dx) => Array.from({ length: 13 }, (_, k) => { const t = k / 12, u = 1 - t; return [u * u * u * x1 + 3 * u * u * t * (x1 + dx) + 3 * u * t * t * (x2 - dx) + t * t * t * x2, u * u * u * y1 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y2]; });
+/** 선끼리 진짜 교차 점 수(끝점 닿음 · 평행 제외, 같은 두 선의 2px 안 점은 하나) — 띠 순서 고르기용 */
+function crossings(paths) {
+  const S = [];
+  paths.forEach((p, k) => { if (p.pl) for (let i = 0; i < p.pl.length - 1; i++) S.push([k, p.pl[i], p.pl[i + 1]]); });
+  const hits = [];
+  for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
+    const [ka, p, q] = S[i], [kb, r, s] = S[j];
+    if (ka === kb || Math.max(p[0], q[0]) < Math.min(r[0], s[0]) || Math.max(r[0], s[0]) < Math.min(p[0], q[0]) || Math.max(p[1], q[1]) < Math.min(r[1], s[1]) || Math.max(r[1], s[1]) < Math.min(p[1], q[1])) continue;
+    const d = (q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0]);
+    if (Math.abs(d) < 1e-9) continue;
+    const t = ((r[0] - p[0]) * (s[1] - r[1]) - (r[1] - p[1]) * (s[0] - r[0])) / d, u = ((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) / d;
+    if (t <= 1e-3 || t >= 1 - 1e-3 || u <= 1e-3 || u >= 1 - 1e-3) continue;
+    const pt = [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])], key = `${Math.min(ka, kb)}|${Math.max(ka, kb)}`;
+    if (!hits.some((h) => h.key === key && Math.hypot(h.pt[0] - pt[0], h.pt[1] - pt[1]) < 2)) hits.push({ key, pt });
   }
-  return { CW, CX, lanes, LT, H, pos };
+  return hits.length;
+}
+/** 묶음 칸: `단계:담당` → 구성 노드 id */
+function cellsOf(N) {
+  const cells = {};
+  N.filter((n) => n.c > 0 && n.c < 4).forEach((n) => { const k = `${n.c}:${n.gr}`; (cells[k] = cells[k] || { key: k, c: n.c, g: n.gr, ids: [] }).ids.push(n.id); });
+  return cells;
+}
+/** 배치 한 벌: GO = 띠 순서, open = 펼친 칸 key Set, X = xLayout */
+function bLayout(N, edges, GO, open, X) {
+  const byId = Object.fromEntries(N.map((n) => [n.id, n])), cells = cellsOf(N);
+  Object.values(cells).forEach((cl) => { cl.open = open.has(cl.key); cl.h = cl.open ? 26 + cl.ids.length * RH : BH; });
+  const lanes = {};
+  let top = 0;
+  GO.forEach((g) => { const h = Math.max(BH, ...[1, 2, 3].map((c) => cells[`${c}:${g}`]?.h || 0)) + LP * 2; lanes[g] = { top, h }; top += h + BGAP; });
+  const H0 = top - BGAP;
+  const boxOf = {}, boxes = [];
+  const midB = (b) => b.y + b.h / 2;
+  Object.values(cells).forEach((cl) => {
+    const L = lanes[cl.g], y = L.top + LP + (cl.open ? 0 : Math.round((L.h - LP * 2 - BH) / 2));
+    const b = { k: "cell", key: cl.key, ids: cl.ids, open: cl.open, x: X.L(cl.c), y, w: X.CW[cl.c], h: cl.h, c: cl.c, g: cl.g };
+    boxes.push(b);
+    if (!cl.open) cl.ids.forEach((id) => { boxOf[id] = b; });
+  });
+  const nbY = (id) => { const ys = edges.filter((e) => e.from === id || e.to === id).map((e) => boxOf[e.from === id ? e.to : e.from]).filter(Boolean).map(midB); return ys.length ? ys.reduce((p, q) => p + q, 0) / ys.length : 0; };
+  boxes.filter((b) => b.open).forEach((b) => {
+    b.ids.slice().sort((p, q) => nbY(p) - nbY(q)).forEach((id, i) => { const nb = { k: "node", id, x: b.x + 6, y: b.y + 24 + i * RH, w: b.w - 12, h: NH, c: b.c }; boxes.push(nb); boxOf[id] = nb; });
+  });
+  for (const c of [0, 4]) {
+    const col = N.filter((n) => n.c === c), Hc = Math.max(H0, col.length * RH);
+    const it = col.map((n) => ({ n, b: nbY(n.id) })).sort((p, q) => p.b - q.b);
+    it.forEach((x, i) => { x.y = Math.max(x.b - NH / 2, 0, i ? it[i - 1].y + RH : 0); });
+    for (let i = it.length - 1; i >= 0; i--) it[i].y = Math.round(Math.min(it[i].y, Hc - NH, i < it.length - 1 ? it[i + 1].y - RH : Hc));
+    it.forEach((x) => { const b = { k: "node", id: x.n.id, x: X.L(c), y: x.y, w: X.CW[c], h: NH, c }; boxes.push(b); boxOf[x.n.id] = b; });
+  }
+  const H = Math.max(H0, NH, ...boxes.map((b) => b.y + b.h));
+  // 묶음선: 같은 두 상자 사이 연결 → 한 줄
+  const agg = new Map();
+  edges.forEach((e) => {
+    const A0 = boxOf[e.from], B0 = boxOf[e.to];
+    if (!A0 || !B0 || A0 === B0) return;
+    const [A, B] = A0.c <= B0.c ? [A0, B0] : [B0, A0], key = `${A.k}${A.key || A.id}>${B.k}${B.key || B.id}`;
+    const o = agg.get(key) || { A, B, e: [], ref: true };
+    o.e.push(e); o.ref = o.ref && !!e.ref; agg.set(key, o);
+  });
+  const list = [...agg.values()], outs = new Map(), ins = new Map();
+  const push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
+  list.forEach((o) => { if (o.A.c !== o.B.c) { push(outs, o.A, o); push(ins, o.B, o); } });
+  const port = (b, i, k) => (k === 1 ? midB(b) : b.y + 8 + ((i + 0.5) * (b.h - 16)) / k);
+  outs.forEach((os, b) => os.sort((p, q) => midB(p.B) - midB(q.B)).forEach((o, i) => { o.y1 = port(b, i, os.length); }));
+  ins.forEach((os, b) => os.sort((p, q) => midB(p.A) - midB(q.A)).forEach((o, i) => { o.y2 = port(b, i, os.length); }));
+  const dot = (x, y) => `M${x - 2} ${y}a2 2 0 1 0 4 0a2 2 0 1 0 -4 0`;
+  const paths = list.map((o) => {
+    const w = Math.min(3.5, 1.25 + 0.75 * Math.log2(o.e.length));
+    if (o.A.c === o.B.c) { const x = o.A.x + o.A.w, y1 = midB(o.A), y2 = midB(o.B); return { ...o, w, same: true, d: `M${x} ${y1}C${x + 20} ${y1} ${x + 20} ${y2} ${x} ${y2}`, dots: dot(x + 2, y1) + dot(x + 2, y2) }; }
+    const x1 = o.A.x + o.A.w, x2 = o.B.x, dots = dot(x1 + 2, o.y1) + dot(x2 - 2, o.y2);
+    if (o.B.c - o.A.c > 1) { // 단계를 건너뛰는 선 = 출발 띠 아래 틈으로
+      const g = o.A.g || byId[o.e[0].from].gr, gy = lanes[g] ? lanes[g].top + lanes[g].h + BGAP / 2 : H0 + 6;
+      const xa = X.L(o.A.c + 1), xb = X.R(o.B.c - 1), dx = (xa - x1) / 2, dx2 = (x2 - xb) / 2;
+      return { ...o, w, dots, d: `M${x1} ${o.y1}C${x1 + dx} ${o.y1} ${xa - dx} ${gy} ${xa} ${gy}L${xb} ${gy}C${xb + dx2} ${gy} ${x2 - dx2} ${o.y2} ${x2} ${o.y2}`, pl: [...cubicPts(x1, o.y1, xa, gy, dx), ...cubicPts(xb, gy, x2, o.y2, dx2)] };
+    }
+    const dx = Math.max(12, (x2 - x1) / 2);
+    return { ...o, w, dots, d: `M${x1} ${o.y1}C${x1 + dx} ${o.y1} ${x2 - dx} ${o.y2} ${x2} ${o.y2}`, pl: cubicPts(x1, o.y1, x2, o.y2, dx) };
+  });
+  return { boxes, boxOf, paths, lanes, H };
+}
+/** 띠 순서(D4): 실패 노드가 든 띠가 위 → 기본 펼침에서 교차가 적은 순(6가지). 기준 폭 1096에서 한 번만 정한다 */
+function laneOrder(N, edges, groups) {
+  const used = [...new Set(N.filter((n) => n.c > 0 && n.c < 4).map((n) => n.gr))];
+  const base = [...new Set([...(groups || []).map((g) => g.id), ...used])].filter((k) => used.includes(k) && k !== COMMON).concat(used.includes(COMMON) ? [COMMON] : []);
+  const perm = (a) => (a.length <= 1 ? [a] : a.flatMap((x, i) => perm([...a.slice(0, i), ...a.slice(i + 1)]).map((r) => [x, ...r])));
+  const open = new Set(Object.values(cellsOf(N)).filter((cl) => cl.ids.some((id) => N.find((n) => n.id === id).state === "bad")).map((cl) => cl.key));
+  const badG = N.find((n) => n.state === "bad" && n.gr)?.gr, X = xLayout(1096);
+  let best = null;
+  for (const GO of base.length <= 4 ? perm(base) : [base]) {
+    const L = bLayout(N, edges, GO, open, X), k = (badG ? GO.indexOf(badG) * 1000 : 0) + crossings(L.paths.filter((p) => !p.same));
+    if (!best || k < best.k) best = { k, GO, H: L.H };
+  }
+  return { GO: best.GO, open, H: best.H };
 }
 
 /** 응답 → 화면 모형: 노드(+ 단계 c · 담당 gr · 영향 화면), 인접, 단계 이름, 기준 날짜 */
@@ -115,12 +193,12 @@ function model(d) {
   });
   const N = d.nodes.map((n) => {
     const c = colOf(n);
-    return { ...n, c, gr: c > 0 && c < 4 ? n.group || "_" : null, scr: [...walk(n.id, fwd)].map((id) => byId[id]).filter((x) => x.kind === "screen") };
+    return { ...n, c, gr: c > 0 && c < 4 ? n.group || COMMON : null, scr: [...walk(n.id, fwd)].map((id) => byId[id]).filter((x) => x.kind === "screen") };
   });
   const idx = Object.fromEntries(N.map((n, i) => [n.id, i]));
   const label = Object.fromEntries((d.groups || []).map((g) => [g.id, g.label]));
-  label._ = "공통";
-  return { N, idx, byId, fwd, back, edges, label, stages: d.stages || [], ref: refDay(d) };
+  label[COMMON] = "공통";
+  return { N, idx, byId, fwd, back, edges, label, stages: d.stages || [], ref: refDay(d), ...laneOrder(N, edges, d.groups) };
 }
 
 /* ── L-01 점검 띠(40): 실패 노드 ≥ 1 · Airflow ≠ ok · 카탈로그 오류. 한 줄, 넘치면 말줄임 ── */
@@ -222,7 +300,7 @@ function useWidth() {
   return [ref, w];
 }
 
-/* ── L-03 전체 흐름(480) ── */
+/* ── L-03 전체 흐름(가변, 그래프 H + 206) ── */
 function nodeTip(n, m) {
   const f = n.fields || {}, q = qOf(n.state);
   const side = n.state === "bad" ? (n.reason || f.failed_task) : n.state === "up" ? "앞 단계 실패의 영향" : n.info;
@@ -242,24 +320,66 @@ function nodeTip(n, m) {
   );
 }
 
+/** 노드 둘째 줄 — 출처 = 역할 · 정보, 확인 불가 = 마지막 시각, 나머지 = 정보(시각 · 기준일 · 뷰 · 입력 수) */
+const sub2 = (n) => (n.state === "unknown" || n.kind === "source" ? line2(n) : n.info || "");
+const SUBS = ["API · 입력", "Airflow 작업", "테이블", "MV · 뷰 · 함수", "대시보드 화면"];
+
+/** 묶음 상태 요약(R1 · Carbon): 심한 상태 둘까지 `✖ 1 · ◐ 4`, 문제가 없으면 많은 순 둘(`● 6` · `○ 2`) */
+function sumOf(ids, byId) {
+  const c = {};
+  ids.forEach((id) => { const s = byId[id].state in SO ? byId[id].state : "unknown"; c[s] = (c[s] || 0) + 1; });
+  const ks = Object.keys(c).sort((a, b) => SO[a] - SO[b]), bad = ks.filter((k) => k !== "ok" && k !== "man");
+  return (bad.length ? bad : ks).slice(0, 2).map((k) => ({ s: k, n: c[k] }));
+}
+const worst = (ids, byId) => ids.map((id) => byId[id].state).sort((a, b) => (SO[a] ?? 3) - (SO[b] ?? 3))[0];
+const CELL0 = 1000; // 묶음 상자 마크 키 = 1000 + 칸 번호(노드 키 = 노드 번호)
+function cellTip(b, m) {
+  const st = sumOf(b.ids, m.byId), w = qOf(worst(b.ids, m.byId));
+  const mem = b.ids.slice().sort((p, q) => SO[m.byId[p].state] - SO[m.byId[q].state]);
+  return (
+    <>
+      <TipHead chip={m.stages[b.c]}>{m.label[b.g] || b.g} {m.stages[b.c]} {b.ids.length}</TipHead>
+      <TipHero side={st.map((x) => `${qOf(x.s).t} ${x.n}`).join(" · ")}><span className={`ln-g ${w.k} ln-tip-g`} aria-hidden="true">{w.g}</span> {w.t}</TipHero>
+      {mem.slice(0, 3).map((id) => { const n = m.byId[id]; return <TipRow key={id} k={<><G s={n.state} /> {nameOf(n)}</>}>{sub2(n) || "—"}</TipRow>; })}
+      {mem.length > 3 && <TipRow k="그 밖">{`${mem.length - 3}곳`}</TipRow>}
+      <TipNote>클릭 · <kbd>Enter</kbd> {b.open ? "접기" : "펼치기"}</TipNote>
+    </>
+  );
+}
+
 function Graph({ m, stage, setStage, sel, onNode, graphRef }) {
-  const { N, idx, edges, stages } = m;
-  const [wRef, W] = useWidth();
-  const L = useMemo(() => (W > 0 ? layout(N, m.back, (m.groups || []), W) : null), [N, m, W]);
+  const { N, edges, stages, byId } = m;
+  const [wRef, w] = useWidth();
+  const X = useMemo(() => (w > 0 ? xLayout(w) : null), [w]);
+  // 펼침 = 기본(실패 칸) ⊕ 사용자가 누른 칸
+  const [tog, setTog] = useState(() => new Set());
+  const open = useMemo(() => { const s = new Set(m.open); tog.forEach((k) => (s.has(k) ? s.delete(k) : s.add(k))); return s; }, [m.open, tog]);
+  const toggle = (key) => setTog((t) => { const s = new Set(t); if (s.has(key)) s.delete(key); else s.add(key); return s; });
+  const L = useMemo(() => (X ? bLayout(N, edges, m.GO, open, X) : null), [N, edges, m.GO, open, X]);
+  const cells = useMemo(() => (L ? L.boxes.filter((b) => b.k === "cell") : []), [L]);
   const [preview, setPreview] = useState(-1);
-  // 키보드 순서: 열 → 위에서 아래
-  const keys = useMemo(() => (L ? N.map((n, i) => i).sort((a, b) => N[a].c - N[b].c || L.pos[N[a].id].y - L.pos[N[b].id].y) : []), [N, L]);
+  // 마크 = 보이는 노드(번호) + 접힌 묶음(1000 + 칸 번호). 키보드 순서: 열 → 위에서 아래
+  const items = useMemo(() => {
+    if (!L) return [];
+    const out = L.boxes.filter((b) => b.k === "node").map((b) => ({ k: m.idx[b.id], c: b.c, y: b.y }));
+    cells.forEach((b, j) => out.push({ k: CELL0 + j, c: b.c, y: b.y, open: b.open }));
+    return out.filter((x) => !x.open).sort((a, b) => a.c - b.c || a.y - b.y);
+  }, [L, cells, m.idx]);
+  const keys = useMemo(() => items.map((x) => x.k), [items]);
+  const pos = useMemo(() => Object.fromEntries(items.map((x) => [x.k, x])), [items]);
+  const idsOf = (k) => (k >= CELL0 ? cells[k - CELL0]?.ids || [] : N[k] ? [N[k].id] : []);
   const nav = (k, key) => {
-    const me = N[k];
+    const me = pos[k];
+    if (!me) return undefined;
     if (key === "ArrowUp" || key === "ArrowDown") {
-      const col = keys.filter((i) => N[i].c === me.c), j = col.indexOf(k) + (key === "ArrowDown" ? 1 : -1);
-      return col[Math.max(0, Math.min(col.length - 1, j))];
+      const col = items.filter((x) => x.c === me.c), j = col.findIndex((x) => x.k === k) + (key === "ArrowDown" ? 1 : -1);
+      return col[Math.max(0, Math.min(col.length - 1, j))].k;
     }
     if (key === "ArrowLeft" || key === "ArrowRight") {
       const s = key === "ArrowRight" ? 1 : -1;
       for (let c = me.c + s; c >= 0 && c <= 4; c += s) {
-        const col = keys.filter((i) => N[i].c === c);
-        if (col.length) return col.reduce((b, i) => (Math.abs(L.pos[N[i].id].y - L.pos[me.id].y) < Math.abs(L.pos[N[b].id].y - L.pos[me.id].y) ? i : b));
+        const col = items.filter((x) => x.c === c);
+        if (col.length) return col.reduce((b, x) => (Math.abs(x.y - me.y) < Math.abs(b.y - me.y) ? x : b)).k;
       }
       return k;
     }
@@ -267,84 +387,167 @@ function Graph({ m, stage, setStage, sel, onNode, graphRef }) {
   };
   const mk = useMarks("data-n", {
     keys, nav, place: "beside",
-    tip: (k) => (N[k] ? nodeTip(N[k], m) : null),
-    say: (k) => { const n = N[k]; return `${stages[n.c]} ${nameOf(n)}, ${qOf(n.state).t}, 앞 ${walk(n.id, m.back).size} · 뒤 ${walk(n.id, m.fwd).size}`; },
+    tip: (k) => (k >= CELL0 ? (cells[k - CELL0] ? cellTip(cells[k - CELL0], m) : null) : N[k] ? nodeTip(N[k], m) : null),
+    say: (k) => {
+      if (k >= CELL0) { const b = cells[k - CELL0]; return b ? `${stages[b.c]} ${m.label[b.g] || b.g} 묶음 ${b.ids.length}개, ${sumOf(b.ids, byId).map((x) => `${qOf(x.s).t} ${x.n}`).join(", ")}, ${b.open ? "펼침" : "접힘"}` : ""; }
+      const n = N[k]; return `${stages[n.c]} ${nameOf(n)}, ${qOf(n.state).t}, 앞 ${walk(n.id, m.back).size} · 뒤 ${walk(n.id, m.fwd).size}`;
+    },
     onLink: (k) => setPreview(k),
   });
-  const focusId = preview >= 0 && N[preview] ? N[preview].id : sel;
+  const focus = preview >= 0 ? idsOf(preview) : sel ? [sel] : [];
+  const fKey = focus.join("|");
   const path = useMemo(() => {
-    if (!focusId) return null;
-    const up = walk(focusId, m.back), down = walk(focusId, m.fwd);
-    return { id: focusId, up, down, on: new Set([focusId, ...up, ...down]) };
-  }, [focusId, m]);
-  const edgeOn = (e) => !!path && (((e.from === path.id || path.down.has(e.from)) && path.down.has(e.to)) || (path.up.has(e.from) && (e.to === path.id || path.up.has(e.to))));
+    if (!fKey) return null;
+    const ids = fKey.split("|"), up = new Set(), down = new Set();
+    ids.forEach((id) => { walk(id, m.back).forEach((x) => up.add(x)); walk(id, m.fwd).forEach((x) => down.add(x)); });
+    const me = new Set(ids);
+    return { me, up, down, on: new Set([...ids, ...up, ...down]) };
+  }, [fKey, m]);
+  const edgeOn = (e) => !!path && (((path.me.has(e.from) || path.down.has(e.from)) && path.down.has(e.to)) || (path.up.has(e.from) && (path.me.has(e.to) || path.up.has(e.to))));
 
-  const setRef = useCallback((el) => { wRef(el); mk.host.ref(el); }, [wRef, mk.host.ref]); // eslint-disable-line react-hooks/exhaustive-deps
   const onKeyDown = (e) => {
-    if (e.key === "Enter" && mk.cur != null && N[mk.cur]) { e.preventDefault(); onNode(N[mk.cur].id, e.currentTarget); return; }
+    if (e.key === "Enter" && e.target === e.currentTarget && mk.cur != null) {
+      e.preventDefault();
+      if (mk.cur >= CELL0) { const b = cells[mk.cur - CELL0]; if (b) toggle(b.key); } else if (N[mk.cur]) onNode(N[mk.cur].id, e.currentTarget);
+      return;
+    }
     mk.host.onKeyDown(e);
   };
-  // 띠 행이 늘어 그래프가 378 을 넘으면 행 간격을 줄이지 않고 카드를 늘린다(18 §8 #3)
-  const gh = L ? Math.max(378, L.H + 2) : 378;
   const probOf = (c) => {
     const col = N.filter((n) => n.c === c), p = col.filter((n) => isProb(n.state)).length;
     return { n: col.length, p, bad: col.some((n) => n.state === "bad") };
   };
+  // 기본(자동 펼침만) 높이를 로딩 틀 높이로 저장(G9 — 사용자 펼침은 저장하지 않는다)
+  useEffect(() => { try { localStorage.setItem(GH_KEY, String(m.H)); } catch { /* 저장 실패는 무시 */ } }, [m.H]);
+  const lanes = m.GO;
+  const cnt = (k) => N.filter((n) => n.gr === k).length;
+  const H = L?.H || m.H;
 
   return (
-    <section className="ln-card ln-h480 c1-12" ref={graphRef} aria-labelledby="ln-g-h" style={gh > 378 ? { height: 480 + gh - 378 } : undefined}>
+    <section className="ln-card c1-12" ref={graphRef} aria-labelledby="ln-g-h">
       <div className="ln-ch">
-        <h2 id="ln-g-h">전체 흐름</h2>
-        <span className="ln-sub cl-num">노드 {N.length} · 연결 {edges.length}</span>
-        <span className="ln-lgq" aria-hidden="true">
-          {["ok", "late", "bad", "man", "unknown"].map((s) => <span key={s}><G s={s} />{s === "unknown" ? "확인 불가" : qOf(s).t}</span>)}
-        </span>
+        <h2 id="ln-g-h">전체 흐름</h2><InfoTip term="flow" />
+        <span className="ln-sub cl-num">단계 {stages.length} · 담당 {lanes.filter((k) => k !== COMMON).length} · 노드 {N.length} · 연결 {edges.length}</span>
       </div>
-      <div className="ln-stg" role="group" aria-label="단계 — 단계별 상태 표에 보일 단계">
-        {L && stages.map((s, c) => {
-          const x = probOf(c);
-          return (
-            <button key={c} type="button" aria-pressed={stage === c} style={{ left: L.CX[c], width: L.CW[c] }} onClick={() => setStage(c)}>
-              {s}<b className="cl-num">{x.n}</b>
-              {x.p > 0 && <span className={`ln-sq ln-g ${x.bad ? "bad" : "part"}`}><span aria-hidden="true">{x.bad ? BAD : "◐"}</span> <span className="cl-num">{x.p}</span><span className="sr-only">문제</span></span>}
-            </button>
-          );
-        })}
-      </div>
-      <div className={`ln-gw${path ? " is-path" : ""}`} ref={setRef} style={gh > 378 ? { height: gh } : undefined} tabIndex={0} onKeyDown={onKeyDown} onBlur={mk.host.onBlur}
-        role="group" aria-roledescription="흐름 그래프"
-        aria-label={`전체 흐름 노드 ${N.length}, 단계 ${stages.join(" · ")}. 화살표로 노드를 읽고 Enter 로 노드 상세를 연다.`}
-        onClick={(e) => { const el = e.target.closest?.("[data-n]"); if (el) onNode(N[+el.dataset.n].id, e.currentTarget); }}>
-        {L && (
-          <>
-            <svg width={W} height={gh} aria-hidden="true">
-              {L.lanes.map((k) => <rect key={k} className="ln-lane" x={L.CX[1] - 8} y={L.LT[k].top - 3} width={L.CX[3] + L.CW[3] - L.CX[1] + 16} height={L.LT[k].h + 4} rx={6} />)}
-              {edges.map((e, i) => {
-                const p = L.pos[e.from], q = L.pos[e.to];
-                if (!p || !q || p.c === q.c) return null;
-                const [a, b] = p.c < q.c ? [p, q] : [q, p];
-                const x1 = L.CX[a.c] + L.CW[a.c], y1 = a.y + NH / 2, x2 = L.CX[b.c], y2 = b.y + NH / 2, dx = Math.max(16, (x2 - x1) / 2);
-                return <path key={i} className={`ln-e${e.ref ? " ref" : ""}${edgeOn(e) ? " on" : ""}`} d={`M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`} />;
+      <div className="ln-scroll" ref={wRef}>
+        {X && L && (
+          <div className="ln-canvas" style={{ width: X.W }}>
+            <div className="ln-zones" role="group" aria-label="담당 시스템">
+              {[[0, X.TX[0], X.TW(0)], [1, X.TX[1], X.TW(1)], [2, X.TX[2], X.TW(2) + GAP + X.TW(3)], [4, X.TX[4], X.TW(4)]].map(([c, x, zw]) => (
+                <div key={c} style={{ left: x, width: zw }}><span>{OWNER[c]}</span><i aria-hidden="true" /></div>
+              ))}
+            </div>
+            <div className="ln-steps" role="group" aria-label="단계, 단계별 상태 표 범위">
+              {stages.map((s, c) => {
+                const x = probOf(c);
+                return (
+                  <Fragment key={c}>
+                    <button type="button" className="ln-step" aria-pressed={stage === c} style={{ left: X.TX[c], width: X.TW(c) }} onClick={() => setStage(c)}>
+                      <span className="ln-step-1">
+                        <span className="ln-step-n cl-num" aria-hidden="true">{c + 1}</span>
+                        <span className="ln-step-l">{s}</span>
+                        <span className="ln-step-c cl-num">{x.n}</span>
+                        {x.p > 0 && <span className={`ln-step-i ln-g ${x.bad ? "bad" : "part"}`}><span aria-hidden="true">{x.bad ? BAD : "◐"}</span> <span className="cl-num">{x.p}</span><span className="sr-only">문제</span></span>}
+                      </span>
+                      <span className="ln-step-2">{SUBS[c]}</span>
+                    </button>
+                    {c < stages.length - 1 && <span className="ln-chev" aria-hidden="true" style={{ left: X.TX[c] + X.TW(c), width: GAP }}>›</span>}
+                  </Fragment>
+                );
               })}
-              {L.lanes.map((k) => <text key={k} className="ln-lab" transform={`translate(${L.CX[1] - 14},${L.LT[k].top + L.LT[k].h / 2}) rotate(-90)`} textAnchor="middle">{m.label[k] || k}</text>)}
-            </svg>
-            {N.map((n, i) => {
-              const p = L.pos[n.id], q = qOf(n.state);
-              const cls = ["ln-nd", p.c === stage && "col-on", path?.on.has(n.id) && "on", path?.id === n.id && "me", mk.on(i) && "hv-me"].filter(Boolean).join(" ");
-              return (
-                <div key={n.id} className={cls} data-n={i} data-node={n.id} data-q={n.state} aria-current={n.id === sel ? "true" : undefined}
-                  style={{ left: L.CX[p.c], top: p.y, width: L.CW[p.c] }}>
-                  <span className={`ln-g ${q.k}`} aria-hidden="true">{q.g}</span><span className="ln-t">{nameOf(n)}</span>
-                </div>
-              );
-            })}
-          </>
+            </div>
+            <div className={`ln-gw${path ? " is-path" : ""}`} ref={mk.host.ref} style={{ height: H }} tabIndex={0} onKeyDown={onKeyDown} onBlur={mk.host.onBlur}
+              role="group" aria-roledescription="흐름 그래프"
+              aria-label={`전체 흐름, 노드 ${N.length}, 단계 ${stages.join(" · ")}, 수집 · 저장 · 계산 담당별 묶음`} aria-description="화살표 노드 이동, Enter 노드 상세 · 묶음 펼치기"
+              onClick={(e) => {
+                const t = e.target.closest?.("[data-cell]");
+                if (t) { toggle(t.dataset.cell); return; }
+                const el = e.target.closest?.("[data-n]");
+                if (el && +el.dataset.n < CELL0) onNode(N[+el.dataset.n].id, e.currentTarget);
+              }}>
+              {lanes.map((k) => (
+                <Fragment key={k}>
+                  <div className="ln-band-l" aria-hidden="true" style={{ top: L.lanes[k].top, height: L.lanes[k].h, width: GUT - 8, color: k === COMMON ? "var(--muted)" : gKey(k) }}>
+                    <span>{m.label[k] || k}</span><span className="cl-num">{cnt(k)}개</span>
+                  </div>
+                  <div aria-hidden="true" className={`ln-lane${k === COMMON ? " ln-lane-c" : ""}`}
+                    style={{ left: X.TX[1], top: L.lanes[k].top, width: X.TX[3] + X.TW(3) - X.TX[1], height: L.lanes[k].h, "--gk": gKey(k === COMMON ? null : k), "--gb": gBg(k === COMMON ? null : k) }} />
+                </Fragment>
+              ))}
+              <div aria-hidden="true" className="ln-frame" style={{ left: X.TX[stage], width: X.TW(stage), height: stage === 0 || stage === 4 ? H : Math.max(...lanes.map((k) => L.lanes[k].top + L.lanes[k].h)) }} />
+              <svg className="ln-edges" width={X.W} height={H} aria-hidden="true">
+                <g className="ln-e-base">
+                  {L.paths.filter((p) => !p.same && !p.e.some(edgeOn)).map((p, i) => <path key={i} d={p.d} className={`ln-e${p.ref ? " ref" : ""}`} style={p.w > 1.25 ? { strokeWidth: p.w } : undefined} />)}
+                  <path d={L.paths.filter((p) => !p.same && !p.e.some(edgeOn)).map((p) => p.dots).join("")} className="ln-e-dot" />
+                </g>
+                {L.paths.filter((p) => p.e.some(edgeOn)).map((p, i) => <path key={i} d={p.d} className={`ln-e on${p.ref ? " ref" : ""}`} style={p.w > 2 ? { strokeWidth: p.w } : undefined} />)}
+                <path d={L.paths.filter((p) => p.e.some(edgeOn)).map((p) => p.dots).join("")} className="ln-e-dot on" />
+              </svg>
+              {cells.map((b, j) => {
+                const st = sumOf(b.ids, byId), wq = worst(b.ids, byId), on = path && b.ids.some((id) => path.on.has(id));
+                const head = (
+                  <span className="ln-gb-1">
+                    <span className="ln-gb-n">{m.label[b.g] || b.g} {stages[b.c]}</span><span className="ln-gb-c cl-num">{b.ids.length}</span>
+                    <span className="ln-gb-s">{st.map((x) => <span key={x.s} className={`ln-g ${qOf(x.s).k}`}><span aria-hidden="true">{qOf(x.s).g}</span> <span className="cl-num">{x.n}</span><span className="sr-only">{qOf(x.s).t}</span></span>)}</span>
+                  </span>
+                );
+                const style = { left: b.x, top: b.y, width: b.w, height: b.h, "--gk": gKey(b.g === COMMON ? null : b.g) };
+                if (b.open) {
+                  return (
+                    <div key={b.key} className="ln-gbo" style={style}>
+                      <button type="button" className="ln-gbo-h" data-cell={b.key} aria-expanded="true" aria-label={`${m.label[b.g] || b.g} ${stages[b.c]} ${b.ids.length}개`}>{head}</button>
+                    </div>
+                  );
+                }
+                const cls = ["ln-gb", on && "on", path && b.ids.some((id) => path.me.has(id)) && "me", mk.on(CELL0 + j) && "hv-me"].filter(Boolean).join(" ");
+                return (
+                  <button key={b.key} type="button" className={cls} data-n={CELL0 + j} data-cell={b.key} data-q={wq} aria-expanded="false" style={style}
+                    aria-label={`${m.label[b.g] || b.g} ${stages[b.c]} ${b.ids.length}개, ${st.map((x) => `${qOf(x.s).t} ${x.n}`).join(", ")}`}>
+                    {head}
+                    <span className="ln-gb-2">{b.ids.map((id) => nameOf(byId[id])).join(" · ")}</span>
+                  </button>
+                );
+              })}
+              {L.boxes.filter((b) => b.k === "node").map((b) => {
+                const i = m.idx[b.id], n = N[i], q = qOf(n.state), s2 = sub2(n);
+                const cls = ["ln-nd", path?.on.has(n.id) && "on", path?.me.has(n.id) && "me", mk.on(i) && "hv-me"].filter(Boolean).join(" ");
+                return (
+                  <div key={n.id} className={cls} data-n={i} data-node={n.id} data-q={n.state} aria-current={n.id === sel ? "true" : undefined}
+                    style={{ left: b.x, top: b.y, width: b.w }}>
+                    <span className={`ln-g ${q.k}`} aria-hidden="true">{q.g}</span>
+                    <span className="ln-txt"><span className="ln-t">{nameOf(n)}</span>{s2 && <span className="ln-t2">{s2}</span>}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         )}
+      </div>
+      <div className="ln-legend" aria-hidden="true">
+        <div>
+          <span className="ln-lg-h">담당</span>
+          {lanes.filter((k) => k !== COMMON).map((k) => (
+            <span key={k} className="ln-lg-g" style={{ color: gKey(k), "--gk": gKey(k), "--gb": gBg(k) }}><i />{m.label[k] || k}</span>
+          ))}
+          {lanes.includes(COMMON) && <span>공통</span>}
+        </div>
+        <div>
+          <span className="ln-lg-h">상태</span>
+          {["ok", "late", "bad", "man", "unknown"].map((s) => <span key={s}><G s={s} />{s === "late" ? "지연 · 이전 단계 영향" : qOf(s).t}</span>)}
+        </div>
+        <div>
+          <span className="ln-lg-h">선</span>
+          <span><svg width="24" height="6"><line x1="1" y1="3" x2="23" y2="3" className="ln-e" /></svg>수집 · 저장</span>
+          <span><svg width="24" height="6"><line x1="1" y1="3" x2="23" y2="3" className="ln-e ref" /></svg>참조</span>
+          <span><svg width="24" height="8"><line x1="1" y1="4" x2="23" y2="4" className="ln-e" style={{ strokeWidth: 3 }} /></svg>선 굵기 · 묶인 연결 수</span>
+          <span><svg width="24" height="6"><line x1="1" y1="3" x2="23" y2="3" className="ln-e on" /></svg>선택 경로</span>
+        </div>
       </div>
       {mk.tip}{mk.live}
     </section>
   );
 }
+
 
 /* ── L-04 단계별 상태(가변) ── */
 const COLS = {
@@ -436,7 +639,7 @@ function StageTable({ d, m, stage }) {
         )}
       </div>
       {!rows.length ? <EmptyState title={`${stages[stage] || "단계"} 없음`} /> : (
-        <div className="ln-tscroll" {...(hasStrip ? { ...mk.host, "aria-label": `${stages[stage]} 단계 14일 기록 — 화살표로 날짜 · 행을 옮긴다` } : {})}>
+        <div className="ln-tscroll" {...(hasStrip ? { ...mk.host, "aria-label": `${stages[stage]} 단계 14일 기록`, "aria-description": "화살표 날짜 · 행 이동" } : {})}>
           <table className="ln-tb">
             <caption className="sr-only">{stages[stage]} 단계 노드 상태</caption>
             <thead><tr>
@@ -457,7 +660,7 @@ function StageTable({ d, m, stage }) {
                     {cols.map(([h, fn, al]) => <td key={h} className={`${al || ""} n`}>{fn(n, ref)}</td>)}
                     {hasStrip && (
                       <td>{n.history?.some((v) => v != null) ? (
-                        <span className="ln-strip" role="img" aria-label={`14일 기록 · 문제 ${n.history.filter((v) => v === "bad" || v === "late" || v === "up").length}일`}>
+                        <span className="ln-strip" role="img" aria-label={`14일 기록, 문제 ${n.history.filter((v) => v === "bad" || v === "late" || v === "up").length}일`}>
                           {n.history.map((v, i) => { const x = dayOf(v); return <i key={i} data-k={x.k} data-d={r * 100 + i} className={mk.on(r * 100 + i) ? "hv-me" : undefined}>{x.g}</i>; })}
                         </span>
                       ) : <span className="ln-mut">—</span>}</td>
@@ -483,7 +686,7 @@ function Strip({ history, days, big }) {
   if (!history?.some((v) => v != null)) return null;
   const bad = history.filter((v) => v === "bad" || v === "late" || v === "up").length;
   return (
-    <div className={`ln-strip${big ? " ln-strip-big" : ""}`} role="img" aria-label={`14일 기록 · 문제 ${bad}일`}>
+    <div className={`ln-strip${big ? " ln-strip-big" : ""}`} role="img" aria-label={`14일 기록, 문제 ${bad}일`}>
       {history.map((v, i) => { const x = dayOf(v); return <i key={i} data-k={x.k} aria-label={`${days?.[i] ? md(days[i]) : ""} ${x.t}`}>{x.g}</i>; })}
     </div>
   );
@@ -641,7 +844,7 @@ function Frame({ kind, q }) {
       </div>
     );
   }
-  const err = kind === "error";
+  const err = kind === "error", gh = readGH() + GRAPH_CHROME;
   return (
     <div className="ln-grid" aria-busy={!err || undefined}>
       {["수집 성공", "최근 저장", "계산 갱신", "영향 화면"].map((k) => (
@@ -649,9 +852,9 @@ function Frame({ kind, q }) {
           {err ? <div className="ln-kerr" role="alert"><b>흐름 불러오기 실패</b></div> : <Skeleton h={62} className="ln-kskel" />}
         </KpiCell>
       ))}
-      <section className="ln-card ln-h480 c1-12" aria-labelledby="ln-g-h">
+      <section className={`ln-card c1-12${err ? " ln-h480" : ""}`} style={err ? undefined : { height: gh }} aria-labelledby="ln-g-h">
         <div className="ln-ch"><h2 id="ln-g-h">전체 흐름</h2></div>
-        {err ? <CardError what="흐름" q={q} className="ln-fill" /> : <Skeleton h={416} className="ln-mt8" />}
+        {err ? <CardError what="흐름" q={q} className="ln-fill" /> : <Skeleton h={gh - 64} className="ln-mt8" />}
       </section>
       <section className="ln-card c1-12" aria-labelledby="ln-t-h">
         <div className="ln-ch"><h2 id="ln-t-h">단계별 상태</h2></div>

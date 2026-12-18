@@ -2,12 +2,13 @@
  * 납입 `/allocation/contrib`(15) · 리밸런싱 `/allocation/rebal`(16) — 시안 assets/allocation-contrib.html · allocation-rebal.html.
  * 납입: r1 납입 차트(c1–8 h280, #status) · 납입 목표(c9–12 h280) / r2 금액 입력(c1–4, #plan, 결과 행 높이) · 배분 결과(c5–12) / r3 지난 계획(#history).
  * 리밸런싱: r1 옵션(c1–4) · 리밸런싱 결과(c5–12) / r2 지난 계획.
- * 결과 부품(15 §3.4) = 금액 발산 + 편차 덤벨 + 합계 줄 + 표(종목 접힘, 안 A) + (세금 줄) + 저장 줄. 높이 식 A = 153 + 54(n+1) (+30 리밸런싱).
+ * 결과 부품(15 §3.4) = 금액 발산 + 편차 덤벨 + 합계 줄 + 표(종목 접힘, 안 A) + (세금 줄 · 실행 뒤 쏠림 줄) + 저장 줄. 높이 식 A = 153 + 54(n+1) (+30 세금 +44 쏠림, 리밸런싱).
  */
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { api } from "../lib/api.js";
-import { useGoals } from "../lib/queries.js";
+import { useGoals, usePositions, useXray } from "../lib/queries.js";
 import { CardError, EmptyState, InfoTip, Skeleton, useHashScroll } from "./parts.jsx";
 import { useChart } from "./charts.js";
 import { drawContrib, paceAt } from "./contrib-chart.js";
@@ -16,8 +17,8 @@ import { errorCode } from "./states.jsx";
 import { TipHead, TipHero, TipNote, TipRow } from "./tip.jsx";
 import { Check, ChevD, In, MINUS, nowStamp, Out, ScopePills, fT, manA, manS, manU, mmdd, nameOf, nfmt, outCount, p1, pp1, toNum, useAllocData, useRowNav, useScope, wonS, ymdhm } from "./alloc-parts.jsx";
 
-/** 결과 카드 높이 식 A(15 §3.4, 01 §4.2 #29) */
-const planH = (n, mode) => 153 + 54 * (n + 1) + (mode === "R" ? 30 : 0);
+/** 결과 카드 높이 식 A(15 §3.4, 01 §4.2 #29). 리밸런싱 = 세금 줄 30 + 실행 뒤 쏠림 줄 44(16 §3.3) */
+const planH = (n, mode) => 153 + 54 * (n + 1) + (mode === "R" ? 30 + 44 : 0);
 const niceD = (v) => [1, 2, 3, 5, 8, 10, 15, 20, 30, 50, 100].find((s) => s >= v) || 100;
 const z0 = (v) => Math.round(Math.abs(v || 0) / 1e3) === 0;
 const manK = (v) => manU(v).replace(".0만", "만");
@@ -118,7 +119,7 @@ function GoalsCard({ g }) {
           : !list.length ? <EmptyState title="납입 목표 없음" body="연간 납입 목표를 정하면 진행 눈금과 함께 보인다." h={214} />
             : (
               <>
-                <div className={`al-gls al-host${nav.act >= 0 ? " dim" : ""}`} {...nav.host} aria-label="납입 목표. 화살표로 목표를 읽는다">
+                <div className={`al-gls al-host${nav.act >= 0 ? " dim" : ""}`} {...nav.host} aria-label="납입 목표" aria-description="화살표 목표 이동">
                   {nav.tip}
                   {list.map((x, i) => {
                     const pct = x.progress_pct ?? 0;
@@ -170,6 +171,51 @@ function resultTip(r) {
 }
 const resultSay = (r) => `${r.n}, ${z0(r.a) ? "매매 없음" : `${r.a > 0 ? "매수" : "매도"} ${wonS(Math.abs(r.a))}원`}, 비중 ${p1(r.cur)}에서 ${p1(r.after)}로, 목표 ${fT(r.tgt)}, 이후 ${r.outAfter ? "범위 밖" : "범위 안"}`;
 
+/* ── 리밸런싱 결과 끝 '실행 뒤 쏠림' 한 줄(16 §3.3) — 계획 종목 금액을 전체 보유(/positions?view=product)에 더해 다시 계산, 판정 기준은 /risk/xray ── */
+const AFTER_R = [["FX_EXPOSURE", "외화 비중"], ["TOP5_CONCENTRATION", "상위 5종목"], ["SINGLE_POSITION", "최대 종목"]];
+const VD_R = { pass: ["●", "ok", "정상"], caution: ["◐", "part", "주의"], warn: ["◆", "warn", "경고"] };
+/** 종목 코드 → 원 금액 → 규칙 값 3개(%) */
+function concOf(m, cur) {
+  const T = [...m.values()].reduce((a, b) => a + b, 0) || 1;
+  const w = [...m].map(([c, v]) => ({ c, w: (v / T) * 100 })).sort((a, b) => b.w - a.w);
+  return {
+    FX_EXPOSURE: w.filter((x) => cur[x.c] && cur[x.c] !== "KRW").reduce((a, x) => a + x.w, 0),
+    TOP5_CONCENTRATION: w.slice(0, 5).reduce((a, x) => a + x.w, 0),
+    SINGLE_POSITION: w[0]?.w || 0,
+  };
+}
+const verdictOf = (v, t) => (t?.warn != null && v >= t.warn ? "warn" : t?.caution != null && v >= t.caution ? "caution" : "pass");
+function AfterConc({ res }) {
+  const pq = usePositions("product"), xq = useXray();
+  const pos = pq.data?.positions, rules = xq.data?.rules;
+  const r = useMemo(() => {
+    if (!pos?.length || !rules) return null;
+    const now = new Map(pos.map((p) => [p.product_code, p.eval_krw || 0])), cur = Object.fromEntries(pos.map((p) => [p.product_code, p.currency_code]));
+    const aft = new Map(now);
+    // 지금 보유하지 않은 종목을 새로 사면 통화는 계획 응답 값으로 센다(없으면 원화)
+    res.categories.forEach((c) => (c.products || []).forEach((q) => { aft.set(q.product_code, Math.max(0, (aft.get(q.product_code) || 0) + (q.amount_krw || 0))); cur[q.product_code] ??= q.currency_code; }));
+    const b = concOf(now, cur), a = concOf(aft, cur);
+    return AFTER_R.map(([id, n]) => {
+      const t = rules.find((x) => x.id === id)?.threshold;
+      return { id, n, b: b[id], a: a[id], vb: verdictOf(b[id], t), va: verdictOf(a[id], t) };
+    });
+  }, [pos, rules, res]);
+  const moved = (r || []).filter((x) => x.va !== x.vb);
+  return (
+    <div className="al-rs-cc">
+      <b className="k">실행 뒤 쏠림</b>
+      {!r ? <span className="mu">{pq.isError || xq.isError ? "보유 불러오기 실패" : pq.isLoading || xq.isLoading ? "계산 중" : "보유 없음"}</span> : (
+        <>
+          {r.map((x) => <span key={x.id}>{x.n} <span className="cl-num">{p1(x.b)} → <b>{p1(x.a)}</b></span></span>)}
+          <span className="vd">{moved.length ? moved.map((x) => <span key={x.id}><span className={`al-g al-q-${VD_R[x.va][1]}`} aria-hidden="true">{VD_R[x.va][0]}</span> {x.n} → {VD_R[x.va][2]}</span>)
+            : <><span className="al-g al-q-ok" aria-hidden="true">●</span> 판정 그대로</>}</span>
+        </>
+      )}
+      <Link className="al-lnk" to="/concentration">쏠림 ›</Link>
+    </div>
+  );
+}
+
 /** 종목 하위 행 */
 function ProdRow({ q }) {
   const qty = Math.abs(q.quantity || 0), amt = q.amount_krw || 0, per = qty ? Math.abs(amt / qty) : 0;
@@ -187,12 +233,9 @@ function ProdRow({ q }) {
 }
 
 /**
- * 계산 결과 본문. res = 계산 응답, d = 묶음 상세, mode = "C" | "R", save = { msg, label, disabled, onClick, bad }
+ * 계산 결과 본문. res = 계산 응답, d = 묶음 상세, M2 = resultModel, mode = "C" | "R", save = { msg, label, disabled, onClick, bad }, open = 펼친 카테고리 i 집합
  */
-function Result({ res, d, mode, save, onGrow }) {
-  const M2 = useMemo(() => resultModel(res, d), [res, d]);
-  const [open, setOpen] = useState(() => new Set());
-  useEffect(() => { onGrow(open.size > 0); }, [open, onGrow]);
+function Result({ res, d, M2, mode, save, open, setOpen }) {
   const mxB = Math.max(0, ...M2.map((r) => r.a)), mxS = Math.max(0, ...M2.map((r) => -r.a));
   const D = niceD(Math.max(...M2.map((r) => Math.max(Math.abs(r.now), Math.abs(r.aft), r.band))) * 1.1);
   const hasS = mxS > 0, hasB = mxB > 0, LW = 64, nL = (hasS ? 1 : 0) + (hasB ? 1 : 0) || 1, den = mxS + mxB || 1;
@@ -202,10 +245,10 @@ function Result({ res, d, mode, save, onGrow }) {
   const X = (v) => ((Math.max(-D, Math.min(D, v)) + D) / (2 * D)) * 100;
   const nav = useRowNav({ attr: "data-rs", n: M2.length, tip: (i) => resultTip(M2[i]), say: (i) => resultSay(M2[i]), anchor: (h, i) => h.querySelector(`[data-rs="${i}"] .al-rs-d`) });
   const toggle = (i) => setOpen((s) => { const n = new Set(s); n.has(i) ? n.delete(i) : n.add(i); return n; });
-  const label = `${nameOf(d)} ${mode === "C" ? "납입 배분" : "리밸런싱"} 결과, 카테고리 ${M2.length}, 매수 합계 ${wonS(res.buy_total_krw)}원, 매도 합계 ${wonS(Math.abs(res.sell_total_krw || 0))}원. 화살표로 카테고리를 읽는다`;
+  const label = `${nameOf(d)} ${mode === "C" ? "납입 배분" : "리밸런싱"} 결과, 카테고리 ${M2.length}, 매수 합계 ${wonS(res.buy_total_krw)}원, 매도 합계 ${wonS(Math.abs(res.sell_total_krw || 0))}원`;
   return (
     <>
-      <div className={`al-rs-g al-host${nav.act >= 0 ? " dim" : ""}`} {...nav.host} role="img" aria-label={label}>
+      <div className={`al-rs-g al-host${nav.act >= 0 ? " dim" : ""}`} {...nav.host} role="img" aria-label={label} aria-description="화살표 카테고리 이동">
         {nav.tip}
         <div className="al-rs-h" aria-hidden="true">
           <span>카테고리</span>
@@ -269,6 +312,7 @@ function Result({ res, d, mode, save, onGrow }) {
         ))}
       </table>
       {mode === "R" && TAX[d.scope_code] && <div className="al-rs-tax"><span className="al-tag">세금</span><p>{TAX[d.scope_code]}</p></div>}
+      {mode === "R" && <AfterConc res={res} />}
       <div className="al-rs-save">
         <span className={`al-svmsg${save.bad ? " bad" : ""}`} role="status">{save.msg}</span>
         <button type="button" className="al-btn al-ac" disabled={save.disabled} onClick={save.onClick}>{save.label}</button>
@@ -280,10 +324,13 @@ function Result({ res, d, mode, save, onGrow }) {
 /** 2.2 · 1.2 결과 카드 — 계산 상태(대기 · 계산 중 · 오류 · 결과) · 저장 슬롯 */
 function ResultCard({ d, mode, plan, sub, inp, onCalc, onSaved }) {
   const n = d.categories.length, H = planH(n, mode);
-  const [grown, setGrown] = useState(false);
+  const [open, setOpen] = useState(() => new Set()); // 펼친 카테고리(기본 모두 접힘, 안 A)
   const [sv, setSv] = useState({ s: "idle" }); // idle · saving · saved · fail · sample
   const res = plan.data;
-  useEffect(() => { setSv({ s: "idle" }); setGrown(false); }, [res]);
+  useEffect(() => { setSv({ s: "idle" }); setOpen(new Set()); }, [res]);
+  const M2 = useMemo(() => (res ? resultModel(res, d) : []), [res, d]);
+  const withP = M2.filter((r) => r.prods.length).map((r) => r.i);
+  const allOpen = withP.length > 0 && withP.every((i) => open.has(i));
   const commit = useMutation({ mutationFn: () => api.post(`/allocation/${d.scope_code}/plan/commit`, { mode: mode === "C" ? "CONTRIBUTE" : "REBALANCE", amount_krw: inp, result: res }) });
   const doSave = async () => {
     if (sv.s === "saving" || sv.s === "saved") return;
@@ -308,8 +355,10 @@ function ResultCard({ d, mode, plan, sub, inp, onCalc, onSaved }) {
   };
   const title = mode === "C" ? "배분 결과" : "리밸런싱 결과";
   return (
-    <section className="al-card al-res c5-12" style={grown ? undefined : { height: H }} aria-labelledby="al-res-h" aria-busy={plan.isPending}>
-      <div className="al-ch"><h2 id="al-res-h">{title}</h2><span className="al-sub">{sub}</span></div>
+    <section className="al-card al-res c5-12" style={open.size ? undefined : { height: H }} aria-labelledby="al-res-h" aria-busy={plan.isPending}>
+      <div className="al-ch"><h2 id="al-res-h">{title}</h2><span className="al-sub">{sub}</span>
+        {mode === "C" && res && !plan.isPending && !plan.isError && withP.length > 0 && <button type="button" className="al-btn-text" aria-expanded={allOpen} onClick={() => setOpen(new Set(allOpen ? [] : withP))}>{allOpen ? "종목 모두 접기" : "종목 모두 펼치기"}</button>}
+      </div>
       {plan.isPending ? <Skeleton h={H - 66} className="al-mt8" />
         : plan.isError ? <CardError what={title} error={plan.error} onRetry={onCalc} h={H - 66} className="al-mt8" />
           : !res ? (
@@ -318,7 +367,7 @@ function ResultCard({ d, mode, plan, sub, inp, onCalc, onSaved }) {
               <span>{mode === "C" ? "금액을 넣고 계산하면 카테고리별 매수 금액이 나온다." : "방식과 추가 납입을 정하고 계산하면 카테고리별 매매 금액이 나온다."}</span>
               <button type="button" className="cl-btn-ghost al-btn-g" onClick={onCalc}>계산</button>
             </div>
-          ) : <Result res={res} d={d} mode={mode} save={save} onGrow={setGrown} />}
+          ) : <Result res={res} d={d} M2={M2} mode={mode} save={save} open={open} setOpen={setOpen} />}
     </section>
   );
 }

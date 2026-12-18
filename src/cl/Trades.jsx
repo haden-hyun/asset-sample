@@ -56,7 +56,7 @@ const ChevD = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 
 
 /** 부호 수량 — 매수 `+n주`, 매도 `−n주`(U+2212, 잉크, 손익색 · ▲▼ 없음). 단위 11px muted */
 const Qty = ({ q, type, side }) => <>{side === "sell" ? MINUS : "+"}{qtyN(Math.abs(q), type)}<span className="tx-qu">{UNIT[type] || "주"}</span></>;
-/** 매매 칩 — 매수 채움 · 매도 테마별 잉크 칩(side-column L). 글자가 뜻을 전달한다 */
+/** 매매 칩 — 매수 옅은 면 · 매도 잉크 링, 글자는 둘 다 잉크(side-column-v2 T8). 글자가 뜻을 전달한다 */
 const SideChip = ({ s }) => <span className={`tx-side ${s === "sell" ? "s" : "b"}`}>{KN[s]}</span>;
 /** 종류 표식 — 매매 알약 칩 · 입출금 네모 견본 · 누락 · 재산정 ◐ (모양 계열이 셋으로 갈린다) */
 function KindMark({ k }) {
@@ -218,8 +218,8 @@ function DayTable({ rows, kinds, scope, fd, cross, openSet, onToggle, onOpenAll,
     );
   });
   return (
-    <table className="tx-t">
-      <caption className="sr-only">날짜별 거래내역, 금액 단위 원, 들어온 쪽 +. 달 줄을 누르면 그 달을 접거나 펼친다. 종목 이름을 누르면 종목 드로어가 열린다</caption>
+    <table className="tx-t" aria-description="달 줄 클릭 접기 · 펼치기, 종목 이름 클릭 종목 상세">
+      <caption className="sr-only">날짜별 거래내역, 금액 단위 원, 들어온 쪽 +</caption>
       <colgroup><col className="tx-kd" /><col className="tx-dt" /><col /><col /><col /><col /><col /></colgroup>
       <thead><tr>
         <th scope="col" className="tx-kd">종류</th><th scope="col" className="tx-dt">날짜</th><th scope="col" className="tx-nm">대상</th><th scope="col">계좌</th>
@@ -254,8 +254,8 @@ function ProductTable({ rows, fd, all, setAll }) {
     return arr.length && { k, n: arr.reduce((a, r) => a + (r.count || 1), 0), a: arr.reduce((p, r) => p + (k === "sell" ? -r.amount_krw : r.amount_krw), 0), r: arr.reduce((p, r) => p + (r.realized_krw || 0), 0) };
   }).filter(Boolean);
   return (
-    <table className="tx-t">
-      <caption className="sr-only">종목별 매매, 금액 단위 원, 들어온 쪽 +. 종목 이름을 누르면 종목 드로어가 열린다</caption>
+    <table className="tx-t" aria-description="종목 이름 클릭 종목 상세">
+      <caption className="sr-only">종목별 매매, 금액 단위 원, 들어온 쪽 +</caption>
       <thead><tr>
         <th scope="col" className="tx-nm">종목</th><th scope="col" className="tx-sd">구분</th><th scope="col" className="r">횟수</th>
         <th scope="col" className="r">수량</th><th scope="col" className="r">금액</th><th scope="col" className="r">실현손익</th><th scope="col" className="r">마지막</th>

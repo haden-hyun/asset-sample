@@ -116,7 +116,7 @@ function evaluate(tg) {
     if (ST.overTip && cur.kind === "ui") { clearTimeout(ST.closeT); ST.closeT = 0; return; }
     if (tg && tg.reg.kind === cur.kind && groupOf(tg) === cur.reg.group && cur.kind !== "scrub") {
       if (cur.kind === "mark" && v > HOVER.fast) { close("fast"); ST.cand = { tg, since: null }; tick(); return; }
-      open(tg); // 같은 무리 이웃 = 즉시
+      open(tg); // 같은 무리 이웃은 즉시 연다
       return;
     }
     if (!ST.closeT) {
@@ -168,13 +168,13 @@ function wire() {
     else if (c.how === "pin" && c.kind === "scrub") return; // 시계열 고정은 화면 상태 — 스크롤로 풀지 않는다
     else { ST.pinned = null; close("scroll"); }
   }, { capture: true, passive: true });
-  // 탭(터치) = 고정 토글, 바깥 누름 = 해제. 툴팁 안 누름은 그대로 둔다
+  // 탭(터치)은 고정 토글, 바깥 누름은 해제. 툴팁 안 누름은 그대로 둔다
   document.addEventListener("pointerdown", (e) => {
     ST.downType = e.pointerType;
     if (e.target?.closest?.("[data-hv-tip]")) return;
     const tg = e.pointerType === "touch" ? resolve(e.target, e.clientX, e.clientY) : null;
-    // 마크: 첫 탭 = 고정(그 탭의 click 은 삼킨다 — 칸 · 행의 드로어가 바로 열리지 않게),
-    // 같은 마크를 다시 탭 = 해제하고 click 을 그대로 보낸다(행동은 두 번째 탭, 03 §4-7)
+    // 마크: 첫 탭은 고정(그 탭의 click 은 삼킨다 — 칸 · 행의 드로어가 바로 열리지 않게),
+    // 같은 마크를 다시 탭하면 해제하고 click 을 그대로 보낸다(행동은 두 번째 탭, 03 §4-7)
     if (tg && tg.reg.kind === "mark") {
       ST.x = e.clientX; ST.y = e.clientY;
       if (ST.pinned && same(ST.cur, tg)) { ST.pinned = null; close("unpin"); return; }

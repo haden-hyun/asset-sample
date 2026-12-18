@@ -124,7 +124,7 @@ export const ZERO_LAYOUT = {
  * 0축 위치 = 음 최대 |값| ÷ (음 최대 + 양 최대) — ref 행 값 포함, 빈 칸 없음. 0이 아닌 작은 값은 최소 2px, 0은 2px 눈금.
  * layout = ZERO_LAYOUT 키 또는 같은 모양 객체. say(row, i) = live 문장. onOpen(row, i, el) = 클릭 · Enter(행에 open !== false 일 때)
  */
-export function ZeroRows({ rows, layout = "factor", label, say, onOpen, onActive, tip, tipPlace = "auto", tipFrame = "C", role = "group", className = "" }) {
+export function ZeroRows({ rows, layout = "factor", label, desc, say, onOpen, onActive, tip, tipPlace = "auto", tipFrame = "C", role = "group", className = "" }) {
   const L = typeof layout === "string" ? ZERO_LAYOUT[layout] : layout;
   const vals = rows.filter((r) => r.kind !== "pending" && r.kind !== "blank" && r.v != null).map((r) => r.v);
   const neg = Math.max(0, ...vals.map((v) => -v)), pos = Math.max(0, ...vals);
@@ -164,7 +164,7 @@ export function ZeroRows({ rows, layout = "factor", label, say, onOpen, onActive
   const refLeft = ref && /px$/.test(L.cols.split(" ")[0]) ? `calc(${lw + L.cg}px + (100% - ${lw + vw + 2 * L.cg}px) * ${((ref.v + neg) / span).toFixed(4)})` : null;
   return (
     <div className={`vz-zr ${className}`} style={st}>
-      <div className={`vz-zr-host${rt.dimCls}`} role={role} aria-label={label} {...nav.hostProps} ref={rt.ref}>
+      <div className={`vz-zr-host${rt.dimCls}`} role={role} aria-label={label} aria-description={desc} {...nav.hostProps} ref={rt.ref}>
         {rows.map((r, i) => {
           if (r.kind === "blank") return <div className="vz-zr-row vz-blank" key={r.key ?? `b${i}`} data-row={i} aria-hidden="true" />;
           const d = dir(r.v), w = r.v == null ? 0 : Math.abs(r.v) / span;

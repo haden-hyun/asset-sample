@@ -288,7 +288,7 @@ export function SplitTreemap({ rows = [], P = 10, onOpen, onActive, className = 
       )}
     </Tip>
   );
-  const hostLabel = L ? `등락 트리맵 · 상승 ${L.up.length} · 하락 ${L.dn.length} · 넓이 손익 금액 · 색 등락률 · ←/→ 상승 맵 큰 순, 하락 맵 큰 순` : "등락 트리맵";
+  const hostLabel = L ? `등락, 상승 ${L.up.length}, 하락 ${L.dn.length}, 넓이 손익 금액, 색 등락률` : "등락";
   const table = (list, cap) => (
     <table>
       <caption>{cap}</caption>
@@ -299,7 +299,7 @@ export function SplitTreemap({ rows = [], P = 10, onOpen, onActive, className = 
   return (
     <div className={`vz-tm ${className}`} ref={ref}>
       {L && L.empty === "both" ? <div className="vz-tm-empty vz-tm-none">기간 내 등락 없음</div> : L && (
-        <div className={`vz-tm-host${me >= 0 ? " hv-dim" : ""}`} ref={mk.ref} role="group" aria-label={hostLabel} tabIndex={0} onKeyDown={onKeyDown}
+        <div className={`vz-tm-host${me >= 0 ? " hv-dim" : ""}`} ref={mk.ref} role="group" aria-label={hostLabel} aria-description="←/→ 상승 맵 큰 순 · 하락 맵 큰 순 이동" tabIndex={0} onKeyDown={onKeyDown}
           onFocus={(e) => { if (cur < 0 && e.target === e.currentTarget && e.currentTarget.matches(":focus-visible")) go(0); }}
           onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) go(-1); }}>
           {L.heads.map((h) => (

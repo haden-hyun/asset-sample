@@ -159,7 +159,8 @@ export function lineChart(host, W, { dates, series, H, yFmt, zero, evIndex = [],
   const dots = readout ? series.map((s, k) => `<circle class="cl-dot-s" data-d="${k}" r="3.5" style="fill:var(--${s.color || (s.kind === "index" ? "muted" : "accent")})"/>`).join("") : `<circle class="cl-dot-a" r="4.5"/>`;
   if (live) {
     host.setAttribute("role", "group");
-    if (label) host.setAttribute("aria-label", `${label} 좌우 화살표로 날짜를 옮긴다.`);
+    if (label) host.setAttribute("aria-label", label);
+    host.setAttribute("aria-description", "←/→ 날짜 이동"); // 이름 = 명사 나열, 조작 안내 = 설명(03 §5-2 aria 구조)
     host.tabIndex = 0;
   }
   host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" ${live ? 'aria-hidden="true"' : `role="img"${label ? ` aria-label="${esc(label)}"` : ""}`}>${g}${paths}${evm}${ends}${monthTicks(dates, x, pb + 20)}

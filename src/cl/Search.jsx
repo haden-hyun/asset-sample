@@ -93,7 +93,7 @@ const SCREEN_KEYS = {
   "/performance": { top: true, keys: ["수익률", "운용 수익률", "총수익률", "내 돈 수익률", "twr", "mwr"] },
   "/trades": { top: true, keys: ["매매", "입출금", "입출금 내역", "기록", "입금", "출금", "누락", "재산정", "매수", "매도", "거래", "실현손익"] },
   "/dividend": { top: true, keys: ["분배금"] },
-  "/concentration": { keys: ["집중", "상위 5종목", "외화 비중"] },
+  "/concentration": { keys: ["쏠림 점검", "집중", "집중도", "분산", "상위 5종목", "외화 비중"] },
   "/manual": { keys: ["데이터", "원장", "수기"] },
   "/allocation": { top: true, keys: ["목표 대비", "목표 설정", "목표 비중", "배분", "자산배분", "비중", "현황", "범위 밖", "묶음 비중"] },
   "/allocation/contrib": { keys: ["납입 한도", "세액공제"] },
@@ -147,7 +147,7 @@ function buildIndex({ positions = [], accounts = [], closed = [] } = {}) {
 }
 
 /** 용어의 옛 이름 — 옛 이름으로 찾아도 나오게 */
-const TERM_KEYS = { twrTotal: ["전체 수익률"], twrInv: ["현금성 제외"], mwr: ["금액가중", "XIRR"], dd: ["MDD", "낙폭"], holdSum: ["총평가", "유동 자산"], band: ["허용 오차"] };
+const TERM_KEYS = { twrTotal: ["전체 수익률"], twrInv: ["현금성 제외"], mwr: ["금액가중", "XIRR"], dd: ["MDD", "낙폭"], holdSum: ["총평가", "유동 자산"], band: ["허용 오차"], effN: ["HHI", "실질 계좌 수", "유효 종목수"] };
 
 /**
  * 질의 → [{ g, name, items:[{...entry, s, hit}] }]. 그룹은 최고 점수 순(판 종목은 늘 마지막), 그룹 안은 점수 → 평가금 순, 그룹당 5개.
@@ -380,7 +380,7 @@ export function Find({ className = "cl-find-btn" }) {
   return (
     <>
       <button type="button" ref={btn} className={className} aria-haspopup="dialog" aria-expanded={open}
-        aria-label="찾기 — 종목·계좌 유형·화면·용어" aria-keyshortcuts={isMac ? "Meta+K /" : "Control+K /"} onClick={show}>
+        aria-label="찾기, 종목·계좌 유형·화면·용어" aria-keyshortcuts={isMac ? "Meta+K /" : "Control+K /"} onClick={show}>
         <svg className="cl-find-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
         <span className="cl-find-lbl" aria-hidden="true">찾기</span>
         <kbd className="cl-find-kbd" aria-hidden="true">{isMac ? "⌘" : "Ctrl"} K</kbd>

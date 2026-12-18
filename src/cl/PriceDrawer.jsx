@@ -209,7 +209,8 @@ function PriceChart({ data, cutv, a, avgNow, name, linkD, onSel }) {
   };
   const nB = rawEvs.filter((e) => e.side === "buy").length, nS = rawEvs.length - nB;
   const fdr = String(pts[0].d).slice(0, 4) === String(endIso).slice(0, 4) ? md : ymd; // 해를 넘는 범위는 YY.MM.DD(03 §5-4)
-  const label = `${name} 일별 종가 ${fdr(pts[0].d)}부터 ${fdr(endIso)}까지. 마지막 ${pxf(last.close, a)}${ref != null ? `, 내 평단 ${pxf(ref, a)}` : ""}${`, 매수 ${nB}건, 매도 ${nS}건`}. 좌우 화살표로 날짜를${tradeIdx.length ? ", 위아래 화살표로 이전 · 다음 매매를" : ""} 옮긴다.`;
+  const label = `${name} 일별 종가, ${fdr(pts[0].d)}–${fdr(endIso)}, 마지막 ${pxf(last.close, a)}${ref != null ? `, 내 평단 ${pxf(ref, a)}` : ""}, 매수 ${nB}건, 매도 ${nS}건`;
+  const keys = `←/→ 날짜 이동${tradeIdx.length ? ", ↑/↓ 이전 · 다음 매매" : ""}`;
   const flagX = h ? Math.min(Math.max(X(h.d) - 26, xL), xR - 52) : 0;
   const hev = h ? rawEvs.filter((e) => e.d === h.d) : [];
   const hAvg = h ? h.avg_cost ?? ref : null;
@@ -223,7 +224,7 @@ function PriceChart({ data, cutv, a, avgNow, name, linkD, onSel }) {
           {hev.map((e, i) => <span key={i}> · <b>{sideW(e.side)} {qtyf(Math.abs(e.qty), a)}</b> {e.px ? pxf(e.px, a) : ""}</span>)}</>
           : <>기간 끝 {md(endIso)} · 종가 <b>{pxf(last.close, a)}</b>{ref != null && <> · 내 평단 <b>{pxf(ref, a)}</b></>}</>}
       </div>
-      <svg ref={scrub} className="pd-plot" viewBox={`0 0 ${Wd} ${H}`} height={H} tabIndex={0} role="img" aria-label={label} onKeyDown={onKey}
+      <svg ref={scrub} className="pd-plot" viewBox={`0 0 ${Wd} ${H}`} height={H} tabIndex={0} role="img" aria-label={label} aria-description={keys} onKeyDown={onKey}
         onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) key(hi ?? pts.length - 1); }}
         onBlur={() => { scrub.api.current?.hide(); setHi(null); }}
         onPointerDown={(e) => { if (e.pointerType === "mouse") return; e.currentTarget.setPointerCapture?.(e.pointerId); pick(e.clientX); }}

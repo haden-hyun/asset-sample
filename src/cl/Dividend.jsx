@@ -141,7 +141,7 @@ function Products({ d, taxL }) {
       <div className="dv-ch"><h2 id="dv-pr-h">종목별 배당</h2><span className="dv-sub">지금 보유 기준 · {taxL}{funds.length ? ` · 재투자형 펀드 ${funds.length} 제외` : ""}</span></div>
       {sorted.length === 0 ? <EmptyState title="배당 종목 없음" body="분배형 종목을 사면 다음 지급 뒤 나타난다." /> : (
         <table className="dv-tb">
-          <caption className="sr-only">종목별 배당 — 지금 보유 기준</caption>
+          <caption className="sr-only">종목별 배당, 지금 보유 기준</caption>
           <colgroup><col /><col style={{ width: 56 }} /><col style={{ width: 104 }} /><col style={{ width: 84 }} /><col style={{ width: 220 }} /><col style={{ width: 96 }} /><col style={{ width: 96 }} /><col style={{ width: 84 }} /></colgroup>
           <thead><tr>
             <th scope="col">종목</th><th scope="col">주기</th><th scope="col" className="dv-n">주당 · 12개월</th><th scope="col" className="dv-n">보유</th>

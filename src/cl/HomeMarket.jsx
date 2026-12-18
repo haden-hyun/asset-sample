@@ -167,7 +167,7 @@ function MarketBody({ d, asOf, label, linkFx }) {
     return { dates, series };
   }, [idx]);
   const keyOfS = (k) => (k == null ? null : cmp.series[k]?.key ?? null);
-  const cmpLabel = `기간 시작 0% 비교선 · 내 투자 준비 중 · ${cmp.series.map((s) => `${s.name} ${pct(s.v[s.v.length - 1])}`).join(" · ")}`;
+  const cmpLabel = `기간 시작 0% 비교선, 내 투자 준비 중, ${cmp.series.map((s) => `${s.name} ${pct(s.v[s.v.length - 1])}`).join(", ")}`;
   const chartRef = useChart((host, W) => { lineChart(host, W, {
     dates: cmp.dates, series: cmp.series, H: CMP_H, zero: 0, mr: CMP_R,
     yFmt: (v) => (v === 0 ? "0%" : `${sg(v)}${Math.abs(+v.toFixed(1))}%`),
@@ -178,11 +178,11 @@ function MarketBody({ d, asOf, label, linkFx }) {
       const rows = cmp.series.map((s) => ({ key: s.key, name: s.name, v: s.v[i] })).filter((r) => r.v != null).sort((a, b) => b.v - a.v);
       setRo({ date: cmp.dates[i], rows, pin });
     },
-    say: (i) => `${mmdd(cmp.dates[i])} · 기간 시작 대비 · ${cmp.series.map((s) => `${s.name} ${pct(s.v[i])}`).join(" · ")}`,
+    say: (i) => `${mmdd(cmp.dates[i])}, 기간 시작 대비, ${cmp.series.map((s) => `${s.name} ${pct(s.v[i])}`).join(", ")}`,
     onHighlight: (k) => setLineHi(keyOfS(k)),
   });
-  // lineChart 기본 낭독 꼬리('…옮깁니다.')는 03 §5 글자 규칙과 맞지 않아 홈 정본 형식(04 §3.6)으로 덮는다
-  if (host.tabIndex === 0) host.setAttribute("aria-label", `${cmpLabel} · ←/→ · Home/End 날짜 이동`);
+  // 조작 안내는 홈 정본 형식(04 §3.6)으로 덮는다 — 이름은 명사 나열, 안내는 설명(03 §5-2 aria 구조)
+  if (host.tabIndex === 0) { host.setAttribute("aria-label", cmpLabel); host.setAttribute("aria-description", "←/→ · Home/End 날짜 이동"); }
   host.lc?.highlight(hiK.current); // 다시 그려도 열린 타일의 선 강조를 잇는다
   }, [cmp]);
   // 열린 타일 → 비교선 그 지수 선 강조(환율 타일은 비교선에 없어 선 강조 없음)

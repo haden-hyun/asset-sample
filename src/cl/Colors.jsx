@@ -10,6 +10,7 @@ import "./colors.css";
 /* ── 범위 사본(proposals/ia-v2/build.mjs 와 같은 변환) ── */
 function scopeTokens(src) {
   const out = src
+    .replace(/\r\n/g, "\n")   // 윈도 작업 폴더(CRLF)에서 빌드해도 아래 \n 패턴이 맞게
     .replace(/@media \(prefers-color-scheme: dark\)\{[\s\S]*?\n\}\n/, "")   // OS 다크 블록 — 견본은 늘 .cm-dark 로 다크를 고른다
     .replace(/@media \(prefers-reduced-motion[\s\S]*?\n\}\n/, "")
     .replace(':root[data-theme="dark"]{', ".cm-tk.cm-dark{")
@@ -34,7 +35,7 @@ const PAL = [
 const COMP = [["--flow-in", "--accent", "입금 · 손익 아님"], ["--flow-out", "--faint", "출금"], ["--trade-buy", "--accent", "매수"], ["--trade-sell", "--faint", "매도"],
   ["--db-band", "accent 18%", "목표 허용 띠"], ["--db-out", "--st-warn", "범위 밖 점"], ["--line-mine", "--accent", "내 투자 선"], ["--line-index", "--faint", "지수 선"],
   ["--series-deposit", "값", "입금 · 원금 시리즈"], ["--databar", "accent 45%", "표 안 데이터 막대"], ["--side-item-active", "--accent-wash", "패널 활성 면"],
-  ["--side-badge-warn-bg", "--st-warn", "목표 배지 면"], ["--chip-part-bg", "--q-part-wash", "주의 칩 면"], ["--chip-bad-fg", "--q-bad", "실패 칩 글자 · 테두리"],
+  ["--side-badge-warn-line", "--st-warn", "목표 배지 글자 · 테두리"], ["--chip-part-bg", "--q-part-wash", "주의 칩 면"], ["--chip-bad-fg", "--q-bad", "실패 칩 글자 · 테두리"],
   ["--tooltip-bg", "--surface-2", "툴팁 · 팝오버 면"], ["--focus-ring", "--accent", "포커스 링"]];
 const RULES = ["글자 대비 4.5 이상", "선 · 표식 대비 3 이상", "색만으로 뜻을 전하지 않는다(글리프 · 부호 · 글자 함께)", "손익색은 손익에만",
   "유채색 화면당 약 3% 이하", "주의색은 채움 면 금지", "채운 강조 버튼은 화면당 1개"];
@@ -160,7 +161,7 @@ function States({ dark, sign, m }) {
           <tr><th scope="row">정상</th><td><span className="cm-g" style={{ color: "var(--q-ok)" }}>●</span> <span style={{ color: "var(--q-ok)" }}>이상 없음</span></td><td className="cm-r"><Cr k={`${id}-ok`} fg="--q-ok" bg="--surface" m={m} /></td></tr>
           <tr><th scope="row">주의 · 지연</th><td><span className="cm-stc" style={{ background: "var(--chip-part-bg)", color: "var(--chip-part-fg)" }}><span className="cm-g">◐</span>재산정 2</span></td><td className="cm-r"><Cr k={`${id}-part`} fg="--chip-part-fg" bg="--chip-part-bg" m={m} /></td></tr>
           <tr><th scope="row">실패</th><td><span className="cm-stc" style={{ color: "var(--chip-bad-fg)", boxShadow: "inset 0 0 0 1px var(--chip-bad-line)" }}><span className="cm-g">{BAD}</span>실패 1</span></td><td className="cm-r"><Cr k={`${id}-bad`} fg="--chip-bad-fg" bg="--surface" m={m} /></td></tr>
-          <tr><th scope="row">범위 밖</th><td><span className="cm-stc" style={{ background: "var(--st-warn)", color: "var(--on-st-warn)" }}><span className="cm-g">◆</span>2</span></td><td className="cm-r"><Cr k={`${id}-warn`} fg="--on-st-warn" bg="--st-warn" m={m} /></td></tr>
+          <tr><th scope="row">범위 밖</th><td><span className="cm-stc" style={{ color: "var(--side-badge-warn-fg)", boxShadow: "inset 0 0 0 1px var(--side-badge-warn-line)" }}><span className="cm-g">◆</span>2</span></td><td className="cm-r"><Cr k={`${id}-warn`} fg="--st-warn" bg="--surface" m={m} /></td></tr>
         </tbody>
       </table>
     </div>

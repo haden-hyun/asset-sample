@@ -36,7 +36,20 @@ export const UPC = { confirmed: null, announced: "공시", announced_amount_pend
 export const upcKind = (st) => (st === "announced" || st === "confirmed" ? "a" : "e");
 export const isProj = (x) => x.kind === "projected";
 export const valOf = (x) => (x ? (x.total_krw || 0) + (x.pending_krw || 0) : 0);
+/** 배당 추이 요약 줄(11 §3.2): ms = 응답 monthly 전체. 올해 받음 · 올해 예상(올해 남은 달 전부) · 다음 3개월 예상(앞 projected 3개)과 작년 같은 3개월 받음 */
+export function summary(ms, asOf, ahead = 3) {
+  const yr = String(asOf).slice(0, 4);
+  const recvY = ms.filter((x) => x.month.startsWith(yr) && !isProj(x)), projY = ms.filter((x) => x.month.startsWith(yr) && isProj(x));
+  const rY = recvY.reduce((a, x) => a + (x.total_krw || 0), 0);
+  const pY = projY.reduce((a, x) => a + valOf(x), 0) + recvY.reduce((a, x) => a + (x.pending_krw || 0), 0);
+  const proj = ms.filter(isProj).slice(0, ahead), ntm = proj.reduce((a, x) => a + (x.total_krw || 0), 0);
+  const lys = proj.map((x) => ms.find((y) => y.month === addM(x.month, -12)));
+  const ly = lys.every((x) => x && !isProj(x)) ? lys.reduce((a, x) => a + (x.total_krw || 0), 0) : null;
+  return { yr, rY, pY, last: recvY.at(-1)?.month, ntm, ly };
+}
 export const shortNm = (n) => String(n || "").replace(/\(샘플\)$/, "").replace(/^VANGUARD /, "");
+/** 직전 지급 대비 주당 배당 증감(dividend-v4 D7): 1 인상 · −1 인하 · 0 같음(±1% 미만) · null 비교 없음. 외화는 주당 외화 그대로 비교 */
+export const dpsDir = (prev, cur) => (prev == null || cur == null || !prev ? null : cur >= prev * 1.01 ? 1 : cur <= prev * 0.99 ? -1 : 0);
 /** 주당 배당 — 외화는 $ */
 export const dpsF = (v, cur) => (v == null ? "—" : cur && cur !== "KRW" ? `$${(+v).toFixed(2)}` : `${nf.format(v)}원`);
 

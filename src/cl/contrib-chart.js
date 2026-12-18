@@ -61,7 +61,8 @@ export function drawContrib(host, W, { year, asOf, rows, target, label = "", onR
   g += `<path class="al-ctb-step" d="${d}"/><circle class="al-ctb-dot" cx="${x(last.t)}" cy="${y(last.cum)}" r="3.5"/><g class="al-ctb-x"></g>`;
   host.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true">${g}</svg>`;
   host.setAttribute("role", "img");
-  host.setAttribute("aria-label", `${label}. 화살표로 달마다 읽는다`);
+  host.setAttribute("aria-label", label);
+  host.setAttribute("aria-description", "←/→ 달 이동");
   if (steps.length < 2) return;
   bindScrub(host, { steps, x, y, m, pb, W, year, target, onRead, live });
 }

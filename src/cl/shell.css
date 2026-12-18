@@ -41,7 +41,7 @@
 .sh-app .sh-nav[aria-current="page"],.sh-sheet .sh-nav[aria-current="page"]{background:var(--side-item-active);color:var(--side-fg-active);font-weight:620}
 .sh-nav[aria-current="page"]::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 2px 2px 0;background:var(--side-indicator)}
 .sh-badge{margin-left:auto;height:18px;padding:0 6px;border-radius:9px;font:600 11px/18px var(--f-ui);display:inline-flex;gap:3px;align-items:center;font-variant-emoji:text}
-.sh-badge.warn{background:var(--side-badge-warn-bg);color:var(--side-badge-warn-fg)}
+.sh-badge.warn{background:var(--side-badge-warn-bg);color:var(--side-badge-warn-fg);box-shadow:inset 0 0 0 1px var(--side-badge-warn-line)}
 .sh-badge.bad{background:var(--side-badge-bad-bg);color:var(--side-badge-bad-fg);box-shadow:inset 0 0 0 1px var(--side-badge-bad-line)}
 .sh-dot{display:none;position:absolute;top:1px;left:26px;width:14px;height:14px;border-radius:50%;background:var(--side-badge-dot-ring);font-size:10px;line-height:14px;text-align:center;font-variant-emoji:text}
 .sh-dot.warn{color:var(--side-badge-dot-warn)}.sh-dot.bad{color:var(--side-badge-dot-bad)}

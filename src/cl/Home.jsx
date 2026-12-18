@@ -25,6 +25,7 @@ import { HomePeriod, addDays, rangeQuery, resolveRange } from "./HomeRange.jsx";
 import { TrendCard } from "./HomeTrend.jsx";
 import { MarketCard } from "./HomeMarket.jsx";
 import { man1, manU, mmdd, pct, pp, tri, wonS, wonU } from "./homeFmt.js";
+import { ruleLine } from "./concRules.js";
 import { Tip, TipHead, TipHero, TipNote, TipRow, hvLink, useHvLink, useMarkHost } from "./tip.jsx";
 import "./home.css";
 
@@ -49,8 +50,8 @@ const useRangeSummary = (rg) => useQuery({
 
 /* ───────────── H-02 점검 띠 ───────────── */
 
-const CATS = [["out", "◆", "범위 밖", "warn"], ["risk", "◐", "쏠림 주의", "part"], ["goal", "◐", "남은 납입", "part"], ["event", "◐", "재산정", "part"]];
-/** 점검 항목 [{ cat, name, measure, go, to }] — 범위 밖 · 쏠림 주의 · 남은 납입(첫 1개) · 재산정 */
+const CATS = [["out", "◆", "범위 밖", "warn"], ["risk", "◆", "쏠림 경고", "warn"], ["goal", "◐", "남은 납입", "part"], ["event", "◐", "재산정", "part"]];
+/** 점검 항목 [{ cat, name, measure, go, to }] — 범위 밖 · 쏠림 경고(판정 warn, 쏠림 화면과 같은 ◆) · 남은 납입(첫 1개) · 재산정 */
 function useCheckItems(sumAll) {
   const { scopes, details } = useAllocations();
   const xray = useXray();
@@ -67,8 +68,7 @@ function useCheckItems(sumAll) {
   }));
   items.sort((a, b) => (b.dev || 0) - (a.dev || 0)); // 범위 밖은 가장 벗어난 항목부터
   (xray.data?.rules || []).filter((r) => r.verdict === "warn").forEach((r) => items.push({
-    cat: "risk", name: r.label, go: "쏠림 점검", to: "/concentration",
-    measure: `${Number(r.value).toLocaleString("ko-KR")}${r.unit || ""} / 기준 ${Number(r.threshold?.warn).toLocaleString("ko-KR")}${r.unit || ""}`,
+    cat: "risk", ...ruleLine(r), go: "쏠림", to: "/concentration",
   }));
   const g = goals.data?.goals?.find((x) => x.remaining_krw > 0);
   if (g) {
@@ -122,7 +122,7 @@ function CheckBand({ sumAll, link }) {
             const c = CATS.find((x) => x[0] === it.cat);
             return (
               <li key={`${it.cat}-${it.name}`}>
-                <span className={`hm-g-${c[3]}`} role="img" aria-label={it.cat === "out" ? "범위 밖" : "주의"}>{c[1]}</span>
+                <span className={`hm-g-${c[3]}`} role="img" aria-label={it.cat === "out" ? "범위 밖" : it.cat === "risk" ? "경고" : "주의"}>{c[1]}</span>
                 <b>{it.name}</b>
                 <span className="cl-num">{it.measure}</span>
                 <button type="button" className="hm-btn-g" onClick={() => nav(it.to)}>{it.go}</button>
@@ -177,7 +177,7 @@ function TotalLeft({ ser, rg, rq, onLatest }) {
             {lab} <Pnl v={dd}>{wonS(dd)}</Pnl><span className="cl-num">({pct(ddp)})</span>
           </div>
         )}
-        <div className="hm-cum" role="img" tabIndex={0} aria-label={`처음부터 · 넣은 원금 ${wonU(inv)} · 손익 ${wonS(pnl)}`}>
+        <div className="hm-cum" role="img" tabIndex={0} aria-label={`처음부터, 넣은 원금 ${wonU(inv)}, 손익 ${wonS(pnl)}`}>
           <div className="hm-cum-bar" aria-hidden="true">
             <i style={{ width: `${(Math.max(0, inv) / tot) * 100}%`, background: "var(--series-deposit)" }} />
             {pnl > 0 && <i style={{ flex: 1, background: "var(--bar-rise)" }} />}
@@ -244,7 +244,7 @@ function TotalRight({ rg, rq, onRow }) {
           { name: "시장", v: mk, text: man1(mk), tone: "pnl", glyph: true },
         ]} />
         <div className="hm-zb">
-          <ZeroRows rows={rows} layout="h04" role="img" label={`시장 몫 분해: ${rows.map((r) => `${r.label} ${r.text}`).join(", ")}`}
+          <ZeroRows rows={rows} layout="h04" role="img" label={`시장 몫 분해, ${rows.map((r) => `${r.label} ${r.text}`).join(", ")}`}
             say={(r) => `${r.label} ${wonS(r.v)}`} onActive={(i) => onRow(i >= 0 ? LINK_ROWS[i] : null)} />
         </div>
       </>
@@ -462,7 +462,7 @@ function GoalsCard({ wide, onBehind }) {
   else if (!gs.length) body = <EmptyState h={166} title="납입 목표 없음" action={{ label: "목표 설정", onClick: () => nav0("/allocation/settings") }} />;
   else body = (
     <>
-      <div className="hm-goals" aria-label={`납입 목표 ${gs.length} · 연 진행 ${q.data.pace_pct}%`} {...nav.host}>
+      <div className="hm-goals" aria-label={`납입 목표 ${gs.length}, 연 진행 ${q.data.pace_pct}%`} {...nav.host}>
         {gs.map((g, i) => (
           <div key={g.key} {...nav.row(i)}>
             <div className="hm-gl-t"><span>{g.label}</span><span className="cl-num">{manU(g.actual_krw)} / {manU(g.target_krw)}</span></div>

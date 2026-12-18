@@ -20,7 +20,9 @@ import { Donut } from "./Donut.jsx";
 import "./holdings.css";
 
 const SCN = Object.fromEntries(SCOPES);
-const LIQ = [["free", "유동", "매도 후 2영업일 안에 현금화한다."], ["cond", "준유동", "해지하면 세제 혜택이나 약정 이율을 잃는다."], ["lock", "장기", "연금 수령이나 퇴직 전까지 인출이 제한된다."]];
+/** 유동성 3단 [키, 이름, 설명] — 서버 계좌 `liquidity`(HIGH · RESTRICTED · LOCKED)와 1:1(03 §5-5, 2026-12-18). 쏠림 화면과 같은 기준 */
+const LIQ = [["free", "유동", "매도 · 인출 뒤 2영업일 안에 현금화한다."], ["cond", "준유동", "해지 · 중도 인출하면 세제 혜택이나 약정 이율을 잃는다."], ["lock", "장기", "연금 수령 · 퇴직 · 당첨 전까지 인출이 막힌다."]];
+const LIQ_KEY = { HIGH: "free", RESTRICTED: "cond", LOCKED: "lock" };
 /** 자산 종류(금현물 = 현금성, 02 §5.2) · 통화 → [이름, 카테고리 색] */
 const AT = { STOCK: ["주식·ETF", "c1"], FUND: ["펀드", "c4"], CASH: ["현금성", "c6"], GOLD: ["현금성", "c6"], CRYPTO: ["가상자산", "c5"] };
 const CUR = { KRW: ["원화", "c3"], USD: ["달러", "c2"] };
@@ -158,7 +160,7 @@ function MixCard({ m, q, scope, pick, setLinkG }) {
             say={(i) => `${A[i].g.name} ${wonU(A[i].v)}, ${share(A[i].v, T)}`}
             onLink={(i) => setLinkG(A[i].g.id)} onUnlink={() => setLinkG(null)}
             tip={(i) => {
-              const { g, v } = A[i], lq = LIQ.find((l) => l[0] === g.liqk);
+              const { g, v } = A[i], lq = LIQ.find((l) => l[0] === m.gk(g));
               return (<>
                 <TipHead chip={lq[1]}>{g.name}</TipHead>
                 <TipHero side={share(v, T)}>{manU(v)}원</TipHero>
@@ -175,7 +177,7 @@ function MixCard({ m, q, scope, pick, setLinkG }) {
               return (<>
                 <TipHead chip="유동성">{x.nm}</TipHead>
                 <TipHero side={share(x.v, T)}>{manU(x.v)}원</TipHero>
-                {x.gs.map((g) => <TipRow key={g.id} k={g.name} viz={<TipM f={gv(g) / (x.v || 1)} color="var(--series-deposit)" />}>{manU(gv(g))}</TipRow>)}
+                {x.gs.map(({ g, v }) => <TipRow key={g.id} k={g.name} viz={<TipM f={v / (x.v || 1)} color="var(--series-deposit)" />}>{manU(v)}</TipRow>)}
                 <TipNote>{x.sub}</TipNote>
               </>);
             }} />
@@ -305,8 +307,8 @@ function HoldCard({ scope, setScope, apRows, health, cashRef, cashFlash }) {
     const TC = rows.reduce((s, p) => s + p.cost_krw_real, 0), TV = rows.reduce((s, p) => s + p.eval_krw, 0), TPL = TV - TC, rT = TC ? (TPL / TC) * 100 : 0;
     body = (
       <>
-        <table className="po-tbl po-hd">
-          <caption className="sr-only">{SCN[scope]} 보유 종목, 금액 단위 원. 종목 이름을 누르면 종목 드로어가 열린다</caption>
+        <table className="po-tbl po-hd" aria-description="종목 이름 클릭 · Enter 종목 상세">
+          <caption className="sr-only">{SCN[scope]} 보유 종목, 금액 단위 원</caption>
           <thead><tr>
             <th scope="col" className="po-c-nm">종목</th><th scope="col" className="r po-c-avg">평단</th><th scope="col" className="r po-c-qty">수량</th>
             {th("cost", "매입금")}<th scope="col" className="r po-c-px">현재가</th>{th("ev", "평가금")}{th("r", "수익률")}{th("pl", "평가손익")}
@@ -390,14 +392,14 @@ function AcctCard({ m, q, scope, pick, linkG }) {
   if (q.isLoading) { body = <Skeleton rows={3} className="po-mt8" />; fixedH = true; }
   else if (q.isError) { body = <CardError what="계좌별 손익" q={q} className="po-mt8 po-errfill" />; fixedH = true; }
   else {
-    const { T, ap, gv, gc, nOf } = m;
+    const { T, ap, gv, gc, nOf, gk } = m;
     body = (
-      <table className="po-tbl po-ac">
-        <caption className="sr-only">계좌 묶음별 평가금과 손익, 금액 단위 원. 행을 누르면 그 묶음으로 바뀐다</caption>
+      <table className="po-tbl po-ac" aria-description="행 클릭 묶음 선택">
+        <caption className="sr-only">계좌 묶음별 평가금과 손익, 금액 단위 원</caption>
         <thead><tr><th scope="col">계좌</th><th scope="col" className="r">평가금</th><th scope="col" className="r">비중</th><th scope="col" className="r">평가손익</th><th scope="col" className="r">수익률</th><th scope="col" className="r">종목</th><th scope="col">유동성 · 세제</th></tr></thead>
         <tbody>
           {GROUPS.map((g) => {
-            const v = gv(g), c = gc(g), pl = v - c, flat = Math.abs(pl) < 1, lq = LIQ.find((l) => l[0] === g.liqk);
+            const v = gv(g), c = gc(g), pl = v - c, flat = Math.abs(pl) < 1, lq = LIQ.find((l) => l[0] === gk(g));
             const by = Object.entries(ap.filter((r) => g.types.includes(r[4])).reduce((o, r) => { const l = g.id === "cash" && r[2] === "CASH" ? r[1] : TYPE_LABEL[r[4]]; o[l] = (o[l] || 0) + r[5]; return o; }, {}))
               .filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
             const sub = by.length > 1 ? by.slice(0, 2).map(([t, x]) => `${t} ${manE(x)}`).join(" · ") + (by.length > 2 ? ` 외 ${by.length - 2}` : "") : g.liq;
@@ -414,7 +416,7 @@ function AcctCard({ m, q, scope, pick, linkG }) {
                 <td className={`r ${flat ? "po-mut" : dirOf(pl)}`}>{flat ? "0" : sWon(Math.round(pl))}</td>
                 <td className={`r ${flat ? "po-mut" : dirOf(pl)}`}>{flat ? "원금형" : pct((pl / c) * 100)}</td>
                 <td className="r">{nOf(g)}</td>
-                <td><span className="po-lq" style={{ "--c": `var(--l-${g.liqk})`, "--oc": `var(--on-l-${g.liqk})` }}>{lq[1]}</span><small>{g.tax}</small></td>
+                <td><span className="po-lq" style={{ "--c": `var(--l-${gk(g)})`, "--oc": `var(--on-l-${gk(g)})` }}>{lq[1]}</span><small>{g.tax}</small></td>
               </tr>
             );
           })}
@@ -487,9 +489,18 @@ export default function Holdings() {
     const nOf = (g) => new Set(ap.filter((r) => g.types.includes(r[4]) && r[2] !== "CASH").map((r) => r[0])).size;
     const T = ap.reduce((a, r) => a + r[5], 0), C = ap.reduce((a, r) => a + r[6], 0);
     const A = GROUPS.map((g) => ({ g, v: gv(g) })).filter((x) => x.v > 0);
-    const L = LIQ.map(([k, nm, sub]) => { const gs = GROUPS.filter((g) => g.liqk === k); return { k, nm, sub, gs, v: gs.reduce((a, g) => a + gv(g), 0) }; }).filter((x) => x.v > 0);
+    // 유동성 = 행 계좌 유형의 서버 `liquidity`(없으면 묶음 기본값). 같은 유형이 여럿이면 첫 계좌 값(reverse 뒤 fromEntries)
+    // shortcut: 계좌 유형 단위로 하나만 본다, 같은 유형 계좌끼리 liquidity가 갈리는 데이터가 생기면 계좌 단위로 집계한다
+    const lqT = Object.fromEntries((aq.data || []).filter((a) => LIQ_KEY[a.liquidity]).map((a) => [a.account_type, LIQ_KEY[a.liquidity]]).reverse());
+    const lk = (r) => lqT[r[4]] || gOf(r[4])?.liqk || "free";
+    const L = LIQ.map(([k, nm, sub]) => {
+      const gs = GROUPS.map((g) => ({ g, v: ap.filter((r) => g.types.includes(r[4]) && lk(r) === k).reduce((a, r) => a + r[5], 0) })).filter((x) => x.v > 0);
+      return { k, nm, sub, gs, v: gs.reduce((a, x) => a + x.v, 0) };
+    }).filter((x) => x.v > 0);
+    // 묶음 칩 = 묶음 안 평가금이 가장 큰 유동성 단(현금성 · 연금저축처럼 섞이면 툴팁 · 유동성 막대가 나눠 보인다)
+    const gk = (g) => { const s = {}; ap.filter((r) => g.types.includes(r[4])).forEach((r) => { s[lk(r)] = (s[lk(r)] || 0) + r[5]; }); return Object.entries(s).sort((a, b) => b[1] - a[1])[0]?.[0] || g.liqk; };
     return {
-      ap, gv, gc, nOf, T, C, A, L,
+      ap, gv, gc, nOf, gk, T, C, A, L,
       free: L.find((x) => x.k === "free")?.v || 0,
       nProd: new Set(ap.filter((r) => r[2] !== "CASH").map((r) => r[0])).size,
       nAcct: new Set(ap.map((r) => r[4]).filter(Boolean)).size,

@@ -11,6 +11,7 @@
 /* ── 카드: --card-bg + 1px --card-line + --r-panel + --card-shadow(입체감 R + DK5, 카드만), 여백 16 · 20 · 16 ── */
 .cl-app .dv-card{position:relative;min-width:0;box-sizing:border-box;background:var(--card-bg);border:1px solid var(--card-line);border-radius:var(--r-panel);padding:16px 20px;box-shadow:var(--card-shadow)}
 .cl-app .dv-h300{height:300px}
+.cl-app .dv-h416{height:416px}
 .cl-app .dv-solo{min-height:160px}
 .cl-app .dv-ch{display:flex;align-items:center;gap:8px;height:24px;min-width:0;white-space:nowrap}
 .cl-app .dv-ch h2{margin:0;font-size:15px;font-weight:650;line-height:24px;letter-spacing:-.01em;color:var(--ink)}
@@ -41,7 +42,7 @@
 .cl-app .dv-kv .dv-na{font:600 28px/36px var(--f-num);color:var(--muted)}
 .cl-app .dv-kt{height:18px;line-height:18px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* ── r2 D-03 배당 추이(proposals/dividend-trend A): 머리 24 + 8 + 요약 40 + 10 + 플롯 184 ── */
+/* ── r2 D-03 배당 추이(proposals/dividend-trend A + dividend-v3 안 1 계좌별 누적): 머리 24 + 8 + 요약 40 + 10 + 플롯 184 ── */
 .cl-app .dv-lgd{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:11.5px;color:var(--muted)}
 .cl-app .dv-qm + .dv-lgd{margin-left:12px}
 .cl-app .dv-lgd span{display:inline-flex;align-items:center;gap:5px}
@@ -49,6 +50,15 @@
 .cl-app .dv-k-rv{background:var(--accent-fill)}
 .cl-app .dv-k-pj{background:var(--series-expected);box-shadow:inset 0 0 0 1.25px var(--accent)}
 .cl-app .dv-lgd i.dv-k-gh{width:12px;height:2px;border-radius:0;background:var(--ink)}
+.cl-app .dv-lgd i.dv-k-pn{background:var(--surface);box-shadow:inset 0 0 0 1.25px var(--body)}
+/* 계좌별 누적: 받음 = --div-acc-1…4(dividend-v4 P1, 조각 틈 2px · 맨 위 윗모서리 r3), 예상 조각 = 같은 색 28% on surface, 예상 몫 외곽선 --body 1.25(dividend-v3 V3).
+   받은 조각에만 바탕 쪽 음영(--ink, 라이트 위 0 → 아래 .14 · 다크 위 .12 → 아래 0) — 윗변(값 가장자리) 대비를 깎지 않는 방향만(dividend-v4 §3-2, 03 §1-1 #7 예외 요청) */
+.cl-app .dv-sk-p{fill:color-mix(in srgb,var(--k) 28%,var(--surface))}
+.cl-app .dv-sk-o{fill:none;stroke:var(--body);stroke-width:1.25}
+.cl-app .dv-shd0{stop-color:var(--ink);stop-opacity:var(--div-shade-top)}
+.cl-app .dv-shd1{stop-color:var(--ink);stop-opacity:var(--div-shade-bot)}
+.cl-app .dv-shade{fill:url(#dv-shade);pointer-events:none}
+.cl-tip .dv-tsw{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:2px;vertical-align:0}
 .cl-app .dv-sum{height:40px;margin-top:8px;display:flex;align-items:stretch;white-space:nowrap;min-width:0}
 .cl-app .dv-f{display:flex;flex-direction:column;justify-content:space-between;padding:0 20px;border-left:1px solid var(--hair);min-width:0}
 .cl-app .dv-f:first-child{padding-left:0;border-left:0}
@@ -144,14 +154,10 @@
 .cl-app .dv-sv svg{display:block;overflow:visible}
 .cl-app .dv-trk{stroke:var(--hair-strong);stroke-width:1}
 .cl-app .dv-bar{fill:var(--series-primary)}
-.cl-app .dv-fut{fill:var(--series-expected)}
-.cl-app .dv-fut-a{stroke:var(--series-expected-line);stroke-width:1}
-.cl-app .dv-fut-e{stroke:var(--series-expected-line);stroke-width:1;stroke-dasharray:2 2}
 .cl-app .dv-upt{fill:var(--ink);font:600 10px var(--f-ui)}
 .cl-app .dv-cellhit{fill:transparent}
 .cl-app .dv-cellon{fill:none;stroke:var(--ink);stroke-width:2}
 .cl-app .dv-st-ov{position:absolute;top:20px;bottom:0;pointer-events:none}
-.cl-app .dv-st-ov.dv-bnd{width:0;border-left:1px dashed var(--hair-strong)}
 .cl-app .dv-st-ov.dv-mo-link{top:0;background:var(--accent-wash);border-radius:3px}
 .cl-app .dv-hlg{display:flex;flex-wrap:nowrap;gap:14px;align-items:center;height:16px;margin-top:6px;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden}
 .cl-app .dv-hlg > span{display:inline-flex;align-items:center;gap:5px}
@@ -173,7 +179,6 @@
 .cl-app .dv-lt tbody tr,.cl-app .dv-lt tbody tr:hover{background:none;cursor:default}
 .cl-app .dv-lt tbody tr.dv-lrow:hover{background:var(--ink-wash)}
 .cl-app .dv-st table tbody tr{background:none}
-.cl-app .dv-lt tbody tr.dv-lrowx td{color:var(--body)}
 .cl-app .dv-lt tr.dv-sec td{height:22px;font-size:11px;font-weight:600;color:var(--muted);border-bottom:0;padding-top:6px}
 .cl-app .dv-lt tr.dv-gh td{padding:0;border-bottom:1px solid var(--hair)}
 .cl-app .dv-grp{display:grid;grid-template-columns:18px 132px 1fr auto;gap:8px;align-items:center;width:100%;height:28px;border:0;background:none;padding:0 6px;text-align:left;cursor:pointer;font-size:12px;color:var(--ink)}
@@ -188,38 +193,48 @@
 .cl-app .dv-st-tag{display:inline-flex;align-items:center;gap:4px}
 .cl-app .dv-st-tag .dv-sw{width:10px;height:10px}
 
-/* ── r4 D-06 본문 · 종목 × 월 금액 표(2026-12-17 사용자 의견): 머리 20 + 8행 × 24 + 범례 6 + 16 = 카드 300 ──
-   금액이 주인공: 칸 바탕색 없음. 받음 = ink 500, 예상 = body 400 + 예상 면(accent 12% on surface — D-03 예상 막대 .dv-pj 와 같은 식) · 외곽선(공시 실선 · 추정 점선) */
+/* ── r4 D-06 본문 · 종목 × 월 히트맵 표(proposals/dividend-v3 (b), 2026-12-18): 머리 24 + 8 + (간격 2 + 열 머리 20 + 8행 × (36 + 2)) + 6 + 범례 16 = 카드 416 ──
+   칸 면 = 메인 색 4단계(--hm-acc-1…4, 4분위 경계, dividend-v4 D6), 글자는 늘 --ink(최저 대비 6.39 L · 5.38 D). 배당률 앞 증감 칩(surface 바탕 + ↑ --rise / ↓ --fall, 직전 지급 대비 주당 배당 ±1% 이상만).
+   보유 중 지급 없음 = --hm-void 빗금 25%. 달 열 = 받은 12개월만(예상 열 없음, 2026-12-18) */
 .cl-app .dv-mtw{margin-top:8px;position:relative}
 .cl-app .dv-mth{border-radius:4px}
 .cl-app .dv-mth:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
-.cl-app .dv-mt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+.cl-app .dv-mt{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed;font-size:12px}
 .cl-app .dv-mt tr,.cl-app .dv-mt tbody tr:hover{background:none}
-.cl-app .dv-mt th,.cl-app .dv-mt td{padding:0 4px;white-space:nowrap;overflow:hidden;text-align:right;border:0}
-.cl-app .dv-mt thead th{height:20px;font:500 11px/20px var(--f-num);font-variant-numeric:tabular-nums;color:var(--muted);border-bottom:1px solid var(--hair-strong)}
-.cl-app .dv-mt td{height:23px;font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink);border-bottom:1px solid var(--hair)}
-.cl-app .dv-mt tbody th{height:23px;border-bottom:1px solid var(--hair)}
-.cl-app .dv-mt tbody tr:last-child > *{border-bottom:0;height:24px}
-.cl-app .dv-mt .dv-mt-nm{text-align:left;padding-left:0;font-family:var(--f-ui);font-weight:500}
-.cl-app .dv-mt .dv-mt-tot{padding-right:0;font-weight:600;color:var(--ink)}
+.cl-app .dv-mt th,.cl-app .dv-mt td{padding:0;white-space:nowrap;overflow:hidden;text-align:center;border:0}
+.cl-app .dv-mt thead th{height:20px;font:500 11px/20px var(--f-num);font-variant-numeric:tabular-nums;color:var(--muted)}
+.cl-app .dv-mt td{height:36px;font-family:var(--f-num);font-variant-numeric:tabular-nums;color:var(--ink);border-radius:4px}
+.cl-app .dv-mt tbody th{height:36px}
+.cl-app .dv-mt .dv-mt-nm{text-align:left;padding-right:6px;font-family:var(--f-ui);font-weight:500}
+.cl-app .dv-mt .dv-mt-tot{text-align:right;padding-left:6px}
 .cl-app .dv-mt thead .dv-mt-tot{font:500 11px/20px var(--f-ui);color:var(--muted)}
-.cl-app .dv-mt td.dv-rv{font-weight:500}
-.cl-app .dv-mt td.dv-xc{color:var(--body);font-weight:400}
-.cl-app .dv-mt thead th.dv-xc{color:var(--body)}
-.cl-app .dv-mt .dv-b0{border-left:1px dashed var(--hair-strong)}
-.cl-app .dv-xv{display:inline-block;padding:0 3px;border-radius:3px;line-height:16px;background:var(--series-expected);box-shadow:inset 0 0 0 1px var(--series-expected-line)}
-.cl-app .dv-xv-e{box-shadow:none;outline:1px dashed var(--series-expected-line);outline-offset:-1px}
-.cl-app .dv-dot{color:var(--faint)}
-.cl-app .dv-mt .dv-upg{margin-right:1px}
+.cl-app .dv-c{display:flex;flex-direction:column;justify-content:center;align-items:center;height:36px;border-radius:4px;line-height:1.15;color:var(--ink)}
+.cl-app .dv-ca{font-size:12px;font-weight:600}
+.cl-app .dv-cr{display:inline-flex;align-items:center;gap:2px;font-size:10.5px;font-weight:400}
+.cl-app .dv-s1{background:var(--hm-acc-1)}
+.cl-app .dv-s2{background:var(--hm-acc-2)}
+.cl-app .dv-s3{background:var(--hm-acc-3)}
+.cl-app .dv-s4{background:var(--hm-acc-4)}
+.cl-app .dv-dir{display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:3px;background:var(--surface);font:700 10px/1 var(--f-ui)}
+.cl-app .dv-dir-up{color:var(--rise)}
+.cl-app .dv-dir-dn{color:var(--fall)}
+.cl-app .dv-void,.cl-app .dv-sw-void{position:relative;overflow:hidden}
+.cl-app .dv-void::before,.cl-app .dv-sw-void::before{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(135deg,var(--hm-void) 0 1px,transparent 1px 5px);opacity:var(--hm-void-op)}
+.cl-app .dv-tt{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:1px;height:36px}
+.cl-app .dv-ttb{display:flex;align-items:center;gap:6px}
+.cl-app .dv-ttb i{display:block;height:6px;border-radius:0 2px 2px 0;background:var(--databar)}
+.cl-app .dv-ttb b{min-width:38px;font-weight:600;color:var(--ink);text-align:right}
+.cl-app .dv-ttr{font-size:10.5px;color:var(--muted)}
+.cl-app .dv-ramp{display:inline-flex;gap:2px}
+.cl-app .dv-ramp i{display:inline-block;width:14px;height:10px;border-radius:2px}
 .cl-app .dv-nmb{display:flex;align-items:center;max-width:100%;min-width:0;border:0;background:none;padding:0;font:500 12px var(--f-ui);color:var(--ink);cursor:pointer;text-align:left}
 .cl-app .dv-nmb:hover .dv-nmt{text-decoration:underline;text-underline-offset:2px}
 .cl-app .dv-nmb:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px;border-radius:3px}
 .cl-app .dv-nmt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.cl-app .dv-mt tr.dv-rest > *{color:var(--muted);font-weight:400}
-.cl-app .dv-mt td.dv-con{box-shadow:inset 0 0 0 2px var(--ink);border-radius:3px}
+.cl-app .dv-mt tr.dv-rest > th,.cl-app .dv-mt tr.dv-rest .dv-ttb b{color:var(--muted);font-weight:400}
+.cl-app .dv-mt td.dv-con{outline:2px solid var(--ink);outline-offset:-2px}
 .cl-app .dv-mt tr.dv-xr > th .dv-nmt,.cl-app .dv-mt th.dv-xh{color:var(--ink);font-weight:700}
-.cl-app .dv-mt tr.dv-xr{background:var(--ink-wash)}
-.cl-app .dv-mt .dv-mo-link{background:var(--accent-wash)}
+.cl-app .dv-mt tr.dv-xr > th{background:var(--ink-wash)}
+/* 추이 → 이 표 연동 열(D10): 칸 면이 메인 색이라 바탕(--accent-wash) 대신 칸 테두리 --ink 1px + 열 머리 accent 700 */
+.cl-app .dv-mt td.dv-mo-link{outline:1px solid var(--ink);outline-offset:-1px}
 .cl-app .dv-mt thead th.dv-mo-link{color:var(--accent);font-weight:700}
-.cl-app .dv-xk{width:12px;height:10px;background:var(--series-expected);box-shadow:inset 0 0 0 1px var(--series-expected-line)}
-.cl-app .dv-xk-e{box-shadow:none;outline:1px dashed var(--series-expected-line);outline-offset:-1px}
