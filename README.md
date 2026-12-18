@@ -8,6 +8,13 @@
 - 기준일 2026-10-23, 총자산 100,000,000원(계좌 11개·관리 묶음 7개). 언제 열어도 같은 숫자다.
 - 저장 기능(목표 저장·리밸런싱 확정·수기 입력)은 "샘플 사이트는 저장하지 않는다"로 끝난다. 리밸런싱 미리보기는 동작한다.
 
+## 재설계(`redesign` 브랜치)
+
+좌측 패널형 재설계(4그룹 12화면)가 이 브랜치에 있다. 규칙 정본은 `docs/redesign/`, 시안 전체는 `sian.html`(브라우저로 연다, `npm run sian`으로 다시 만든다).
+
+- **운영 대시보드에 옮길 때: [`docs/redesign/handoff.md`](docs/redesign/handoff.md)** — 옮길 파일 · 순서 · 서버 경로 · API · 검증
+- 진행 상황 · 다음 할 일: [`docs/redesign/07-progress.md`](docs/redesign/07-progress.md)
+
 ## 로컬 실행
 
 Node.js 24(`.nvmrc`).

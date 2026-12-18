@@ -8,6 +8,7 @@
 2026-12-18 추가(경고 ◆ 다크 · 목표 배지 외곽선): 다크 --st-warn #EE8857 → #BF7946, --st-warn-wash 다크 rgba(191,121,70,.12)(두 다크 블록). --side-badge-warn-bg transparent · -fg st-warn · -line 신규(실패 배지와 같은 외곽선형). proposals/warn-color W2.
 2026-12-18 교체(구분 칩 T8): 2026-12-17 --trade-sell-chip-bg · -fg 와 다크 두 블록 값을 지우고 --trade-chip-fg(ink) · --trade-buy-chip-bg(accent-area) 신규, --trade-sell-chip-line(ink)만 남김. 두 테마 같은 규칙. proposals/side-column-v2 T8, 06 §5.1, 10 §3.3.
 2026-12-18 추가(배당 v4): 차트 블록 --div-acc-1…4(배당 추이 계좌 누적 전용 색, 계좌 토큰 --a-* 는 그대로) · --div-shade-top/-bot(받은 막대 바탕 쪽 음영 --ink 불투명도) · --hm-acc-base · --hm-acc-1…4(지급 내역 칸 메인 색 4단계, oklab) · --hm-void · --hm-void-op. 다크는 두 다크 블록에 --div-acc-1…4 · --hm-acc-base(accent-fill ½ + muted ½) · --hm-acc-3 · -4(40 · 56%) · --div-shade-top .12 / -bot 0. proposals/dividend-v4 D1–D10, 11 §8 #18.
+2026-12-18 교체(O2a 매매 시점): 2026-12-17 --trade-lane-base · --trade-guide 를 지우고 --trade-buy-mark(accent) · --trade-sell-mark(c2) 신규(차트 블록, 두 테마 같은 별칭). 03 §1-6 토큰 표, 06 §5.1.
 
 --- a/src/styles/tokens.css
 +++ b/src/styles/tokens.css
@@ -113,7 +114,7 @@
 +  --spark-grid-label:var(--muted);         /* 격자선 값 라벨 9px, 5.77/6.60 */
 +  --bullet-limit:var(--ink);          /* A-02 v3: 경고 기준 100% 선, 1px 점선 */
 +  --trade-buy:var(--accent); --trade-sell:var(--faint);
-+  --trade-lane-base:var(--hair-strong); --trade-guide:var(--ink);   /* O2a 매매 띠 기준선 1px · 선택 날짜 안내선 1px 점선 2 2 + 종가 고리(06 §5.1) */
++  --trade-buy-mark:var(--accent); --trade-sell-mark:var(--c2);   /* O2a 매매 시점 세로 점선 · 종가 점: 매수 청록 · 매도 호박(2026-12-18). 손익 적 · 청 · 녹과 ΔE76 ≥ 13(정상 · 제1 · 제2색각), 표면 대비 ≥ 5.1. 평단은 --ref-line(회색) */
 +  --trade-chip-fg:var(--ink); --trade-buy-chip-bg:var(--accent-area); --trade-sell-chip-line:var(--ink);   /* 구분 열 칩(side-column-v2 T8, 두 테마 한 규칙): 매수 = 옅은 accent 면 + ink 글자(면 합성 계산 13.38/9.83), 매도 = 면 없음 + 1.5px ink 링 + ink 글자. 03 §1-6 · 06 §5.1 · 10 §3.3 */
 +  --series-expected:color-mix(in srgb,var(--accent) 12%,var(--surface)); --series-expected-line:var(--accent);   /* 배당 예상 옅은 면 + 외곽선(03 §1-6, 옛 40% 빗금 2026-12-17 교체) */
 +  --databar:color-mix(in srgb,var(--accent) 45%,var(--surface));
